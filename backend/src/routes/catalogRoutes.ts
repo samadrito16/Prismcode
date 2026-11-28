@@ -56,8 +56,24 @@ catalogRouter.post('/interview/rounds', async (req, res, next) => {
 
 export function canUseInterviewQuestion(roundId: string | undefined, problemId: string, userId: string): boolean {
   const round = roundId ? db.getInterviewRound(roundId) : undefined;
-  return Boolean(round && round.userId === userId && round.expiresAt >= Date.now() && round.questions.some(question => question.id === problemId && question.version === findCatalogProblem(problemId)?.version));
+  return Boolean(
+    round &&
+      !round.completedAt &&
+      round.userId === userId &&
+      round.expiresAt >= Date.now() &&
+      round.questions.some(question => question.id === problemId && question.version === findCatalogProblem(problemId)?.version),
+  );
 }
+
+catalogRouter.post('/interview/rounds/:roundId/complete', async (req, res) => {
+  const userId = getCatalogUser(req, res);
+  const completed = await db.completeInterviewRound(req.params.roundId, userId);
+  if (!completed) {
+    res.status(404).json({ error: { message: 'Interview round not found.' } });
+    return;
+  }
+  res.status(204).end();
+});
 
 const primers: Record<string, string> = {
   Array: 'Start by walking through a small list by hand. Track just the values you need as you go.',

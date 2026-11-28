@@ -54,8 +54,45 @@ export const config = {
   judge0ApiKey: process.env.JUDGE0_API_KEY || '',
   judge0ApiUrl: process.env.JUDGE0_API_URL || 'https://judge0-ce.p.rapidapi.com',
 
-  // Gemini AI assistant settings
+  // AI Assistant & Constitutional Guardrails
   geminiApiKey: process.env.GEMINI_API_KEY || '',
+  ai: {
+    enabled: process.env.AI_ENABLED !== 'false',
+    primaryProvider: (process.env.AI_PRIMARY_PROVIDER === 'anthropic' ? 'anthropic' : 'gemini') as 'gemini' | 'anthropic',
+    fallbackProvider: (
+      process.env.AI_FALLBACK_PROVIDER === 'gemini' || process.env.AI_FALLBACK_PROVIDER === 'anthropic'
+        ? process.env.AI_FALLBACK_PROVIDER
+        : 'none'
+    ) as 'gemini' | 'anthropic' | 'none',
+    geminiApiKey: process.env.GEMINI_API_KEY || '',
+    anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
+    models: {
+      gemini: {
+        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-2.5-flash-lite',
+        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-2.5-flash',
+        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-2.5-pro',
+        embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'text-embedding-004',
+      },
+      anthropic: {
+        small: process.env.AI_ANTHROPIC_SMALL_MODEL || 'claude-haiku-4-5',
+        mid: process.env.AI_ANTHROPIC_MID_MODEL || 'claude-sonnet-4-5',
+        frontier: process.env.AI_ANTHROPIC_FRONTIER_MODEL || 'claude-opus-4-5',
+      },
+    },
+    dailySpendCapMicroUsd: parseInt(process.env.AI_DAILY_SPEND_CAP_MICRO_USD || '25000000', 10),
+    monthlyCredits: {
+      guest: 0,
+      free: parseInt(process.env.AI_FREE_MONTHLY_CREDITS || '20', 10),
+      pro: parseInt(process.env.AI_PRO_MONTHLY_CREDITS || '300', 10),
+      premium: parseInt(process.env.AI_PREMIUM_MONTHLY_CREDITS || '1200', 10),
+    },
+    canarySecret: process.env.AI_CANARY_SECRET || sessionSecret,
+    storePath:
+      process.env.AI_STORE_PATH ||
+      (process.cwd().endsWith('backend')
+        ? path.resolve(process.cwd(), 'data', 'ai_store.json')
+        : path.resolve(process.cwd(), 'backend', 'data', 'ai_store.json')),
+  },
 
   // Clerk authentication settings
   clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY || '',

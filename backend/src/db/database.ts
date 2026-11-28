@@ -31,6 +31,12 @@ interface InterviewRoundAssignment {
   userId: string;
   questions: { id: string; version: number }[];
   expiresAt: number;
+  completedAt?: number;
+}
+
+export interface AiProblemSessionRecord {
+  firstSeenAt: string;
+  solutionUnlockedAt?: string;
 }
 
 interface DatabaseSchema {
@@ -42,6 +48,7 @@ interface DatabaseSchema {
   catalogVersion?: number;
   dailyAssignments?: Record<string, Record<string, string>>;
   interviewRounds?: Record<string, InterviewRoundAssignment>;
+  aiProblemSessions?: Record<string, AiProblemSessionRecord>;
 
   submissions: SubmissionRecord[];
   activity: ActivityEvent[];
@@ -406,8 +413,9 @@ export class Database {
 
   public async saveInterviewRound(id: string, assignment: InterviewRoundAssignment): Promise<void> {
     const rounds = (this.data.interviewRounds ??= {});
+    const retentionMs = 7 * 86_400_000;
     for (const [key, round] of Object.entries(rounds)) {
-      if (round.expiresAt < Date.now()) delete rounds[key];
+      if (round.expiresAt + retentionMs < Date.now()) delete rounds[key];
     }
     rounds[id] = assignment;
     await this.save();
@@ -415,6 +423,49 @@ export class Database {
 
   public getInterviewRound(id: string): InterviewRoundAssignment | undefined {
     return this.data.interviewRounds?.[id];
+  }
+
+  public async completeInterviewRound(id: string, userId: string): Promise<boolean> {
+    const round = this.data.interviewRounds?.[id];
+    if (!round || round.userId !== userId) return false;
+    if (!round.completedAt) {
+      round.completedAt = Date.now();
+      await this.save();
+    }
+    return true;
+  }
+
+  public getContestOwningProblem(problemId: string): Contest | undefined {
+    return this.getContests().find((contest) =>
+      contest.problems.some((entry) => entry.problemId === problemId),
+    );
+  }
+
+  public getAiProblemSession(userId: string, problemId: string): AiProblemSessionRecord | undefined {
+    return this.data.aiProblemSessions?.[`${userId}:${problemId}`];
+  }
+
+  public async touchAiProblemSession(userId: string, problemId: string): Promise<AiProblemSessionRecord> {
+    const sessions = (this.data.aiProblemSessions ??= {});
+    const key = `${userId}:${problemId}`;
+    const existing = sessions[key];
+    if (existing) return existing;
+    const created: AiProblemSessionRecord = { firstSeenAt: new Date().toISOString() };
+    sessions[key] = created;
+    await this.save();
+    return created;
+  }
+
+  public async unlockAiProblemSolution(userId: string, problemId: string): Promise<AiProblemSessionRecord> {
+    const sessions = (this.data.aiProblemSessions ??= {});
+    const key = `${userId}:${problemId}`;
+    const existing = sessions[key] ?? { firstSeenAt: new Date().toISOString() };
+    if (!existing.solutionUnlockedAt) {
+      existing.solutionUnlockedAt = new Date().toISOString();
+      sessions[key] = existing;
+      await this.save();
+    }
+    return existing;
   }
 
   public getDailyAssignments(userId: string): Readonly<Record<string, string>> {

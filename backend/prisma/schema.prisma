@@ -45,3 +45,112 @@ model ContentEvent {
 
   @@index([entryId, createdAt])
 }
+
+model AiPolicyVersion {
+  version       String   @id
+  contentSha256 String   @map("content_sha256")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  usages AiUsage[]
+
+  @@map("ai_policy_version")
+}
+
+model AiUsage {
+  id                BigInt   @id @default(autoincrement())
+  userId            String   @map("user_id")
+  sessionId         String?  @map("session_id")
+  feature           String
+  provider          String
+  model             String
+  tier              String
+  inputTokens       Int      @map("input_tokens")
+  cachedInputTokens Int      @default(0) @map("cached_input_tokens")
+  outputTokens      Int      @map("output_tokens")
+  reasoningTokens   Int      @default(0) @map("reasoning_tokens")
+  costMicroUsd      BigInt   @map("cost_micro_usd")
+  cacheStatus       String   @map("cache_status")
+  verified          Boolean?
+  escalated         Boolean  @default(false)
+  ruleIds           String[] @default([]) @map("rule_ids")
+  policyVersion     String   @map("policy_version")
+  latencyMs         Int?     @map("latency_ms")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  policy AiPolicyVersion @relation(fields: [policyVersion], references: [version], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([feature, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("ai_usage")
+}
+
+model AiQuota {
+  userId      String   @map("user_id")
+  periodStart DateTime @db.Date @map("period_start")
+  creditsLimit Int     @map("credits_limit")
+  creditsUsed Int      @default(0) @map("credits_used")
+
+  @@id([userId, periodStart])
+  @@map("ai_quota")
+}
+
+model AiCache {
+  key           String   @id
+  response      Json
+  policyVersion String   @map("policy_version")
+  hits          Int      @default(0)
+  expiresAt     DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("ai_cache")
+}
+
+model ProblemHint {
+  problemId  String   @map("problem_id")
+  level      Int      @db.SmallInt
+  locale     String   @default("en")
+  body       String
+  reviewedBy String?  @map("reviewed_by")
+  updatedAt  DateTime @default(now()) @map("updated_at")
+
+  @@id([problemId, level, locale])
+  @@map("problem_hint")
+}
+
+model AiConceptCache {
+  id            BigInt                 @id @default(autoincrement())
+  question      String
+  embedding     Unsupported("vector(1024)")
+  answer        String
+  locale        String                 @default("en")
+  policyVersion String                 @map("policy_version")
+  expiresAt     DateTime               @map("expires_at")
+
+  @@index([locale, policyVersion, expiresAt])
+  @@map("ai_concept_cache")
+}
+
+model AiFeedback {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  usageId    String?  @map("usage_id")
+  feature    String
+  problemId  String?  @map("problem_id")
+  rating     String
+  reason     String?
+  status     String   @default("open")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("ai_feedback")
+}
+
+model AiRuntimeFlag {
+  key       String   @id
+  value     Json
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("ai_runtime_flag")
+}

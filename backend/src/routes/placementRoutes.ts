@@ -1,43 +1,15 @@
-import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import rawAssessments from '../data/placementCatalog.json' with { type: 'json' };
-import { config } from '../config.js';
 import { findCatalogProblem, publicQuestion } from '../data/questionCatalog.js';
 import { computeAssessmentReport } from '../data/placementScoring.js';
 import type { CompanyAssessment, ActiveAssessmentSession, CodingSubmissionResult } from '../types/placement.js';
 import { getCatalogUser } from './catalogRoutes.js';
+import { readPlacementGrade, signPlacementGrade } from '../services/placementVerification.js';
+
+export { signPlacementGrade, readPlacementGrade };
 
 const assessments = rawAssessments as unknown as CompanyAssessment[];
-const receiptSchema = z.object({
-  userId: z.string(),
-  problemId: z.string(),
-  version: z.number(),
-  passedCases: z.number().int().nonnegative(),
-  totalCases: z.number().int().positive(),
-  verdict: z.enum(['Accepted', 'Wrong Answer', 'Runtime Error', 'Compilation Error', 'Time Limit Exceeded']),
-  timestamp: z.number(),
-});
-type Grade = z.infer<typeof receiptSchema>;
-
-const receiptSignature = (payload: string) => crypto.createHmac('sha256', config.sessionSecret)
-  .update('placement-grade:' + payload).digest('hex');
-
-export function signPlacementGrade(grade: Grade): string {
-  const payload = Buffer.from(JSON.stringify(grade)).toString('base64url');
-  return payload + '.' + receiptSignature(payload);
-}
-
-function readGrade(receipt: string): Grade | undefined {
-  const [payload, signature, extra] = receipt.split('.');
-  if (!payload || !signature || extra || !/^[0-9a-f]{64}$/.test(signature)) return;
-  if (!crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(receiptSignature(payload), 'hex'))) return;
-  try {
-    return receiptSchema.parse(JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')));
-  } catch {
-    return;
-  }
-}
 
 function publicAssessment(assessment: CompanyAssessment): CompanyAssessment {
   return {
@@ -81,7 +53,7 @@ placementRouter.post('/:assessmentId/grade', (req, res) => {
   const codingSubmissions: Record<string, CodingSubmissionResult> = {};
   for (const question of assessment.sections.flatMap(section => section.questions)) {
     if (question.type !== 'coding' || !receipts[question.id]) continue;
-    const grade = readGrade(receipts[question.id]);
+    const grade = readPlacementGrade(receipts[question.id]);
     const problem = findCatalogProblem(question.problemId);
     if (!grade || grade.userId !== userId || grade.problemId !== question.problemId
       || grade.version !== problem?.version || grade.timestamp < startedAt) {

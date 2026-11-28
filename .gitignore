@@ -17,6 +17,7 @@ dist/
 
 # Local database & persistent runtime files
 backend/data/db.json
+backend/data/ai_store.json
 
 # Logs & temp files
 *.log
