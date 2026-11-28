@@ -78,3 +78,51 @@ export const apiLimiter = rateLimit({
     });
   },
 });
+
+export const aiMinuteLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: {
+        code: 'AI_RATE_LIMITED',
+        message: 'Too many AI requests. Please wait a minute before asking again.',
+      },
+    });
+  },
+});
+
+const activeAiConcurrency = new Map<string, number>();
+
+export function aiConcurrencyLimiter(maxConcurrent = 2) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+    const key = req.user ? `user:${req.user.id}` : `ip:${clientIp}`;
+    const current = activeAiConcurrency.get(key) ?? 0;
+
+    if (current >= maxConcurrent) {
+      res.status(429).json({
+        error: {
+          code: 'AI_CONCURRENCY_LIMITED',
+          message: 'Another AI request is already in progress. Wait for it to finish before starting a new one.',
+        },
+      });
+      return;
+    }
+
+    activeAiConcurrency.set(key, current + 1);
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      const nextCount = (activeAiConcurrency.get(key) ?? 1) - 1;
+      if (nextCount <= 0) activeAiConcurrency.delete(key);
+      else activeAiConcurrency.set(key, nextCount);
+    };
+    res.on('finish', release);
+    res.on('close', release);
+    next();
+  };
+}

@@ -23,9 +23,12 @@ import publicProfileRoutes from './routes/publicProfileRoutes.js';
 import contestRoutes from './routes/contestRoutes.js';
 import peerSolutionRoutes from './routes/peerSolutionRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 import { placementRouter } from './routes/placementRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { adminLearningPathRouter, learningPathRouter } from './routes/learningPathRoutes.js';
+import { CONSTITUTION_VERSION, computeConstitutionSha256 } from './ai/constitution.js';
+import { getAiRepository } from './services/ai/repository.js';
 
 const app = express();
 
@@ -105,6 +108,7 @@ app.use('/api/certificates', certificateRoutes);
 app.use('/api/public', publicProfileRoutes);
 app.use('/api/contests', contestRoutes);
 app.use('/api/review', reviewRoutes);
+app.use('/api/ai', aiRoutes);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api', peerSolutionRoutes);
@@ -150,6 +154,9 @@ async function bootstrap() {
       }
     }
     await db.init();
+    const aiRepo = getAiRepository();
+    await aiRepo.init();
+    await aiRepo.upsertPolicyVersion(CONSTITUTION_VERSION, computeConstitutionSha256());
     app.listen(config.port, () => {
       console.log(`[PrismCode Backend] Server listening on http://localhost:${config.port}`);
       console.log(`[PrismCode Backend] CORS origin allowed: ${config.frontendUrl}`);
