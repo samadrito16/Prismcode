@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import gsap from 'gsap';
 import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
+import { useAi } from '../context/AiContext';
+import { GlobalAiDrawer } from './ai/GlobalAiDrawer';
 import TopNavbar from './TopNavbar';
 import AccountMenu from './AccountMenu';
 import CommandPalette from './CommandPalette';
@@ -211,10 +213,30 @@ export default function Layout() {
 
         {/* Command Palette (Disabled during proctored mock interview, placement studio & contest arena) */}
         {!isInterviewStudio && !isContestArena && !isPlacementStudio && <CommandPalette />}
+        {!isAuthRoute && <GlobalAiControls />}
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {announcement}
         </div>
       </div>
     </SmoothScrollProvider>
   );
+}
+
+function GlobalAiControls() {
+  const { drawerAvailable, drawerOpen, openDrawer } = useAi();
+  const { commandPaletteOpen, closeCommandPalette } = useUi();
+  useEffect(() => {
+    if (!drawerAvailable || drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing || !(event.ctrlKey || event.metaKey)
+        || !event.shiftKey || event.altKey || event.code !== 'KeyA') return;
+      event.preventDefault();
+      if (commandPaletteOpen) closeCommandPalette();
+      openDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerAvailable, drawerOpen, commandPaletteOpen, closeCommandPalette, openDrawer]);
+  if (!drawerAvailable) return null;
+  return <GlobalAiDrawer />;
 }

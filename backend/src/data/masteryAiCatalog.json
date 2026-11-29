@@ -35,6 +35,7 @@
       ]
     },
     "referenceCode": "def find_divergence_pair(telemetry_readings, target_discrepancy):\n    left = 0\n    right = len(telemetry_readings) - 1\n    while left < right:\n        current_sum = telemetry_readings[left] + telemetry_readings[right]\n        if current_sum == target_discrepancy:\n            return [left + 1, right + 1]\n        elif current_sum < target_discrepancy:\n            left += 1\n        else:\n            right -= 1\n    return []",
+    "bruteForceCode": "def find_divergence_pair(telemetry_readings, target_discrepancy):\n    n = len(telemetry_readings)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if telemetry_readings[i] + telemetry_readings[j] == target_discrepancy:\n                return [i + 1, j + 1]\n    return []",
     "drillBlanks": [
       {
         "line": 4,
@@ -93,6 +94,7 @@
       ]
     },
     "referenceCode": "def balance_partition(weights, threshold):\n    weights = sorted(weights)\n    left, right = 0, len(weights) - 1\n    containers = 0\n    while left <= right:\n        if weights[left] + weights[right] <= threshold:\n            left += 1\n        right -= 1\n        containers += 1\n    return containers",
+    "bruteForceCode": "def balance_partition(weights, threshold):\n    sorted_w = sorted(weights)\n    n = len(sorted_w)\n    used = [False] * n\n    containers = 0\n    for i in range(n - 1, -1, -1):\n        if used[i]:\n            continue\n        used[i] = True\n        containers += 1\n        # Try to pair with the heaviest fitting available item\n        best_partner = -1\n        for j in range(i - 1, -1, -1):\n            if not used[j] and sorted_w[i] + sorted_w[j] <= threshold:\n                best_partner = j\n                break\n        if best_partner != -1:\n            used[best_partner] = True\n    return containers",
     "drillBlanks": [
       {
         "line": 5,
@@ -146,6 +148,7 @@
       ]
     },
     "referenceCode": "def find_max_average_window(data_stream, window_size):\n    window_sum = sum(data_stream[:window_size])\n    max_sum = window_sum\n    for i in range(window_size, len(data_stream)):\n        window_sum += data_stream[i] - data_stream[i - window_size]\n        if window_sum > max_sum:\n            max_sum = window_sum\n    return max_sum / window_size",
+    "bruteForceCode": "def find_max_average_window(data_stream, window_size):\n    n = len(data_stream)\n    max_sum = float('-inf')\n    for i in range(n - window_size + 1):\n        curr_sum = 0\n        for j in range(i, i + window_size):\n            curr_sum += data_stream[j]\n        if curr_sum > max_sum:\n            max_sum = curr_sum\n    return max_sum / window_size",
     "drillBlanks": [
       {
         "line": 3,
@@ -199,6 +202,7 @@
       ]
     },
     "referenceCode": "def longest_unique_substream_len(data_packets):\n    last_seen = {}\n    left = 0\n    max_len = 0\n    for right in range(len(data_packets)):\n        char = data_packets[right]\n        if char in last_seen and last_seen[char] >= left:\n            left = last_seen[char] + 1\n        last_seen[char] = right\n        curr_len = right - left + 1\n        if curr_len > max_len:\n            max_len = curr_len\n    return max_len",
+    "bruteForceCode": "def longest_unique_substream_len(data_packets):\n    n = len(data_packets)\n    max_len = 0\n    for i in range(n):\n        seen = set()\n        for j in range(i, n):\n            if data_packets[j] in seen:\n                break\n            seen.add(data_packets[j])\n            max_len = max(max_len, j - i + 1)\n    return max_len",
     "drillBlanks": [
       {
         "line": 7,
@@ -253,6 +257,7 @@
       ]
     },
     "referenceCode": "def min_subarray_len_exceeding_target(target_threshold, energy_readings):\n    left = 0\n    current_sum = 0\n    min_len = float(\"inf\")\n    for right in range(len(energy_readings)):\n        current_sum += energy_readings[right]\n        while current_sum >= target_threshold:\n            window_len = right - left + 1\n            if window_len < min_len:\n                min_len = window_len\n            current_sum -= energy_readings[left]\n            left += 1\n    return min_len if min_len != float(\"inf\") else 0",
+    "bruteForceCode": "def min_subarray_len_exceeding_target(target_threshold, energy_readings):\n    n = len(energy_readings)\n    min_len = float('inf')\n    for i in range(n):\n        curr_sum = 0\n        for j in range(i, n):\n            curr_sum += energy_readings[j]\n            if curr_sum >= target_threshold:\n                min_len = min(min_len, j - i + 1)\n                break\n    return min_len if min_len != float('inf') else 0",
     "drillBlanks": [
       {
         "line": 7,
@@ -312,6 +317,7 @@
       ]
     },
     "referenceCode": "def longest_ones_after_k_flips(binary_signals, max_flips):\n    left = 0\n    zero_count = 0\n    max_consecutive = 0\n    for right in range(len(binary_signals)):\n        if binary_signals[right] == 0:\n            zero_count += 1\n        while zero_count > max_flips:\n            if binary_signals[left] == 0:\n                zero_count -= 1\n            left += 1\n        curr_len = right - left + 1\n        if curr_len > max_consecutive:\n            max_consecutive = curr_len\n    return max_consecutive",
+    "bruteForceCode": "def longest_ones_after_k_flips(binary_signals, max_flips):\n    n = len(binary_signals)\n    max_ones = 0\n    for i in range(n):\n        zeros = 0\n        for j in range(i, n):\n            if binary_signals[j] == 0:\n                zeros += 1\n            if zeros <= max_flips:\n                max_ones = max(max_ones, j - i + 1)\n            else:\n                break\n    return max_ones",
     "drillBlanks": [
       {
         "line": 8,
@@ -367,6 +373,7 @@
       ]
     },
     "referenceCode": "def find_complement_index_pair(sensor_metrics, target_balance):\n    seen_indices = {}\n    for index, value in enumerate(sensor_metrics):\n        complement = target_balance - value\n        if complement in seen_indices:\n            return [seen_indices[complement], index]\n        seen_indices[value] = index\n    return []",
+    "bruteForceCode": "def find_complement_index_pair(sensor_metrics, target_balance):\n    n = len(sensor_metrics)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if sensor_metrics[i] + sensor_metrics[j] == target_balance:\n                return [i, j]\n    return []",
     "drillBlanks": [
       {
         "line": 5,
@@ -419,6 +426,7 @@
       ]
     },
     "referenceCode": "def count_distinct_climbing_ways(total_steps):\n    if total_steps <= 2:\n        return total_steps\n    prev2, prev1 = 1, 2\n    for _ in range(3, total_steps + 1):\n        curr = prev1 + prev2\n        prev2 = prev1\n        prev1 = curr\n    return prev1",
+    "bruteForceCode": "def count_distinct_climbing_ways(total_steps):\n    if total_steps <= 2:\n        return total_steps\n    return count_distinct_climbing_ways(total_steps - 1) + count_distinct_climbing_ways(total_steps - 2)",
     "drillBlanks": [
       {
         "line": 2,
@@ -472,6 +480,7 @@
       ]
     },
     "referenceCode": "def max_non_adjacent_energy_yield(node_capacities):\n    if not node_capacities:\n        return 0\n    if len(node_capacities) <= 2:\n        return max(node_capacities)\n    prev2 = node_capacities[0]\n    prev1 = max(node_capacities[0], node_capacities[1])\n    for i in range(2, len(node_capacities)):\n        curr = max(prev1, prev2 + node_capacities[i])\n        prev2 = prev1\n        prev1 = curr\n    return prev1",
+    "bruteForceCode": "def max_non_adjacent_energy_yield(node_capacities):\n    def harvest(idx):\n        if idx >= len(node_capacities):\n            return 0\n        take = node_capacities[idx] + harvest(idx + 2)\n        skip = harvest(idx + 1)\n        return max(take, skip)\n    return harvest(0)",
     "drillBlanks": [
       {
         "line": 4,
@@ -530,6 +539,7 @@
       ]
     },
     "referenceCode": "from collections import deque\n\ndef shortest_transformation_sequence(begin_word, end_word, word_list):\n    words = set(word_list)\n    if end_word not in words:\n        return 0\n    queue = deque([(begin_word, 1)])\n    while queue:\n        current_word, length = queue.popleft()\n        if current_word == end_word:\n            return length\n        for i in range(len(current_word)):\n            for ch in 'abcdefghijklmnopqrstuvwxyz':\n                if ch != current_word[i]:\n                    next_word = current_word[:i] + ch + current_word[i + 1:]\n                    if next_word in words:\n                        words.remove(next_word)\n                        queue.append((next_word, length + 1))\n    return 0",
+    "bruteForceCode": "def shortest_transformation_sequence(begin_word, end_word, word_list):\n    words = set(word_list)\n    if end_word not in words:\n        return 0\n    min_len = float('inf')\n    visited = set([begin_word])\n    def diff_by_one(w1, w2):\n        return sum(c1 != c2 for c1, c2 in zip(w1, w2)) == 1\n    def dfs(curr, count):\n        nonlocal min_len\n        if count >= min_len:\n            return\n        if curr == end_word:\n            min_len = min(min_len, count)\n            return\n        for w in word_list:\n            if w not in visited and diff_by_one(curr, w):\n                visited.add(w)\n                dfs(w, count + 1)\n                visited.remove(w)\n    dfs(begin_word, 1)\n    return min_len if min_len != float('inf') else 0",
     "drillBlanks": [
       {
         "line": 5,

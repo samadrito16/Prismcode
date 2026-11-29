@@ -18,12 +18,17 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import { AssessmentReport, CompanyAssessment } from '../../types/placement';
+import { AssessmentReport, CompanyAssessment, type CodingSubmissionResult } from '../../types/placement';
+import { FocusedAiCoach } from '../ai/FocusedAiCoach';
 import { PLACEMENT_COMPANIES } from '../../data/placement/companies';
 
 interface ScorecardViewProps {
   report: AssessmentReport;
   assessment: CompanyAssessment;
+  completionReceipt?: string;
+  codingSubmissions: Record<string, CodingSubmissionResult>;
+  retakePending?: boolean;
+  retakeError?: string;
   onRetake: () => void;
   onBackToHub: () => void;
 }
@@ -31,6 +36,10 @@ interface ScorecardViewProps {
 export default function ScorecardView({
   report,
   assessment,
+  completionReceipt,
+  codingSubmissions,
+  retakePending,
+  retakeError,
   onRetake,
   onBackToHub,
 }: ScorecardViewProps) {
@@ -44,6 +53,21 @@ export default function ScorecardView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-12 pt-4 animate-in fade-in duration-300">
+      {retakeError && <p role="alert" className="text-sm text-rose-500">{retakeError}</p>}
+      {completionReceipt && <div className="panel-card p-4">
+        <FocusedAiCoach mode="debrief" title="AI Performance Debrief"
+          scope={{ assessmentId: assessment.id, completionReceipt }}
+          code={Object.entries(codingSubmissions).map(([id, result]) =>
+            id + ' (' + result.language + ')\n' + result.code.slice(0, 3500)).join('\n\n')}
+          logs={JSON.stringify({
+            assessment: report.assessmentTitle, score: report.totalScore, maximum: report.maxScore,
+            durationSeconds: report.durationSeconds, sections: report.sectionalReports,
+            codingResults: Object.entries(codingSubmissions).map(([id, result]) => ({
+              id, verdict: result.verdict, passed: result.passedCases, total: result.totalCases,
+            })),
+          })}
+          actions={[{ label: 'Get performance debrief', prompt: 'Review timing, section scores, and submitted coding results. Explain likely gaps and suggest a short practice plan. Do not assume hidden inputs or make hiring predictions.' }]} />
+      </div>}
       {/* Top Navigation */}
       <div className="flex items-center justify-between">
         <button
@@ -63,6 +87,7 @@ export default function ScorecardView({
           <button
             type="button"
             onClick={onRetake}
+            disabled={retakePending}
             className="inline-flex items-center gap-1.5 rounded-xl btn-primary px-4 py-1.5 text-xs font-semibold shadow-xs transition-opacity hover:opacity-95"
           >
             <RotateCcw size={13} />

@@ -68,7 +68,7 @@ export async function runPreflightDiagnosis({
       failure && `Visible case: input ${failure.input}; expected ${failure.expected}; actual ${failure.actual}`,
       failure?.stderr || result.stderr,
     ].filter(Boolean).join('\n');
-    return maskSecretsAndPii(logs.slice(0, 8192)).maskedText;
+    return maskSecretsAndPii(logs).maskedText.slice(0, 8192);
   } catch {
     return '';
   }
@@ -98,6 +98,7 @@ export async function verifyFixPatch({
     return { candidateCode: null, verified: false };
   }
   const candidate = code.slice(0, index) + newText + code.slice(index + oldText.length);
+  if (maskSecretsAndPii(candidate).hadSecrets) return { candidateCode: null, verified: false };
   try {
     const result = await sandboxRunner(language, candidate, tests, executionOptions(problem, language));
     if (passesAll(result, tests.length)) {
@@ -124,7 +125,7 @@ export function tokenSimilarity(a: string, b: string): number {
 
 export async function checkSolutionLeak(
   text: string,
-  facts: ServerFacts,
+  facts: Pick<ServerFacts, 'problemId' | 'language' | 'effectiveHintLevel'>,
   sandboxRunner: SandboxRunnerFn = runTestCases,
   canRunSandbox = false,
 ): Promise<{ leaked: boolean }> {

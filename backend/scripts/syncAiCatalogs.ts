@@ -16,7 +16,7 @@ const [mastery, review] = await Promise.all([
 
 const manifests = {
   'masteryAiCatalog.json': mastery.problems.filter(problem => sections.mastery.some(row => row.id === problem.id))
-    .map(({ id, slug, title, statement, pattern, pattern_clues, ai_avoid_keywords, optimal_solution, scale_benchmark }) => ({
+    .map(({ id, slug, title, statement, pattern, pattern_clues, ai_avoid_keywords, optimal_solution, brute_force, scale_benchmark }) => ({
       id, slug, title, pattern, patternClues: pattern_clues, avoidKeywords: ai_avoid_keywords,
       statement: {
         description: statement.description,
@@ -24,6 +24,7 @@ const manifests = {
         examples: statement.examples.map(({ input, output }) => ({ input, output })),
       },
       referenceCode: optimal_solution.code,
+      bruteForceCode: brute_force.code,
       drillBlanks: optimal_solution.code_lines.filter(line => line.is_high_risk)
         .map(line => ({ line: line.line_number, purpose: line.why_this_line, answer: line.code.trim() })),
       scaleBenchmark: scale_benchmark && {

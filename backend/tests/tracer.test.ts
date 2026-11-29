@@ -1,5 +1,20 @@
 import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { executeTrace } from '../src/services/execution/traceEngine.js';
+
+const executeFixture: typeof import('../src/services/execution/engine.js').executeCode =
+  async (language, _compiler, program, stdin, isolatedOnly) => {
+    assert.equal(language, 'python');
+    assert.equal(isolatedOnly, true);
+    // Run only the checked-in tracer fixtures locally, without the deployment compiler key.
+    const result = spawnSync(process.env.PRISMCODE_PYTHON || 'python', ['-c', program], {
+      input: stdin, encoding: 'utf8', timeout: 5000, windowsHide: true,
+    });
+    if (result.error) throw result.error;
+    return { stdout: result.stdout, stderr: result.stderr, runtimeMs: 1, memoryMb: 0, exitCode: result.status ?? 1 };
+  };
+
+const runTraceFixture = (options: Parameters<typeof executeTrace>[0]) => executeTrace(options, executeFixture);
 
 async function runTests() {
   console.log('--- Testing PrismCode Deterministic Visual Tracer ---');
@@ -17,7 +32,7 @@ def two_sum(nums, target):
     return []
 `.trim();
 
-  const res1 = await executeTrace({
+  const res1 = await runTraceFixture({
     code: twoSumCode,
     language: 'python',
     input: 'nums = [2, 7, 11, 15], target = 9',
@@ -52,7 +67,7 @@ def factorial(n):
     return n * factorial(n - 1)
 `.trim();
 
-  const res2 = await executeTrace({
+  const res2 = await runTraceFixture({
     code: recCode,
     language: 'python',
     input: '3',
@@ -73,7 +88,7 @@ def out_of_bounds(arr):
     return x + y
 `.trim();
 
-  const res3 = await executeTrace({
+  const res3 = await runTraceFixture({
     code: crashCode,
     language: 'python',
     input: '[1, 2, 3]',
@@ -91,7 +106,7 @@ def broken_fn(:
     return 42
 `.trim();
 
-  const res4 = await executeTrace({
+  const res4 = await runTraceFixture({
     code: badSyntaxCode,
     language: 'python',
   });

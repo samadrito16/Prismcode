@@ -21,6 +21,7 @@ export interface CoachResult {
   verified: boolean | null;
   suggestedCode?: string | null;
   suggestedEdits?: StudioEdit[];
+  sources?: Array<{ title: string; path: string }>;
   isAssisted: boolean;
   effectiveHintLevel: HintLevel;
   allowedHintLevel: HintLevel;
@@ -29,10 +30,14 @@ export interface CoachResult {
   usageId?: string;
 }
 
-interface CoachRequest {
+export interface CoachRequest {
   prompt: string;
-  problemId: string;
-  language: string;
+  problemId?: string;
+  language?: string;
+  contestId?: string;
+  roundId?: string;
+  assessmentId?: string;
+  completionReceipt?: string;
   code?: string;
   logs?: string;
   studioTask?: StudioTask;
@@ -45,6 +50,7 @@ interface CoachRequest {
 
 export interface CoachStatus {
   globalEnabled: boolean;
+  isProctoredSession?: boolean;
   liveAvailable: boolean;
   disabledModes: Partial<Record<AiMode, boolean>>;
   creditCosts: Record<AiMode, number>;
@@ -66,14 +72,6 @@ export function recordMasteryCoachDiagnosis(problemId: string, pattern: string, 
   });
 }
 
-export function recordReviewCoachRun(problemId: string, signal?: AbortSignal) {
-  return apiRequest('/ai/review/' + encodeURIComponent(problemId) + '/run', {
-    method: 'POST',
-    signal,
-    silent: true,
-  });
-}
-
 export function sendCoachFeedback(feedback: {
   usageId?: string;
   feature: CoachMode;
@@ -85,7 +83,7 @@ export function sendCoachFeedback(feedback: {
 }
 
 export async function streamCoach(
-  mode: CoachMode,
+  mode: AiMode,
   request: CoachRequest,
   signal: AbortSignal,
   onDelta: (text: string) => void,

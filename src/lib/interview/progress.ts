@@ -63,7 +63,8 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
     return initialRound === undefined ? getStoredActiveRound() : initialRound;
   });
 
-  const [activeScorecard, setActiveScorecard] = useState<InterviewScorecard | null>(null);
+  const [activeScorecard, setActiveScorecard] = useState<InterviewScorecard | null>(() =>
+    round?.isCompleted ? computeInterviewScorecard(round) : null);
   const [tabSwitchAlert, setTabSwitchAlert] = useState<number | null>(null);
   const [isFullscreenActive, setIsFullscreenActive] = useState(isAppFullscreen);
   const wasFullscreen = useRef(isFullscreenActive);
@@ -200,6 +201,9 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
   // Record submission result for current problem
   const recordSubmission = useCallback(
     (results: {
+      problemId: string;
+      code: string;
+      language: string;
       passed: boolean;
       passedCount: number;
       totalCount: number;
@@ -208,31 +212,21 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
     }) => {
       setRound((prev) => {
         if (!prev || prev.isCompleted) return prev;
-        const idx = prev.currentProblemIndex;
-
-        if (idx === 0) {
-          const nextP1 = {
-            ...prev.problem1State,
-            isSolved: prev.problem1State.isSolved || results.passed,
-            passedCount: Math.max(prev.problem1State.passedCount, results.passedCount),
-            totalCount: results.totalCount,
-            runtimeMs: results.runtimeMs ?? prev.problem1State.runtimeMs,
-            memoryMb: results.memoryMb ?? prev.problem1State.memoryMb,
-            attemptsCount: prev.problem1State.attemptsCount + 1,
-          };
-          return { ...prev, problem1State: nextP1 };
-        } else {
-          const nextP2 = {
-            ...prev.problem2State,
-            isSolved: prev.problem2State.isSolved || results.passed,
-            passedCount: Math.max(prev.problem2State.passedCount, results.passedCount),
-            totalCount: results.totalCount,
-            runtimeMs: results.runtimeMs ?? prev.problem2State.runtimeMs,
-            memoryMb: results.memoryMb ?? prev.problem2State.memoryMb,
-            attemptsCount: prev.problem2State.attemptsCount + 1,
-          };
-          return { ...prev, problem2State: nextP2 };
-        }
+        const key = results.problemId === prev.problem1.id ? 'problem1State'
+          : results.problemId === prev.problem2.id ? 'problem2State' : undefined;
+        if (!key) return prev;
+        const state = prev[key];
+        return { ...prev, [key]: {
+          ...state,
+          isSolved: state.isSolved || results.passed,
+          passedCount: Math.max(state.passedCount, results.passedCount),
+          totalCount: results.totalCount,
+          runtimeMs: results.runtimeMs ?? state.runtimeMs,
+          memoryMb: results.memoryMb ?? state.memoryMb,
+          attemptsCount: state.attemptsCount + 1,
+          latestSubmission: { code: results.code, language: results.language,
+            passedCount: results.passedCount, totalCount: results.totalCount },
+        } };
       });
     },
     []

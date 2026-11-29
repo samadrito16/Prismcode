@@ -37,7 +37,7 @@ export interface AiProvider {
   readonly name: AiProviderName;
   isConfigured(): boolean;
   generate(params: GenerateParams): Promise<GenerateResult>;
-  embed?(text: string): Promise<number[]>;
+  embed?(text: string, signal?: AbortSignal): Promise<number[]>;
 }
 
 interface TokenRatesUsdPerMillion {

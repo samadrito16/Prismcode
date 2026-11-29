@@ -85,8 +85,9 @@ export default function RoleSpecificWorkspace() {
   // Listen for iframe preview runtime errors
   useEffect(() => {
     const handleMessage = (evt: MessageEvent) => {
-      if (iframeRef.current && evt.source === iframeRef.current.contentWindow && evt.data?.type === 'PREVIEW_CONSOLE_ERROR') {
-        setPreviewError(evt.data.message || 'Script execution error');
+      if (iframeRef.current && evt.source === iframeRef.current.contentWindow && evt.origin === 'null'
+        && evt.data?.type === 'PREVIEW_CONSOLE_ERROR') {
+        setPreviewError(typeof evt.data.message === 'string' ? evt.data.message.slice(0, 800) : 'Script execution error');
       }
     };
     window.addEventListener('message', handleMessage);
@@ -155,14 +156,14 @@ export default function RoleSpecificWorkspace() {
     setActiveDeckTab('tests');
 
     try {
-      const results = await executeChallengeTests(challenge, files, iframeRef.current);
+      const results = await executeChallengeTests(challenge, files, theme === 'dark' ? 'dark' : 'light');
       setTestResults(results);
     } catch (err: unknown) {
       setTestError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsRunningTests(false);
     }
-  }, [challenge, files, isRunningTests]);
+  }, [challenge, files, isRunningTests, theme]);
 
   // Keyboard shortcut: Ctrl + Enter to run tests
   useEffect(() => {
@@ -594,7 +595,7 @@ export default function RoleSpecificWorkspace() {
                       key={iframeKey}
                       ref={iframeRef}
                       title="Component Live Preview"
-                      sandbox="allow-scripts allow-modals allow-same-origin"
+                      sandbox="allow-scripts"
                       srcDoc={bundledHtml}
                       className="w-full h-full border-none"
                     />

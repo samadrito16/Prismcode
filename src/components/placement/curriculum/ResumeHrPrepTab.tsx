@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FocusedAiCoach } from '../../ai/FocusedAiCoach';
 import {
   AlertTriangle,
   Award,
@@ -26,6 +27,7 @@ export default function ResumeHrPrepTab() {
   const [selectedHrCategory, setSelectedHrCategory] = useState<string>('all');
   const [expandedHrId, setExpandedHrId] = useState<string | null>(HR_QUESTIONS_BANK[0]?.id || null);
   const [copiedTemplate, setCopiedTemplate] = useState(false);
+  const [coachDraft, setCoachDraft] = useState({ resume: '', hr: '' });
 
   const filteredHrQuestions = HR_QUESTIONS_BANK.filter((q) => {
     if (selectedHrCategory === 'all') return true;
@@ -41,6 +43,25 @@ export default function ResumeHrPrepTab() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
+      <div className="panel-card space-y-3 p-4">
+        <label className="block text-sm font-semibold">
+          {activeSubTab === 'hr' ? 'Practice STAR answer' : 'Practice résumé bullet'}
+          <textarea className="mt-2 w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 text-sm"
+            rows={3} maxLength={3000} value={coachDraft[activeSubTab]} placeholder="Leave out names and contact details."
+            onChange={event => setCoachDraft(current => ({ ...current, [activeSubTab]: event.target.value }))} />
+        </label>
+        {coachDraft[activeSubTab].trim() && <FocusedAiCoach key={activeSubTab} mode="placement_practice"
+          title={activeSubTab === 'hr' ? 'STAR Coach' : 'Résumé Coach'}
+          logs={JSON.stringify({
+            draft: coachDraft[activeSubTab],
+            question: activeSubTab === 'hr' ? filteredHrQuestions.find(question => question.id === expandedHrId)?.question : undefined,
+          })}
+          actions={activeSubTab === 'hr' ? [
+            { label: 'Review my STAR answer', prompt: 'Review the draft for situation, task, action, and result. Suggest specific improvements without inventing experience.' },
+          ] : [
+            { label: 'Review my résumé bullet', prompt: 'Review this résumé bullet for clarity and ATS readability. Suggest improvements without inventing metrics or experience.' },
+          ]} />}
+      </div>
       {/* Header Info */}
       <div
         className="rounded-2xl border p-5 shadow-xs"

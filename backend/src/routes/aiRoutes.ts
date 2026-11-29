@@ -7,28 +7,22 @@ import { executeAiRequest, getCreditLimitForFacts } from '../services/ai/pipelin
 import { defaultModelRouter } from '../services/ai/providers/router.js';
 import { currentBillingPeriodStart, getAiRepository } from '../services/ai/repository.js';
 import { loadServerFacts } from '../services/ai/serverFacts.js';
-import { makeCanaryToken, runOutputGate } from '../services/ai/gates.js';
+import { makeCanaryToken, maskSecretsAndPii, runOutputGate } from '../services/ai/gates.js';
 import { getStudioChallenge, masteryPatternTerms } from '../services/ai/catalogLoader.js';
+import { checkSolutionLeak } from '../services/ai/verifier.js';
 import { studioFileSchema } from '../services/ai/studioEdits.js';
 import { db } from '../db/database.js';
-import type { AiMode, HintLevel } from '../services/ai/types.js';
+import { AI_MODES, type AiMode, type HintLevel } from '../services/ai/types.js';
+import { config } from '../config.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 const router = Router();
+router.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+});
 
-const VALID_MODES = new Set<AiMode>([
-  'learn',
-  'fix',
-  'explain_trace',
-  'find_bug',
-  'repo_fix',
-  'mastery',
-  'role_specific',
-  'editor',
-  'placement_practice',
-  'debrief',
-  'concept',
-  'site_help',
-]);
+const VALID_MODES = new Set<AiMode>(AI_MODES);
 
 const aiRequestSchema = z.object({
   prompt: z.string().min(1, 'Prompt cannot be empty').max(4096, 'Prompt exceeds 4KB limit'),
@@ -37,6 +31,7 @@ const aiRequestSchema = z.object({
   roundId: z.string().max(120).optional(),
   assessmentId: z.string().max(120).optional(),
   gradeReceipt: z.string().max(2048).optional(),
+  completionReceipt: z.string().max(2048).optional(),
   requestedHintLevel: z.number().int().min(0).max(4).optional(),
   confirmAssistedReveal: z.boolean().optional(),
   studioTask: z.enum(['clue', 'hint', 'drill', 'benchmark', 'patch']).optional(),
@@ -75,24 +70,9 @@ router.post('/mastery/:problemId/diagnosis', aiMinuteLimiter, async (req, res, n
   }
 });
 
-router.post('/review/:problemId/run', aiMinuteLimiter, async (req, res, next) => {
-  try {
-    const studio = getStudioChallenge(req.params.problemId);
-    if (studio?.owner !== 'review' || studio.entry.suite.runtime === 'python') {
-      res.status(404).json({ error: { message: 'Client-side review scenario not found.' } });
-      return;
-    }
-    const catalogUserId = getCatalogUser(req, res);
-    await db.recordAiReviewRun(catalogUserId, studio.entry.id);
-    res.status(204).end();
-  } catch (error) {
-    next(error);
-  }
-});
-
 const feedbackSchema = z.object({
   usageId: z.string().max(120).optional(),
-  feature: z.string().min(1).max(40),
+  feature: z.string().refine(feature => VALID_MODES.has(feature as AiMode)),
   problemId: z.string().max(120).optional(),
   rating: z.enum(['up', 'down', 'flag']),
   reason: z.string().max(1000).optional(),
@@ -115,12 +95,13 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
 
     res.json({
       constitutionVersion: CONSTITUTION_VERSION,
-      globalEnabled: flags.globalEnabled,
-      liveAvailable: flags.globalEnabled && defaultModelRouter.hasAnyConfiguredProvider()
+      globalEnabled: config.ai.enabled && flags.globalEnabled,
+      liveAvailable: config.ai.enabled && flags.globalEnabled && defaultModelRouter.hasAnyConfiguredProvider()
         && (await repo.getTodaySpendMicroUsd()) < flags.dailySpendCapMicroUsd,
       disabledModes: flags.disabledModes,
       plan: facts.userPlan,
       isAuthenticated: facts.isAuthenticated,
+      isProctoredSession: facts.integrityLock,
       credits: {
         limit: quota.creditsLimit,
         used: quota.creditsUsed,
@@ -142,7 +123,6 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     const contestId = typeof req.query.contestId === 'string' ? req.query.contestId : undefined;
     const roundId = typeof req.query.roundId === 'string' ? req.query.roundId : undefined;
     const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : undefined;
-    const confirmAssisted = req.query.assisted === 'true';
 
     const catalogUserId = getCatalogUser(req, res);
     const facts = await loadServerFacts({
@@ -154,7 +134,6 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
       contestId,
       roundId,
       assessmentId,
-      confirmAssistedReveal: confirmAssisted,
     });
 
     if (facts.integrityLock) {
@@ -169,15 +148,24 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     }
 
     const repo = getAiRepository();
+    if ((await repo.getRuntimeFlags()).disabledModes[facts.mode]) {
+      res.status(503).json({ error: { code: 'AI_MODE_PAUSED', message: 'This hint mode is temporarily paused.' } });
+      return;
+    }
     const all = await repo.listPregeneratedHints(problemId, facts.locale);
     const options = {
       canaries: [makeCanaryToken(problemId)],
       masteryAvoidKeywords: studio?.owner === 'mastery' ? masteryPatternTerms(studio.entry) : undefined,
       reviewPlantedBugs: studio?.owner === 'review' ? studio.entry.plantedBugs : undefined,
     };
-    const unlocked = all.filter((h) => h.reviewedBy && h.level <= facts.allowedHintLevel
-      && runOutputGate(h.body, { ...facts, effectiveHintLevel: h.level }, options).ok)
-      .map(({ level, body }) => ({ level, body }));
+    const unlocked = [];
+    for (const hint of all) {
+      if (!hint.reviewedBy || hint.level > facts.allowedHintLevel) continue;
+      const hintFacts = { ...facts, effectiveHintLevel: hint.level };
+      const gate = runOutputGate(hint.body, hintFacts, options);
+      if (!gate.ok || (await checkSolutionLeak(gate.sanitizedText, hintFacts)).leaked) continue;
+      unlocked.push({ level: hint.level, body: gate.sanitizedText });
+    }
 
     res.json({
       problemId,
@@ -195,18 +183,23 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
 });
 
 // POST /api/ai/feedback
-router.post('/feedback', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/feedback', aiMinuteLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = feedbackSchema.parse(req.body);
     const catalogUserId = getCatalogUser(req, res);
     const userId = req.user?.id || catalogUserId;
-    const saved = await getAiRepository().createFeedback({
+    const repo = getAiRepository();
+    if (body.usageId && !(await repo.usageBelongsTo(body.usageId, userId, body.feature))) {
+      res.status(404).json({ error: { message: 'Coaching response not found.' } });
+      return;
+    }
+    const saved = await repo.createFeedback({
       userId,
       usageId: body.usageId,
       feature: body.feature,
       problemId: body.problemId,
       rating: body.rating,
-      reason: body.reason,
+      reason: body.reason ? maskSecretsAndPii(body.reason).maskedText : undefined,
     });
     res.status(201).json(saved);
   } catch (err) {
@@ -243,7 +236,7 @@ router.post(
       function startStream() {
         if (res.headersSent) return;
         res.setHeader('Content-Type', 'text/event-stream');
-        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Cache-Control', 'private, no-store, no-transform');
         res.setHeader('X-Accel-Buffering', 'no');
         res.flushHeaders?.();
       }
@@ -258,6 +251,7 @@ router.post(
         roundId: body.roundId,
         assessmentId: body.assessmentId,
         gradeReceipt: body.gradeReceipt,
+        completionReceipt: body.completionReceipt,
         requestedHintLevel: body.requestedHintLevel as HintLevel | undefined,
         confirmAssistedReveal: body.confirmAssistedReveal,
         studioTask: body.studioTask,
@@ -269,7 +263,7 @@ router.post(
         failureSignature: body.failureSignature,
         repoSlices: body.repoSlices,
         history: body.history,
-        signal: abortController.signal,
+        signal: AbortSignal.any([abortController.signal, AbortSignal.timeout(65_000)]),
         onDelta: wantsStream
           ? (chunk) => {
               if (!res.destroyed && !res.writableEnded) {
@@ -298,7 +292,11 @@ router.post(
         if (!res.writableEnded) res.end();
         return;
       }
-      next(err);
+      if (err instanceof z.ZodError) {
+        next(err);
+        return;
+      }
+      next(new AppError('AI coaching is temporarily unavailable.', 503, 'AI_UNAVAILABLE'));
     }
   },
 );

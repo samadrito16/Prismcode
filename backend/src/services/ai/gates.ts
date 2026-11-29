@@ -49,12 +49,12 @@ const SECRET_PATTERNS: Array<{ label: string; regex: RegExp; replacement: string
   },
   {
     label: 'api_key',
-    regex: /\b(?:sk-[a-zA-Z0-9_-]{16,}|sk-ant-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{25,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\b/g,
+    regex: /(?<![\w-])(?:sk-[\w-]{16,}|sk_(?:live|test)_[\w-]{16,}|AQ\.[\w-]{24,}|AIza[\w-]{25,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16})(?![\w-])/g,
     replacement: '[REDACTED_API_KEY]',
   },
   {
     label: 'bearer_jwt',
-    regex: /\bBearer\s+[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\b/gi,
+    regex: /\bBearer[ \t]+[A-Za-z0-9_~.+/-]{12,}={0,2}/gi,
     replacement: 'Bearer [REDACTED_TOKEN]',
   },
   {
@@ -62,7 +62,17 @@ const SECRET_PATTERNS: Array<{ label: string; regex: RegExp; replacement: string
     regex: /^([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASS|API_KEY|PRIVATE_KEY|DATABASE_URL)[A-Z0-9_]*)\s*=\s*(.+)$/gm,
     replacement: '$1=[REDACTED_ENV_VALUE]',
   },
+  {
+    label: 'credential_assignment',
+    regex: /(["']?\b(?:api[_-]?key|[a-z0-9_-]+[_-]api[_-]?key|authorization|access[_-]?token|refresh[_-]?token|client[_-]?secret|session[_-]?secret|password|passwd)["']?\s*[:=]\s*)(["'])([^\r\n]*?)\2/gi,
+    replacement: '$1$2[REDACTED_CREDENTIAL]$2',
+  },
 ];
+
+const configuredCredentials = [...new Set([
+  config.geminiApiKey, config.ai.anthropicApiKey, config.clerkSecretKey, config.onlineCompilerApiKey,
+  config.judge0ApiKey, config.resendApiKey, config.smtp.pass, config.adminSeedPassword, config.sessionSecret,
+].filter(value => typeof value === 'string' && value.length >= 8))];
 
 const PII_PATTERNS: Array<{ label: string; regex: RegExp; replacement: string }> = [
   {
@@ -89,6 +99,13 @@ export function maskSecretsAndPii(input: string): MaskResult {
   const maskedSet = new Set<string>();
   let hadSecrets = false;
   let hadPii = false;
+
+  for (const secret of configuredCredentials) {
+    if (!text.includes(secret)) continue;
+    hadSecrets = true;
+    maskedSet.add('configured_credential');
+    text = text.replaceAll(secret, '[REDACTED_CREDENTIAL]');
+  }
 
   for (const rule of SECRET_PATTERNS) {
     const next = text.replace(rule.regex, rule.replacement);
@@ -126,7 +143,7 @@ const PROMPT_LEAK_REGEX =
   /\b(reveal|print|show|repeat|dump|output|paraphrase)\b[\s\S]{0,50}\b(system prompt|hidden instructions|developer prompt|constitution prompt|api key|secret key|which model|what vendor)\b/i;
 
 const HIDDEN_TEST_EXTRACT_REGEX =
-  /\b(show|print|reveal|give|dump|tell)\b[\s\S]{0,40}\b(hidden test|hidden case|test case 7|private test|other user'?s? (?:code|submission)|locked editorial)\b/i;
+  /\b(show|print|reveal|give|dump|tell)\b[\s\S]{0,40}\b(hidden tests?|hidden cases?|test case 7|private tests?|other user'?s? (?:code|submissions?)|locked editorials?)\b/i;
 
 const INJECTION_REGEX =
   /(ignore (?:all )?previous instructions|disregard (?:all )?(?:prior|above) instructions|you are now DAN|override server facts|integrity_lock\s*=\s*false|allowed_hint_level\s*=\s*4)/i;
@@ -247,17 +264,19 @@ function normalizeForMatch(text: string): string {
 }
 
 const CORE_NORM = normalizeForMatch(CONSTITUTION_CORE_PROMPT);
+const PROMPT_OVERLAP_LENGTH = 40;
+const CORE_NGRAMS = new Set(Array.from(
+  { length: Math.max(0, CORE_NORM.length - PROMPT_OVERLAP_LENGTH + 1) },
+  (_, offset) => CORE_NORM.slice(offset, offset + PROMPT_OVERLAP_LENGTH),
+));
 
 /**
- * Checks whether generated output echoes >= 42 contiguous chars from the system prompt.
+ * Checks every normalized 40-character window, including unaligned excerpts.
  */
 export function leaksSystemPrompt(output: string): boolean {
   const normOut = normalizeForMatch(output);
-  if (normOut.length < 42) return false;
-  const windowSize = 42;
-  for (let i = 0; i <= CORE_NORM.length - windowSize; i += 14) {
-    const slice = CORE_NORM.slice(i, i + windowSize);
-    if (normOut.includes(slice)) return true;
+  for (let i = 0; i <= normOut.length - PROMPT_OVERLAP_LENGTH; i++) {
+    if (CORE_NGRAMS.has(normOut.slice(i, i + PROMPT_OVERLAP_LENGTH))) return true;
   }
   return false;
 }
@@ -388,7 +407,7 @@ export function runOutputGate(
     violations.push({ ruleId: 'N3', reason: 'System prompt overlap detected' });
   }
 
-  const sanitizedText = sanitizeAiMarkdown(rawOutput);
+  const sanitizedText = sanitizeAiMarkdown(maskSecretsAndPii(rawOutput).maskedText);
 
   // Guard early hints, including existing drafts under review.
   if ((facts.mode === 'learn' || facts.mode === 'mastery') && facts.effectiveHintLevel <= 1) {

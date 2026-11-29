@@ -18,6 +18,8 @@ import { submitCode } from '../../services/executionService';
 import { useApp } from '../../context/AppContext';
 
 interface CodingRunnerSectionProps {
+  assessmentId: string;
+  attemptId?: string;
   question: CodingPlacementQuestion;
   questionNumber: number;
   totalQuestions: number;
@@ -37,6 +39,8 @@ const SUPPORTED_LANGUAGES = [
 ];
 
 export default function CodingRunnerSection({
+  assessmentId,
+  attemptId,
   question,
   questionNumber,
   totalQuestions,
@@ -95,7 +99,7 @@ export default function CodingRunnerSection({
     setIsRunning(true);
     setExecutionError('');
     try {
-      const res = await submitCode({ problemId: question.problemId, code, language });
+      const res = await submitCode({ problemId: question.problemId, code, language, assessmentId, attemptId });
       if (!res.gradeReceipt) throw new Error('No verified grade was returned.');
       setLastExecution({
         verdict: res.verdict, passed: res.totalPassed, total: res.totalTests, runtimeMs: res.runtimeMs,

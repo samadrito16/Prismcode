@@ -102,8 +102,12 @@ export function usePlacementSession(assessment: CompanyAssessment) {
 
   const [activeReport, setActiveReport] = useState<AssessmentReport | null>(null);
   const [gradedAssessment, setGradedAssessment] = useState<CompanyAssessment | null>(null);
+  const [completionReceipt, setCompletionReceipt] = useState<string>();
   const [gradeError, setGradeError] = useState('');
   const [gradeAttempt, setGradeAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
+  const startRequest = useRef<AbortController>();
   const [tabWarning, setTabWarning] = useState<boolean>(false);
 
   // Sync session state when assessment prop / URL route changes
@@ -120,19 +124,41 @@ export function usePlacementSession(assessment: CompanyAssessment) {
     });
     setActiveReport(null);
     setGradedAssessment(null);
+    setCompletionReceipt(undefined);
     setGradeError('');
   }, [assessment.id]);
 
-  const startAssessment = useCallback(() => {
-    setSession(current => current.startedAt ? current : { ...current, startedAt: Date.now() });
-  }, []);
+  useEffect(() => () => startRequest.current?.abort(), [assessment.id]);
 
-  const restartAssessment = useCallback(() => {
-    const fresh = { ...createNewSession(assessment), startedAt: Date.now() };
-    saveStoredActiveSession(fresh);
-    setSession(fresh);
-    setActiveReport(null);
+  const beginAssessment = useCallback(async (retake = false) => {
+    if (startRequest.current) return;
+    const controller = new AbortController();
+    startRequest.current = controller;
+    setStarting(true);
+    setStartError('');
+    try {
+      const attempt = await apiRequest<{ id: string; startedAt: number }>(
+        '/placement/' + encodeURIComponent(assessment.id) + '/start', { method: 'POST', signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      setSession(current => ({
+        ...(retake ? createNewSession(assessment) : current),
+        startedAt: attempt.startedAt, attemptId: attempt.id,
+      }));
+      setActiveReport(null);
+      setGradedAssessment(null);
+      setCompletionReceipt(undefined);
+      setGradeError('');
+    } catch (error) {
+      if (!controller.signal.aborted) setStartError(error instanceof Error ? error.message : 'Could not start the assessment.');
+    } finally {
+      startRequest.current = undefined;
+      if (!controller.signal.aborted) setStarting(false);
+    }
   }, [assessment]);
+
+  const startAssessment = () => void beginAssessment();
+  const restartAssessment = () => void beginAssessment(true);
 
   // Sync to localStorage
   useEffect(() => {
@@ -346,12 +372,12 @@ export function usePlacementSession(assessment: CompanyAssessment) {
     const receipts = Object.fromEntries(Object.entries(session.codingSubmissions).flatMap(([id, submission]) =>
       submission.gradeReceipt ? [[id, submission.gradeReceipt]] : [],
     ));
-    void apiRequest<{ report: AssessmentReport; assessment: CompanyAssessment }>(
+    void apiRequest<{ report: AssessmentReport; assessment: CompanyAssessment; completionReceipt: string }>(
       `/placement/${encodeURIComponent(assessment.id)}/grade`,
       {
         method: 'POST', signal: controller.signal,
         body: JSON.stringify({
-          answers: session.answers, receipts, startedAt: session.startedAt,
+          answers: session.answers, receipts, startedAt: session.startedAt, attemptId: session.attemptId,
           autoSubmitted: session.autoSubmitted, tabSwitchCount: session.tabSwitchCount,
         }),
       },
@@ -359,6 +385,7 @@ export function usePlacementSession(assessment: CompanyAssessment) {
       if (controller.signal.aborted) return;
       setActiveReport(result.report);
       setGradedAssessment(result.assessment);
+      setCompletionReceipt(result.completionReceipt);
       savePlacementHistoryItem(result.report);
       saveStoredActiveSession(null);
     }).catch(error => {
@@ -396,7 +423,10 @@ export function usePlacementSession(assessment: CompanyAssessment) {
     currentQuestion,
     activeReport,
     gradedAssessment,
+    completionReceipt,
     gradeError,
+    starting,
+    startError,
     retryGrade,
     tabWarning,
     setTabWarning,

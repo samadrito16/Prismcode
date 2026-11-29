@@ -1,0 +1,99 @@
+{
+  "overview": "PrismCode is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.",
+  "features": [
+    "Coding practice",
+    "In-browser workspace",
+    "Guided study",
+    "Interview and placement preparation",
+    "Code review practice",
+    "Progress tracking",
+    "Personalized interface"
+  ],
+  "roadmap": [
+    {
+      "id": "placement-simulator",
+      "title": "Company Online Assessment Simulator",
+      "description": "Practice realistic multi-section online recruitment exams with countdown section timers, on-screen calculators, TCS iON question matrices, and national percentile scorecards.",
+      "path": "/placement"
+    },
+    {
+      "id": "problem-arena",
+      "title": "Curated Problem Arena",
+      "description": "Solve handcrafted coding challenges spanning Easy, Medium, and Hard tiers. Build algorithmic intuition with automated test suites, edge-case diffing, and multi-language execution telemetry.",
+      "path": "/problems"
+    },
+    {
+      "id": "pattern-mastery",
+      "title": "Subgoal Pattern Mastery Studio",
+      "description": "Stop memorizing brute-force solutions. Decompose complex DSA problems into foundational mental models, critical boundaries, and optimal subgoal blueprints.",
+      "path": "/mastery"
+    },
+    {
+      "id": "ai-code-review",
+      "title": "Code Review & Debugging Arena",
+      "description": "The critical interview dimension missed by traditional platforms. Audit multi-file broken repositories, detect subtle concurrency race conditions, and catch flawed AI-generated PR code.",
+      "path": "/review"
+    },
+    {
+      "id": "learning-paths",
+      "title": "Guided DSA Learning Paths",
+      "description": "Structured step-by-step curricula taking you from fundamental coding mechanics to advanced interview-ready data structures with progressive prerequisites.",
+      "path": "/learning-paths"
+    },
+    {
+      "id": "cloud-ide",
+      "title": "Cloud IDE & Container Sandbox",
+      "description": "Experience a modern cloud code editor powered by the VS Code Monaco Engine, paired with isolated Linux Docker containers for safe, instant multi-language execution.",
+      "path": "/workspace/two-sum"
+    },
+    {
+      "id": "daily-challenges",
+      "title": "Daily Challenges & 14-Day Streak",
+      "description": "Build disciplined consistency with daily hand-picked algorithmic challenges. Test your speed and edge-case intuition under simulated interview conditions.",
+      "path": "/daily-challenges"
+    },
+    {
+      "id": "competitive-benchmarks",
+      "title": "Competitive Benchmarking & Leaderboard",
+      "description": "Every submission is benchmarked against real executions from developers across the platform. Strive for optimal solutions that minimize runtime and memory overhead.",
+      "path": "/leaderboard"
+    },
+    {
+      "id": "progress-analytics",
+      "title": "Progress Analytics & Activity Heatmap",
+      "description": "Visualize your entire engineering growth trajectory with a 52-week GitHub-style contribution heatmap and in-depth performance analytics.",
+      "path": "/progress"
+    }
+  ],
+  "policies": {
+    "privacy": [
+      "Introduction & Scope",
+      "Information We Collect",
+      "How We Use Information",
+      "Third-Party Subprocessors",
+      "Cookies & Local Storage",
+      "Privacy Controls & Rights",
+      "Data Security Architecture",
+      "Data Retention & Deletion",
+      "GDPR & CCPA Compliance",
+      "Children’s Privacy",
+      "Policy Updates",
+      "Contact & Inquiries"
+    ],
+    "terms": [
+      "Acceptance of Terms",
+      "User Accounts & Security",
+      "Sandbox & Acceptable Use",
+      "Intellectual Property & Code Ownership",
+      "Leaderboard & Fair Play",
+      "Compiler Execution & SLA",
+      "Disclaimer of Warranties",
+      "Limitation of Liability",
+      "Indemnification",
+      "Suspension & Termination",
+      "Governing Law & Disputes",
+      "Modifications to Terms",
+      "Legal Contact"
+    ]
+  }
+}

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
+import { useAi } from '../context/AiContext';
 import { useApp } from '../context/AppContext';
 import { getLenis } from '../lib/smoothScroll';
 import AccountMenu from './AccountMenu';
@@ -36,6 +37,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const location = useLocation();
   const { openCommandPalette } = useUi();
   const { user } = useAuth();
+  const { drawerAvailable, openDrawer } = useAi();
   const { theme, setTheme } = useApp();
 
   const [openMenu, setOpenMenu] = useState<NavDropdown>(null);
@@ -516,6 +518,9 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
 
         {/* Right Side: Search, Theme, Settings & Accounts */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {drawerAvailable && <button type="button" className="top-nav-icon-btn"
+            aria-label="Ask PrismCode AI" aria-haspopup="dialog" title="Ask PrismCode AI (Ctrl/Cmd+Shift+A)"
+            onClick={() => openDrawer()}><Sparkles size={15} /></button>}
           {/* Quick Search */}
           <button
             type="button"

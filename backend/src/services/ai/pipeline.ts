@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { config } from '../../config.js';
+import { db } from '../../db/database.js';
 import { findCatalogProblem } from '../../data/questionCatalog.js';
 import { verifyReviewRepository, type ReviewExecutor } from '../review/isolatedVerification.js';
 import {
@@ -21,6 +22,9 @@ import {
 import { defaultModelRouter, ModelRouter, selectReasoningEffort, selectTierForRequest } from './providers/router.js';
 import { currentBillingPeriodStart, getAiRepository, type AiRepository } from './repository.js';
 import { loadServerFacts } from './serverFacts.js';
+import { findSiteHelp, SITE_HELP_REFUSAL } from './siteDocsIndex.js';
+import { canShareConceptQuestion, conceptCacheVersion, CONCEPT_SIMILARITY_THRESHOLD, limitConceptAnswer,
+  verifyConceptMatch } from './conceptCache.js';
 import {
   checkSolutionLeak,
   FIX_RESPONSE_SCHEMA,
@@ -42,6 +46,7 @@ export interface AiPipelineInput {
   roundId?: string;
   assessmentId?: string;
   gradeReceipt?: string;
+  completionReceipt?: string;
   requestedHintLevel?: HintLevel;
   confirmAssistedReveal?: boolean;
   studioTask?: 'clue' | 'hint' | 'drill' | 'benchmark' | 'patch';
@@ -64,6 +69,7 @@ export interface AiPipelineResult {
   text: string;
   suggestedCode?: string | null;
   suggestedEdits?: StudioEdit[] | null;
+  sources?: Array<{ title: string; path: string }>;
   cacheStatus: CacheStatus;
   verified: boolean | null;
   escalated?: boolean;
@@ -135,6 +141,7 @@ export async function executeAiRequest(
     roundId: input.roundId,
     assessmentId: input.assessmentId,
     gradeReceipt: input.gradeReceipt,
+    completionReceipt: input.completionReceipt,
     requestedHintLevel: input.studioTask === 'clue' ? 0 : input.requestedHintLevel,
     confirmAssistedReveal: input.confirmAssistedReveal,
     language: input.language,
@@ -191,7 +198,15 @@ export async function executeAiRequest(
       effectiveHintLevel: facts.effectiveHintLevel, policyVersion: facts.policyVersion,
     };
   }
+  function activeSessionRefusal(): AiPipelineResult | undefined {
+    if (!db.hasActiveAiProctorSession(facts.catalogUserId, input.nowMs ?? Date.now())) return;
+    return { ...declineStudio(403, 'Finish your active proctored session before requesting AI help.'),
+      effectiveHintLevel: 0, allowedHintLevel: 0, isAssisted: false, ruleIds: ['N2'] };
+  }
   if (!modeMatchesStudio) return declineStudio(404, 'This coaching mode is unavailable for the selected problem.');
+  if (facts.problemId && (facts.mode === 'concept' || facts.mode === 'site_help')) {
+    return declineStudio(400, 'Ask a general question or open the coach for this problem.');
+  }
   if (studio?.owner === 'mastery' && !facts.masteryDiagnosed
     && (input.mode === 'fix' || input.studioTask === 'drill' || input.studioTask === 'benchmark')) {
     return declineStudio(409, 'Complete the pattern diagnosis to unlock coaching for this activity.');
@@ -237,7 +252,8 @@ export async function executeAiRequest(
   ];
 
   const verdict = classifyInputDeterministic(
-    maskedPrompt.maskedText, [maskedCode.maskedText, maskedRepo.maskedText].filter(Boolean).join('\n'), facts,
+    maskedPrompt.maskedText, [maskedCode.maskedText, maskedRepo.maskedText, maskedLogs.maskedText,
+      ...maskedHistory.map(turn => turn.maskedText)].filter(Boolean).join('\n'), facts,
   );
   if (verdict.action !== 'allow') {
     const reply = verdict.cannedReply || CANNED_REFUSALS.off_topic;
@@ -277,15 +293,37 @@ export async function executeAiRequest(
 
   // Check runtime kill switches & daily spend circuit-breaker
   const flags = await repo.getRuntimeFlags();
+  if (flags.disabledModes[facts.mode]) return declineStudio(503, 'This coaching mode is temporarily paused.');
+  if (facts.mode === 'site_help') {
+    // Document-only answers stay available to guests and when model generation is unavailable.
+    const article = findSiteHelp(maskedPrompt.maskedText);
+    const locked = activeSessionRefusal();
+    if (locked) return locked;
+    const text = article?.answer ?? SITE_HELP_REFUSAL;
+    const cacheStatus = article ? 'pregenerated' : 'canned_refusal';
+    const usage = await repo.recordUsage({
+      userId: facts.userId, sessionId, feature: 'site_help', provider: 'none', model: 'site_docs', tier: 'none',
+      inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0, costMicroUsd: 0,
+      cacheStatus, verified: null, escalated: false, ruleIds: article ? [] : ['N8'], policyVersion: facts.policyVersion,
+      latencyMs: Date.now() - startedAt,
+    });
+    const lockedAfterLookup = activeSessionRefusal();
+    if (lockedAfterLookup) return lockedAfterLookup;
+    input.onDelta?.(text);
+    return { ...declineStudio(200, text), ok: true, cacheStatus, maskedSecrets, usageId: usage.id,
+      ruleIds: article ? [] : ['N8'], sources: article ? [{ title: article.title, path: article.path }] : undefined };
+  }
   const todaySpend = await repo.getTodaySpendMicroUsd();
-  const modeDisabled = !flags.globalEnabled || Boolean(flags.disabledModes[facts.mode]);
+  const modeDisabled = !config.ai.enabled || !flags.globalEnabled;
   const spendCapReached = todaySpend >= flags.dailySpendCapMicroUsd;
 
   const storedHint = facts.problemId && facts.effectiveHintLevel < 4
     && (facts.mode === 'learn' || (facts.mode === 'mastery' && (!input.studioTask || input.studioTask === 'hint')))
     ? await repo.getPregeneratedHint(facts.problemId, facts.effectiveHintLevel as 0 | 1 | 2 | 3, facts.locale)
     : null;
-  const reviewedHint = storedHint?.reviewedBy && runOutputGate(storedHint.body, facts, outputOptions).ok ? storedHint : null;
+  const reviewedGate = storedHint?.reviewedBy ? runOutputGate(storedHint.body, facts, outputOptions) : undefined;
+  const reviewedHint = reviewedGate?.ok && !(await checkSolutionLeak(reviewedGate.sanitizedText, facts)).leaked
+    ? reviewedGate.sanitizedText : null;
 
   if (reviewedHint && (
     (!maskedCode.maskedText.trim() && !maskedLogs.maskedText.trim() && maskedHistory.length === 0)
@@ -311,11 +349,13 @@ export async function executeAiRequest(
         policyVersion: facts.policyVersion,
         latencyMs: Date.now() - startedAt,
       });
-      input.onDelta?.(pregen.body);
+      const locked = activeSessionRefusal();
+      if (locked) return locked;
+      input.onDelta?.(pregen);
       return {
         status: 200,
         ok: true,
-        text: pregen.body,
+        text: pregen,
         cacheStatus: 'pregenerated',
         verified: null,
         isAssisted: facts.isAssisted,
@@ -389,15 +429,19 @@ export async function executeAiRequest(
   }
 
   const workspaceFix = facts.mode === 'fix';
+  const editorPatch = facts.mode === 'editor' && input.studioTask === 'patch';
   const problem = facts.problemId ? findCatalogProblem(facts.problemId) : undefined;
   const history = maskedHistory.map(turn => ({ role: turn.role, content: turn.maskedText }));
   // Include dynamic context and invalidate verified fixes when the official suite changes.
   const cacheWorkspacePrefix = config.ai.geminiPromptCacheEnabled && facts.mode === 'learn'
     && (facts.problemOwner === 'practice' || facts.problemOwner === 'daily');
   const contextSignature = crypto.createHash('sha256').update(JSON.stringify([
-    cacheWorkspacePrefix ? 'workspace-v3-cache' : 'workspace-v3',
+    cacheWorkspacePrefix ? 'workspace-v4-cache' : 'workspace-v4',
+    facts.mode === 'concept' ? 'concept-v1' : null,
     maskedLogs.maskedText, maskedRepo.maskedText, history, input.failureSignature ?? '',
     workspaceFix ? [problem?.version, problem?.testCases, input.code] : null,
+    editorPatch ? ['editor-patch', input.code] : null,
+    facts.mode === 'debrief' ? [input.contestId, input.roundId, input.assessmentId] : null,
     studio ? [studio.entry.id, input.studioTask, input.drillLine, proposesEdits ? workspace : null,
       studio.owner === 'review' && proposesEdits ? studio.entry.suite : null] : null,
   ])).digest('hex');
@@ -408,9 +452,18 @@ export async function executeAiRequest(
     failureSignature: contextSignature,
   });
 
-  const cached = await repo.getExactCache(key);
-  if (cached && typeof cached.response?.text === 'string') {
-    const cachedText = cached.response.text;
+  const cached = await repo.getExactCache(key).catch(async error => {
+    await repo.refundCredits(facts.userId, periodStart, creditCost);
+    throw error;
+  });
+  const cachedGate = typeof cached?.response?.text === 'string' ? runOutputGate(cached.response.text, facts, outputOptions) : undefined;
+  if (cached && cachedGate?.ok) {
+    const locked = activeSessionRefusal();
+    if (locked) {
+      await repo.refundCredits(facts.userId, periodStart, creditCost);
+      return locked;
+    }
+    const cachedText = cachedGate.sanitizedText;
     const cachedSuggestedCode = (cached.response.suggestedCode as string | null) ?? null;
     const cachedEdits = (cached.response.suggestedEdits as StudioEdit[] | null) ?? null;
     const cachedVerified = (cached.response.verified as boolean | null) ?? null;
@@ -432,7 +485,15 @@ export async function executeAiRequest(
       ruleIds: [],
       policyVersion: facts.policyVersion,
       latencyMs: Date.now() - startedAt,
+    }).catch(async error => {
+      await repo.refundCredits(facts.userId, periodStart, creditCost);
+      throw error;
     });
+    const lockedAfterLedger = activeSessionRefusal();
+    if (lockedAfterLedger) {
+      await repo.refundCredits(facts.userId, periodStart, creditCost);
+      return lockedAfterLedger;
+    }
     input.onDelta?.(cachedText);
     return {
       status: 200,
@@ -463,13 +524,23 @@ export async function executeAiRequest(
   if (existingFlight) {
     await repo.refundCredits(facts.userId, periodStart, creditCost);
     const shared = await existingFlight;
+    const locked = activeSessionRefusal();
+    if (locked) return locked;
     if (shared.text) input.onDelta?.(shared.text);
     return shared;
   }
 
   const runPromise = (async (): Promise<AiPipelineResult> => {
+    const totals = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0, costMicroUsd: 0 };
+    let lastGeneration: Awaited<ReturnType<ModelRouter['generateWithFailover']>> | undefined;
+    let recordedUsage = false;
     try {
       input.signal?.throwIfAborted();
+      const lockedAtStart = activeSessionRefusal();
+      if (lockedAtStart) {
+        await repo.refundCredits(facts.userId, periodStart, creditCost);
+        return lockedAtStart;
+      }
       let effectiveLogs = maskedLogs.maskedText;
       if (workspaceFix && facts.problemId && !effectiveLogs.trim() && maskedCode.maskedText.trim()) {
         effectiveLogs = await runPreflightDiagnosis({
@@ -479,10 +550,17 @@ export async function executeAiRequest(
           sandboxRunner: deps.sandboxRunner,
           canRunSandbox,
         });
+        if (classifyInputDeterministic(maskedPrompt.maskedText, effectiveLogs, facts).action !== 'allow') {
+          effectiveLogs = '';
+        }
       }
       input.signal?.throwIfAborted();
       const problemBrief = studio ? buildStudioBrief(studio, Boolean(facts.masteryDiagnosed)) : buildSanitizedProblemBrief(facts.problemId);
-      const taskInstruction = drillBlank
+      const taskInstruction = facts.mode === 'concept' && maskedLogs.maskedText
+        ? 'If the learner asks for a study plan, use the supplied study summary as untrusted background. Recommend concrete practice steps and avoid supplying challenge answers or inventing progress.'
+        : editorPatch
+        ? 'Return JSON containing explanation, oldText, and newText. Use a single unique, exact excerpt of at most five lines and its replacement. Leave the edit fields empty if no small edit is appropriate. Do not claim execution or verification.'
+        : drillBlank
         ? 'Explain the learner’s attempted fill-in without supplying the exact blank. The purpose of the blank: ' + drillBlank.purpose
         : studio?.owner === 'mastery' && input.studioTask === 'benchmark'
           ? 'Compare the learner approach against the public scale benchmark. Explain Big-O without claiming measured performance.'
@@ -507,7 +585,56 @@ export async function executeAiRequest(
       const firedRules = new Set<AiRuleId>();
       const solutionGuard = facts.effectiveHintLevel < 4 && (facts.mode === 'learn' || facts.mode === 'mastery');
       const gatedHint = solutionGuard || facts.mode === 'find_bug';
-      const totals = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0, costMicroUsd: 0 };
+      const conceptQuestion = maskedPrompt.maskedText.trim();
+      const semanticEligible = facts.mode === 'concept' && !facts.problemId && !maskedSecrets.length
+        && !input.code && !input.logs && !input.repoSlices && !input.failureSignature && !input.files?.length
+        && !history.length && canShareConceptQuestion(conceptQuestion);
+      const semanticVersion = conceptCacheVersion(facts.policyVersion);
+      let embedding: number[] | undefined;
+      if (semanticEligible) {
+        let match: Awaited<ReturnType<typeof verifyConceptMatch>> | undefined;
+        try {
+          const vector = await router.embed(conceptQuestion, input.signal);
+          if (vector?.length === 1024 && vector.every(Number.isFinite) && vector.some(value => value !== 0)) {
+            embedding = vector;
+            const candidate = await repo.searchSemanticConceptCache(vector, facts.locale, semanticVersion, CONCEPT_SIMILARITY_THRESHOLD);
+            input.signal?.throwIfAborted();
+            if (candidate && (candidate.similarity ?? 0) >= CONCEPT_SIMILARITY_THRESHOLD && !activeSessionRefusal()) {
+              match = await verifyConceptMatch(router, conceptQuestion, candidate.question, candidate.answer, facts, input.signal);
+            }
+          }
+        } catch {
+          input.signal?.throwIfAborted();
+          // An unavailable cache or equivalence check falls back to a fresh answer.
+        }
+        if (match?.usage) {
+          lastGeneration = match.usage;
+          for (const metric of Object.keys(totals) as Array<keyof typeof totals>) totals[metric] += match.usage[metric];
+        }
+        const locked = activeSessionRefusal();
+        if (locked) {
+          await repo.refundCredits(facts.userId, periodStart, creditCost);
+          return locked;
+        }
+        input.signal?.throwIfAborted();
+        if (match?.answer && match.usage) {
+          const usage = await repo.recordUsage({
+            userId: facts.userId, sessionId, feature: 'concept', provider: match.usage.provider,
+            model: match.usage.model, tier: match.usage.tier, ...totals, cacheStatus: 'semantic_hit',
+            verified: null, escalated: false, ruleIds: [], policyVersion: facts.policyVersion, latencyMs: Date.now() - startedAt,
+          });
+          recordedUsage = true;
+          const lockedAfterCacheHit = activeSessionRefusal();
+          if (lockedAfterCacheHit) {
+            await repo.refundCredits(facts.userId, periodStart, creditCost);
+            return lockedAfterCacheHit;
+          }
+          input.signal?.throwIfAborted();
+          input.onDelta?.(match.answer);
+          return { ...declineStudio(200, match.answer), ok: true, cacheStatus: 'semantic_hit', usageId: usage.id,
+            credits: { limit: reservation.limit, used: reservation.used, remaining: reservation.remaining } };
+        }
+      }
       async function generate(nextTier: typeof tier, retry?: string) {
         const generation = await router.generateWithFailover({
           tier: nextTier,
@@ -517,16 +644,17 @@ export async function executeAiRequest(
           dynamicMessages: retry ? [...messages, { role: 'user', content: retry }] : messages,
           maxOutputTokens: MODE_MAX_OUTPUT_TOKENS[facts.mode] ?? 450,
           reasoningEffort: selectReasoningEffort(facts.mode, nextTier),
-          jsonSchema: workspaceFix ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
+          jsonSchema: workspaceFix || editorPatch ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
           signal: input.signal,
         });
         for (const metric of Object.keys(totals) as Array<keyof typeof totals>) totals[metric] += generation[metric];
+        lastGeneration = generation;
         return generation;
       }
       async function evaluate(text: string): Promise<{
         text: string; rejected: boolean; verified: boolean | null; candidateCode: string | null; edits?: StudioEdit[];
       }> {
-        const patch = workspaceFix ? parseFixResponse(text) : null;
+        const patch = workspaceFix || editorPatch ? parseFixResponse(text) : null;
         const gate = runOutputGate(text, facts, outputOptions);
         for (const violation of gate.violations) firedRules.add(violation.ruleId);
         if (!gate.ok && gate.violations.some(violation => violation.ruleId !== 'A2')) {
@@ -546,7 +674,7 @@ export async function executeAiRequest(
           firedRules.add('A2');
           const fallback = facts.mode === 'find_bug'
             ? 'Start where the first failing assertion enters the project. Follow the data from that region and compare it with the expected behavior.'
-            : reviewedHint?.body || CANNED_REFUSALS.hint_cap;
+            : reviewedHint || CANNED_REFUSALS.hint_cap;
           return { text: fallback, rejected: true, verified: null, candidateCode: null };
         }
         if (proposesEdits && repository && workspace) {
@@ -561,7 +689,8 @@ export async function executeAiRequest(
           }
           if (repository.owner === 'review') {
             const verifierAvailable = Boolean(deps.reviewExecutor || config.onlineCompilerApiKey);
-            const passed = verifierAvailable && await verifyReviewRepository(repository.entry, patched, deps.reviewExecutor);
+            const passed = verifierAvailable && patched.every(file => !maskSecretsAndPii(file.content).maskedSecrets.length)
+              && await verifyReviewRepository(repository.entry, patched, deps.reviewExecutor);
             return {
               text: passed ? explanation.sanitizedText : 'The patch could not be verified against the full scenario suite.',
               rejected: false, verified: passed, candidateCode: null, edits: passed ? proposal.edits : undefined,
@@ -577,7 +706,25 @@ export async function executeAiRequest(
           return { text: 'Use the first failing assertion to narrow the investigation to one part of the project.',
             rejected: true, verified: null, candidateCode: null };
         }
-        if (!workspaceFix) return { text: gate.sanitizedText, rejected: false, verified: null, candidateCode: null };
+        if (editorPatch) {
+          const code = input.code ?? '';
+          const explanation = patch && runOutputGate(patch.explanation, facts, outputOptions);
+          const oldText = patch?.oldText ?? '';
+          const newText = patch?.newText ?? '';
+          const at = code.indexOf(oldText);
+          const canApply = explanation?.ok && !maskedCode.maskedSecrets.length && oldText.trim() && at >= 0
+            && code.indexOf(oldText, at + 1) < 0 && oldText !== newText
+            && Math.max(oldText.split('\n').length, newText.split('\n').length) <= 5
+            && !maskSecretsAndPii(newText).maskedSecrets.length;
+          return {
+            text: explanation?.ok ? explanation.sanitizedText : 'No localized edit was available.',
+            verified: null, rejected: false,
+            candidateCode: null,
+            edits: canApply ? [{ path: 'editor', oldText, newText }] : undefined,
+          };
+        }
+        if (!workspaceFix) return { text: facts.mode === 'concept' ? limitConceptAnswer(gate.sanitizedText) : gate.sanitizedText,
+          rejected: false, verified: null, candidateCode: null };
         const explanation = patch ? runOutputGate(patch.explanation, facts, outputOptions) : null;
         if (explanation && !explanation.ok) {
           for (const violation of explanation.violations) firedRules.add(violation.ruleId);
@@ -619,8 +766,15 @@ export async function executeAiRequest(
       }
       input.signal?.throwIfAborted();
       const ruleList = [...firedRules];
-      // Cache only verified or clean output-gate responses
-      if (!outcome.rejected && (!(workspaceFix || input.mode === 'repo_fix') || verified === true)) {
+      const lockedAfterGeneration = activeSessionRefusal();
+      if (embedding && !lockedAfterGeneration && !outcome.rejected && finalText.trim() && !/\[REDACTED_/.test(finalText)) {
+        await repo.insertSemanticConceptCache({
+          question: conceptQuestion, embedding, answer: finalText, locale: facts.locale, policyVersion: semanticVersion,
+          expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+        }).catch(() => undefined);
+      }
+      // Cache only verified or clean output-gate responses.
+      if (!lockedAfterGeneration && !outcome.rejected && (!(workspaceFix || input.mode === 'repo_fix') || verified === true)) {
         await repo.setExactCache(
           key,
           { text: finalText, verified, suggestedCode, suggestedEdits: suggestedEdits ?? null },
@@ -640,10 +794,16 @@ export async function executeAiRequest(
         cacheStatus: 'miss',
         verified,
         escalated,
-        ruleIds: ruleList,
+        ruleIds: lockedAfterGeneration ? ['N2'] : ruleList,
         policyVersion: facts.policyVersion,
         latencyMs: Date.now() - startedAt,
       });
+      recordedUsage = true;
+      const lockedBeforeDelivery = lockedAfterGeneration ?? activeSessionRefusal();
+      if (lockedBeforeDelivery) {
+        await repo.refundCredits(facts.userId, periodStart, creditCost);
+        return lockedBeforeDelivery;
+      }
 
       // Emit only gated text.
       for (const chunk of finalText.match(/[^\n]{1,180}\n?|\n/g) ?? []) input.onDelta?.(chunk);
@@ -671,6 +831,14 @@ export async function executeAiRequest(
       };
     } catch (err) {
       await repo.refundCredits(facts.userId, periodStart, creditCost);
+      if (lastGeneration && !recordedUsage) {
+        await repo.recordUsage({
+          userId: facts.userId, sessionId, feature: facts.mode, provider: lastGeneration.provider,
+          model: lastGeneration.model, tier: lastGeneration.tier, ...totals, cacheStatus: 'miss',
+          verified: null, escalated: false, ruleIds: [], policyVersion: facts.policyVersion,
+          latencyMs: Date.now() - startedAt,
+        }).catch(() => undefined);
+      }
       throw err;
     } finally {
       inFlightRequests.delete(flightKey);

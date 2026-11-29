@@ -92,7 +92,7 @@ export const MODE_CREDIT_COSTS: Record<AiMode, number> = {
   placement_practice: 1,
   debrief: 3,
   concept: 1,
-  site_help: 1,
+  site_help: 0,
 };
 
 export const MODE_MAX_OUTPUT_TOKENS: Record<AiMode, number> = {

@@ -19,6 +19,7 @@ import type { Contest, ContestParticipantStanding } from '../types/contest';
 import { useAuth } from '../context/AuthContext';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 import FocusGuardBanner from '../components/interview/FocusGuardBanner';
+import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import {
   isAppFullscreen,
   requestAppFullscreen,
@@ -211,6 +212,7 @@ export default function ContestArena() {
         ]);
         if (mounted) {
           setContest(c);
+          if (c?.status === 'completed') setIsContestFinished(true);
           setStandings(s);
           setStatus('ready');
         }
@@ -237,6 +239,29 @@ export default function ContestArena() {
       clearInterval(timer);
     };
   }, [contestId]);
+
+  useEffect(() => {
+    if (!contest || contest.status === 'completed') return;
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const latest = await contestService.getContest(contest.id);
+        if (!cancelled && latest?.status === 'completed') {
+          setContest(latest);
+          setIsContestFinished(true);
+          return;
+        }
+      } catch {
+        // The existing contest remains visible while completion is checked again.
+      }
+      if (!cancelled) timer = setTimeout(refresh, 15_000);
+    };
+    const untilEnd = Date.parse(contest.endTime) - Date.now();
+    if (!Number.isFinite(untilEnd)) return;
+    timer = setTimeout(refresh, Math.min(Math.max(0, untilEnd + 500), 2_147_000_000));
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [contest]);
 
   const totalPossiblePoints = useMemo(() => {
     return contest?.problems.reduce((sum, p) => sum + p.points, 0) || 1800;
@@ -576,6 +601,12 @@ export default function ContestArena() {
                       )}
                     </div>
 
+                    {contest.status === 'completed' && <div className="mt-4">
+                      <FocusedAiCoach mode="debrief" title="Contest Upsolving"
+                        scope={{ contestId: contest.id, problemId: prob.problemId }}
+                        logs={JSON.stringify({ title: prob.title, difficulty: prob.difficulty, result: userSolve })}
+                        actions={[{ label: 'Upsolve with AI', prompt: 'Explain a reasonable approach for this completed contest problem and suggest how to practice it. Use only known results, and do not invent submission details.' }]} />
+                    </div>}
                     <div className="mt-5 pt-4 border-t flex items-center justify-between" style={{ borderColor: 'var(--ca-border)' }}>
                       <span className="text-[11px] text-muted font-mono">
                         {prob.solvedCount > 0 ? `${prob.solvedCount} solves` : 'Open challenge'}

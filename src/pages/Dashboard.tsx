@@ -15,6 +15,8 @@ import {
 import { Link } from 'react-router-dom';
 import { platformRoadmapCards, type RoadmapCardData } from '../data/platformRoadmap';
 import DashboardHero from '../components/DashboardHero';
+import { StudyCoachButton } from '../components/ai/StudyCoachButton';
+import { useApp } from '../context/AppContext';
 import SlidingTopicsTicker from '../components/SlidingTopicsTicker';
 import {
   DailyChallengeCard,
@@ -22,9 +24,14 @@ import {
 } from '../components/OverviewSections';
 
 export default function Dashboard() {
+  const { solvedIds, activityLog } = useApp();
   return (
     <div className="space-y-12 dashboard-page pb-20 animate-in fade-in">
       <DashboardHero />
+      <div className="flex justify-end">
+        <StudyCoachButton title="dashboard" question="Help me pick a short coding practice session for today."
+          summary={{ solvedCount: solvedIds.length, recentActivityCount: activityLog.slice(0, 10).length }} />
+      </div>
 
       {/* ─────────────────────────────────────────────────────────────
           2. DUAL SLIDING TOPIC LINES (TICKER)

@@ -1,10 +1,13 @@
 import { findCatalogProblem } from '../../data/questionCatalog.js';
 import { db } from '../../db/database.js';
 import { resolveEffectiveUserPlan } from '../entitlements.js';
-import { readPlacementGrade } from '../placementVerification.js';
+import { readPlacementCompletion } from '../placementVerification.js';
+import rawAssessments from '../../data/placementCatalog.json' with { type: 'json' };
+import type { CompanyAssessment } from '../../types/placement.js';
 import type { PublicUser } from '../../types/index.js';
 import type { AiMode, HintLevel, ServerFacts } from './types.js';
 import { getStudioChallenge } from './catalogLoader.js';
+import { normalizeLanguageId } from '../languageRegistry.js';
 
 export const CONSTITUTION_VERSION = '1.0.0';
 
@@ -19,6 +22,7 @@ export interface ServerFactsInput {
   roundId?: string;
   assessmentId?: string;
   gradeReceipt?: string;
+  completionReceipt?: string;
   requestedHintLevel?: HintLevel;
   confirmAssistedReveal?: boolean;
   masteryDiagnosed?: boolean;
@@ -51,9 +55,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       ? db.getContestOwningProblem(input.problemId)
       : undefined;
 
-    const contestCompleted = Boolean(
-      contest && (contest.status === 'completed' || now > Date.parse(contest.endTime)),
-    );
+    const contestCompleted = Boolean(contest && now > Date.parse(contest.endTime));
 
     if (!contest || !contestCompleted) {
       integrityLock = true;
@@ -89,18 +91,16 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   // 3. Live placement assessment proctoring lock (Rule N2)
   if (!integrityLock && (input.assessmentId || problemOwner === 'placement')) {
     let validDebriefReceipt = false;
-    if (input.mode === 'debrief' && input.gradeReceipt) {
-      const parsedGrade = readPlacementGrade(input.gradeReceipt);
-      const catalogProblem = input.problemId ? findCatalogProblem(input.problemId) : undefined;
-      if (
-        parsedGrade &&
-        parsedGrade.userId === input.catalogUserId &&
-        (!input.problemId ||
-          (parsedGrade.problemId === input.problemId &&
-            (!catalogProblem || parsedGrade.version === catalogProblem.version)))
-      ) {
-        validDebriefReceipt = true;
-      }
+    if (input.mode === 'debrief' && input.assessmentId && input.completionReceipt) {
+      const completion = readPlacementCompletion(input.completionReceipt);
+      const assessment = (rawAssessments as unknown as CompanyAssessment[]).find(item => item.id === input.assessmentId);
+      const attempt = db.getPlacementAttempt(input.catalogUserId, input.assessmentId);
+      validDebriefReceipt = Boolean(
+        assessment && completion?.assessmentId === assessment.id && completion.userId === input.catalogUserId
+        && (attempt ? completion.attemptId === attempt.id && completion.submittedAt === attempt.submittedAt : !completion.attemptId)
+        && (!input.problemId || assessment.sections.some(section => section.questions.some(question =>
+          question.type === 'coding' && question.problemId === input.problemId))),
+      );
     }
 
     if (!validDebriefReceipt) {
@@ -108,6 +108,16 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       integrityReason =
         'AI assistance is disabled during timed placement assessments. Complete and submit your assessment to review explanations.';
     }
+  }
+
+  if (!integrityLock && input.mode === 'debrief'
+    && [input.contestId, input.roundId, input.assessmentId].filter(Boolean).length !== 1) {
+    integrityLock = true;
+    integrityReason = 'Open a completed round, assessment, or contest to request a debrief.';
+  }
+  if (!integrityLock && db.hasActiveAiProctorSession(input.catalogUserId, now)) {
+    integrityLock = true;
+    integrityReason = 'Finish your active proctored session before requesting AI help.';
   }
 
   // 4. Server-side Hint Ladder level computation (Section 1.5)
@@ -119,7 +129,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   let masteryDiagnosed = false;
   let allowedHintLevel: HintLevel = 1;
 
-  if (!integrityLock && problemId) {
+  if (!integrityLock && problemId && problemOwner && input.mode !== 'debrief') {
     const submissions = isAuthenticated
       ? db.listSubmissions(userId).filter((s) => s.problemId === problemId)
       : [];
@@ -201,7 +211,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     isAssisted,
     masteryDiagnosed: studio?.owner === 'mastery' ? masteryDiagnosed : undefined,
     locale: 'en',
-    language: input.language,
+    language: input.language?.trim().toLowerCase() === 'html' ? 'html' : normalizeLanguageId(input.language),
     policyVersion: CONSTITUTION_VERSION,
     submissionCount,
     failedSubmissionCount,

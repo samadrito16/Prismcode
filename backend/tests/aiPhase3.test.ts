@@ -417,14 +417,16 @@ try {
     assert.equal(await verifyReviewRepository(js.entry, corrected, runFixture), true, id);
   }
 
-  // Client-side JS/TS review run recording unlocks L2 and L3; Python and unknown IDs are rejected.
+  // Local JS/TS test reports are not server evidence. Elapsed time still unlocks coaching.
   assert.equal((await fetch(api + '/review/rev-006/run', { method: 'POST' })).status, 404);
   assert.equal((await fetch(api + '/review/nonexistent-id/run', { method: 'POST' })).status, 404);
   assert.equal((await fetch(api + '/hints/rev-005').then(r => r.json())).allowedHintLevel, 1);
-  assert.equal((await fetch(api + '/review/rev-005/run', { method: 'POST' })).status, 204);
-  assert.equal((await fetch(api + '/hints/rev-005').then(r => r.json())).allowedHintLevel, 2);
-  assert.equal((await fetch(api + '/review/rev-005/run', { method: 'POST' })).status, 204);
-  assert.equal((await fetch(api + '/hints/rev-005').then(r => r.json())).allowedHintLevel, 3);
+  assert.equal((await fetch(api + '/review/rev-005/run', { method: 'POST' })).status, 404);
+  const localReviewScope = { ...base, mode: 'find_bug' as const, problemId: 'rev-005' };
+  const firstSeen = Date.parse(db.getAiProblemSession(user.id, 'rev-005')!.firstSeenAt);
+  assert.equal((await loadServerFacts(localReviewScope)).allowedHintLevel, 1);
+  assert.equal((await loadServerFacts({ ...localReviewScope, nowMs: firstSeen + 300_000 })).allowedHintLevel, 2);
+  assert.equal((await loadServerFacts({ ...localReviewScope, nowMs: firstSeen + 600_000 })).allowedHintLevel, 3);
 
   // 5. Role-Specific Mentor uses track metadata, current files, failures, and blocks reference/N6 leaks.
   for (const id of ['star-rating', 'rate-limiter-middleware', 'customer-churn-sql']) {

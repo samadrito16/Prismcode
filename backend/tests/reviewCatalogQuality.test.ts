@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { getAllReviewScenarios } from '../../src/lib/review/catalog';
-import { runReviewScenarioTests } from '../../src/lib/review/testRunner';
+import { buildClientJsReviewProgram } from '../../src/lib/review/testRunner';
 import { buildPythonReviewProgram } from '../src/services/review/pythonHarnesses';
 
 for (const scenario of getAllReviewScenarios()) {
@@ -10,8 +10,10 @@ for (const scenario of getAllReviewScenarios()) {
   const original = Object.fromEntries(scenario.files.map(file => [file.filename, file.content]));
   const fixed = { ...original, ...Object.fromEntries(suite.solutionFiles.map(file => [file.filename, file.content])) };
   async function run(files: Record<string, string>): Promise<boolean[]> {
-    if (!suite || suite.executionMode === 'client_js') {
-      return (await runReviewScenarioTests(scenario, files)).map(result => result.passed);
+    if (suite.executionMode === 'client_js') {
+      // The Node fixture runs only the checked-in catalog sources. The browser uses an isolated frame.
+      const report = await new Function(buildClientJsReviewProgram(scenario, files))();
+      return report.map((test: { passed: boolean }) => test.passed);
     }
     const code = buildPythonReviewProgram(scenario.id, Object.entries(files).map(([filename, content]) => ({ filename, content })));
     const result = spawnSync(process.env.PRISMCODE_PYTHON || 'python', ['-c', code], {

@@ -1,3 +1,4 @@
+import { runIsolatedPreview } from '../isolatedPreview';
 import { transpileModuleSource } from '../../../backend/src/services/review/moduleSource';
 export { stripTypeScriptSyntax, transpileModuleSource } from '../../../backend/src/services/review/moduleSource';
 
@@ -10,129 +11,86 @@ import {
 /**
  * Minimal browser-safe Buffer shim for Node utilities (e.g. cursorCodec.ts).
  */
-const BrowserBuffer = {
-  from(input: string, encoding: 'utf8' | 'base64' = 'utf8') {
-    if (encoding === 'base64') {
-      const bin = atob(input);
+function createBrowserBuffer() {
+  return {
+    from(input: string, encoding: 'utf8' | 'base64' = 'utf8') {
+      if (encoding === 'base64') {
+        const bin = atob(input);
+        return {
+          toString(outEnc: 'utf8' | 'base64' = 'utf8') {
+            if (outEnc === 'base64') return input;
+            const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+            return new TextDecoder().decode(bytes);
+          },
+        };
+      }
+      const utf8Bytes = new TextEncoder().encode(input);
       return {
         toString(outEnc: 'utf8' | 'base64' = 'utf8') {
-          if (outEnc === 'base64') return input;
-          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-          return new TextDecoder().decode(bytes);
+          if (outEnc === 'utf8') return input;
+          let bin = '';
+          utf8Bytes.forEach((b) => {
+            bin += String.fromCharCode(b);
+          });
+          return btoa(bin);
         },
       };
-    }
-    const utf8Bytes = new TextEncoder().encode(input);
-    return {
-      toString(outEnc: 'utf8' | 'base64' = 'utf8') {
-        if (outEnc === 'utf8') return input;
-        let bin = '';
-        utf8Bytes.forEach((b) => {
-          bin += String.fromCharCode(b);
-        });
-        return btoa(bin);
-      },
-    };
-  },
-};
-
-/**
- * Executes a JS/TS review scenario locally using a real CommonJS module cache
- * (preserving circular require semantics!) and injected shims.
- */
-async function executeClientJsSuite(
-  scenario: ReviewScenario,
-  editedFiles: Record<string, string>,
-): Promise<ReviewTestResult[]> {
-  const suite = scenario.testSuite;
-  if (!suite) {
-    return [];
-  }
-
-  const startTime = performance.now();
-  const fileMap: Record<string, string> = {};
-  for (const f of scenario.files) {
-    fileMap[f.filename] = editedFiles[f.filename] ?? f.content;
-  }
-
-  let moduleCache: Record<string, { exports: any }> = {};
-  const externalModules: Record<string, any> = {};
-  const sandboxGlobals: Record<string, any> = {
-    Buffer: BrowserBuffer,
-    process: { env: {} },
-  };
-
-  function resolveFilename(request: string): string {
-    const clean = request.replace(/^\.\//, '');
-    if (fileMap[clean] !== undefined) return clean;
-    for (const ext of ['.js', '.ts']) {
-      if (fileMap[clean + ext] !== undefined) return clean + ext;
-    }
-    return clean;
-  }
-
-  function customRequire(request: string): any {
-    if (Object.prototype.hasOwnProperty.call(externalModules, request)) {
-      return externalModules[request];
-    }
-
-    const resolved = resolveFilename(request);
-    if (fileMap[resolved] === undefined) {
-      throw new Error(`Cannot find module '${request}'`);
-    }
-
-    // Real CommonJS behavior: register empty exports object BEFORE evaluating module body
-    if (moduleCache[resolved]) {
-      return moduleCache[resolved].exports;
-    }
-
-    const mod = { exports: {} as any };
-    moduleCache[resolved] = mod;
-
-    const transpiled = transpileModuleSource(resolved, fileMap[resolved]);
-    const globalNames = Object.keys(sandboxGlobals);
-    const globalValues = globalNames.map((k) => sandboxGlobals[k]);
-
-    const factory = new Function(
-      'module',
-      'exports',
-      'require',
-      ...globalNames,
-      transpiled,
-    );
-    factory(mod, mod.exports, customRequire, ...globalValues);
-
-    return mod.exports;
-  }
-
-  const ctx = {
-    require: customRequire,
-    resetModules() {
-      moduleCache = {};
-    },
-    setExternalModule(name: string, impl: any) {
-      externalModules[name] = impl;
-    },
-    setGlobal(name: string, val: any) {
-      sandboxGlobals[name] = val;
     },
   };
+}
 
-  const runnerFactory = new Function(`return (${suite.harnessCode});`);
-  const runTests = runnerFactory();
-  const rawResults: Array<Partial<ReviewTestResult>> = await runTests(ctx);
-  const elapsed = Math.max(1, Math.round(performance.now() - startTime));
+/** Build the local runner. Production executes it in an opaque-origin frame. */
+export function buildClientJsReviewProgram(scenario: ReviewScenario, edits: Record<string, string>): string {
+  if (!scenario.testSuite) throw new Error('Missing Review test suite.');
+  const modules = Object.fromEntries(scenario.files.map(file => [
+    file.filename, transpileModuleSource(file.filename, edits[file.filename] ?? file.content),
+  ]));
+  return 'return (' + runReviewModules.toString() + ')(' + JSON.stringify(modules) + ', ('
+    + scenario.testSuite.harnessCode + '), (' + createBrowserBuffer.toString() + ')());';
+}
 
-  return suite.testCases.map((tc) => {
-    const match = rawResults.find((r) => r.testId === tc.id);
+function runReviewModules(
+  files: Record<string, string>,
+  runTests: (context: unknown) => unknown,
+  buffer: ReturnType<typeof createBrowserBuffer>,
+) {
+  let cache: Record<string, { exports: unknown }> = Object.create(null);
+  const external: Record<string, unknown> = Object.create(null);
+  const globals: Record<string, unknown> = { Buffer: buffer, process: { env: {} } };
+
+  const context = {
+    require(request: string) {
+      if (Object.prototype.hasOwnProperty.call(external, request)) return external[request];
+      const clean = request.replace(/^\.\//, '');
+      const resolved = [clean, clean + '.js', clean + '.ts'].find(name => Object.prototype.hasOwnProperty.call(files, name));
+      if (!resolved) throw new Error('Unknown module: ' + request);
+      if (Object.prototype.hasOwnProperty.call(cache, resolved)) return cache[resolved].exports;
+
+      const module: { exports: unknown } = { exports: {} };
+      cache[resolved] = module;
+      const factory = new Function('module', 'exports', 'require', ...Object.keys(globals), files[resolved]);
+      factory(module, module.exports, context.require, ...Object.values(globals));
+      return module.exports;
+    },
+    resetModules() { cache = Object.create(null); },
+    setExternalModule(name: string, value: unknown) { external[name] = value; },
+    setGlobal(name: string, value: unknown) { globals[name] = value; },
+  };
+  return runTests(context);
+}
+
+async function executeClientJsSuite(scenario: ReviewScenario, edits: Record<string, string>): Promise<ReviewTestResult[]> {
+  const start = performance.now();
+  const raw = await runIsolatedPreview<Array<Partial<ReviewTestResult>>>(buildClientJsReviewProgram(scenario, edits));
+  if (!Array.isArray(raw)) throw new Error('The local runner returned an invalid report.');
+  return scenario.testSuite!.testCases.map(test => {
+    const result = raw.find(item => item?.testId === test.id);
     return {
-      testId: tc.id,
-      title: tc.title,
-      passed: Boolean(match?.passed),
-      error: match?.error,
-      expected: match?.expected,
-      actual: match?.actual,
-      durationMs: elapsed,
+      testId: test.id, title: test.title, passed: result?.passed === true,
+      error: typeof result?.error === 'string' ? result.error.slice(0, 1200) : undefined,
+      expected: typeof result?.expected === 'string' ? result.expected.slice(0, 1200) : undefined,
+      actual: typeof result?.actual === 'string' ? result.actual.slice(0, 1200) : undefined,
+      durationMs: Math.max(1, Math.round(performance.now() - start)),
     };
   });
 }

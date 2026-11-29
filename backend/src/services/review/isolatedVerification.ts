@@ -8,6 +8,32 @@ import type { StudioChallenge } from '../ai/catalogLoader.js';
 type ReviewEntry = Extract<StudioChallenge, { owner: 'review' }>['entry'];
 type ReviewFiles = Array<{ path: string; content: string }>;
 export type ReviewExecutor = typeof executeCode;
+export interface ReviewReportRow {
+  testId: string;
+  passed: boolean;
+  error?: string;
+  actual?: string;
+  expected?: string;
+}
+
+export function parseReviewReport(stdout: string, sentinel: string, testIds: string[]): ReviewReportRow[] | null {
+  const frames = stdout.split(/\r?\n/).filter(line => line.startsWith(sentinel));
+  if (frames.length !== 1 || frames[0].length > 64_000) return null;
+  try {
+    const rows: unknown = JSON.parse(frames[0].slice(sentinel.length));
+    if (!Array.isArray(rows) || rows.length !== testIds.length) return null;
+    const result = new Map<string, ReviewReportRow>();
+    const bounded = (value: unknown) => typeof value === 'string' ? value.slice(0, 1200) : undefined;
+    for (const row of rows) {
+      if (!row || !testIds.includes(row.testId) || result.has(row.testId) || typeof row.passed !== 'boolean') return null;
+      result.set(row.testId, { testId: row.testId, passed: row.passed, error: bounded(row.error),
+        actual: bounded(row.actual), expected: bounded(row.expected) });
+    }
+    return testIds.map(id => result.get(id)!);
+  } catch {
+    return null;
+  }
+}
 
 function buildJsReviewProgram(harness: string, files: ReviewFiles, sentinel: string): string {
   const modules = Object.fromEntries(files.map(({ path, content }) => [path, transpileModuleSource(path, content)]));
@@ -63,13 +89,8 @@ export async function verifyReviewRepository(
     const result = await execute(runtime, getCompilerId(runtime), program, '', true);
     if (result.exitCode !== 0) return false;
 
-    const frames = result.stdout.split(/\r?\n/).filter(line => line.startsWith(sentinel));
-    if (frames.length !== 1) return false;
-    const parsed: unknown = JSON.parse(frames[0].slice(sentinel.length));
-    if (!Array.isArray(parsed) || parsed.length !== entry.suite.tests.length
-      || parsed.some(test => !test || typeof test.testId !== 'string' || test.passed !== true)) return false;
-    const passed = new Set(parsed.map(test => test.testId));
-    return entry.suite.tests.every(test => passed.has(test.id));
+    return parseReviewReport(result.stdout, sentinel, entry.suite.tests.map(test => test.id))
+      ?.every(test => test.passed) === true;
   } catch {
     return false;
   }

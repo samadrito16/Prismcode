@@ -154,7 +154,10 @@ export type AuditAction =
   | 'update_problem'
   | 'delete_problem'
   | 'import_problems'
-  | 'update_user_role';
+  | 'update_user_role'
+  | 'update_ai_controls'
+  | 'approve_ai_hint'
+  | 'triage_ai_report';
 
 export interface AuditLog {
   id: string;

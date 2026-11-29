@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Rows,
   Server,
+  Sparkles,
   Terminal,
   Trash2,
   X,
@@ -36,6 +37,8 @@ import Tooltip from '../components/ui/Tooltip';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EditorLoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
+import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
+import { restrictPreviewHtml } from '../lib/isolatedPreview';
 import { attachLocalAutocomplete, LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 
 export type EditorLanguage =
@@ -365,6 +368,7 @@ export default function StandaloneEditor() {
 
   // Output console state
   const [output, setOutput] = useState<string>('');
+  const [outputSource, setOutputSource] = useState<{ code: string; language: EditorLanguage }>();
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [activeConsoleTab, setActiveConsoleTab] = useState<'output' | 'input' | 'preview'>('output');
@@ -401,6 +405,7 @@ export default function StandaloneEditor() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   // File naming
   const [fileName, setFileName] = useState<string>(currentLangConfig.defaultFile);
@@ -582,8 +587,10 @@ export default function StandaloneEditor() {
       }
 
       setOutput(logs.join('\n'));
+      setOutputSource({ code, language });
     } catch (err: any) {
       setOutput(`[Execution Exception]\n${err?.message || err}`);
+      setOutputSource({ code, language });
     } finally {
       setIsRunning(false);
     }
@@ -764,6 +771,11 @@ export default function StandaloneEditor() {
               <Download size={14} />
             </button>
           </Tooltip>
+
+          <button type="button" className="workspace-icon-button" aria-label="AI Assistant" aria-expanded={assistantOpen}
+            aria-controls="editor-ai-drawer" title="AI Assistant" onClick={() => setAssistantOpen(open => !open)}>
+            <Sparkles size={14} />
+          </button>
 
           {/* Keyboard Shortcuts */}
           <Tooltip content="Keyboard shortcuts" shortcut="?" align="end">
@@ -1096,9 +1108,9 @@ export default function StandaloneEditor() {
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
                     <iframe
-                      srcDoc={code}
+                      srcDoc={restrictPreviewHtml(code)}
                       title="Live Preview"
-                      sandbox="allow-scripts allow-modals"
+                      sandbox="allow-scripts"
                       className="w-full h-full border-none bg-white"
                     />
                   </div>
@@ -1108,6 +1120,22 @@ export default function StandaloneEditor() {
           )}
         </section>
       </div>
+
+      {assistantOpen && (
+        <aside id="editor-ai-drawer" className="fixed inset-y-0 right-0 z-40 w-full max-w-sm overflow-y-auto border-l bg-[var(--ca-surface)] p-4 shadow-xl">
+          <button className="btn-secondary float-right" type="button" aria-label="Close AI Assistant"
+            onClick={() => setAssistantOpen(false)}><X size={15} /></button>
+          <FocusedAiCoach key={language} mode="editor" title="AI Assistant" code={code}
+            language={language} logs={outputSource?.code === code && outputSource.language === language ? output : undefined}
+            onApply={setCode} actions={[
+              { label: 'Explain code', prompt: 'Explain what this code does and identify the main decisions.' },
+              { label: 'Dry-run', prompt: 'Walk through this code with a small illustrative input. Label assumptions and do not claim execution.' },
+              { label: 'Debug output', prompt: 'Diagnose the issue in the code and visible execution output. Separate observations from hypotheses.' },
+              { label: 'Review code', prompt: 'Review correctness, readability, and complexity. Prioritize changes with concrete reasons.' },
+              { label: 'Suggest a minimal diff', prompt: 'Suggest a minimal edit for the most relevant issue in this code.', patch: true },
+            ]} />
+        </aside>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           4. CONFIRM RESET MODAL

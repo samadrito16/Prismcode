@@ -151,6 +151,7 @@ export interface CodingSubmissionResult {
 
 export interface ActiveAssessmentSession {
   assessmentId: string;
+  attemptId?: string;
   startedAt: number;
   currentSectionIndex: number;
   currentQuestionIndex: number;

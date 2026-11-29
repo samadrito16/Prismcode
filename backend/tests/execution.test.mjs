@@ -1,5 +1,7 @@
 import assert from 'node:assert';
 import path from 'node:path';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: path.resolve('backend', '.env') });
@@ -9,7 +11,12 @@ import { runTestCases } from '../dist/services/onlineCompilerService.js';
 import { parseBatchCasesOutput, compareOutputs, extractSentinelOutput } from '../dist/services/execution/outputNormalizer.js';
 import { buildBatchExecutionSource } from '../dist/services/execution/harnessBuilder.js';
 import { BACKEND_LANGUAGES, isSupportedLanguage, getCompilerId } from '../dist/services/languageRegistry.js';
-import { db } from '../dist/db/database.js';
+import { Database } from '../dist/db/database.js';
+import { config } from '../dist/config.js';
+
+const scratch = await mkdtemp(path.join(tmpdir(), 'prismcode-execution-tests-'));
+const db = new Database(path.join(scratch, 'db.json'));
+const live = process.argv.includes('--live');
 
 let passedTests = 0;
 let totalTests = 0;
@@ -34,6 +41,10 @@ async function itAsync(name, fn) {
   } catch (err) {
     console.error(`  [FAIL] ${name}:`, err.message);
   }
+}
+
+function itRemote(name, fn) {
+  if (live) return itAsync(name, fn);
 }
 
 async function runCasesWithRetry(language, code, cases, options = {}) {
@@ -274,7 +285,10 @@ func twoSum(nums []int, target int) []int {
 
   console.log('\n--- 4. Testing End-to-End Batch Execution with OnlineCompiler API ---');
 
-  await itAsync('runs multiple Python test cases in ONE single remote call', async () => {
+  if (live && !config.onlineCompilerApiKey) throw new Error('Set ONLINECOMPILER_API_KEY to run the live compiler checks.');
+  if (!live) console.log('  [SKIP] Live compiler checks. Run npm run test:execution:live to enable them.');
+
+  await itRemote('runs multiple Python test cases in ONE single remote call', async () => {
     const userCode = `
 def two_sum(nums, target):
     seen = {}
@@ -302,7 +316,7 @@ def two_sum(nums, target):
     assert.strictEqual(result.cases[2].passed, true);
   });
 
-  await itAsync('runs multiple JavaScript test cases in ONE single remote call', async () => {
+  await itRemote('runs multiple JavaScript test cases in ONE single remote call', async () => {
     const userCode = `
 function twoSum(nums, target) {
   const map = new Map();
@@ -329,7 +343,7 @@ function twoSum(nums, target) {
     assert.strictEqual(result.totalTests, 3);
   });
 
-  await itAsync('reports Wrong Answer correctly when a case fails', async () => {
+  await itRemote('reports Wrong Answer correctly when a case fails', async () => {
     const buggyCode = `
 def two_sum(nums, target):
     return [0, 0] # Always wrong
@@ -345,7 +359,7 @@ def two_sum(nums, target):
     assert.strictEqual(result.cases[0].passed, false);
   });
 
-  await itAsync('reports Compilation Error on syntax failure', async () => {
+  await itRemote('reports Compilation Error on syntax failure', async () => {
     const syntaxErrorCode = `
 def two_sum(nums, target
     this is invalid syntax {{{
@@ -360,7 +374,7 @@ def two_sum(nums, target
     assert.strictEqual(result.verdict, 'Compilation Error');
   });
 
-  await itAsync('runs multiple C++ test cases in ONE single remote call', async () => {
+  await itRemote('runs multiple C++ test cases in ONE single remote call', async () => {
     const cppCode = `
 #include <vector>
 #include <unordered_map>
@@ -392,7 +406,7 @@ public:
     assert.strictEqual(result.totalTests, 3);
   });
 
-  await itAsync('runs multiple Java test cases via reflection in ONE single remote call', async () => {
+  await itRemote('runs multiple Java test cases via reflection in ONE single remote call', async () => {
     const javaCode = `
 class Solution {
     public int[] twoSum(int[] nums, int target) {
@@ -421,7 +435,7 @@ class Solution {
     assert.strictEqual(result.totalTests, 3);
   });
 
-  await itAsync('runs multiple SQL test cases with schema isolation and order invariance in ONE single call', async () => {
+  await itRemote('runs multiple SQL test cases with schema isolation and order invariance in ONE single call', async () => {
     const sqlCode = `
 SELECT department, COUNT(*) as cnt FROM employees GROUP BY department ORDER BY department;
 `;
@@ -604,7 +618,7 @@ fn isSameTree(p: Vec<Option<i32>>, q: Vec<Option<i32>>) -> bool {
   ];
 
   for (const suite of newLanguageSuites) {
-    await itAsync(`runs multi-case ${suite.label} array solution via OnlineCompiler`, async () => {
+    await itRemote(`runs multi-case ${suite.label} array solution via OnlineCompiler`, async () => {
       const result = await runCasesWithRetry(suite.language, suite.arrayCode, arrayCases, {
         functionNameHint: suite.arrayFn,
       });
@@ -614,7 +628,7 @@ fn isSameTree(p: Vec<Option<i32>>, q: Vec<Option<i32>>) -> bool {
       assert.strictEqual(result.totalTests, 3);
     });
 
-    await itAsync(`runs multi-case ${suite.label} scalar/nullable-tree solution via OnlineCompiler`, async () => {
+    await itRemote(`runs multi-case ${suite.label} scalar/nullable-tree solution via OnlineCompiler`, async () => {
       const result = await runCasesWithRetry(suite.language, suite.scalarCode, scalarTreeCases, {
         functionNameHint: suite.scalarFn,
       });
@@ -624,7 +638,7 @@ fn isSameTree(p: Vec<Option<i32>>, q: Vec<Option<i32>>) -> bool {
       assert.strictEqual(result.totalTests, 3);
     });
 
-    await itAsync(`reports Wrong Answer for ${suite.label}`, async () => {
+    await itRemote(`reports Wrong Answer for ${suite.label}`, async () => {
       const result = await runCasesWithRetry(suite.language, suite.wrongCode, arrayCases.slice(0, 1), {
         functionNameHint: suite.arrayFn,
       });
@@ -633,7 +647,7 @@ fn isSameTree(p: Vec<Option<i32>>, q: Vec<Option<i32>>) -> bool {
       assert.strictEqual(result.totalPassed, 0);
     });
 
-    await itAsync(`reports Compilation Error for ${suite.label}`, async () => {
+    await itRemote(`reports Compilation Error for ${suite.label}`, async () => {
       const result = await runCasesWithRetry(suite.language, suite.compileErrorCode, arrayCases.slice(0, 1), {
         functionNameHint: suite.arrayFn,
       });
@@ -688,11 +702,15 @@ fn isSameTree(p: Vec<Option<i32>>, q: Vec<Option<i32>>) -> bool {
   console.log(`================================\n`);
 
   if (passedTests !== totalTests) {
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-runAllTests().catch((e) => {
-  console.error('Fatal test error:', e);
-  process.exit(1);
-});
+try {
+  await runAllTests();
+} catch (error) {
+  console.error('Fatal test error:', error);
+  process.exitCode = 1;
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}

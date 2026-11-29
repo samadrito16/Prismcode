@@ -53,6 +53,8 @@ export async function runCode(options: {
 
 export async function submitCode(options: {
   problemId: string;
+  assessmentId?: string;
+  attemptId?: string;
   roundId?: string;
   contestId?: string;
   code: string;

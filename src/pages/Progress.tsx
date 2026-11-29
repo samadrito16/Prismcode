@@ -57,6 +57,8 @@ import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
 
 type TopicFilter = 'all' | 'strong' | 'needs_focus';
 
+import { StudyCoachButton } from '../components/ai/StudyCoachButton';
+
 export default function Progress() {
   const {
     solvedIds,
@@ -173,9 +175,13 @@ export default function Progress() {
         <h2 className="page-title mt-0">Your Progress</h2>
         <p className="page-subtitle">See what you’ve marked solved locally, how consistently you practice, and where to focus next.</p>
       </div>
-      <Link to="/profile" className="btn-secondary shrink-0">
-        <UserRound size={15}/> View profile
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <StudyCoachButton title="progress" question="Based on my practice summary, what two things should I study next?"
+          summary={{ currentStreak, completedDailyCount, weakestTopics: weakTopics.slice(0, 5)
+            .map(({ topic, solved, total }) => ({ topic, solved, total })),
+            practiceMinutes: Math.round(practiceSeconds / 60) }} />
+        <Link to="/profile" className="btn-secondary shrink-0"><UserRound size={15}/> View profile</Link>
+      </div>
     </section>
 
     <div

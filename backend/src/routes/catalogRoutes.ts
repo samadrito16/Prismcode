@@ -135,13 +135,19 @@ catalogRouter.get('/daily/questions/:id', (req, res) => {
   res.json(publicQuestion(problem));
 });
 
-catalogRouter.get('/contests/:contestId/questions/:id', (req, res) => {
-  const contest = db.getContestById(req.params.contestId);
-  const problem = findCatalogProblem(req.params.id);
-  if (!contest || contest.status === 'upcoming' || problem?.owner !== 'contest'
-    || !contest.problems.some(entry => entry.problemId === problem.id)) {
-    res.status(404).json({ error: { message: 'Contest question is unavailable.' } });
-    return;
+catalogRouter.get('/contests/:contestId/questions/:id', async (req, res, next) => {
+  try {
+    const contest = db.getContestById(req.params.contestId);
+    const problem = findCatalogProblem(req.params.id);
+    if (!contest || contest.status === 'upcoming' || problem?.owner !== 'contest'
+      || !contest.problems.some(entry => entry.problemId === problem.id)) {
+      res.status(404).json({ error: { message: 'Contest question is unavailable.' } });
+      return;
+    }
+    if (contest.status === 'active') await db.lockAiForContest(getCatalogUser(req, res), contest);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(publicQuestion(problem));
+  } catch (error) {
+    next(error);
   }
-  res.json(publicQuestion(problem));
 });

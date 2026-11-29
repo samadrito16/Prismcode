@@ -21,6 +21,8 @@ import { ActiveInterviewRound, InterviewScorecard } from '../../types/interview'
 import { editorialsService } from '../../services/editorialsService';
 import type { ProblemEditorial } from '../../types';
 import TimeAllocationChart from './TimeAllocationChart';
+import { FocusedAiCoach } from '../ai/FocusedAiCoach';
+import { apiRequest } from '../../lib/api';
 
 interface InterviewScorecardViewProps {
   scorecard: InterviewScorecard;
@@ -39,6 +41,23 @@ export default function InterviewScorecardView({
   const [ed1, setEd1] = useState<ProblemEditorial | null>(null);
   const [ed2, setEd2] = useState<ProblemEditorial | null>(null);
   const [editorialLoading, setEditorialLoading] = useState(false);
+  const [confirmedRound, setConfirmedRound] = useState<string>();
+  const [completionFailed, setCompletionFailed] = useState(false);
+  const [completionAttempt, setCompletionAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!round.isCompleted) return;
+    const controller = new AbortController();
+    setCompletionFailed(false);
+    void apiRequest('/catalog/interview/rounds/' + encodeURIComponent(round.id) + '/complete', {
+      method: 'POST', signal: controller.signal, silent: true,
+    }).then(() => {
+      if (!controller.signal.aborted) setConfirmedRound(round.id);
+    }).catch(() => {
+      if (!controller.signal.aborted) setCompletionFailed(true);
+    });
+    return () => controller.abort();
+  }, [round.id, round.isCompleted, completionAttempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +108,23 @@ export default function InterviewScorecardView({
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-8 animate-in fade-in duration-300">
+      {confirmedRound === round.id && <div className="panel-card p-4">
+        <FocusedAiCoach mode="debrief" title="AI Performance Debrief" scope={{ roundId: round.id }}
+          code={[round.problem1State, round.problem2State].flatMap((state, index) => state.latestSubmission
+            ? ['Problem ' + (index + 1) + ' (' + state.latestSubmission.language + ')\n' + state.latestSubmission.code.slice(0, 4500)]
+            : []).join('\n\n')}
+          logs={JSON.stringify({
+            problems: [round.problem1.title, round.problem2.title],
+            allocation: scorecard.timeAllocation, bestCorrectness: scorecard.correctness, efficiency: scorecard.efficiency,
+            latestResults: [round.problem1State, round.problem2State].map(({ latestSubmission }) =>
+              latestSubmission ? { passed: latestSubmission.passedCount, total: latestSubmission.totalCount } : null),
+          })}
+          actions={[{ label: 'Get performance debrief', prompt: 'Review these interview solutions, time allocation, and observed test counts. Recommend two practice priorities. Do not infer hidden test cases.' }]} />
+      </div>}
+      {completionFailed && <p role="status" className="text-xs text-muted">
+        The server couldn’t confirm round completion. <button type="button" className="themed-link underline"
+          onClick={() => setCompletionAttempt(attempt => attempt + 1)}>Retry</button>
+      </p>}
       {/* Hero Verdict Banner */}
       <div
         className={`rounded-3xl p-6 sm:p-8 border shadow-xl relative overflow-hidden ${currentVerdictStyle.bg} ${currentVerdictStyle.border}`}

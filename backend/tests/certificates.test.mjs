@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { db } from '../dist/db/database.js';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Database } from '../dist/db/database.js';
 
+const scratch = await mkdtemp(join(tmpdir(), 'prismcode-certificates-'));
+const db = new Database(join(scratch, 'db.json'));
+try {
 await db.init();
 
 console.log('\n--- 1. Testing Database Certificate & Public Profile Methods ---');
 
-const users = db.listUsers();
-assert.ok(users.length > 0, 'Should have users seeded in db');
-const testUser = users[0];
+const now = new Date().toISOString();
+const testUser = await db.createUser({
+  id: 'certificate-test-user', name: 'Certificate Fixture', email: 'certificate@example.test',
+  passwordHash: 'unused', role: 'user', plan: 'free', isActive: true, emailVerified: true,
+  createdAt: now, updatedAt: now,
+});
 
 // Test findUserByIdOrHandle
 const foundById = db.findUserByIdOrHandle(testUser.id);
@@ -105,4 +114,6 @@ console.log('  [PASS] certificate announcement text uses original branding (#Pri
 console.log('\n================================');
 console.log('All Certificate & Public Profile tests passed!');
 console.log('================================\n');
-process.exit(0);
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}

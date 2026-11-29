@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: prismcode
           POSTGRES_PASSWORD: ci_only
@@ -45,3 +45,56 @@ jobs:
       - run: npm --prefix backend run db:seed:learning-paths
       - run: npm --prefix backend run db:seed:learning-paths
       - run: node backend/tests/learningPathPublishing.test.mjs
+  ai-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: prismcode
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: prismcode_ai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prismcode -d prismcode_ai_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AI_TEST_DATABASE_URL: postgresql://prismcode:ci_only@127.0.0.1:5432/prismcode_ai_test
+      AI_CI_REQUIRE_POSTGRES: 'true'
+      GEMINI_API_KEY: ''
+      ANTHROPIC_API_KEY: ''
+      ONLINECOMPILER_API_KEY: ''
+      JUDGE0_API_KEY: ''
+      DATABASE_URL: ''
+      DIRECT_DATABASE_URL: ''
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci --prefix backend
+      - name: Migrate disposable AI test database
+        run: npm --prefix backend run db:migrate
+        env:
+          DATABASE_URL: ${{ env.AI_TEST_DATABASE_URL }}
+          DIRECT_DATABASE_URL: ${{ env.AI_TEST_DATABASE_URL }}
+      - name: Backend regressions and AI quality gates
+        run: npm --prefix backend test
+      - name: Upload synthetic AI evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-quality-reports
+          path: backend/tests/ai/reports/*.json
+          if-no-files-found: warn
+          retention-days: 14

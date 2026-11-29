@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FocusedAiCoach } from '../../ai/FocusedAiCoach';
 import {
   CheckCircle2,
   Code2,
@@ -439,6 +440,14 @@ export default function SqlPracticeTab() {
                 <span>Run SQL Query</span>
               </button>
             </div>
+            <FocusedAiCoach key={activeQuestion.id} mode="placement_practice" title="SQL Coach"
+              language="sql" code={currentQuery}
+              logs={JSON.stringify({
+                question: activeQuestion.description,
+                schema: activeQuestion.schemaTables.map(({ tableName, columns }) => ({ tableName, columns })),
+                practiceResult: queryExecution.status === 'idle' ? undefined : queryExecution.message,
+              })}
+              actions={[{ label: 'Debug SQL query', prompt: 'Review this SQL practice query against the task and schema. The practice checker uses heuristics rather than executing SQL, so treat its messages as clues only.' }]} />
           </div>
         </div>
       </div>

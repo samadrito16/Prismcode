@@ -48,7 +48,10 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
     currentQuestion,
     activeReport,
     gradedAssessment,
+    completionReceipt,
     gradeError,
+    starting,
+    startError,
     retryGrade,
     tabWarning,
     setTabWarning,
@@ -105,6 +108,10 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
         <ScorecardView
           report={activeReport}
           assessment={gradedAssessment}
+          completionReceipt={completionReceipt}
+          codingSubmissions={session.codingSubmissions}
+          retakePending={starting}
+          retakeError={startError}
           onRetake={() => {
             restartAssessment();
           }}
@@ -246,10 +253,12 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
             </div>
 
             {/* Start CTA */}
+            {startError && <p role="alert" className="text-sm text-rose-500">{startError}</p>}
             <div className="pt-2 flex justify-end">
               <button
                 type="button"
                 onClick={startAssessment}
+                disabled={starting}
                 className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:scale-[1.02]"
               >
                 <Play size={16} />
@@ -421,6 +430,8 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
             />
           ) : (
             <CodingRunnerSection
+              assessmentId={assessment.id}
+              attemptId={session.attemptId}
               key={currentQuestion.id}
               question={currentQuestion as CodingPlacementQuestion}
               questionNumber={session.currentQuestionIndex + 1}

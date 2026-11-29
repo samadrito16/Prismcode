@@ -73,6 +73,7 @@ export function computeExactCacheKey(params: {
     .update(
       JSON.stringify([
         params.facts.policyVersion,
+        params.facts.userId,
         params.facts.mode,
         params.facts.problemId || '',
         params.facts.effectiveHintLevel,

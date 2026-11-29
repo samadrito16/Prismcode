@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { AiCoachDisclosure } from '../../ai/FocusedAiCoach';
 import {
   Brain,
   CheckCircle2,
@@ -236,6 +237,10 @@ export default function AptitudePracticeTab() {
               <div className="text-xs sm:text-sm font-medium text-primary leading-relaxed whitespace-pre-line">
                 {q.question}
               </div>
+
+              <AiCoachDisclosure label="Explain step-by-step" mode="placement_practice" title="Aptitude Coach"
+                  logs={JSON.stringify({ question: q.question, options: q.options, selectedOption: userAnswer })}
+                  actions={[{ label: 'Get explanation', prompt: 'Walk through this aptitude practice question step by step and explain the reasoning.' }]} />
 
               {/* Options Grid */}
               <div className="grid gap-2 sm:grid-cols-2">

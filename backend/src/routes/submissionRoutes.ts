@@ -7,7 +7,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rateLimiter.js';
 import type { SubmissionOutcome, SubmissionRecord } from '../types/index.js';
 import { runTestCases, type TestCaseInput } from '../services/onlineCompilerService.js';
-import { signPlacementGrade } from './placementRoutes.js';
+import { canGradePlacementProblem, signPlacementGrade } from './placementRoutes.js';
 import { canUseInterviewQuestion, getCatalogUser } from './catalogRoutes.js';
 import { executeTrace } from '../services/execution/traceEngine.js';
 
@@ -35,6 +35,8 @@ const runSchema = z.object({
 
 const submitSchema = z.object({
   problemId: z.string().min(1).max(100),
+  assessmentId: z.string().max(120).optional(),
+  attemptId: z.string().uuid().optional(),
   roundId: z.string().max(100).optional(),
   contestId: z.string().max(100).optional(),
   code: z.string().min(1, 'Code cannot be empty').max(65536, 'Code submission exceeds maximum allowed size (64KB)'),
@@ -171,14 +173,15 @@ router.post('/run', executionLimiter, dailyExecutionQuotaLimiter, async (req: Re
 router.post('/trace', executionLimiter, dailyExecutionQuotaLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { problemId, code, language, input, customInput, functionNameHint, maxSteps } = traceSchema.parse(req.body);
+    const problem = problemId ? db.getProblemForExecution(problemId) : undefined;
+    if (db.hasActiveAiProctorSession(getCatalogUser(req, res), Date.now())
+      || (problem?.owner && ['contest', 'interview', 'placement'].includes(problem.owner))) {
+      res.status(403).json({ error: { code: 'INTEGRITY_LOCK', message: 'Tracing is disabled during proctored sessions.' } });
+      return;
+    }
 
     let inputToUse = (input || customInput || '').trim();
-    if (!inputToUse && problemId) {
-      const problem = db.getProblemForExecution(problemId);
-      if (problem && problem.examples && problem.examples.length > 0) {
-        inputToUse = problem.examples[0].input;
-      }
-    }
+    if (!inputToUse && problem?.examples?.length) inputToUse = problem.examples[0].input;
 
     const traceResult = await executeTrace({
       code,
@@ -210,10 +213,16 @@ router.post('/trace', executionLimiter, dailyExecutionQuotaLimiter, async (req: 
 // POST /api/submissions/submit (supports both authenticated and guest submissions, strictly rate-limited)
 router.post('/submit', executionLimiter, dailyExecutionQuotaLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { problemId, code, language, durationSeconds, roundId, contestId, dailyDate } = submitSchema.parse(req.body);
+    const { problemId, code, language, durationSeconds, roundId, contestId, dailyDate, assessmentId, attemptId } =
+      submitSchema.parse(req.body);
     const problem = db.getProblemForExecution(problemId);
     if (!problem?.testCases?.length || !canUseCatalogQuestion(problem, req, res, roundId, contestId, true)) {
       res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No official test suite for this session.' } });
+      return;
+    }
+    const placementUser = problem.owner === 'placement' ? getCatalogUser(req, res) : undefined;
+    if (placementUser && !canGradePlacementProblem(placementUser, problemId, assessmentId, attemptId)) {
+      res.status(409).json({ error: { message: 'This placement attempt is no longer active.' } });
       return;
     }
     const testCases = problem.testCases;
@@ -327,8 +336,8 @@ router.post('/submit', executionLimiter, dailyExecutionQuotaLimiter, async (req:
     res.status(201).json({
       success: batchResult.success,
       submission,
-      gradeReceipt: problem.owner === 'placement' ? signPlacementGrade({
-        userId: getCatalogUser(req, res), problemId, version: problem.version,
+      gradeReceipt: placementUser ? signPlacementGrade({
+        userId: placementUser, problemId, version: problem.version, attemptId,
         passedCases: batchResult.totalPassed, totalCases: batchResult.totalTests,
         verdict: batchResult.verdict, timestamp: Date.now(),
       }) : undefined,

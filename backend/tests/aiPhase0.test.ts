@@ -22,6 +22,7 @@ const [
   { loadServerFacts },
   { signPlacementGrade },
   { findCatalogProblem },
+  { placementRouter },
 ] = await Promise.all([
   import('../src/db/database.js'),
   import('../src/routes/problemRoutes.js'),
@@ -32,6 +33,7 @@ const [
   import('../src/services/ai/serverFacts.js'),
   import('../src/services/placementVerification.js'),
   import('../src/data/questionCatalog.js'),
+  import('../src/routes/placementRoutes.js'),
 ]);
 
 let server: ReturnType<typeof express.application.listen> | undefined;
@@ -75,6 +77,7 @@ try {
   app.use('/problems', problemRoutes);
   app.use('/editorials', editorialRoutes);
   app.use('/catalog', catalogRouter);
+  app.use('/placement', placementRouter);
   app.use(errorHandler);
 
   server = app.listen(0, '127.0.0.1');
@@ -359,7 +362,32 @@ try {
     problemId: placementProbEntry.id,
     gradeReceipt: validReceipt,
   });
-  assert.equal(placementDebrief.integrityLock, false);
+  assert.equal(placementDebrief.integrityLock, true, 'One coding grade must not unlock an assessment debrief');
+  const catalog = await fetch(base + '/placement').then(response => response.json()) as Array<{ id: string }>;
+  const assessmentId = catalog[0].id;
+  const testHeaders = { 'X-Test-User': 'free', 'Content-Type': 'application/json' };
+  const start = () => fetch(`${base}/placement/${assessmentId}/start`, { method: 'POST', headers: testHeaders });
+  const started = await start();
+  assert.equal(started.status, 201);
+  const attempt = await started.json() as { id: string; startedAt: number };
+  const scope = { user: freeUser, catalogUserId: freeUser.id, mode: 'debrief' as const, assessmentId };
+  assert.equal((await loadServerFacts(scope)).integrityLock, true);
+  const grade = (attemptId?: string) => fetch(`${base}/placement/${assessmentId}/grade`, {
+    method: 'POST', headers: testHeaders,
+    body: JSON.stringify({ answers: {}, receipts: {}, startedAt: attempt.startedAt, attemptId, tabSwitchCount: 0 }),
+  });
+  assert.equal((await grade()).status, 409);
+  const graded = await grade(attempt.id);
+  assert.equal(graded.status, 200);
+  const { completionReceipt } = await graded.json() as { completionReceipt: string };
+  assert.ok(completionReceipt);
+  assert.equal((await loadServerFacts({ ...scope, completionReceipt })).integrityLock, false);
+  assert.equal((await loadServerFacts({ ...scope, completionReceipt, catalogUserId: 'different-user' })).integrityLock, true);
+  assert.equal((await loadServerFacts({ ...scope, completionReceipt, assessmentId: 'different-assessment' })).integrityLock, true);
+  assert.equal((await loadServerFacts({ ...scope, completionReceipt, mode: 'placement_practice' })).integrityLock, true);
+  assert.equal((await start()).status, 201);
+  assert.equal((await loadServerFacts({ ...scope, completionReceipt })).integrityLock, true, 'Retake invalidates the old debrief');
+  assert.equal((await grade(attempt.id)).status, 409);
 
   console.log('Phase 0 AI security, persistence, and proctoring lock tests passed.');
 } finally {

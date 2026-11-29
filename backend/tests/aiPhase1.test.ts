@@ -11,6 +11,10 @@ process.env.DB_PATH = join(tempDir, 'db.json');
 process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';
 process.env.ONLINECOMPILER_API_KEY = '';
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = '';
+process.env.AI_PRIMARY_PROVIDER = 'gemini';
+process.env.AI_FALLBACK_PROVIDER = 'anthropic';
 
 const [
   { db },
@@ -267,7 +271,7 @@ try {
   const usedAfterFail = (await repo.getQuota(publicUser.id, period, 300)).creditsUsed;
   assert.equal(usedAfterFail, usedBeforeFail, 'Credits must be refunded when providers fail');
 
-  // 6. Runtime kill switch degrades to pre-generated hint ($0)
+  // 6. A global live-generation pause degrades to an approved pre-generated hint ($0).
   await repo.upsertPregeneratedHint({
     problemId: 'move-zeroes',
     level: 1,
@@ -275,7 +279,7 @@ try {
     body: 'Pre-gen L1: Consider tracking where the next non-zero element should land.',
     reviewedBy: 'usr_admin',
   });
-  await repo.setRuntimeFlags({ disabledModes: { learn: true } }, 'usr_admin');
+  await repo.setRuntimeFlags({ globalEnabled: false }, 'usr_admin');
   const degradedRes = await executeAiRequest(
     {
       user: publicUser,
@@ -306,6 +310,7 @@ try {
 
   const statusHttp = await fetch(`${base}/api/ai/status`);
   assert.equal(statusHttp.status, 200);
+  assert.match(statusHttp.headers.get('cache-control') ?? '', /no-store/);
   const statusJson = (await statusHttp.json()) as { constitutionVersion: string; credits: { limit: number } };
   assert.equal(statusJson.constitutionVersion, CONSTITUTION_VERSION);
   assert.equal(statusJson.credits.limit, 300);
@@ -316,6 +321,21 @@ try {
     body: JSON.stringify({ feature: 'learn', problemId: 'move-zeroes', rating: 'flag', reason: 'Unclear wording' }),
   });
   assert.equal(feedbackHttp.status, 201);
+  const fakeCredential = 'AQ.' + 'b'.repeat(35);
+  const submitFeedback = (usageId: string) => fetch(`${base}/api/ai/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ feature: 'learn', problemId: 'move-zeroes', rating: 'flag', reason: fakeCredential, usageId }),
+  });
+  assert.ok(liveRes.usageId);
+  const ownFeedback = await submitFeedback(liveRes.usageId);
+  assert.equal(ownFeedback.status, 201);
+  assert.doesNotMatch(await ownFeedback.text(), /AQ\./);
+  assert.equal((await submitFeedback('unknown-usage')).status, 404);
+
+  const hintHttp = await fetch(`${base}/api/ai/hints/move-zeroes?assisted=true`);
+  assert.equal(hintHttp.status, 200);
+  assert.equal((await hintHttp.json()).isAssisted, false);
 
   const sseContestHttp = await fetch(`${base}/api/ai/learn?stream=true`, {
     method: 'POST',

@@ -20,7 +20,6 @@ import FileDiffViewer from '../components/review/FileDiffViewer';
 import ReviewTestPanel from '../components/review/ReviewTestPanel';
 import HintLadder from '../components/review/HintLadder';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
-import { recordReviewCoachRun } from '../services/aiService';
 
 export default function ReviewStudio() {
   const { slug } = useParams<{ slug: string }>();
@@ -76,7 +75,7 @@ export default function ReviewStudio() {
   }, [scenario?.id]);
 
   const handleRunTests = useCallback(
-    async (overrideFiles?: Record<string, string>, options?: { auto?: boolean }) => {
+    async (overrideFiles?: Record<string, string>) => {
       if (!scenario || isRunning) return;
       const targetFiles = overrideFiles || editedFiles;
       setIsRunning(true);
@@ -86,9 +85,6 @@ export default function ReviewStudio() {
         const results = await runReviewScenarioTests(scenario, targetFiles);
         setTestResults(results);
         recordTestRun(scenario.id, results, scenario.review_rubric.max_score);
-        if (!options?.auto && scenario.testSuite?.executionMode === 'client_js') {
-          await recordReviewCoachRun(scenario.id).catch(() => undefined);
-        }
         setCoachProgressVersion(version => version + 1);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -110,7 +106,7 @@ export default function ReviewStudio() {
     autoRanSlugRef.current = scenario.slug;
     const stored = getAttempt(scenario.id);
     if (!stored.testResults || stored.testResults.length === 0) {
-      void handleRunTests(editedFiles, { auto: true });
+      void handleRunTests(editedFiles);
     }
   }, [scenario, editedFiles, getAttempt, handleRunTests]);
 

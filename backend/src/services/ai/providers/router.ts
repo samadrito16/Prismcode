@@ -40,12 +40,6 @@ export class ModelRouter {
         order.push(fallback);
       }
     }
-    // If neither configured key matches preferred primary, still check any configured provider
-    for (const provider of Object.values(this.providers)) {
-      if (provider.isConfigured() && !order.includes(provider)) {
-        order.push(provider);
-      }
-    }
     return order;
   }
 
@@ -71,19 +65,21 @@ export class ModelRouter {
           throw err;
         }
         lastErr = err;
-        console.warn(`[ModelRouter] Provider '${provider.name}' failed, trying fallback:`, err?.message || err);
+        console.warn(`[ModelRouter] Provider '${provider.name}' failed.`);
       }
     }
 
     throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
   }
 
-  public async embed(text: string): Promise<number[] | null> {
+  public async embed(text: string, signal?: AbortSignal): Promise<number[] | null> {
     for (const provider of this.getProviderOrder()) {
       if (provider.embed) {
         try {
-          return await provider.embed(text);
+          signal?.throwIfAborted();
+          return await provider.embed(text, signal);
         } catch {
+          signal?.throwIfAborted();
           continue;
         }
       }

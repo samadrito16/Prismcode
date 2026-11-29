@@ -27,4 +27,6 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 scratch/
+backend/tests/ai/reports/
+backend/Python/_cache/
 

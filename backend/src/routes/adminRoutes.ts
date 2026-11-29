@@ -2,46 +2,15 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod';
 import { db } from '../db/database.js';
 import { requireRole } from '../middleware/auth.js';
-import { getAiRepository } from '../services/ai/repository.js';
-import { makeCanaryToken, runOutputGate } from '../services/ai/gates.js';
 import type { Problem } from '../types/index.js';
+import { adminAiRouter } from './adminAiRoutes.js';
 
 const router = Router();
 
 // Require admin role for all admin routes
 router.use(requireRole('admin'));
 
-router.get('/ai/hints/:problemId', async (req, res, next) => {
-  try {
-    res.json(await getAiRepository().listPregeneratedHints(z.string().max(120).parse(req.params.problemId), 'en'));
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/ai/hints/:problemId/approve', async (req, res, next) => {
-  try {
-    const problemId = z.string().max(120).parse(req.params.problemId);
-    const { level, body } = z.object({
-      level: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
-      body: z.string().min(1).max(4000),
-    }).parse(req.body);
-    const gate = runOutputGate(body, { mode: 'learn', problemId, effectiveHintLevel: level },
-      { canaries: [makeCanaryToken(problemId)] });
-    if (!gate.ok) {
-      res.status(422).json({ error: { message: 'This draft exceeds the rules for its hint level.' } });
-      return;
-    }
-    const approved = await getAiRepository().approvePregeneratedHint(problemId, level, 'en', body, req.user!.id);
-    if (!approved) {
-      res.status(409).json({ error: { message: 'This hint changed or was already approved. Reload the ladder.' } });
-      return;
-    }
-    res.sendStatus(204);
-  } catch (error) {
-    next(error);
-  }
-});
+router.use('/ai', adminAiRouter);
 
 // GET /api/admin/stats
 router.get('/problems/drafts', (_req, res) => {

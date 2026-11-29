@@ -11,6 +11,7 @@ import type {
   AiMode,
   AiPolicyVersionRecord,
   AiQuotaRecord,
+  AiReport,
   AiRuntimeFlags,
   AiTelemetrySummary,
   AiUsageRecord,
@@ -43,6 +44,7 @@ export interface AiRepository {
   insertPregeneratedDraft(record: Omit<ProblemHintRecord, 'updatedAt' | 'reviewedBy'>): Promise<boolean>;
   approvePregeneratedHint(problemId: string, level: 0 | 1 | 2 | 3, locale: AiLocale, body: string, reviewer: string): Promise<boolean>;
   listPregeneratedHints(problemId: string, locale: AiLocale): Promise<ProblemHintRecord[]>;
+  listHintReviewQueue(): Promise<Array<{ problemId: string; pending: number }>>;
   searchSemanticConceptCache(
     embedding: number[],
     locale: AiLocale,
@@ -51,12 +53,17 @@ export interface AiRepository {
   ): Promise<ConceptCacheEntry | null>;
   insertSemanticConceptCache(entry: Omit<ConceptCacheEntry, 'id' | 'similarity'>): Promise<void>;
   recordUsage(record: Omit<AiUsageRecord, 'id' | 'createdAt'>): Promise<AiUsageRecord>;
+  usageBelongsTo(id: string, userId: string, feature: string): Promise<boolean>;
   getTodaySpendMicroUsd(): Promise<number>;
   getTelemetrySummary(): Promise<AiTelemetrySummary>;
+  listUsageCosts(): Promise<Array<{ userId: string; requests: number; costMicroUsd: number }>>;
+  listRecentUsage(): Promise<AiUsageRecord[]>;
   getRuntimeFlags(): Promise<AiRuntimeFlags>;
   setRuntimeFlags(patch: Partial<AiRuntimeFlags>, updatedBy: string): Promise<AiRuntimeFlags>;
   createFeedback(entry: Omit<AiFeedbackRecord, 'id' | 'createdAt' | 'status'>): Promise<AiFeedbackRecord>;
   listFeedback(status?: AiFeedbackRecord['status']): Promise<AiFeedbackRecord[]>;
+  listReports(status: AiFeedbackRecord['status'], offset: number, limit: number, id?: string): Promise<AiReport[]>;
+  updateReport(id: string, from: AiFeedbackRecord['status'], to: AiFeedbackRecord['status']): Promise<boolean>;
 }
 
 const DEFAULT_RUNTIME_FLAGS = (): AiRuntimeFlags => ({
@@ -65,6 +72,17 @@ const DEFAULT_RUNTIME_FLAGS = (): AiRuntimeFlags => ({
   dailySpendCapMicroUsd: config.ai.dailySpendCapMicroUsd,
   canaryPercent: 100,
 });
+
+function reportWithUsage(report: AiFeedbackRecord, usage?: AiReport['usage']): AiReport {
+  const { userId, rating, ...metadata } = report;
+  return { ...metadata, rating: rating as AiReport['rating'], usage };
+}
+
+function usageMetadata(usage?: AiUsageRecord): AiReport['usage'] {
+  if (!usage) return undefined;
+  const { sessionId, provider, model, cacheStatus, ruleIds, policyVersion, createdAt } = usage;
+  return { sessionId, provider, model, cacheStatus, ruleIds, policyVersion, createdAt };
+}
 
 function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length === 0 || a.length !== b.length) return 0;
@@ -423,11 +441,13 @@ export class JsonAiRepository implements AiRepository {
     let totalCostMicroUsd = 0;
     let todayCostMicroUsd = 0;
     let escalationCount = 0;
+    let cachedInputTokens = 0;
 
     for (const u of this.store.usages) {
       totalCostMicroUsd += u.costMicroUsd;
       if (u.createdAt.startsWith(todayPrefix)) todayCostMicroUsd += u.costMicroUsd;
       if (u.escalated) escalationCount += 1;
+      cachedInputTokens += u.cachedInputTokens ?? 0;
       cacheHits[u.cacheStatus] = (cacheHits[u.cacheStatus] || 0) + 1;
       if (!byFeature[u.feature]) byFeature[u.feature] = { requests: 0, costMicroUsd: 0 };
       byFeature[u.feature].requests += 1;
@@ -440,8 +460,35 @@ export class JsonAiRepository implements AiRepository {
       todayCostMicroUsd,
       cacheHits,
       escalationCount,
+      cachedInputTokens,
       byFeature,
     };
+  }
+
+  public async listHintReviewQueue() {
+    await this.init();
+    const counts = new Map<string, number>();
+    for (const hint of Object.values(this.store.problemHints)) {
+      if (hint.locale === 'en' && !hint.reviewedBy) counts.set(hint.problemId, (counts.get(hint.problemId) ?? 0) + 1);
+    }
+    return [...counts].sort(([left], [right]) => left.localeCompare(right)).map(([problemId, pending]) => ({ problemId, pending }));
+  }
+
+  public async listUsageCosts() {
+    await this.init();
+    const totals = new Map<string, { userId: string; requests: number; costMicroUsd: number }>();
+    for (const usage of this.store.usages) {
+      const total = totals.get(usage.userId) ?? { userId: usage.userId, requests: 0, costMicroUsd: 0 };
+      total.requests++;
+      total.costMicroUsd += usage.costMicroUsd;
+      totals.set(usage.userId, total);
+    }
+    return [...totals.values()].sort((a, b) => b.costMicroUsd - a.costMicroUsd || a.userId.localeCompare(b.userId)).slice(0, 25);
+  }
+
+  public async listRecentUsage() {
+    await this.init();
+    return this.store.usages.slice(0, 25);
   }
 
   public async getRuntimeFlags(): Promise<AiRuntimeFlags> {
@@ -485,11 +532,39 @@ export class JsonAiRepository implements AiRepository {
     });
   }
 
+  public async usageBelongsTo(id: string, userId: string, feature: string): Promise<boolean> {
+    await this.init();
+    return this.store.usages.some(row => row.id === id && row.userId === userId && row.feature === feature);
+  }
+
   public async listFeedback(status?: AiFeedbackRecord['status']): Promise<AiFeedbackRecord[]> {
     await this.init();
     return status
       ? this.store.feedback.filter((f) => f.status === status)
       : [...this.store.feedback];
+  }
+
+  public async listReports(status: AiFeedbackRecord['status'], offset: number, limit: number, id?: string): Promise<AiReport[]> {
+    await this.init();
+    const reports = this.store.feedback.filter(row => row.rating !== 'up' && row.status === status && (!id || row.id === id))
+      .slice(offset, offset + limit);
+    const ids = new Set(reports.map(report => report.usageId));
+    const usages = new Map(this.store.usages.filter(usage => ids.has(usage.id)).map(usage => [usage.id, usage]));
+    return reports.map(report => {
+      const usage = usages.get(report.usageId ?? '');
+      return reportWithUsage(report, usage?.userId === report.userId && usage.feature === report.feature ? usageMetadata(usage) : undefined);
+    });
+  }
+
+  public async updateReport(id: string, from: AiFeedbackRecord['status'], to: AiFeedbackRecord['status']): Promise<boolean> {
+    await this.init();
+    return this.withLock(async () => {
+      const report = this.store.feedback.find(row => row.id === id && row.rating !== 'up' && row.status === from);
+      if (!report) return false;
+      report.status = to;
+      await this.persist();
+      return true;
+    });
   }
 }
 
@@ -793,7 +868,7 @@ export class PostgresAiRepository implements AiRepository {
     const [totals, byCache, byFeatureRows, escalations] = await Promise.all([
       this.prisma.aiUsage.aggregate({
         _count: { _all: true },
-        _sum: { costMicroUsd: true },
+        _sum: { costMicroUsd: true, cachedInputTokens: true },
       }),
       this.prisma.aiUsage.groupBy({
         by: ['cacheStatus'],
@@ -832,8 +907,36 @@ export class PostgresAiRepository implements AiRepository {
       todayCostMicroUsd,
       cacheHits,
       escalationCount: escalations,
+      cachedInputTokens: totals._sum.cachedInputTokens ?? 0,
       byFeature,
     };
+  }
+
+  public async listHintReviewQueue() {
+    const rows = await this.prisma.problemHint.groupBy({
+      by: ['problemId'], where: { locale: 'en', reviewedBy: null }, _count: { _all: true },
+      orderBy: { problemId: 'asc' },
+    });
+    return rows.map(row => ({ problemId: row.problemId, pending: row._count._all }));
+  }
+
+  public async listUsageCosts() {
+    const rows = await this.prisma.aiUsage.groupBy({
+      by: ['userId'], _count: { _all: true }, _sum: { costMicroUsd: true },
+      orderBy: [{ _sum: { costMicroUsd: 'desc' } }, { userId: 'asc' }], take: 25,
+    });
+    return rows.map(row => ({ userId: row.userId, requests: row._count._all, costMicroUsd: Number(row._sum.costMicroUsd ?? 0) }));
+  }
+
+  public async listRecentUsage(): Promise<AiUsageRecord[]> {
+    const rows = await this.prisma.aiUsage.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 25 });
+    return rows.map(row => ({
+      ...row, id: String(row.id), costMicroUsd: Number(row.costMicroUsd),
+      createdAt: row.createdAt.toISOString(), sessionId: row.sessionId ?? undefined,
+      latencyMs: row.latencyMs ?? 0, feature: row.feature as AiUsageRecord['feature'],
+      provider: row.provider as AiUsageRecord['provider'], tier: row.tier as AiUsageRecord['tier'],
+      cacheStatus: row.cacheStatus as CacheStatus,
+    }));
   }
 
   public async getRuntimeFlags(): Promise<AiRuntimeFlags> {
@@ -848,21 +951,22 @@ export class PostgresAiRepository implements AiRepository {
   }
 
   public async setRuntimeFlags(patch: Partial<AiRuntimeFlags>, updatedBy: string): Promise<AiRuntimeFlags> {
-    const current = await this.getRuntimeFlags();
-    const merged: AiRuntimeFlags = {
-      ...current,
-      ...patch,
-      disabledModes: {
-        ...current.disabledModes,
-        ...(patch.disabledModes || {}),
-      },
-    };
-    await this.prisma.aiRuntimeFlag.upsert({
-      where: { key: 'runtime' },
-      update: { value: merged as any, updatedBy, updatedAt: new Date() },
-      create: { key: 'runtime', value: merged as any, updatedBy },
-    });
-    return merged;
+    const defaults = DEFAULT_RUNTIME_FLAGS();
+    const { disabledModes = {}, ...settings } = patch;
+    const initial = JSON.stringify({ ...defaults, ...settings, disabledModes });
+    const changes = JSON.stringify(settings);
+    const modes = JSON.stringify(disabledModes);
+    const [row] = await this.prisma.$queryRaw<Array<{ value: Partial<AiRuntimeFlags> }>>`
+      INSERT INTO ai_runtime_flag (key, value, updated_by, updated_at)
+      VALUES ('runtime', ${initial}::jsonb, ${updatedBy}, NOW())
+      ON CONFLICT (key) DO UPDATE SET
+        value = ai_runtime_flag.value || ${changes}::jsonb || jsonb_build_object(
+          'disabledModes', COALESCE(ai_runtime_flag.value->'disabledModes', '{}'::jsonb) || ${modes}::jsonb
+        ),
+        updated_by = EXCLUDED.updated_by, updated_at = NOW()
+      RETURNING value
+    `;
+    return { ...defaults, ...row.value };
   }
 
   public async createFeedback(
@@ -892,6 +996,12 @@ export class PostgresAiRepository implements AiRepository {
     };
   }
 
+  public async usageBelongsTo(id: string, userId: string, feature: string): Promise<boolean> {
+    if (!/^\d{1,19}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n) return false;
+    const row = await this.prisma.aiUsage.findFirst({ where: { id: BigInt(id), userId, feature }, select: { id: true } });
+    return Boolean(row);
+  }
+
   public async listFeedback(status?: AiFeedbackRecord['status']): Promise<AiFeedbackRecord[]> {
     const rows = await this.prisma.aiFeedback.findMany({
       where: status ? { status } : undefined,
@@ -909,6 +1019,36 @@ export class PostgresAiRepository implements AiRepository {
       status: row.status as AiFeedbackRecord['status'],
       createdAt: row.createdAt.toISOString(),
     }));
+  }
+
+  public async listReports(status: AiFeedbackRecord['status'], offset: number, limit: number, id?: string): Promise<AiReport[]> {
+    const reports = await this.prisma.aiFeedback.findMany({
+      where: { id, status, rating: { in: ['down', 'flag'] } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: offset, take: limit,
+    });
+    const ids = reports.flatMap(report => report.usageId && /^\d{1,19}$/.test(report.usageId)
+      && BigInt(report.usageId) <= 9_223_372_036_854_775_807n ? [BigInt(report.usageId)] : []);
+    const usages = new Map((await this.prisma.aiUsage.findMany({ where: { id: { in: ids } } }))
+      .map(usage => [String(usage.id), usage]));
+    return reports.map(report => {
+      const usage = usages.get(report.usageId ?? '');
+      return reportWithUsage({
+        ...report, status, createdAt: report.createdAt.toISOString(),
+        rating: report.rating as AiReport['rating'], usageId: report.usageId ?? undefined,
+        problemId: report.problemId ?? undefined, reason: report.reason ?? undefined,
+      }, usage?.userId === report.userId && usage.feature === report.feature ? {
+        sessionId: usage.sessionId ?? undefined, cacheStatus: usage.cacheStatus as CacheStatus,
+        provider: usage.provider as AiUsageRecord['provider'], model: usage.model, ruleIds: usage.ruleIds,
+        policyVersion: usage.policyVersion, createdAt: usage.createdAt.toISOString(),
+      } : undefined);
+    });
+  }
+
+  public async updateReport(id: string, from: AiFeedbackRecord['status'], to: AiFeedbackRecord['status']): Promise<boolean> {
+    const result = await this.prisma.aiFeedback.updateMany({
+      where: { id, status: from, rating: { in: ['down', 'flag'] } }, data: { status: to },
+    });
+    return result.count === 1;
   }
 }
 

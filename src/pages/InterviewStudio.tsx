@@ -17,6 +17,7 @@ import FocusGuardBanner from '../components/interview/FocusGuardBanner';
 import ProblemBrief from '../components/interview/ProblemBrief';
 import InterviewCodeRunner from '../components/interview/InterviewCodeRunner';
 import InterviewScorecardView from '../components/interview/InterviewScorecardView';
+import { apiRequest } from '../lib/api';
 
 export default function InterviewStudio() {
   const { roundId } = useParams<{ roundId: string }>();
@@ -87,6 +88,9 @@ function InterviewSession({ roundId }: { roundId?: string }) {
       };
       saveInterviewHistoryItem(computeInterviewScorecard(finished));
       if (getStoredActiveRound()?.id === current.id) saveStoredActiveRound(null);
+      void apiRequest('/catalog/interview/rounds/' + encodeURIComponent(current.id) + '/complete', {
+        method: 'POST', keepalive: true, silent: true,
+      }).catch(() => undefined);
       exitFullscreenSafe();
     };
   }, [pathname]);

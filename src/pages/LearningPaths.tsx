@@ -26,6 +26,8 @@ import {
 } from '../lib/progress';
 import { DifficultyBadge } from './Dashboard';
 
+import { StudyCoachButton } from '../components/ai/StudyCoachButton';
+
 export default function LearningPaths() {
   const { pathId } = useParams();
   const { solvedIds } = useApp();
@@ -131,6 +133,11 @@ export default function LearningPaths() {
             </div>
 
             <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+              <StudyCoachButton title="learning path" question="Help me choose my next study step for this learning path."
+                summary={{
+                  path: focusedPath.path.title, topics: focusedPath.path.topics, solved: focusedPath.solvedCount,
+                  total: focusedPath.totalProblems, nextProblem: focusedPath.nextProblem?.title,
+                }} />
               {focusedPath.nextProblem ? (
                 <Link to={`/workspace/${focusedPath.nextProblem.id}`} className="btn-primary">
                   Continue learning <ArrowRight size={15}/>
@@ -173,7 +180,13 @@ export default function LearningPaths() {
         <div>
           <h2 className="page-title mt-0">Learning paths</h2>
         </div>
-        <GuidedSequenceToggle enabled={guidedSequence} onToggle={() => setGuidedSequence((prev) => !prev)}/>
+        <div className="flex flex-wrap gap-2">
+          <StudyCoachButton title="learning paths" question="Which learning path should I focus on next?"
+            summary={{ paths: evaluatedPaths.slice(0, 8).map(item => ({
+              title: item.path.title, solved: item.solvedCount, total: item.totalProblems, status: item.status,
+            })) }} />
+          <GuidedSequenceToggle enabled={guidedSequence} onToggle={() => setGuidedSequence((prev) => !prev)}/>
+        </div>
       </section>
 
       {/* Expandable Pathway Cards */}

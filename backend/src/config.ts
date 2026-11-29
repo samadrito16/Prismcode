@@ -72,7 +72,7 @@ export const config = {
         small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.1-flash-lite',
         mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.6-flash',
         frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.6-flash',
-        embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'text-embedding-004',
+        embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },
       anthropic: {
         small: process.env.AI_ANTHROPIC_SMALL_MODEL || 'claude-haiku-4-5',

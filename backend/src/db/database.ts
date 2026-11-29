@@ -34,6 +34,13 @@ interface InterviewRoundAssignment {
   completedAt?: number;
 }
 
+interface PlacementAttempt {
+  id: string;
+  startedAt: number;
+  expiresAt?: number;
+  submittedAt?: number;
+}
+
 export interface AiProblemSessionRecord {
   firstSeenAt: string;
   solutionUnlockedAt?: string;
@@ -50,6 +57,8 @@ interface DatabaseSchema {
   catalogVersion?: number;
   dailyAssignments?: Record<string, Record<string, string>>;
   interviewRounds?: Record<string, InterviewRoundAssignment>;
+  placementAttempts?: Record<string, PlacementAttempt>;
+  contestAiLocks?: Record<string, { contestId: string; expiresAt: number }>;
   aiProblemSessions?: Record<string, AiProblemSessionRecord>;
 
   submissions: SubmissionRecord[];
@@ -82,8 +91,7 @@ export class Database {
   };
 
   private filePath: string;
-  private isSaving = false;
-  private saveQueued = false;
+  private saveQueue: Promise<void> = Promise.resolve();
 
   constructor(filePath: string = config.dbPath) {
     this.filePath = filePath;
@@ -99,8 +107,8 @@ export class Database {
       try {
         const raw = fs.readFileSync(this.filePath, 'utf-8');
         this.data = JSON.parse(raw);
-      } catch (err) {
-        console.error('Failed to read existing database file, initializing fresh:', err);
+      } catch {
+        throw new Error('The existing database file could not be read. Restore it before starting the server.');
       }
     }
 
@@ -159,36 +167,17 @@ export class Database {
   }
 
   private async save(): Promise<void> {
-    if (this.isSaving) {
-      this.saveQueued = true;
-      return;
-    }
-
-    this.isSaving = true;
-    const tempPath = `${this.filePath}.tmp`;
-
-    try {
-      const payload = JSON.stringify(this.data, null, 2);
-      await fs.promises.writeFile(tempPath, payload, 'utf-8');
+    const pending = this.saveQueue.then(async () => {
+      const tempPath = `${this.filePath}.${crypto.randomUUID()}.tmp`;
       try {
+        await fs.promises.writeFile(tempPath, JSON.stringify(this.data, null, 2), { encoding: 'utf8', mode: 0o600 });
         await fs.promises.rename(tempPath, this.filePath);
-      } catch (renameErr: any) {
-        if (renameErr.code === 'EPERM' || renameErr.code === 'EBUSY') {
-          await fs.promises.copyFile(tempPath, this.filePath);
-          await fs.promises.unlink(tempPath).catch(() => {});
-        } else {
-          throw renameErr;
-        }
+      } finally {
+        await fs.promises.unlink(tempPath).catch(() => undefined);
       }
-    } catch (err) {
-      console.error('[Database] Failed to write database file:', err);
-    } finally {
-      this.isSaving = false;
-      if (this.saveQueued) {
-        this.saveQueued = false;
-        await this.save();
-      }
-    }
+    });
+    this.saveQueue = pending.catch(() => undefined);
+    await pending;
   }
 
   // --- Users ---
@@ -432,7 +421,7 @@ export class Database {
     if (!round || round.userId !== userId) return false;
     if (!round.completedAt) {
       round.completedAt = Date.now();
-      await this.save();
+      try { await this.save(); } catch (error) { delete round.completedAt; throw error; }
     }
     return true;
   }
@@ -441,6 +430,47 @@ export class Database {
     return this.getContests().find((contest) =>
       contest.problems.some((entry) => entry.problemId === problemId),
     );
+  }
+
+  public getPlacementAttempt(userId: string, assessmentId: string): PlacementAttempt | undefined {
+    return this.data.placementAttempts?.[JSON.stringify([userId, assessmentId])];
+  }
+
+  public async startPlacementAttempt(userId: string, assessmentId: string, durationMinutes: number): Promise<PlacementAttempt> {
+    const attempts = (this.data.placementAttempts ??= {});
+    const startedAt = Date.now();
+    const attempt = { id: crypto.randomUUID(), startedAt, expiresAt: startedAt + durationMinutes * 60_000 };
+    attempts[JSON.stringify([userId, assessmentId])] = attempt;
+    await this.save();
+    return attempt;
+  }
+
+  public async lockAiForContest(userId: string, contest: Contest): Promise<void> {
+    const locks = (this.data.contestAiLocks ??= {});
+    const lock = locks[userId];
+    if (lock?.contestId === contest.id && lock.expiresAt > Date.now()) return;
+    locks[userId] = { contestId: contest.id, expiresAt: Date.parse(contest.endTime) };
+    await this.save();
+  }
+
+  public hasActiveAiProctorSession(userId: string, now: number): boolean {
+    const placementKeyPrefix = JSON.stringify([userId]).slice(0, -1) + ',';
+    return (this.data.contestAiLocks?.[userId]?.expiresAt ?? 0) > now
+      || Object.values(this.data.interviewRounds ?? {}).some(round =>
+        round.userId === userId && !round.completedAt && round.expiresAt >= now)
+      || Object.entries(this.data.placementAttempts ?? {}).some(([key, attempt]) =>
+        key.startsWith(placementKeyPrefix) && !attempt.submittedAt
+        && (attempt.expiresAt ?? attempt.startedAt + 3 * 60 * 60_000) > now);
+  }
+
+  public async completePlacementAttempt(userId: string, assessmentId: string, id: string): Promise<number | undefined> {
+    const attempt = this.getPlacementAttempt(userId, assessmentId);
+    if (!attempt || attempt.id !== id) return undefined;
+    if (!attempt.submittedAt) {
+      attempt.submittedAt = Date.now();
+      try { await this.save(); } catch (error) { delete attempt.submittedAt; throw error; }
+    }
+    return attempt.submittedAt;
   }
 
   public getAiProblemSession(userId: string, problemId: string): AiProblemSessionRecord | undefined {

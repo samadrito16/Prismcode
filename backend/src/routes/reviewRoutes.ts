@@ -1,4 +1,4 @@
-import sections from '../data/questionSections.json' with { type: 'json' };
+import { randomBytes } from 'node:crypto';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rateLimiter.js';
@@ -6,6 +6,8 @@ import { getCompilerId } from '../services/languageRegistry.js';
 import { executeCode } from '../services/execution/engine.js';
 import { getCatalogUser } from './catalogRoutes.js';
 import { db } from '../db/database.js';
+import { getStudioChallenge } from '../services/ai/catalogLoader.js';
+import { parseReviewReport } from '../services/review/isolatedVerification.js';
 import {
   buildPythonReviewProgram,
   isSupportedPythonReviewScenario,
@@ -26,16 +28,6 @@ const runReviewSchema = z.object({
     .max(10),
 });
 
-interface ParsedReviewResult {
-  testId: string;
-  passed: boolean;
-  error?: string;
-  expected?: string;
-  actual?: string;
-}
-
-const SENTINEL = '___REVIEW_TEST_RESULTS___';
-
 // POST /api/review/run
 router.post(
   '/run',
@@ -45,7 +37,8 @@ router.post(
     try {
       const { scenarioId, files } = runReviewSchema.parse(req.body);
 
-      if (!sections.review.some(entry => entry.id === scenarioId) || !isSupportedPythonReviewScenario(scenarioId)) {
+      const studio = getStudioChallenge(scenarioId);
+      if (studio?.owner !== 'review' || studio.entry.id !== scenarioId || !isSupportedPythonReviewScenario(scenarioId)) {
         res.status(404).json({
           error: {
             code: 'UNSUPPORTED_SCENARIO',
@@ -55,18 +48,26 @@ router.post(
         return;
       }
 
-      const program = buildPythonReviewProgram(scenarioId, files);
+      const paths = new Set(studio.entry.files.map(file => file.path));
+      if (files.length !== paths.size || !files.every(file => paths.delete(file.filename))) {
+        res.status(400).json({ error: { message: 'Submit exactly the files from this review scenario.' } });
+        return;
+      }
+      const catalogUser = getCatalogUser(req, res);
+      const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+      await db.incrementExecutionUsage(req.user?.id ?? null, clientIp);
+      const sentinel = '__PRISM_REVIEW_' + randomBytes(16).toString('hex') + '__';
+      const program = buildPythonReviewProgram(scenarioId, files).replace('___REVIEW_TEST_RESULTS___', sentinel);
       const compilerId = getCompilerId('python');
-      const execResult = await executeCode('python', compilerId, program, '');
-      await db.recordAiReviewRun(getCatalogUser(req, res), scenarioId);
+      const execResult = await executeCode('python', compilerId, program, '', true);
 
       const stdout = execResult.stdout || '';
       const stderr = execResult.stderr || '';
 
-      const sentinelIdx = stdout.indexOf(SENTINEL);
-      if (sentinelIdx !== -1) {
-        const rawJson = stdout.slice(sentinelIdx + SENTINEL.length).trim().split('\n')[0];
-        const parsed = JSON.parse(rawJson) as ParsedReviewResult[];
+      const parsed = execResult.exitCode === 0
+        ? parseReviewReport(stdout, sentinel, studio.entry.suite.tests.map(test => test.id)) : null;
+      if (parsed) {
+        await db.recordAiReviewRun(catalogUser, scenarioId);
         res.json({
           success: true,
           runtimeMs: execResult.runtimeMs,
@@ -79,7 +80,7 @@ router.post(
       }
 
       // Syntax error or global crash before sentinel was emitted
-      const errMsg = (stderr || stdout || 'Python execution failed without test output.').trim();
+      const errMsg = (stderr || stdout || 'Python execution failed without test output.').trim().slice(0, 1200);
       res.json({
         success: false,
         runtimeMs: execResult.runtimeMs,

@@ -38,17 +38,18 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   rs: 'rust',
 };
 
+export function normalizeLanguageId(languageId?: string): string | undefined {
+  const normalized = languageId?.toLowerCase().trim();
+  if (!normalized) return undefined;
+  const id = Object.hasOwn(LANGUAGE_ALIASES, normalized) ? LANGUAGE_ALIASES[normalized] : normalized;
+  return Object.hasOwn(BACKEND_LANGUAGES, id) ? id : undefined;
+}
+
 export function getCompilerId(languageId: string): string {
-  if (!languageId) return 'python-3.14';
-  const norm = languageId.toLowerCase().trim();
-  const canonicalId = LANGUAGE_ALIASES[norm] || norm;
-  const info = BACKEND_LANGUAGES[canonicalId];
-  return info ? info.compilerId : (BACKEND_LANGUAGES[norm]?.compilerId || 'python-3.14');
+  const id = normalizeLanguageId(languageId);
+  return id ? BACKEND_LANGUAGES[id].compilerId : 'python-3.14';
 }
 
 export function isSupportedLanguage(languageId: string): boolean {
-  if (!languageId) return false;
-  const norm = languageId.toLowerCase().trim();
-  const canonicalId = LANGUAGE_ALIASES[norm] || norm;
-  return Boolean(BACKEND_LANGUAGES[canonicalId]);
+  return Boolean(normalizeLanguageId(languageId));
 }

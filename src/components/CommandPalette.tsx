@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useUi } from '../context/UiContext';
+import { useAi } from '../context/AiContext';
 import { useLearningPaths, useProblems } from '../hooks/useDataServices';
 import EmptyState from './ui/EmptyState';
 
@@ -46,6 +47,7 @@ interface CommandItem {
 const GROUP_ORDER: CommandGroup[] = ['Quick actions', 'Navigation', 'Problems', 'Learning paths'];
 
 export default function CommandPalette() {
+  const { drawerAvailable, openDrawer } = useAi();
   const { solvedIds, theme, setTheme, dailyChallengeByDate } = useApp();
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
@@ -77,6 +79,14 @@ export default function CommandPalette() {
     const nextUnsolved = problems.find((item) => !solvedIds.includes(item.id)) ?? problems[0];
 
     const quickActions: CommandItem[] = [
+      ...(drawerAvailable ? ([
+        ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept.'],
+        ['site_help', 'Ask AI for Site Help', 'Search PrismCode’s help and navigation guides.'],
+      ] as const).map(([mode, title, subtitle]): CommandItem => ({
+        id: 'action-ai-' + mode, group: 'Quick actions', title, subtitle,
+        keywords: 'prismcode ai assistant coach faq help concept', icon: <Sparkles size={15} />,
+        onSelect: () => { closeCommandPalette(); openDrawer({ mode }); },
+      })) : []),
       {
         id: 'action-toggle-theme',
         group: 'Quick actions',
@@ -190,7 +200,7 @@ export default function CommandPalette() {
     }));
 
     return [...quickActions, ...navItems, ...problemItems, ...pathItems];
-  }, [announce, closeCommandPalette, learningPaths, problems, requestNavigate, setTheme, solvedIds, theme]);
+  }, [announce, closeCommandPalette, drawerAvailable, learningPaths, openDrawer, problems, requestNavigate, setTheme, solvedIds, theme]);
 
   const filteredItems = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

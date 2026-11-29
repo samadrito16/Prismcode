@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { AiCoachDisclosure } from '../../ai/FocusedAiCoach';
 import {
   BookOpen,
   CheckCircle2,
@@ -236,6 +237,10 @@ export default function CsFundamentalsTab() {
                   </pre>
                 </div>
               )}
+
+              <AiCoachDisclosure label="Explain step-by-step" mode="placement_practice" title="CS Fundamentals Coach"
+                  logs={JSON.stringify({ question: q.question, options: q.options, selectedOption: userAnswer })}
+                  actions={[{ label: 'Get explanation', prompt: 'Walk through this computer science practice question step by step and explain the reasoning.' }]} />
 
               {/* Options Grid */}
               <div className="grid gap-2 sm:grid-cols-2">

@@ -30,6 +30,9 @@ interface InterviewCodeRunnerProps {
   isSolved: boolean;
   onCodeChange: (code: string, language?: string) => void;
   onSubmissionResult: (results: {
+    problemId: string;
+    code: string;
+    language: string;
     passed: boolean;
     passedCount: number;
     totalCount: number;
@@ -203,6 +206,7 @@ export default function InterviewCodeRunner({
       }
       const passed = res.verdict === 'Accepted';
       onSubmissionResult({
+        problemId: problem.id, code, language: currentLang,
         passed,
         passedCount: res.totalPassed,
         totalCount: res.totalTests,

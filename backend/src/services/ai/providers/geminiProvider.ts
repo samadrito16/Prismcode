@@ -185,12 +185,15 @@ export class GeminiProvider implements AiProvider {
     };
   }
 
-  public async embed(text: string): Promise<number[]> {
+  public async embed(text: string, signal?: AbortSignal): Promise<number[]> {
     const client = this.getClient();
+    const model = config.ai.models.gemini.embedding;
+    const usesTaskPrompt = /^(?:models\/)?gemini-embedding-2(?:$|-)/.test(model);
     const res = await client.models.embedContent({
-      model: config.ai.models.gemini.embedding,
-      contents: text,
-      config: { outputDimensionality: 1024 } as any,
+      model,
+      contents: usesTaskPrompt ? 'task: sentence similarity | query: ' + text : text,
+      config: { outputDimensionality: 1024, abortSignal: signal,
+        ...(!usesTaskPrompt && { taskType: 'SEMANTIC_SIMILARITY' }) },
     });
     const values = res.embeddings?.[0]?.values;
     if (!values || values.length === 0) {

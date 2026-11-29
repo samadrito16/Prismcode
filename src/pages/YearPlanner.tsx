@@ -123,6 +123,8 @@ export function formatWeekDateRange(startDate: Date, endDate: Date): string {
   return `${startMonth} ${startDate.getDate()}, ${startYear} - ${endMonth} ${endDate.getDate()}, ${endYear}`;
 }
 
+import { StudyCoachButton } from '../components/ai/StudyCoachButton';
+
 export default function YearPlanner() {
   const { activityLog, adaptiveMasteryPlan, updateAdaptiveMasteryPlan } = useApp();
   const { dueItems } = useSpacedRepetition();
@@ -478,6 +480,8 @@ export default function YearPlanner() {
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              <StudyCoachButton title="mastery plan" question="Suggest a manageable study schedule based on my mastery plan."
+                summary={{ daysRemaining, dailyPace: dynamicDailyPace, masteryPercent, reviewsDue: dueItems.length }} />
               {dueItems.length > 0 && (
                 <Link
                   to="/problems?filter=review_due"
@@ -701,7 +705,9 @@ export default function YearPlanner() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <StudyCoachButton title="year planner" question="Help me plan a manageable week of coding practice."
+                summary={{ selectedYear, reviewsDue: dueItems.length, masteryPercent, habitCount: habits.length }} />
               <button
                 type="button"
                 onClick={() => {

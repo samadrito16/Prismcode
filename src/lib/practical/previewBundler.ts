@@ -1,10 +1,11 @@
 import { PracticalFile } from '../../types/practicalCoding';
+import { restrictPreviewHtml } from '../isolatedPreview';
 
 /**
  * Bundles HTML, CSS, and JS/TS files into an isolated HTML document string
  * suitable for an iframe srcDoc preview.
  */
-export function bundlePreviewHtml(files: PracticalFile[], theme: 'dark' | 'light' = 'dark'): string {
+export function bundlePreviewHtml(files: PracticalFile[], theme: 'dark' | 'light' = 'dark', restrict = true): string {
   const htmlFile = files.find(
     (f) => f.name.endsWith('.html') || f.language === 'html'
   );
@@ -86,5 +87,5 @@ export function bundlePreviewHtml(files: PracticalFile[], theme: 'dark' | 'light
     htmlContent = `${htmlContent}\n${scriptTag}`;
   }
 
-  return htmlContent;
+  return restrict ? restrictPreviewHtml(htmlContent) : htmlContent;
 }

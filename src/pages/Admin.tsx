@@ -26,7 +26,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import AdminWorkspacePreview from '../components/AdminWorkspacePreview';
-import AdminHintReview from '../components/ai/AdminHintReview';
+import AdminAiControlCenter from '../components/ai/AdminAiControlCenter';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import {
@@ -361,7 +361,7 @@ export default function Admin() {
       <div className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          onClick={() => setShowAuditModal(true)}
+          onClick={() => { setShowAuditModal(true); void fetchServerData(); }}
           className="btn-secondary text-xs"
           title="View recent administrative audit events"
         >
@@ -399,7 +399,7 @@ export default function Admin() {
       </div>
     </section>
 
-    <AdminHintReview />
+    <AdminAiControlCenter />
 
     {/* Quick Stats */}
     <section className="grid gap-4 sm:grid-cols-3">

@@ -18,6 +18,7 @@ export interface InterviewProblemState {
   problemId: string;
   language: string;
   code: string;
+  latestSubmission?: { code: string; language: string; passedCount: number; totalCount: number };
   drafts?: Record<string, string>;
   isSolved: boolean;
   passedCount: number;

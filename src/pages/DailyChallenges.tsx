@@ -17,6 +17,8 @@ import {
   isDailyChallengeCompleted,
 } from '../lib/progress';
 
+import { StudyCoachButton } from '../components/ai/StudyCoachButton';
+
 export default function DailyChallenges() {
   const {
     solvedIds,
@@ -75,6 +77,9 @@ export default function DailyChallenges() {
         <p className="page-subtitle">One focused problem every day. Practice consistently, collect points, and build your problem-solving streak.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
+        {daily && <StudyCoachButton title="daily challenge"
+          question="Suggest a short warm-up using today’s topic and my practice streak."
+          summary={{ difficulty: daily.difficulty, topics: daily.topics, completedToday: dailyDone, currentStreak }} />}
         <div className="rounded-2xl bg-orange-50 px-4 py-3 dark:bg-orange-500/10">
           <p className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300">Current streak</p>
           <p className="font-display text-xl font-bold text-orange-700 dark:text-orange-200 tabular-nums">{currentStreak} <span className="text-xs font-semibold">{currentStreak === 1 ? 'day' : 'days'}</span></p>
