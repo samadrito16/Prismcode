@@ -33,6 +33,7 @@ import { PracticalChallenge, PracticalFile, TestAssertionResult } from '../types
 import { bundlePreviewHtml } from '../lib/practical/previewBundler';
 import { executeChallengeTests } from '../lib/practical/domTestRunner';
 import { useApp } from '../context/AppContext';
+import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 
 export default function RoleSpecificWorkspace() {
   const { challengeId } = useParams<{ challengeId: string }>();
@@ -54,12 +55,14 @@ export default function RoleSpecificWorkspace() {
   });
 
   const [viewportMode, setViewportMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [activeDeckTab, setActiveDeckTab] = useState<'preview' | 'tests' | 'editorial'>(() => {
+  const [activeDeckTab, setActiveDeckTab] = useState<'preview' | 'tests' | 'editorial' | 'mentor'>(() => {
     return challenge?.track === 'frontend_ui' ? 'preview' : 'tests';
   });
+  const [mentorChallengeId, setMentorChallengeId] = useState<string>();
 
   const [testResults, setTestResults] = useState<TestAssertionResult[]>([]);
   const [isRunningTests, setIsRunningTests] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
   const [copiedSolution, setCopiedSolution] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -72,6 +75,7 @@ export default function RoleSpecificWorkspace() {
       setFiles(challenge.files.map((f) => ({ ...f })));
       setActiveFileName(challenge.files[0]?.name || '');
       setTestResults([]);
+      setTestError(null);
       setPreviewError(null);
       setActiveDeckTab(challenge.track === 'frontend_ui' ? 'preview' : 'tests');
       setIframeKey((k) => k + 1);
@@ -81,7 +85,7 @@ export default function RoleSpecificWorkspace() {
   // Listen for iframe preview runtime errors
   useEffect(() => {
     const handleMessage = (evt: MessageEvent) => {
-      if (evt.data?.type === 'PREVIEW_CONSOLE_ERROR') {
+      if (iframeRef.current && evt.source === iframeRef.current.contentWindow && evt.data?.type === 'PREVIEW_CONSOLE_ERROR') {
         setPreviewError(evt.data.message || 'Script execution error');
       }
     };
@@ -106,6 +110,7 @@ export default function RoleSpecificWorkspace() {
     if (window.confirm('Reset all files to their initial template? Any unsaved edits will be discarded.')) {
       setFiles(challenge.files.map((f) => ({ ...f })));
       setTestResults([]);
+      setTestError(null);
       setPreviewError(null);
       setIframeKey((k) => k + 1);
     }
@@ -146,13 +151,14 @@ export default function RoleSpecificWorkspace() {
   const handleRunTests = useCallback(async () => {
     if (!challenge || isRunningTests) return;
     setIsRunningTests(true);
+    setTestError(null);
     setActiveDeckTab('tests');
 
     try {
       const results = await executeChallengeTests(challenge, files, iframeRef.current);
       setTestResults(results);
     } catch (err: unknown) {
-      console.error('Test Execution Error:', err);
+      setTestError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsRunningTests(false);
     }
@@ -416,14 +422,14 @@ export default function RoleSpecificWorkspace() {
             </div>
           </div>
 
-          {/* Bottom Half: Interactive Deck (Preview / Test Results / Editorial) */}
+          {/* Bottom Half: Interactive Deck */}
           <div className="h-[340px] flex flex-col overflow-hidden shrink-0">
             {/* Segmented Deck Header */}
             <div
               className="flex items-center justify-between px-4 py-2 border-b shrink-0 text-xs"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {challenge.track === 'frontend_ui' && (
                   <button
                     type="button"
@@ -484,6 +490,15 @@ export default function RoleSpecificWorkspace() {
                 >
                   <Sparkles size={13} />
                   <span>Architectural Solution</span>
+                </button>
+                <button type="button" onClick={() => { setMentorChallengeId(challenge.id); setActiveDeckTab('mentor'); }}
+                  className="px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 text-muted hover:text-primary"
+                  aria-pressed={activeDeckTab === 'mentor'}
+                  style={{
+                    background: activeDeckTab === 'mentor' ? 'var(--ca-accent-solid)' : undefined,
+                    color: activeDeckTab === 'mentor' ? 'var(--ca-accent-text)' : undefined,
+                  }}>
+                  <Sparkles size={13} /> AI Mentor
                 </button>
               </div>
 
@@ -553,8 +568,8 @@ export default function RoleSpecificWorkspace() {
               style={{ background: 'var(--ca-surface-muted)' }}
             >
               {/* SUBTAB 1: LIVE PREVIEW IFRAME */}
-              {activeDeckTab === 'preview' && challenge.track === 'frontend_ui' && (
-                <div className="h-full flex flex-col items-center justify-center">
+              {challenge.track === 'frontend_ui' && (
+                <div className={activeDeckTab === 'preview' ? 'h-full flex flex-col items-center justify-center' : 'hidden'}>
                   {previewError && (
                     <div className="w-full mb-2 p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
                       <XCircle size={14} className="shrink-0" />
@@ -590,6 +605,7 @@ export default function RoleSpecificWorkspace() {
               {/* SUBTAB 2: TEST RUNNER ASSERTIONS */}
               {activeDeckTab === 'tests' && (
                 <div className="h-full overflow-y-auto space-y-3">
+                  {testError && <p role="alert" className="text-xs text-rose-500">{testError}</p>}
                   {testResults.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
                       <FlaskConical size={28} className="text-muted opacity-50" />
@@ -688,6 +704,28 @@ export default function RoleSpecificWorkspace() {
               )}
 
               {/* SUBTAB 3: EDITORIAL & REFERENCE SOLUTION */}
+              {mentorChallengeId === challenge.id && (
+                <div className={activeDeckTab === 'mentor' ? undefined : 'hidden'}>
+                  <AiCoachPanel key={challenge.id} problemId={challenge.id} code="" variant="practical"
+                  language={activeFile?.language ?? 'javascript'} applyingEditsDisabled={isRunningTests}
+                  files={files.filter(file => challenge.files.some(template => template.name === file.name))
+                    .map(file => ({ path: file.name, content: file.content }))}
+                  failure={[
+                    previewError && 'Preview error: ' + previewError,
+                    testError && 'Test runner error: ' + testError,
+                    ...testResults.filter(result => !result.passed).slice(0, 3).map(result =>
+                      [result.title, result.error, result.expected && 'Expected: ' + result.expected,
+                        result.actual && 'Actual: ' + result.actual].filter(Boolean).join('\n')),
+                  ].filter(Boolean).join('\n')}
+                  onApplyEdits={updated => {
+                    const byPath = new Map(updated.map(file => [file.path, file.content]));
+                    setFiles(current => current.map(file => ({ ...file, content: byPath.get(file.name) ?? file.content })));
+                    setPreviewError(null);
+                    setTestError(null);
+                    setTestResults([]);
+                  }} />
+                </div>
+              )}
               {activeDeckTab === 'editorial' && (
                 <div className="h-full overflow-y-auto space-y-5 text-xs text-muted leading-relaxed">
                   <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--ca-border)' }}>

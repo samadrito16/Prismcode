@@ -26,6 +26,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import AdminWorkspacePreview from '../components/AdminWorkspacePreview';
+import AdminHintReview from '../components/ai/AdminHintReview';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import {
@@ -397,6 +398,8 @@ export default function Admin() {
         </p>
       </div>
     </section>
+
+    <AdminHintReview />
 
     {/* Quick Stats */}
     <section className="grid gap-4 sm:grid-cols-3">

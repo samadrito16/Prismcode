@@ -1,0 +1,195 @@
+[
+  {
+    "id": "star-rating",
+    "slug": "star-rating",
+    "title": "Interactive Star Rating Component",
+    "track": "frontend_ui",
+    "description": "Build a reusable, accessible 5-star rating widget in vanilla HTML/CSS/JavaScript. Users can hover over stars to see a dynamic preview, click to lock in a rating, and use keyboard arrow keys to navigate and select scores.",
+    "requirements": [
+      "Render 5 star icons inside a container element with class `star-rating`.",
+      "Hovering over the Nth star highlights all stars from 1 to N with class `highlighted` or active gold color.",
+      "Moving the mouse away from the component restores the previously locked rating state (or clears if unselected).",
+      "Clicking a star locks in that score (1 through 5) and displays the numeric feedback in `#rating-value`.",
+      "Ensure keyboard accessibility: pressing ArrowRight/ArrowUp increments rating, ArrowLeft/ArrowDown decrements."
+    ],
+    "designSpecs": [
+      "Star size should be approximately 32px with adequate touch targets (min 44px).",
+      "Inactive stars should use a muted slate color (`#94a3b8`), while active/hovered stars use gold/amber (`#f59e0b`).",
+      "Provide smooth CSS transitions for hover state without flickering."
+    ],
+    "files": [
+      {
+        "path": "index.html",
+        "language": "html",
+        "readOnly": false
+      },
+      {
+        "path": "styles.css",
+        "language": "css",
+        "readOnly": false
+      },
+      {
+        "path": "script.js",
+        "language": "javascript",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "script.js",
+        "content": "const stars = document.querySelectorAll('.star-btn');\nconst ratingValueDisplay = document.getElementById('rating-value');\nlet currentRating = 0;\n\nfunction updateStars(limit, className) {\n  stars.forEach((star, index) => {\n    star.classList.remove('hovered', 'selected');\n    if (index < limit) {\n      star.classList.add(className);\n    }\n  });\n}\n\nstars.forEach((star, index) => {\n  star.addEventListener('mouseenter', () => {\n    updateStars(index + 1, 'hovered');\n  });\n\n  star.addEventListener('click', () => {\n    currentRating = index + 1;\n    ratingValueDisplay.textContent = currentRating;\n    updateStars(currentRating, 'selected');\n  });\n});\n\ndocument.getElementById('star-container').addEventListener('mouseleave', () => {\n  updateStars(currentRating, 'selected');\n});\n\ndocument.addEventListener('keydown', (e) => {\n  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {\n    if (currentRating < 5) {\n      currentRating++;\n      ratingValueDisplay.textContent = currentRating;\n      updateStars(currentRating, 'selected');\n    }\n  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {\n    if (currentRating > 1) {\n      currentRating--;\n      ratingValueDisplay.textContent = currentRating;\n      updateStars(currentRating, 'selected');\n    }\n  }\n});\n"
+      }
+    ]
+  },
+  {
+    "id": "modal-dialog-focus-trap",
+    "slug": "modal-dialog-focus-trap",
+    "title": "Accessible Modal Dialog with Focus Trap & Escape Dismiss",
+    "track": "frontend_ui",
+    "description": "Build a fully accessible modal dialog complying with WAI-ARIA standards. Features focus trapping (Tab/Shift+Tab cannot escape modal bounds), restoration of focus upon dismissal, backdrop click dismissal, and Escape key dismissal.",
+    "requirements": [
+      "Clicking `#open-modal-btn` opens the modal dialog, reveals the backdrop, and sets `aria-hidden=\"false\"` on the modal.",
+      "Remember the triggering element (`document.activeElement`) and automatically restore focus to it when the modal closes.",
+      "Trap keyboard focus: pressing `Tab` on the last focusable element wraps to the first focusable element inside the modal; pressing `Shift + Tab` on the first element wraps to the last.",
+      "Dismiss the modal when pressing the `Escape` key.",
+      "Dismiss the modal when clicking on the backdrop overlay `#modal-backdrop` (but not when clicking inside `.modal-content`).",
+      "Prevent background page scrolling (`overflow: hidden` on `document.body`) while the modal is active."
+    ],
+    "designSpecs": [
+      "Modal should be centered with a dark semi-transparent frosted backdrop.",
+      "Focusable interactive elements should have distinct focus rings (`outline: 2px solid #6366f1`)."
+    ],
+    "files": [
+      {
+        "path": "index.html",
+        "language": "html",
+        "readOnly": false
+      },
+      {
+        "path": "styles.css",
+        "language": "css",
+        "readOnly": false
+      },
+      {
+        "path": "script.js",
+        "language": "javascript",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "script.js",
+        "content": "const openBtn = document.getElementById('open-modal-btn');\nconst backdrop = document.getElementById('modal-backdrop');\nconst dialog = document.getElementById('modal-dialog');\nconst closeIcon = document.getElementById('modal-close-icon');\nconst cancelBtn = document.getElementById('cancel-btn');\n\nlet previousActiveElement = null;\n\nfunction getFocusableElements() {\n  return dialog.querySelectorAll(\n    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])'\n  );\n}\n\nfunction openModal() {\n  previousActiveElement = document.activeElement;\n  backdrop.classList.remove('hidden');\n  backdrop.setAttribute('aria-hidden', 'false');\n  document.body.style.overflow = 'hidden';\n\n  const focusable = getFocusableElements();\n  if (focusable.length > 0) {\n    focusable[0].focus();\n  }\n}\n\nfunction closeModal() {\n  backdrop.classList.add('hidden');\n  backdrop.setAttribute('aria-hidden', 'true');\n  document.body.style.overflow = '';\n\n  if (previousActiveElement && typeof previousActiveElement.focus === 'function') {\n    previousActiveElement.focus();\n  }\n}\n\nopenBtn.addEventListener('click', openModal);\ncloseIcon.addEventListener('click', closeModal);\ncancelBtn.addEventListener('click', closeModal);\n\nbackdrop.addEventListener('click', (e) => {\n  if (e.target === backdrop) {\n    closeModal();\n  }\n});\n\ndocument.addEventListener('keydown', (e) => {\n  if (backdrop.classList.contains('hidden')) return;\n\n  if (e.key === 'Escape') {\n    closeModal();\n    return;\n  }\n\n  if (e.key === 'Tab') {\n    const focusable = Array.from(getFocusableElements());\n    if (focusable.length === 0) return;\n\n    const firstEl = focusable[0];\n    const lastEl = focusable[focusable.length - 1];\n\n    if (e.shiftKey) {\n      if (document.activeElement === firstEl) {\n        e.preventDefault();\n        lastEl.focus();\n      }\n    } else {\n      if (document.activeElement === lastEl) {\n        e.preventDefault();\n        firstEl.focus();\n      }\n    }\n  }\n});\n"
+      }
+    ]
+  },
+  {
+    "id": "rate-limiter-middleware",
+    "slug": "rate-limiter-middleware",
+    "title": "Token Bucket HTTP Rate Limiter",
+    "track": "backend_api",
+    "description": "Design and implement a production-grade Token Bucket HTTP Rate Limiter middleware in TypeScript/Node.js. The limiter must enforce request burst limits per client IP, smoothly refill tokens over time, and return HTTP 429 Too Many Requests with a Retry-After header when exhausted.",
+    "requirements": [
+      "Implement `class TokenBucketRateLimiter` with constructor parameters `capacity: number` and `refillRatePerSec: number`.",
+      "The `allowRequest(clientId: string): { allowed: boolean; retryAfterSeconds?: number }` method returns true if tokens remain, decrementing by 1.",
+      "Refill tokens dynamically on demand based on elapsed time (`elapsedSeconds * refillRatePerSec`), capped at capacity.",
+      "Return accurate `retryAfterSeconds` indicating how many seconds until the next token becomes available when allowed is false.",
+      "Clean up stale client records to avoid in-memory memory leaks."
+    ],
+    "files": [
+      {
+        "path": "rateLimiter.ts",
+        "language": "typescript",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "rateLimiter.ts",
+        "content": "export interface RateLimitResult {\n  allowed: boolean;\n  retryAfterSeconds?: number;\n}\n\nexport class TokenBucketRateLimiter {\n  capacity: number;\n  refillRatePerSec: number;\n  buckets = new Map<string, any>();\n\n  constructor(capacity: number, refillRatePerSec: number) {\n    this.capacity = capacity;\n    this.refillRatePerSec = refillRatePerSec;\n  }\n\n  public allowRequest(clientId: string): any {\n    const now = Date.now();\n    let bucket = this.buckets.get(clientId);\n\n    if (!bucket) {\n      bucket = { tokens: this.capacity, lastRefillMs: now };\n      this.buckets.set(clientId, bucket);\n    } else {\n      const elapsedSec = (now - bucket.lastRefillMs) / 1000;\n      const tokensToAdd = elapsedSec * this.refillRatePerSec;\n      bucket.tokens = Math.min(this.capacity, bucket.tokens + tokensToAdd);\n      bucket.lastRefillMs = now;\n    }\n\n    if (bucket.tokens >= 1) {\n      bucket.tokens -= 1;\n      return { allowed: true };\n    }\n\n    const missingTokens = 1 - bucket.tokens;\n    const retryAfterSeconds = Math.ceil(missingTokens / this.refillRatePerSec);\n    return { allowed: false, retryAfterSeconds };\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "webhook-retry-backoff",
+    "slug": "webhook-retry-backoff",
+    "title": "Event-Driven Webhook Delivery Queue with Exponential Backoff",
+    "track": "backend_api",
+    "description": "Build a resilient event-driven webhook delivery queue. Manages dispatched webhooks, applies exponential backoff with full jitter to protect downstream receivers during outages, and cleanly moves repeatedly failing webhooks to a Dead Letter Queue (DLQ).",
+    "requirements": [
+      "Implement `class WebhookDispatcher` with configuration `{ maxAttempts: number, baseDelayMs: number, maxDelayMs: number }`.",
+      "`enqueue(url: string, payload: any): any`: Creates and stores a pending webhook job.",
+      "`calculateBackoff(attempt: number): number`: Computes backoff delay using formula: $\\min(\\text{maxDelay}, \\text{baseDelay} \\times 2^{\\text{attempt}}) + \\text{jitter}$.",
+      "`processJob(jobId: string, sender: any): Promise<any>`: Attempts delivery; on 2xx marks `SUCCESS`, on 5xx or network error schedules next retry.",
+      "When `attempts >= maxAttempts`, transitions job status to `DEAD_LETTER` with error log.",
+      "`getStats()`: Returns summary `{ pending: number, success: number, deadLetter: number }`."
+    ],
+    "files": [
+      {
+        "path": "webhookQueue.ts",
+        "language": "typescript",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "webhookQueue.ts",
+        "content": "export class WebhookDispatcher {\n  config: any;\n  jobs = new Map<string, any>();\n\n  constructor(config: any = { maxAttempts: 4, baseDelayMs: 100, maxDelayMs: 5000 }) {\n    this.config = config;\n  }\n\n  public enqueue(url: string, payload: any): any {\n    const job = {\n      id: 'job_' + Math.random().toString(36).substring(2, 9),\n      url: url,\n      payload: payload,\n      status: 'PENDING',\n      attempts: 0\n    };\n    this.jobs.set(job.id, job);\n    return job;\n  }\n\n  public calculateBackoff(attempt: number): number {\n    const exponential = Math.min(\n      this.config.maxDelayMs,\n      this.config.baseDelayMs * Math.pow(2, attempt)\n    );\n    const jitter = Math.random() * (exponential * 0.2);\n    return Math.round(exponential + jitter);\n  }\n\n  public async processJob(jobId: string, sender: any): any {\n    const job = this.jobs.get(jobId);\n    if (!job) throw new Error('Job not found: ' + jobId);\n\n    job.attempts += 1;\n\n    try {\n      const res = await sender(job.url, job.payload);\n      if (res.status >= 200 && res.status < 300) {\n        job.status = 'SUCCESS';\n        delete job.nextRetryAt;\n        return job;\n      }\n      job.lastError = 'HTTP_STATUS_' + res.status;\n    } catch (err: any) {\n      job.lastError = err?.message || 'NETWORK_ERROR';\n    }\n\n    if (job.attempts >= this.config.maxAttempts) {\n      job.status = 'DEAD_LETTER';\n      delete job.nextRetryAt;\n    } else {\n      job.status = 'RETRY_SCHEDULED';\n      const delay = this.calculateBackoff(job.attempts - 1);\n      job.nextRetryAt = Date.now() + delay;\n    }\n\n    return job;\n  }\n\n  public getStats(): any {\n    let pending = 0;\n    let success = 0;\n    let deadLetter = 0;\n\n    for (const job of this.jobs.values()) {\n      if (job.status === 'PENDING' || job.status === 'RETRY_SCHEDULED') pending++;\n      else if (job.status === 'SUCCESS') success++;\n      else if (job.status === 'DEAD_LETTER') deadLetter++;\n    }\n\n    return { pending, success, deadLetter };\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "customer-churn-sql",
+    "slug": "customer-churn-sql",
+    "title": "Customer Cohort Churn & Retention Analysis",
+    "track": "sql_pipeline",
+    "description": "Write a SQL query analyzing customer cohort retention. Identify users who signed up in 2026, track whether they made repeat purchases in their first 30 days vs 60 days, and calculate the overall 30-day retention percentage.",
+    "requirements": [
+      "Join the `users` and `orders` tables on `users.id = orders.user_id`.",
+      "Filter for users registered between `2026-01-01` and `2026-12-31`.",
+      "Calculate days between `users.signup_date` and `orders.created_at`.",
+      "Flag repeat customers who made >= 2 orders within 30 days of registration.",
+      "Return the cohort month, total signups, and 30-day retention rate rounded to 2 decimal places."
+    ],
+    "files": [
+      {
+        "path": "query.sql",
+        "language": "sql",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "query.sql",
+        "content": "SELECT\n  DATE_TRUNC('month', u.signup_date) AS cohort_month,\n  COUNT(DISTINCT u.id) AS total_users,\n  ROUND(\n    COUNT(DISTINCT CASE WHEN o.created_at <= u.signup_date + INTERVAL '30 days' AND o.order_num >= 2 THEN u.id END)::DECIMAL \n    / NULLIF(COUNT(DISTINCT u.id), 0) * 100, \n    2\n  ) AS retention_rate_30d\nFROM users u\nLEFT JOIN (\n  SELECT \n    user_id, \n    created_at,\n    ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at) AS order_num\n  FROM orders\n) o ON u.id = o.user_id\nGROUP BY 1\nORDER BY cohort_month;"
+      }
+    ]
+  },
+  {
+    "id": "user-sessionization-sql",
+    "slug": "user-sessionization-sql",
+    "title": "Clickstream User Sessionization & Inactivity Windowing",
+    "track": "sql_pipeline",
+    "description": "Segment raw clickstream event logs into user sessions. A new session is triggered whenever a user has an idle gap of more than 30 minutes between consecutive events. Calculate session start, session end, duration in minutes, and total page views per session.",
+    "requirements": [
+      "Query the `web_events` table with schema: `(event_id INT, user_id INT, event_timestamp TIMESTAMP, page_url VARCHAR)`.",
+      "Use `LAG(event_timestamp) OVER (PARTITION BY user_id ORDER BY event_timestamp)` to find previous event time.",
+      "Flag a new session boundary (`is_new_session = 1`) when `event_timestamp - prev_timestamp > INTERVAL '30 minutes'` or when `prev_timestamp IS NULL`.",
+      "Compute global session IDs using cumulative window sum: `SUM(is_new_session) OVER (PARTITION BY user_id ORDER BY event_timestamp)`.",
+      "Aggregate per user session: return `user_id`, `session_id`, `MIN(event_timestamp)` as `session_start`, `MAX(event_timestamp)` as `session_end`, duration in minutes, and total pages viewed."
+    ],
+    "files": [
+      {
+        "path": "query.sql",
+        "language": "sql",
+        "readOnly": false
+      }
+    ],
+    "references": [
+      {
+        "path": "query.sql",
+        "content": "WITH event_deltas AS (\n  SELECT\n    user_id,\n    event_timestamp,\n    page_url,\n    CASE \n      WHEN event_timestamp - LAG(event_timestamp) OVER (\n        PARTITION BY user_id ORDER BY event_timestamp\n      ) > INTERVAL '30 minutes' \n      OR LAG(event_timestamp) OVER (\n        PARTITION BY user_id ORDER BY event_timestamp\n      ) IS NULL THEN 1 \n      ELSE 0 \n    END AS is_new_session\n  FROM web_events\n),\nsession_tags AS (\n  SELECT\n    user_id,\n    event_timestamp,\n    page_url,\n    SUM(is_new_session) OVER (\n      PARTITION BY user_id ORDER BY event_timestamp\n    ) AS session_id\n  FROM event_deltas\n)\nSELECT\n  user_id,\n  session_id,\n  MIN(event_timestamp) AS session_start,\n  MAX(event_timestamp) AS session_end,\n  ROUND(\n    EXTRACT(EPOCH FROM (MAX(event_timestamp) - MIN(event_timestamp))) / 60.0, \n    2\n  ) AS session_duration_minutes,\n  COUNT(*) AS total_pages_viewed\nFROM session_tags\nGROUP BY user_id, session_id\nORDER BY user_id, session_id;"
+      }
+    ]
+  }
+]

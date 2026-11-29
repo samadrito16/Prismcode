@@ -15,8 +15,8 @@ export function selectTierForRequest(facts: ServerFacts, codeLength = 0): ModelT
 }
 
 export function selectReasoningEffort(mode: AiMode, tier: ModelTier): ReasoningEffort {
-  if (tier === 'frontier' || mode === 'repo_fix' || mode === 'fix') return 'high';
-  if (mode === 'debrief' || mode === 'find_bug') return 'medium';
+  if (tier === 'frontier' || mode === 'repo_fix') return 'high';
+  if (mode === 'debrief' || mode === 'find_bug' || mode === 'fix') return 'medium';
   return 'low';
 }
 

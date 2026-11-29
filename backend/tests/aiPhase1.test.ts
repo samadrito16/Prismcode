@@ -105,6 +105,11 @@ try {
   );
   assert.equal(codeLeakGate.ok, false);
   assert.equal(codeLeakGate.violations[0].ruleId, 'A2');
+  const namedTechnique = 'Try the two **pointers** approach.';
+  assert.equal(runOutputGate(namedTechnique, factsL1).violations[0].ruleId, 'A2');
+  assert.equal(runOutputGate(namedTechnique, { ...factsL1, effectiveHintLevel: 0 }).ok, false);
+  assert.equal(runOutputGate(namedTechnique, { ...factsL1, effectiveHintLevel: 2 }).ok, true);
+  assert.equal(runOutputGate('Which value should appear first when a slot becomes available?', factsL1).ok, true);
 
   // 3. Deterministic input gates ($0 canned refusals + crisis handling)
   let providerCalls = 0;
@@ -321,7 +326,7 @@ try {
       prompt: 'Help me solve this',
     }),
   });
-  assert.equal(sseContestHttp.status, 200);
+  assert.equal(sseContestHttp.status, 403);
   const sseBody = await sseContestHttp.text();
   assert.ok(sseBody.includes('"ruleIds":["N2"]'));
   assert.ok(sseBody.includes('"status":403'));

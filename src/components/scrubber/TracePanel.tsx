@@ -12,6 +12,7 @@ interface TracePanelProps {
   onRunTrace: (customInput?: string) => void;
   defaultInput?: string;
   onActiveLineChange?: (line: number | null) => void;
+  onExplainTrace?: () => void;
 }
 
 export const TracePanel: React.FC<TracePanelProps> = ({
@@ -20,6 +21,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
   onRunTrace,
   defaultInput = '',
   onActiveLineChange,
+  onExplainTrace,
 }) => {
   const [customInput, setCustomInput] = useState<string>(defaultInput);
   const [showInputConfig, setShowInputConfig] = useState<boolean>(false);
@@ -64,7 +66,12 @@ export const TracePanel: React.FC<TracePanelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onExplainTrace && steps.length > 0 && (
+            <button type="button" className="btn-secondary text-xs" disabled={isLoading} onClick={onExplainTrace}>
+              <Sparkles size={13} /> Explain Trace
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowInputConfig((prev) => !prev)}

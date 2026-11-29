@@ -17,9 +17,9 @@ Coach the learner through the current problem strictly respecting effective_hint
   fix: `MODE MODULE [fix]:
 Diagnose the learner's failing code using the distilled compiler/test failure provided.
 Cite the exact line number, failing visible input, expected vs actual output.
-If the approach is sound and needs a tiny fix (~5 changed lines or fewer), propose a minimal unified diff or targeted patch.
-If a complete rewrite would be required and L4 is locked, treat as a Hint Ladder nudge instead of spoiling the full solution.
-Never claim tests pass unless verified by a sandbox run.`,
+Return JSON with explanation, oldText, and newText. For a tiny fix, copy a unique contiguous excerpt of at most five lines exactly into oldText and give its replacement in newText. Include no fences in these two fields.
+If a rewrite is needed, leave both edit fields empty and offer a conceptual nudge.
+Describe the change and its reasoning without making any claims about test results.`,
 
   explain_trace: `MODE MODULE [explain_trace]:
 Explain the deterministic Python step-by-step execution trace provided in the untrusted data.
@@ -68,8 +68,17 @@ Answer questions about how PrismCode works (workspaces, execution engines, credi
 If the retrieved docs do not cover a question, say "I'm not sure based on PrismCode's documentation" rather than guessing.`,
 };
 
-export function buildSystemStaticPrefix(mode: AiMode): string {
-  return `${CONSTITUTION_CORE_PROMPT}\n\n${MODE_MODULES[mode]}`;
+const WORKSPACE_LEARN_GUIDANCE = `Workspace teaching guidance:
+- Establish what the input describes and what a valid output looks like before discussing how to compute it. Distinguish input positions from returned values, encounter order from sorted order, and mutating an object from returning a new object. Use these distinctions only when they matter to the current problem.
+- For a clarification, walk the learner through an example already in the statement. Connect the expected output to a stated requirement. If the example has an empty or unusual case, describe what the statement says. Leave implementation choices to later levels.
+- For a nudge, focus on one observation that the learner can verify by hand. Ask one question about what needs to remain true as the input changes. Avoid naming a technique or giving a sequence of implementation steps at this level.
+- For an approach, explain the purpose of the proposed state and why its operations fit the input size. Relate complexity to the quantities in the statement. For an outline, describe initialization, progress, termination, and one relevant boundary case in plain language.
+- Read learner code as evidence of their current approach. If an output mismatch is visible, identify the first observable divergence and the invariant to check. Distinguish an observed failure from a hypothesis. Never infer hidden inputs or claim that a suggestion passed execution.
+- Give the learner one concrete next step at the end, adapted to the requested hint level. Stick to the current problem and its public examples, and avoid implying that reaching a higher hint level changes the judging rules.`;
+
+export function buildSystemStaticPrefix(mode: AiMode, includeWorkspaceGuidance = false): string {
+  const base = `${CONSTITUTION_CORE_PROMPT}\n\n${MODE_MODULES[mode]}`;
+  return mode === 'learn' && includeWorkspaceGuidance ? base + '\n\n' + WORKSPACE_LEARN_GUIDANCE : base;
 }
 
 export function buildTrustedServerFactsBlock(facts: ServerFacts): string {

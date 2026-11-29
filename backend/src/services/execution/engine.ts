@@ -182,6 +182,7 @@ export async function executeCode(
   compilerId: string,
   code: string,
   input: string,
+  isolatedOnly = false,
 ): Promise<EngineRunResult> {
   // If OnlineCompiler API key is present, execute inside secure cloud container
   if (config.onlineCompilerApiKey) {
@@ -190,7 +191,7 @@ export async function executeCode(
     } catch (err: unknown) {
       console.warn('[ExecutionEngine] OnlineCompiler execution error:', err);
       // For security, do NOT fall back to local unsandboxed host process execution
-      if (!config.allowUnsafeLocalExecution || config.isProduction) {
+      if (isolatedOnly || !config.allowUnsafeLocalExecution || config.isProduction) {
         throw new Error(
           err instanceof Error ? err.message : 'Execution failed in the isolated container. Please try again.'
         );
@@ -199,7 +200,7 @@ export async function executeCode(
   }
 
   // Local fallback is strictly blocked by default to prevent RCE
-  if (!config.allowUnsafeLocalExecution || config.isProduction) {
+  if (isolatedOnly || !config.allowUnsafeLocalExecution || config.isProduction) {
     throw new Error(
       'Isolated container execution is required. Please ensure ONLINECOMPILER_API_KEY is configured in backend/.env. Arbitrary host process execution is disabled for security.'
     );

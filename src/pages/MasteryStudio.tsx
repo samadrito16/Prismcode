@@ -26,6 +26,8 @@ import SubgoalBlueprintViewer from '../components/mastery/SubgoalBlueprintViewer
 import MistakeNoteBox from '../components/mastery/MistakeNoteBox';
 import MasteryCodeRunner from '../components/mastery/MasteryCodeRunner';
 import ActiveFillInDrill from '../components/mastery/ActiveFillInDrill';
+import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { recordMasteryCoachDiagnosis } from '../services/aiService';
 
 type StudioViewTab = 'study' | 'drill' | 'code';
 
@@ -34,6 +36,7 @@ export default function MasteryStudio() {
   const navigate = useNavigate();
   const [studioTab, setStudioTab] = useState<StudioViewTab>('study');
   const [isSplitView, setIsSplitView] = useState<boolean>(false);
+  const [coachProgressVersion, setCoachProgressVersion] = useState(0);
 
   const problem = useMemo(() => {
     return slug ? getMasteryProblemBySlug(slug) : undefined;
@@ -60,6 +63,17 @@ export default function MasteryStudio() {
   const isDiagnosed = Boolean(progress?.diagnosed);
   const isCompleted = Boolean(progress?.completed);
   const isCodeAccepted = Boolean(progress?.codeAccepted);
+  const diagnosedProblemId = isDiagnosed && progress?.selectedPattern === problem?.pattern ? problem?.id : undefined;
+  const selectedPattern = progress?.selectedPattern;
+
+  useEffect(() => {
+    if (!diagnosedProblemId || !selectedPattern) return;
+    const controller = new AbortController();
+    void recordMasteryCoachDiagnosis(diagnosedProblemId, selectedPattern, controller.signal).then(() => {
+      if (!controller.signal.aborted) setCoachProgressVersion(version => version + 1);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [diagnosedProblemId, selectedPattern]);
 
   const highRiskCount = useMemo(() => {
     return problem?.optimal_solution.code_lines.filter((l) => l.is_high_risk).length || 0;
@@ -197,6 +211,10 @@ export default function MasteryStudio() {
         onDiagnose={(patId) => recordDiagnosis(problem.id, patId)}
         onReveal={() => recordDiagnosis(problem.id, problem.pattern)}
       />
+      <div className="panel-card p-4">
+        <AiCoachPanel key={problem.id} problemId={problem.id} language="python" code=""
+          variant="mastery" progressVersion={coachProgressVersion} />
+      </div>
 
       {/* Conditional Modules 3, 4, 5 (Unlocked upon Diagnosis or Skip) */}
       {isDiagnosed ? (
@@ -439,7 +457,9 @@ export default function MasteryStudio() {
 
             {studioTab === 'drill' ? (
               <ActiveFillInDrill
+                key={problem.id}
                 problem={problem}
+                coachProgressVersion={coachProgressVersion}
                 recallResults={progress.recallResults}
                 typedDrafts={progress.typedRecallDrafts}
                 bestScore={progress.bestDrillScore}
@@ -458,7 +478,9 @@ export default function MasteryStudio() {
           {/* Right Column: Docked Monaco Code Runner */}
           <div className="xl:col-span-7 sticky top-4">
             <MasteryCodeRunner
+              key={problem.id}
               problem={problem}
+              coachProgressVersion={coachProgressVersion}
               isAccepted={isCodeAccepted}
               onCodeAccepted={() => recordCodeAccepted(problem.id, true)}
               onSaveDraft={(lang, code) => saveCodeDraft(problem.id, lang, code)}
@@ -475,7 +497,9 @@ export default function MasteryStudio() {
           {studioTab === 'code' && (
             <section aria-label="Mastery live code runner">
               <MasteryCodeRunner
+                key={problem.id}
                 problem={problem}
+                coachProgressVersion={coachProgressVersion}
                 isAccepted={isCodeAccepted}
                 onCodeAccepted={() => recordCodeAccepted(problem.id, true)}
                 onSaveDraft={(lang, code) => saveCodeDraft(problem.id, lang, code)}
@@ -488,7 +512,9 @@ export default function MasteryStudio() {
           {studioTab === 'drill' && (
             <section aria-label="Mastery speed fill-in drill">
               <ActiveFillInDrill
+                key={problem.id}
                 problem={problem}
+                coachProgressVersion={coachProgressVersion}
                 recallResults={progress.recallResults}
                 typedDrafts={progress.typedRecallDrafts}
                 bestScore={progress.bestDrillScore}

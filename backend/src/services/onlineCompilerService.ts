@@ -25,6 +25,7 @@ export interface RunOptions {
   earlyExit?: boolean;
   orderInvariant?: boolean;
   functionNameHint?: string;
+  isolatedOnly?: boolean;
 }
 
 /**
@@ -74,7 +75,7 @@ export async function runTestCases(
 
   try {
     // Single isolated container execution for all test cases
-    const res = await executeCode(languageId, compilerId, code, stdin);
+    const res = await executeCode(languageId, compilerId, code, stdin, options.isolatedOnly);
     maxRuntime = res.runtimeMs;
     maxMemory = res.memoryMb;
 

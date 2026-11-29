@@ -7,6 +7,7 @@ import AppErrorBoundary from './components/AppErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
 import { UiProvider } from './context/UiContext';
+import { AiProvider } from './context/AiContext';
 import { resetLegacyCatalogProgress } from './lib/catalogMigration';
 import './index.css';
 
@@ -25,7 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <AuthProvider>
               <AppProvider>
                 <UiProvider>
-                  <App />
+                  <AiProvider><App /></AiProvider>
                 </UiProvider>
               </AppProvider>
             </AuthProvider>
@@ -34,7 +35,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <AuthProvider>
             <AppProvider>
               <UiProvider>
-                <App />
+                <AiProvider><App /></AiProvider>
               </UiProvider>
             </AppProvider>
           </AuthProvider>

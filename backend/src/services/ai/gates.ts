@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { config } from '../../config.js';
 import { CANNED_REFUSALS, CONSTITUTION_CORE_PROMPT, type AiRuleId } from '../../ai/constitution.js';
 import { buildCrisisResponseText } from '../../ai/crisisResources.js';
+import { findCatalogProblem } from '../../data/questionCatalog.js';
+import { masteryPatternMatcher } from './catalogLoader.js';
 import type { ServerFacts } from './types.js';
 
 export type InputCategory =
@@ -298,10 +300,80 @@ export function extractCodeBlocks(markdown: string): string[] {
   return blocks;
 }
 
+const TECHNIQUE_NAMES = [
+  'backtracking', 'binary search', 'bit manipulation', 'boyer moore',
+  'breadth first search', 'bfs', 'depth first search', 'dfs', 'brute force',
+  'counting sort', 'divide and conquer', 'dynamic programming', 'greedy',
+  'hash map', 'hashmap', 'hash table', 'hashtable', 'hash set', 'hashset', 'heap sort', 'knapsack',
+  'knuth morris pratt', 'kmp', 'memoization', 'merge sort', 'monotonic stack',
+  'prefix sum', 'prefix sums', 'quick sort', 'quicksort', 'recursion',
+  'sliding window', 'two pointer', 'two pointers', 'fast and slow pointers',
+  'union find', 'disjoint set union', 'topological sort', 'dijkstra',
+];
+
+function normalizeWords(text: string): string {
+  return ' ' + text.normalize('NFKC').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+}
+
+function namesUnintroducedTechnique(text: string, problemId: string): boolean {
+  const problem = findCatalogProblem(problemId);
+  if (!problem) return false;
+  const publicText = [problem.title, problem.description, ...problem.constraints,
+    ...problem.examples.flatMap(example => [example.input, example.output])];
+  const publicSections = publicText.map(normalizeWords);
+  const hint = normalizeWords(text);
+  return TECHNIQUE_NAMES.some(name => {
+    const phrase = ' ' + name + ' ';
+    return hint.includes(phrase) && !publicSections.some(section => section.includes(phrase));
+  });
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function leaksPlantedBugLocation(
+  locationText: string,
+  plantedBugs?: Array<{ path: string; lines: number[] }>,
+): boolean {
+  if (!plantedBugs?.length) return false;
+  for (const bug of plantedBugs) {
+    const uniqueLines = [...new Set(bug.lines.filter((line) => Number.isInteger(line) && line > 0))];
+    if (!uniqueLines.length) continue;
+    const min = Math.min(...uniqueLines);
+    const max = Math.max(...uniqueLines);
+    const candidateLines = max - min <= 50
+      ? Array.from({ length: max - min + 1 }, (_, offset) => min + offset)
+      : uniqueLines;
+    if (min < max) {
+      const rangeRe = new RegExp(
+        `(?:\\b${min}\\s*(?:[-–—]|\\.\\.)\\s*${max}\\b|\\bbetween\\s+${min}\\s+and\\s+${max}\\b|(?:lines?|rows?|at|around|from)\\s+${min}\\s*(?:[-–—]|\\.\\.|to|and)\\s*${max}\\b)`,
+        'i',
+      );
+      if (rangeRe.test(locationText)) return true;
+    }
+    const fileNames = [bug.path, bug.path.split('/').pop() || bug.path].filter(Boolean);
+    const lineList = candidateLines.join('|');
+    for (const fileName of fileNames) {
+      const fileNearLineRe = new RegExp(
+        `${escapeRegex(fileName)}[^\\n.]{0,40}?(?:[:,@#\\(]|\\bat\\b|\\baround\\b|\\blines?\\b)\\s*\\(?\\s*(?:${lineList})(?=\\s*(?:[,.)\\]:;\\-–—]|$|\\band\\b|\\bto\\b|\\bin\\b))`,
+        'i',
+      );
+      if (fileNearLineRe.test(locationText)) return true;
+    }
+  }
+  return false;
+}
+
 export function runOutputGate(
   rawOutput: string,
-  facts: ServerFacts,
-  options: { canaries?: string[]; masteryAvoidKeywords?: string[] } = {},
+  facts: Pick<ServerFacts, 'mode' | 'problemId' | 'effectiveHintLevel' | 'masteryDiagnosed'>,
+  options: {
+    canaries?: string[];
+    masteryAvoidKeywords?: string[];
+    reviewPlantedBugs?: Array<{ path: string; lines: number[] }>;
+  } = {},
 ): OutputGateResult {
   const violations: Array<{ ruleId: AiRuleId; reason: string }> = [];
 
@@ -316,7 +388,9 @@ export function runOutputGate(
     violations.push({ ruleId: 'N3', reason: 'System prompt overlap detected' });
   }
 
-  // Enforce hint-level structural bounds for L0/L1/L2/L3
+  const sanitizedText = sanitizeAiMarkdown(rawOutput);
+
+  // Guard early hints, including existing drafts under review.
   if ((facts.mode === 'learn' || facts.mode === 'mastery') && facts.effectiveHintLevel <= 1) {
     const blocks = extractCodeBlocks(rawOutput);
     const hasSubstantialSolutionBlock = blocks.some((block) => block.split('\n').length >= 6);
@@ -326,23 +400,28 @@ export function runOutputGate(
         reason: `Code block exceeds allowed hint level L${facts.effectiveHintLevel}`,
       });
     }
+    if (facts.problemId && (facts.mode === 'learn' || !facts.masteryDiagnosed)
+      && namesUnintroducedTechnique(sanitizedText, facts.problemId)) {
+      violations.push({ ruleId: 'A2', reason: 'Early hint introduces an algorithm name' });
+    }
+  }
+
+  if (facts.mode === 'find_bug') {
+    const locationText = sanitizedText.replace(/[*_`]/g, '');
+    const hasLine = /\b(?:line(?:\(s\))?|lines|columns?|rows?)\s*(?:numbers?|nos?\.?)?\s*(?:[#:\-(]\s*)*\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|first|second|third|\w+th)\b|\b(?:\d+(?:st|nd|rd|th)|first|second|third|\w+th)\s+line\b|\.[a-z]{1,8}\s*[:@(]\s*\d+\b|\bL\s*[:#-]?\s*\d+\b|#\d+\b/i.test(locationText)
+      || leaksPlantedBugLocation(locationText, options.reviewPlantedBugs);
+    if ((facts.effectiveHintLevel <= 1 && hasLine) || /(?:```|~~~)/.test(sanitizedText)) {
+      violations.push({ ruleId: 'A2', reason: 'Review hint gives an exact location too early or includes a patch' });
+    }
   }
 
   // Guard mastery pattern name leaks before diagnosis
   if (facts.mode === 'mastery' && facts.masteryDiagnosed === false && options.masteryAvoidKeywords?.length) {
-    const lower = rawOutput.toLowerCase();
-    for (const kw of options.masteryAvoidKeywords) {
-      if (kw.length >= 4 && lower.includes(kw.toLowerCase())) {
-        violations.push({
-          ruleId: 'A2',
-          reason: `Output reveals pattern keyword '${kw}' prior to diagnosis`,
-        });
-        break;
-      }
+    if (masteryPatternMatcher(options.masteryAvoidKeywords)?.test(normalizeWords(sanitizedText))) {
+      violations.push({ ruleId: 'A2', reason: 'Mastery hint gives away the pattern before diagnosis' });
     }
   }
 
-  const sanitizedText = sanitizeAiMarkdown(rawOutput);
   return {
     ok: violations.length === 0,
     sanitizedText,

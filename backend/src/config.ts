@@ -65,12 +65,13 @@ export const config = {
         : 'none'
     ) as 'gemini' | 'anthropic' | 'none',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
+    geminiPromptCacheEnabled: process.env.AI_GEMINI_PROMPT_CACHE_ENABLED === 'true',
     anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
     models: {
       gemini: {
-        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-2.5-flash-lite',
-        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-2.5-flash',
-        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-2.5-pro',
+        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.1-flash-lite',
+        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.6-flash',
+        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.6-flash',
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'text-embedding-004',
       },
       anthropic: {

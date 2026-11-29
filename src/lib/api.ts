@@ -26,6 +26,11 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
+  const response = await apiFetch(path, options);
+  return response.status === 204 ? undefined as T : await response.json().catch(() => null) as T;
+}
+
+export async function apiFetch(path: string, options: ApiRequestOptions = {}): Promise<Response> {
   const { silent, ...fetchOptions } = options;
   const headers = new Headers(fetchOptions.headers);
   if (fetchOptions.body && !headers.has('Content-Type')) {
@@ -51,7 +56,8 @@ export async function apiRequest<T>(
       headers,
       credentials: 'include',
     });
-  } catch {
+  } catch (error) {
+    if (fetchOptions.signal?.aborted) throw error;
     // Only dispatch network error banner event for non-silent, active user requests
     // Routine background checks (e.g. /auth/me opportunistic probing) will not trigger the global alarm
     if (typeof window !== 'undefined' && !silent && path !== '/auth/me') {
@@ -72,18 +78,10 @@ export async function apiRequest<T>(
     window.dispatchEvent(new CustomEvent('codearena:network-recovered'));
   }
 
-  if (response.status === 204) {
-    if (!response.ok) {
-      throw new ApiError('Request failed.', response.status);
-    }
-    return undefined as T;
-  }
-
-  const payload: unknown = await response.json().catch(() => null);
-
   if (!response.ok) {
-    const body = payload as {
+    const body = await response.json().catch(() => null) as {
       error?: { message?: string; code?: string };
+      text?: string;
     } | null;
 
     // Trigger session expired event ONLY on genuine session expiration for active authenticated sessions.
@@ -109,11 +107,11 @@ export async function apiRequest<T>(
     }
 
     throw new ApiError(
-      body?.error?.message ?? 'Something went wrong. Please try again.',
+      body?.error?.message ?? body?.text ?? 'Something went wrong. Please try again.',
       response.status,
       body?.error?.code,
     );
   }
 
-  return payload as T;
+  return response;
 }

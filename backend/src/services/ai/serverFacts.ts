@@ -1,10 +1,10 @@
-import sections from '../../data/questionSections.json' with { type: 'json' };
 import { findCatalogProblem } from '../../data/questionCatalog.js';
 import { db } from '../../db/database.js';
 import { resolveEffectiveUserPlan } from '../entitlements.js';
 import { readPlacementGrade } from '../placementVerification.js';
 import type { PublicUser } from '../../types/index.js';
 import type { AiMode, HintLevel, ServerFacts } from './types.js';
+import { getStudioChallenge } from './catalogLoader.js';
 
 export const CONSTITUTION_VERSION = '1.0.0';
 
@@ -26,22 +26,6 @@ export interface ServerFactsInput {
   nowMs?: number;
 }
 
-const reviewSectionIds = new Set(sections.review.map((entry) => entry.id));
-const masterySectionIds = new Set(sections.mastery.map((entry) => entry.id));
-
-function resolveProblemOwner(
-  problemId: string | undefined,
-  mode: AiMode,
-): ServerFacts['problemOwner'] {
-  if (!problemId) return undefined;
-  const catalogProblem = findCatalogProblem(problemId);
-  if (catalogProblem) return catalogProblem.owner;
-  if (masterySectionIds.has(problemId)) return 'mastery';
-  if (reviewSectionIds.has(problemId) || mode === 'find_bug' || mode === 'repo_fix') return 'review';
-  if (mode === 'role_specific') return 'role_specific';
-  return undefined;
-}
-
 /**
  * Computes authoritative server-side facts from DB and catalog data.
  * Integrity locks, user plan, and hint-ladder levels are NEVER trusted from request payloads.
@@ -52,7 +36,9 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   const isAuthenticated = Boolean(input.user);
   const isAdmin = input.user?.role === 'admin';
   const userId = input.user?.id || input.catalogUserId;
-  const problemOwner = resolveProblemOwner(input.problemId, input.mode);
+  const studio = getStudioChallenge(input.problemId);
+  const problemId = studio?.entry.id ?? input.problemId;
+  const problemOwner = studio?.owner ?? (problemId ? findCatalogProblem(problemId)?.owner : undefined);
 
   let integrityLock = false;
   let integrityReason: string | undefined;
@@ -130,23 +116,24 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   let hasSolved = false;
   let minutesOnProblem = 0;
   let isAssisted = false;
+  let masteryDiagnosed = false;
   let allowedHintLevel: HintLevel = 1;
 
-  if (!integrityLock && input.problemId) {
+  if (!integrityLock && problemId) {
     const submissions = isAuthenticated
-      ? db.listSubmissions(userId).filter((s) => s.problemId === input.problemId)
+      ? db.listSubmissions(userId).filter((s) => s.problemId === problemId)
       : [];
     submissionCount = submissions.length;
     failedSubmissionCount = submissions.filter((s) => s.outcome !== 'accepted').length;
 
     const progress = isAuthenticated ? db.getUserProgress(userId) : undefined;
     hasSolved =
-      Boolean(progress?.solvedIds.includes(input.problemId)) ||
+      Boolean(progress?.solvedIds.includes(problemId)) ||
       submissions.some((s) => s.outcome === 'accepted');
 
-    let session = db.getAiProblemSession(input.catalogUserId, input.problemId);
+    let session = db.getAiProblemSession(input.catalogUserId, problemId);
     if (!session) {
-      session = await db.touchAiProblemSession(input.catalogUserId, input.problemId);
+      session = await db.touchAiProblemSession(input.catalogUserId, problemId);
     }
 
     const firstSeenMs = Date.parse(session.firstSeenAt);
@@ -154,13 +141,21 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       minutesOnProblem = Math.max(0, Math.floor((now - firstSeenMs) / 60_000));
     }
 
-    if (input.confirmAssistedReveal && !hasSolved) {
-      session = await db.unlockAiProblemSolution(input.catalogUserId, input.problemId);
+    if (input.confirmAssistedReveal && !hasSolved && (!studio || studio.owner === 'role_specific')) {
+      session = await db.unlockAiProblemSolution(input.catalogUserId, problemId);
     }
 
     const assistedUnlocked = Boolean(session.solutionUnlockedAt);
 
-    if (hasSolved) {
+    if (studio?.owner === 'mastery') {
+      masteryDiagnosed = Boolean(session.masteryDiagnosedAt);
+      allowedHintLevel = !masteryDiagnosed ? 1
+        : hasSolved || failedSubmissionCount >= 2 || minutesOnProblem >= L2_UNLOCK_MINUTES ? 3 : 2;
+    } else if (studio?.owner === 'review') {
+      const reviewRuns = session.reviewRuns ?? 0;
+      allowedHintLevel = reviewRuns >= 2 || minutesOnProblem >= 2 * L2_UNLOCK_MINUTES ? 3
+        : reviewRuns >= 1 || minutesOnProblem >= L2_UNLOCK_MINUTES ? 2 : 1;
+    } else if (hasSolved) {
       allowedHintLevel = 4;
       isAssisted = false;
     } else if (assistedUnlocked) {
@@ -193,7 +188,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     isAuthenticated,
     isAdmin,
     mode: input.mode,
-    problemId: input.problemId,
+    problemId,
     problemOwner,
     contestId: input.contestId,
     roundId: input.roundId,
@@ -204,7 +199,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     requestedHintLevel: input.requestedHintLevel,
     effectiveHintLevel,
     isAssisted,
-    masteryDiagnosed: input.mode === 'mastery' ? Boolean(input.masteryDiagnosed) : undefined,
+    masteryDiagnosed: studio?.owner === 'mastery' ? masteryDiagnosed : undefined,
     locale: 'en',
     language: input.language,
     policyVersion: CONSTITUTION_VERSION,

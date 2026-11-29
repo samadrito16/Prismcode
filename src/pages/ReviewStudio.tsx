@@ -19,6 +19,8 @@ import { ReviewTestResult } from '../types/review';
 import FileDiffViewer from '../components/review/FileDiffViewer';
 import ReviewTestPanel from '../components/review/ReviewTestPanel';
 import HintLadder from '../components/review/HintLadder';
+import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { recordReviewCoachRun } from '../services/aiService';
 
 export default function ReviewStudio() {
   const { slug } = useParams<{ slug: string }>();
@@ -52,6 +54,7 @@ export default function ReviewStudio() {
   const [editedFiles, setEditedFiles] = useState<Record<string, string>>({});
   const [testResults, setTestResults] = useState<ReviewTestResult[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [coachProgressVersion, setCoachProgressVersion] = useState(0);
   const [runError, setRunError] = useState<string | null>(null);
   const autoRanSlugRef = useRef<string | null>(null);
 
@@ -73,7 +76,7 @@ export default function ReviewStudio() {
   }, [scenario?.id]);
 
   const handleRunTests = useCallback(
-    async (overrideFiles?: Record<string, string>) => {
+    async (overrideFiles?: Record<string, string>, options?: { auto?: boolean }) => {
       if (!scenario || isRunning) return;
       const targetFiles = overrideFiles || editedFiles;
       setIsRunning(true);
@@ -83,6 +86,10 @@ export default function ReviewStudio() {
         const results = await runReviewScenarioTests(scenario, targetFiles);
         setTestResults(results);
         recordTestRun(scenario.id, results, scenario.review_rubric.max_score);
+        if (!options?.auto && scenario.testSuite?.executionMode === 'client_js') {
+          await recordReviewCoachRun(scenario.id).catch(() => undefined);
+        }
+        setCoachProgressVersion(version => version + 1);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         setRunError(msg);
@@ -103,7 +110,7 @@ export default function ReviewStudio() {
     autoRanSlugRef.current = scenario.slug;
     const stored = getAttempt(scenario.id);
     if (!stored.testResults || stored.testResults.length === 0) {
-      handleRunTests(editedFiles);
+      void handleRunTests(editedFiles, { auto: true });
     }
   }, [scenario, editedFiles, getAttempt, handleRunTests]);
 
@@ -319,6 +326,26 @@ export default function ReviewStudio() {
             onRevealReference={() => revealReference(scenario.id)}
             onApplyReferenceFix={handleApplyReferenceFix}
           />
+
+          <div className="panel-card p-4">
+            <AiCoachPanel key={scenario.id} problemId={scenario.id} language={scenario.testSuite?.runtimeLanguage ?? 'python'}
+              code="" variant="review" applyingEditsDisabled={isRunning} progressVersion={coachProgressVersion}
+              files={Object.keys(editedFiles).length ? scenario.files.map(file => ({
+                path: file.filename, content: editedFiles[file.filename] ?? file.content,
+              })) : undefined}
+              failure={runError ?? testResults
+                .filter(result => !result.passed && scenario.testSuite?.testCases.some(test => test.id === result.testId && !test.isRegressionCheck))
+                .slice(0, 3).map(result => [
+                  'Failed: ' + result.title, result.error, result.expected && 'Expected: ' + result.expected,
+                  result.actual && 'Actual: ' + result.actual,
+                ].filter(Boolean).join('\n')).join('\n\n')}
+              onApplyEdits={files => {
+                const patched = Object.fromEntries(files.map(file => [file.path, file.content]));
+                setEditedFiles(patched);
+                saveEditedFilesBatch(scenario.id, patched);
+                void handleRunTests(patched);
+              }} />
+          </div>
 
           {/* Progressive Hint Ladder */}
           <HintLadder

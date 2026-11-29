@@ -101,6 +101,7 @@ export interface BuiltPromptPayload {
 
 export function buildContextPrompt(params: {
   facts: ServerFacts;
+  includeWorkspaceGuidance?: boolean;
   problemStaticBrief?: string;
   userPrompt: string;
   userCode?: string;
@@ -109,7 +110,7 @@ export function buildContextPrompt(params: {
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 }): BuiltPromptPayload {
   const nonce = crypto.randomBytes(8).toString('hex');
-  const systemStaticPrefix = buildSystemStaticPrefix(params.facts.mode);
+  const systemStaticPrefix = buildSystemStaticPrefix(params.facts.mode, params.includeWorkspaceGuidance);
   const problemStaticContext = params.problemStaticBrief
     ? trimToTokenBudget(params.problemStaticBrief, SECTION_TOKEN_BUDGETS.statement)
     : undefined;
@@ -123,12 +124,11 @@ export function buildContextPrompt(params: {
     const kept: AiMessage[] = [];
     for (let i = recent.length - 1; i >= 0; i--) {
       const turn = recent[i];
-      const wrapped =
-        turn.role === 'user' ? wrapUntrustedBlock('prior_user_message', turn.content, nonce) : turn.content;
+      const wrapped = wrapUntrustedBlock(`prior_${turn.role}_message`, turn.content, nonce);
       const cost = estimateTokens(wrapped);
       if (cost > remainingHistoryTokens) break;
       remainingHistoryTokens -= cost;
-      kept.unshift({ role: turn.role, content: wrapped });
+      kept.unshift({ role: 'user', content: wrapped });
     }
     dynamicMessages.push(...kept);
   }

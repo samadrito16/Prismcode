@@ -28,10 +28,12 @@ import {
 import { MasteryProblem } from '../../types/mastery';
 import { useApp } from '../../context/AppContext';
 import { runCode, submitCode, type ExecutionResponse } from '../../services/executionService';
+import { AiCoachPanel } from '../ai/AiCoachPanel';
 
 interface MasteryCodeRunnerProps {
   problem: MasteryProblem;
   isAccepted?: boolean;
+  coachProgressVersion?: number;
   onCodeAccepted?: () => void;
   savedDraft?: string;
   onSaveDraft?: (language: string, code: string) => void;
@@ -80,6 +82,7 @@ function getLanguageStarterTemplate(problem: MasteryProblem, lang: SupportedLang
 export default function MasteryCodeRunner({
   problem,
   isAccepted = false,
+  coachProgressVersion = 0,
   onCodeAccepted,
   savedDraft,
   onSaveDraft,
@@ -737,6 +740,13 @@ export default function MasteryCodeRunner({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="p-4">
+        <AiCoachPanel problemId={problem.id} language={language} code={code} variant="masteryCode"
+          progressVersion={coachProgressVersion + (execResult ? 1 : 0) + (isAccepted ? 1 : 0)}
+          failure={execError || (execResult && !execResult.success ? 'Most recent verdict: ' + execResult.verdict : undefined)}
+          showBenchmark={Boolean(problem.scale_benchmark)} onApplyCode={handleCodeChange} />
       </div>
 
       {/* Blueprint Quick-Peek Drawer */}

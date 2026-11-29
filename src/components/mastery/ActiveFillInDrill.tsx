@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CodeLine, MasteryProblem, RecallResult } from '../../types/mastery';
+import { AiCoachPanel } from '../ai/AiCoachPanel';
 
 export interface DrillScore {
   recalled: number;
@@ -33,6 +34,7 @@ export interface ActiveFillInDrillProps {
   recallResults?: Record<number, RecallResult>;
   typedDrafts?: Record<number, string>;
   bestScore?: DrillScore;
+  coachProgressVersion?: number;
   onRecordRecall?: (lineNumber: number, result: RecallResult) => void;
   onSaveTypedDraft?: (lineNumber: number, draft: string) => void;
   onRecordDrillScore?: (score: DrillScore) => void;
@@ -55,6 +57,7 @@ export default function ActiveFillInDrill({
   recallResults = {},
   typedDrafts = {},
   bestScore,
+  coachProgressVersion,
   onRecordRecall = () => {},
   onSaveTypedDraft = () => {},
   onRecordDrillScore,
@@ -90,7 +93,7 @@ export default function ActiveFillInDrill({
 
   const [hintLevel, setHintLevel] = useState<Record<number, number>>({});
   const [streak, setStreak] = useState<number>(0);
-  const [activeBlankIdx, setActiveBlankIdx] = useState<number>(0);
+  const [activeBlank, setActiveBlank] = useState<number>();
 
   // Timer states
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(true);
@@ -440,6 +443,7 @@ export default function ActiveFillInDrill({
                         ref={(el) => (inputRefs.current[line.line_number] = el)}
                         type="text"
                         value={value}
+                        onFocus={() => setActiveBlank(line.line_number)}
                         onChange={(e) => {
                           const nextVal = e.target.value;
                           setUserInputs((prev) => ({ ...prev, [line.line_number]: nextVal }));
@@ -483,6 +487,14 @@ export default function ActiveFillInDrill({
           })}
         </div>
       </div>
+
+      {!isDrillCompleted && <div className="panel-card p-4">
+        <AiCoachPanel problemId={problem.id} language="python" variant="masteryDrill"
+          progressVersion={coachProgressVersion}
+          code={activeBlank !== undefined && lineStatus[activeBlank] !== 'correct' && lineStatus[activeBlank] !== 'revealed'
+            ? userInputs[activeBlank] ?? '' : ''}
+          drillLine={activeBlank} />
+      </div>}
 
       {/* 3. DRILL COMPLETION MODAL / SUMMARY CARD */}
       {isDrillCompleted && (

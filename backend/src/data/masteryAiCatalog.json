@@ -1,0 +1,552 @@
+[
+  {
+    "id": "tp-001",
+    "slug": "sorted-divergence-pair-sum",
+    "title": "Sorted Divergence Pair Sum",
+    "pattern": "two_pointers",
+    "patternClues": [
+      "Array is already sorted in non-decreasing order, which gives monotonic sum properties",
+      "Asked to find a pair summing to target without using an element twice",
+      "Comparing pairs at both boundaries allows pruning an entire row or column of search space in O(1)"
+    ],
+    "avoidKeywords": [
+      "two pointers",
+      "left right",
+      "converge",
+      "shrink"
+    ],
+    "statement": {
+      "description": "Given a 1-indexed array of integers telemetry_readings that is already sorted in non-decreasing order, find two numbers such that they add up to a specific target_discrepancy integer.\\n\\nReturn the indices of the two numbers, 1-indexed, as an integer array [index1, index2] of length 2.\\n\\nYou may not use the same element twice. Exactly one valid solution exists.",
+      "constraints": [
+        "2 <= telemetry_readings.length <= 50,000",
+        "-10^9 <= telemetry_readings[i] <= 10^9",
+        "telemetry_readings is sorted in non-decreasing order",
+        "Exactly one solution is guaranteed to exist"
+      ],
+      "examples": [
+        {
+          "input": "telemetry_readings = [3, 8, 12, 19, 27], target_discrepancy = 31",
+          "output": "[3, 4]"
+        },
+        {
+          "input": "telemetry_readings = [-10, -3, 0, 5, 9], target_discrepancy = -5",
+          "output": "[1, 4]"
+        }
+      ]
+    },
+    "referenceCode": "def find_divergence_pair(telemetry_readings, target_discrepancy):\n    left = 0\n    right = len(telemetry_readings) - 1\n    while left < right:\n        current_sum = telemetry_readings[left] + telemetry_readings[right]\n        if current_sum == target_discrepancy:\n            return [left + 1, right + 1]\n        elif current_sum < target_discrepancy:\n            left += 1\n        else:\n            right -= 1\n    return []",
+    "drillBlanks": [
+      {
+        "line": 4,
+        "purpose": "Continues while pointers do not collide, ensuring we never pair an element with itself.",
+        "answer": "while left < right:"
+      },
+      {
+        "line": 7,
+        "purpose": "Converts 0-indexed positions to 1-indexed positions as required by the specification.",
+        "answer": "return [left + 1, right + 1]"
+      },
+      {
+        "line": 9,
+        "purpose": "Increments left pointer to increase the sum because all other values paired with left are smaller than right.",
+        "answer": "left += 1"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N^2) complexity.",
+      "inputSize": 20000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "tp-002",
+    "slug": "bidirectional-partition-balance",
+    "title": "Bidirectional Partition Balance",
+    "pattern": "two_pointers",
+    "patternClues": [
+      "Each container holds at most 2 items, which maps directly to pairing extremes",
+      "Greedy heuristic: the heaviest remaining package must ship; pairing it with the lightest available package maximizes container efficiency",
+      "Sorting the weights allows inward pointer convergence from extremes"
+    ],
+    "avoidKeywords": [
+      "partition",
+      "two pointers",
+      "greedy",
+      "container"
+    ],
+    "statement": {
+      "description": "You are given an array of package weights weights and an integer threshold representing the maximum capacity of a shipping container. Each shipping container can carry at most 2 packages at the same time, provided the sum of their weights does not exceed threshold.\\n\\nReturn the minimum number of shipping containers required to carry all packages.",
+      "constraints": [
+        "1 <= weights.length <= 50,000",
+        "1 <= weights[i] <= threshold <= 30,000"
+      ],
+      "examples": [
+        {
+          "input": "weights = [1, 2, 2, 3], threshold = 3",
+          "output": "3"
+        },
+        {
+          "input": "weights = [3, 5, 3, 4], threshold = 5",
+          "output": "4"
+        }
+      ]
+    },
+    "referenceCode": "def balance_partition(weights, threshold):\n    weights = sorted(weights)\n    left, right = 0, len(weights) - 1\n    containers = 0\n    while left <= right:\n        if weights[left] + weights[right] <= threshold:\n            left += 1\n        right -= 1\n        containers += 1\n    return containers",
+    "drillBlanks": [
+      {
+        "line": 5,
+        "purpose": "Continues until every package is placed, including the last isolated item when left == right.",
+        "answer": "while left <= right:"
+      },
+      {
+        "line": 7,
+        "purpose": "Lightest package successfully pairs into container, so advance left pointer.",
+        "answer": "left += 1"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N log N) execution against naive O(N^2) complexity.",
+      "inputSize": 15000,
+      "optimalComplexity": "O(N log N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "sw-001",
+    "slug": "fixed-telemetry-window-peak-average",
+    "title": "Fixed Telemetry Window Peak Average",
+    "pattern": "sliding_window",
+    "patternClues": [
+      "Problem specifies a contiguous subarray of fixed length window_size",
+      "Adjacent windows of length k share k - 1 elements in common",
+      "Maintaining rolling sum avoids re-summing k elements for each position"
+    ],
+    "avoidKeywords": [
+      "sliding window",
+      "rolling sum",
+      "average",
+      "window_size"
+    ],
+    "statement": {
+      "description": "You are given an integer array data_stream consisting of n elements, and an integer window_size.\\n\\nFind a contiguous subarray whose length is equal to window_size that has the maximum average value and return this value. Any answer with a calculation error less than 10^-5 will be accepted.",
+      "constraints": [
+        "1 <= window_size <= data_stream.length <= 100,000",
+        "-10^4 <= data_stream[i] <= 10^4"
+      ],
+      "examples": [
+        {
+          "input": "data_stream = [1, 12, -5, -6, 50, 3], window_size = 4",
+          "output": "12.75"
+        },
+        {
+          "input": "data_stream = [5], window_size = 1",
+          "output": "5.0"
+        }
+      ]
+    },
+    "referenceCode": "def find_max_average_window(data_stream, window_size):\n    window_sum = sum(data_stream[:window_size])\n    max_sum = window_sum\n    for i in range(window_size, len(data_stream)):\n        window_sum += data_stream[i] - data_stream[i - window_size]\n        if window_sum > max_sum:\n            max_sum = window_sum\n    return max_sum / window_size",
+    "drillBlanks": [
+      {
+        "line": 3,
+        "purpose": "Initializes maximum sum tracker with the first window sum.",
+        "answer": "max_sum = window_sum"
+      },
+      {
+        "line": 5,
+        "purpose": "Adds new incoming element data_stream[i] and subtracts exiting element data_stream[i - window_size] in O(1).",
+        "answer": "window_sum += data_stream[i] - data_stream[i - window_size]"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N * K) complexity.",
+      "inputSize": 25000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N * K)"
+    }
+  },
+  {
+    "id": "sw-002",
+    "slug": "longest-continuous-unique-substream",
+    "title": "Longest Continuous Unique Substream",
+    "pattern": "sliding_window",
+    "patternClues": [
+      "Looking for the longest contiguous substring meeting a condition (uniqueness)",
+      "When a duplicate character appears at the right boundary, the window becomes invalid",
+      "Advancing the left boundary directly past the duplicate restores validity in O(1)"
+    ],
+    "avoidKeywords": [
+      "sliding window",
+      "unique",
+      "substring",
+      "longest"
+    ],
+    "statement": {
+      "description": "Given a string data_packets, find the length of the longest substring without repeating characters.\\n\\nA substring is a contiguous non-empty sequence of characters within a string.",
+      "constraints": [
+        "0 <= data_packets.length <= 100,000",
+        "data_packets consists of English letters, digits, symbols and spaces"
+      ],
+      "examples": [
+        {
+          "input": "data_packets = \"pwwkew\"",
+          "output": "3"
+        },
+        {
+          "input": "data_packets = \"bbbbb\"",
+          "output": "1"
+        }
+      ]
+    },
+    "referenceCode": "def longest_unique_substream_len(data_packets):\n    last_seen = {}\n    left = 0\n    max_len = 0\n    for right in range(len(data_packets)):\n        char = data_packets[right]\n        if char in last_seen and last_seen[char] >= left:\n            left = last_seen[char] + 1\n        last_seen[char] = right\n        curr_len = right - left + 1\n        if curr_len > max_len:\n            max_len = curr_len\n    return max_len",
+    "drillBlanks": [
+      {
+        "line": 7,
+        "purpose": "Checks if incoming character appeared previously inside the CURRENT window boundary.",
+        "answer": "if char in last_seen and last_seen[char] >= left:"
+      },
+      {
+        "line": 8,
+        "purpose": "Jumps left pointer directly past the previous occurrence of this character.",
+        "answer": "left = last_seen[char] + 1"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N^2) complexity.",
+      "inputSize": 26000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "sw-003",
+    "slug": "minimum-bounded-sum-sliding-frame",
+    "title": "Minimum Bounded Sum Sliding Frame",
+    "pattern": "sliding_window",
+    "patternClues": [
+      "All elements are positive integers, ensuring monotonicity: expanding right strictly increases sum; shrinking left strictly decreases sum",
+      "Asked for minimal length meeting a sum constraint",
+      "Dynamic sliding window where we expand right to satisfy the condition, then shrink left to minimize length"
+    ],
+    "avoidKeywords": [
+      "minimal subarray",
+      "sliding window",
+      "threshold",
+      "current_sum"
+    ],
+    "statement": {
+      "description": "Given an array of positive integers energy_readings and a positive integer target_threshold, return the minimal length of a subarray whose sum is greater than or equal to target_threshold. If there is no such subarray, return 0 instead.",
+      "constraints": [
+        "1 <= target_threshold <= 10^9",
+        "1 <= energy_readings.length <= 100,000",
+        "1 <= energy_readings[i] <= 10^4"
+      ],
+      "examples": [
+        {
+          "input": "target_threshold = 7, energy_readings = [2, 3, 1, 2, 4, 3]",
+          "output": "2"
+        },
+        {
+          "input": "target_threshold = 11, energy_readings = [1, 1, 1, 1, 1, 1]",
+          "output": "0"
+        }
+      ]
+    },
+    "referenceCode": "def min_subarray_len_exceeding_target(target_threshold, energy_readings):\n    left = 0\n    current_sum = 0\n    min_len = float(\"inf\")\n    for right in range(len(energy_readings)):\n        current_sum += energy_readings[right]\n        while current_sum >= target_threshold:\n            window_len = right - left + 1\n            if window_len < min_len:\n                min_len = window_len\n            current_sum -= energy_readings[left]\n            left += 1\n    return min_len if min_len != float(\"inf\") else 0",
+    "drillBlanks": [
+      {
+        "line": 7,
+        "purpose": "Shrinks window from the left as long as the sum remains >= target.",
+        "answer": "while current_sum >= target_threshold:"
+      },
+      {
+        "line": 11,
+        "purpose": "Subtracts outgoing element before advancing left pointer.",
+        "answer": "current_sum -= energy_readings[left]"
+      },
+      {
+        "line": 13,
+        "purpose": "Returns 0 if no valid subarray reached target_threshold, otherwise returns min_len.",
+        "answer": "return min_len if min_len != float(\"inf\") else 0"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N^2) complexity.",
+      "inputSize": 20000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "sw-004",
+    "slug": "continuous-substream-binary-flip-span",
+    "title": "Continuous Substream Binary Flip Span",
+    "pattern": "sliding_window",
+    "patternClues": [
+      "Equivalent to finding the longest contiguous subarray containing at most max_flips zeros",
+      "Contiguous subarray constraint on a sequence points directly to sliding window",
+      "Expand right and count zeros; when zeros exceed max_flips, shrink left until zero count is valid"
+    ],
+    "avoidKeywords": [
+      "flip",
+      "binary",
+      "consecutive",
+      "zeros"
+    ],
+    "statement": {
+      "description": "Given a binary array binary_signals and an integer max_flips, return the maximum number of consecutive 1s in the array if you can flip at most max_flips 0s to 1s.",
+      "constraints": [
+        "1 <= binary_signals.length <= 100,000",
+        "binary_signals[i] is either 0 or 1",
+        "0 <= max_flips <= binary_signals.length"
+      ],
+      "examples": [
+        {
+          "input": "binary_signals = [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0], max_flips = 2",
+          "output": "6"
+        },
+        {
+          "input": "binary_signals = [0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1], max_flips = 3",
+          "output": "10"
+        }
+      ]
+    },
+    "referenceCode": "def longest_ones_after_k_flips(binary_signals, max_flips):\n    left = 0\n    zero_count = 0\n    max_consecutive = 0\n    for right in range(len(binary_signals)):\n        if binary_signals[right] == 0:\n            zero_count += 1\n        while zero_count > max_flips:\n            if binary_signals[left] == 0:\n                zero_count -= 1\n            left += 1\n        curr_len = right - left + 1\n        if curr_len > max_consecutive:\n            max_consecutive = curr_len\n    return max_consecutive",
+    "drillBlanks": [
+      {
+        "line": 8,
+        "purpose": "Shrinks window until the number of zeros does not exceed allowed flips.",
+        "answer": "while zero_count > max_flips:"
+      },
+      {
+        "line": 9,
+        "purpose": "Checks if the evicted left element was a zero.",
+        "answer": "if binary_signals[left] == 0:"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N^2) complexity.",
+      "inputSize": 20000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "hm-001",
+    "slug": "complement-value-index-lookup-table",
+    "title": "Complement Value Index Lookup Table",
+    "pattern": "hash_maps",
+    "patternClues": [
+      "Input array is unsorted, making two-pointer inward convergence impossible without O(N log N) sorting",
+      "Looking for a pair summing to target: value_A + value_B = target => value_B = target - value_A",
+      "A hash map can store previously visited elements and their indices for O(1) complement lookup"
+    ],
+    "avoidKeywords": [
+      "complement",
+      "hash map",
+      "two sum",
+      "seen_indices"
+    ],
+    "statement": {
+      "description": "Given an array of integers sensor_metrics and an integer target_balance, return indices of the two numbers such that they add up to target_balance.\\n\\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.\\n\\nYou can return the answer in any order.",
+      "constraints": [
+        "2 <= sensor_metrics.length <= 100,000",
+        "-10^9 <= sensor_metrics[i] <= 10^9",
+        "-10^9 <= target_balance <= 10^9",
+        "Exactly one valid answer exists"
+      ],
+      "examples": [
+        {
+          "input": "sensor_metrics = [14, 7, 22, 11, 3], target_balance = 18",
+          "output": "[1, 3]"
+        },
+        {
+          "input": "sensor_metrics = [3, 3], target_balance = 6",
+          "output": "[0, 1]"
+        }
+      ]
+    },
+    "referenceCode": "def find_complement_index_pair(sensor_metrics, target_balance):\n    seen_indices = {}\n    for index, value in enumerate(sensor_metrics):\n        complement = target_balance - value\n        if complement in seen_indices:\n            return [seen_indices[complement], index]\n        seen_indices[value] = index\n    return []",
+    "drillBlanks": [
+      {
+        "line": 5,
+        "purpose": "Checks if required complement was previously registered in O(1) average time.",
+        "answer": "if complement in seen_indices:"
+      },
+      {
+        "line": 7,
+        "purpose": "Registers current value and index into hash map for future elements to query.",
+        "answer": "seen_indices[value] = index"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(N^2) complexity.",
+      "inputSize": 20000,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(N^2)"
+    }
+  },
+  {
+    "id": "dp-001",
+    "slug": "energy-vault-multi-step-elevation-climb",
+    "title": "Energy Vault Multi-Step Elevation Climb",
+    "pattern": "dynamic_programming",
+    "patternClues": [
+      "Optimal substructure: reaching step N can only happen from step N - 1 (with 1 step) or step N - 2 (with 2 steps)",
+      "Overlapping subproblems: ways(N) = ways(N - 1) + ways(N - 2), exhibiting Fibonacci recurrence",
+      "State depends only on previous 2 numbers, allowing O(1) rolling space optimization"
+    ],
+    "avoidKeywords": [
+      "climb stairs",
+      "fibonacci",
+      "prev1 prev2",
+      "dp"
+    ],
+    "statement": {
+      "description": "You are climbing an energy staircase. It takes total_steps steps to reach the top.\\n\\nEach time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top?\\n\\nMust achieve O(N) time with O(1) auxiliary memory.",
+      "constraints": [
+        "1 <= total_steps <= 45"
+      ],
+      "examples": [
+        {
+          "input": "total_steps = 3",
+          "output": "3"
+        },
+        {
+          "input": "total_steps = 5",
+          "output": "8"
+        }
+      ]
+    },
+    "referenceCode": "def count_distinct_climbing_ways(total_steps):\n    if total_steps <= 2:\n        return total_steps\n    prev2, prev1 = 1, 2\n    for _ in range(3, total_steps + 1):\n        curr = prev1 + prev2\n        prev2 = prev1\n        prev1 = curr\n    return prev1",
+    "drillBlanks": [
+      {
+        "line": 2,
+        "purpose": "Base cases: 1 step has 1 way, 2 steps has 2 ways.",
+        "answer": "if total_steps <= 2:"
+      },
+      {
+        "line": 6,
+        "purpose": "Computes distinct ways to reach current step: ways(n-1) + ways(n-2).",
+        "answer": "curr = prev1 + prev2"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(2^N) complexity.",
+      "inputSize": 38,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(2^N)"
+    }
+  },
+  {
+    "id": "dp-002",
+    "slug": "non-adjacent-security-node-optimizer",
+    "title": "Non-Adjacent Security Node Optimizer",
+    "pattern": "dynamic_programming",
+    "patternClues": [
+      "At each node i, we face a binary choice: harvest node i (yields node_capacities[i] + optimal(i - 2)) OR skip node i (yields optimal(i - 1))",
+      "Non-overlapping independent subproblems exhibit the House Robber recurrence: dp[i] = max(dp[i - 1], dp[i - 2] + val)",
+      "State only depends on the previous two maximums, allowing O(1) space optimization"
+    ],
+    "avoidKeywords": [
+      "house robber",
+      "non-adjacent",
+      "capacities",
+      "dp"
+    ],
+    "statement": {
+      "description": "You are planning to harvest energy from a street of security nodes represented by an array of non-negative integers node_capacities. Adjacent nodes have security interlocks: if two adjacent nodes are harvested on the same night, an alarm triggers.\\n\\nReturn the maximum amount of energy you can harvest without alerting security.",
+      "constraints": [
+        "1 <= node_capacities.length <= 10,000",
+        "0 <= node_capacities[i] <= 1,000"
+      ],
+      "examples": [
+        {
+          "input": "node_capacities = [2, 7, 9, 3, 1]",
+          "output": "12"
+        },
+        {
+          "input": "node_capacities = [2, 1, 1, 2]",
+          "output": "4"
+        }
+      ]
+    },
+    "referenceCode": "def max_non_adjacent_energy_yield(node_capacities):\n    if not node_capacities:\n        return 0\n    if len(node_capacities) <= 2:\n        return max(node_capacities)\n    prev2 = node_capacities[0]\n    prev1 = max(node_capacities[0], node_capacities[1])\n    for i in range(2, len(node_capacities)):\n        curr = max(prev1, prev2 + node_capacities[i])\n        prev2 = prev1\n        prev1 = curr\n    return prev1",
+    "drillBlanks": [
+      {
+        "line": 4,
+        "purpose": "Handles base inputs with 1 or 2 nodes.",
+        "answer": "if len(node_capacities) <= 2:"
+      },
+      {
+        "line": 9,
+        "purpose": "Evaluates optimal choice: skip current node (prev1) OR harvest current node (prev2 + val).",
+        "answer": "curr = max(prev1, prev2 + node_capacities[i])"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N) execution against naive O(2^N) complexity.",
+      "inputSize": 38,
+      "optimalComplexity": "O(N)",
+      "bruteForceComplexity": "O(2^N)"
+    }
+  },
+  {
+    "id": "bfs-005",
+    "slug": "word-ladder-shortest-transformation-sequence",
+    "title": "Word Ladder Shortest Transformation Sequence",
+    "pattern": "breadth_first_search",
+    "patternClues": [
+      "Shortest path in unweighted state space (words are graph nodes, single-letter edits are edges)",
+      "Level-order BFS ensures the first time end_word is reached, it is via the shortest sequence",
+      "Generating next words by substituting 26 letters takes O(26 * L) per word instead of comparing against all N words"
+    ],
+    "avoidKeywords": [
+      "word ladder",
+      "shortest transformation",
+      "begin_word",
+      "end_word"
+    ],
+    "statement": {
+      "description": "A transformation sequence from word begin_word to word end_word using a dictionary word_list is a sequence of words begin_word -> s1 -> s2 -> ... -> sk such that:\\n- Every adjacent pair of words differs by a single letter.\\n- Every si for 1 <= i <= k is in word_list. Note that begin_word does not need to be in word_list.\\n- sk == end_word.\\n\\nGiven two words, begin_word and end_word, and a dictionary word_list, return the number of words in the shortest transformation sequence from begin_word to end_word, or 0 if no such sequence exists.",
+      "constraints": [
+        "1 <= begin_word.length <= 10",
+        "end_word.length == begin_word.length",
+        "1 <= word_list.length <= 5,000",
+        "word_list[i].length == begin_word.length",
+        "begin_word, end_word, and word_list[i] consist of lowercase English letters",
+        "begin_word != end_word",
+        "All words in word_list are unique"
+      ],
+      "examples": [
+        {
+          "input": "begin_word = \"hit\", end_word = \"cog\", word_list = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]",
+          "output": "5"
+        },
+        {
+          "input": "begin_word = \"hit\", end_word = \"cog\", word_list = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\"]",
+          "output": "0"
+        }
+      ]
+    },
+    "referenceCode": "from collections import deque\n\ndef shortest_transformation_sequence(begin_word, end_word, word_list):\n    words = set(word_list)\n    if end_word not in words:\n        return 0\n    queue = deque([(begin_word, 1)])\n    while queue:\n        current_word, length = queue.popleft()\n        if current_word == end_word:\n            return length\n        for i in range(len(current_word)):\n            for ch in 'abcdefghijklmnopqrstuvwxyz':\n                if ch != current_word[i]:\n                    next_word = current_word[:i] + ch + current_word[i + 1:]\n                    if next_word in words:\n                        words.remove(next_word)\n                        queue.append((next_word, length + 1))\n    return 0",
+    "drillBlanks": [
+      {
+        "line": 5,
+        "purpose": "Edge case guard: if destination word is not in dictionary, sequence is impossible.",
+        "answer": "if end_word not in words:"
+      },
+      {
+        "line": 17,
+        "purpose": "Removes word from set immediately upon enqueuing to prevent cycles and duplicate visits.",
+        "answer": "words.remove(next_word)"
+      }
+    ],
+    "scaleBenchmark": {
+      "description": "High-N scale input stress testing optimal O(N * L * 26) execution against naive O(N!) complexity.",
+      "inputSize": 206,
+      "optimalComplexity": "O(N * L * 26)",
+      "bruteForceComplexity": "O(N!)"
+    }
+  }
+]

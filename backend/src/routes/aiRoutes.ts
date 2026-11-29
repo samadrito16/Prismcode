@@ -4,8 +4,13 @@ import { CONSTITUTION_VERSION, MODE_CREDIT_COSTS } from '../ai/constitution.js';
 import { aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
 import { getCatalogUser } from './catalogRoutes.js';
 import { executeAiRequest, getCreditLimitForFacts } from '../services/ai/pipeline.js';
+import { defaultModelRouter } from '../services/ai/providers/router.js';
 import { currentBillingPeriodStart, getAiRepository } from '../services/ai/repository.js';
 import { loadServerFacts } from '../services/ai/serverFacts.js';
+import { makeCanaryToken, runOutputGate } from '../services/ai/gates.js';
+import { getStudioChallenge, masteryPatternTerms } from '../services/ai/catalogLoader.js';
+import { studioFileSchema } from '../services/ai/studioEdits.js';
+import { db } from '../db/database.js';
 import type { AiMode, HintLevel } from '../services/ai/types.js';
 
 const router = Router();
@@ -34,7 +39,9 @@ const aiRequestSchema = z.object({
   gradeReceipt: z.string().max(2048).optional(),
   requestedHintLevel: z.number().int().min(0).max(4).optional(),
   confirmAssistedReveal: z.boolean().optional(),
-  masteryDiagnosed: z.boolean().optional(),
+  studioTask: z.enum(['clue', 'hint', 'drill', 'benchmark', 'patch']).optional(),
+  drillLine: z.number().int().positive().max(500).optional(),
+  files: z.array(studioFileSchema).max(12).optional(),
   code: z.string().max(24576, 'Code context exceeds 24KB limit').optional(),
   language: z.string().max(40).optional(),
   logs: z.string().max(8192, 'Logs exceed 8KB limit').optional(),
@@ -49,6 +56,38 @@ const aiRequestSchema = z.object({
     )
     .max(8)
     .optional(),
+});
+
+router.post('/mastery/:problemId/diagnosis', aiMinuteLimiter, async (req, res, next) => {
+  try {
+    const studio = getStudioChallenge(req.params.problemId);
+    if (studio?.owner !== 'mastery') {
+      res.status(404).json({ error: { message: 'Mastery problem not found.' } });
+      return;
+    }
+    const { pattern } = z.object({ pattern: z.string().min(1).max(80) }).parse(req.body);
+    const catalogUserId = getCatalogUser(req, res);
+    const diagnosed = pattern === studio.entry.pattern;
+    if (diagnosed) await db.recordAiMasteryDiagnosis(catalogUserId, studio.entry.id);
+    res.json({ diagnosed });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/review/:problemId/run', aiMinuteLimiter, async (req, res, next) => {
+  try {
+    const studio = getStudioChallenge(req.params.problemId);
+    if (studio?.owner !== 'review' || studio.entry.suite.runtime === 'python') {
+      res.status(404).json({ error: { message: 'Client-side review scenario not found.' } });
+      return;
+    }
+    const catalogUserId = getCatalogUser(req, res);
+    await db.recordAiReviewRun(catalogUserId, studio.entry.id);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
 });
 
 const feedbackSchema = z.object({
@@ -77,6 +116,8 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
     res.json({
       constitutionVersion: CONSTITUTION_VERSION,
       globalEnabled: flags.globalEnabled,
+      liveAvailable: flags.globalEnabled && defaultModelRouter.hasAnyConfiguredProvider()
+        && (await repo.getTodaySpendMicroUsd()) < flags.dailySpendCapMicroUsd,
       disabledModes: flags.disabledModes,
       plan: facts.userPlan,
       isAuthenticated: facts.isAuthenticated,
@@ -96,7 +137,8 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
 // GET /api/ai/hints/:problemId ($0 pre-generated ladder gated by ServerFacts)
 router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const problemId = req.params.problemId;
+    const studio = getStudioChallenge(req.params.problemId);
+    const problemId = studio?.entry.id ?? req.params.problemId;
     const contestId = typeof req.query.contestId === 'string' ? req.query.contestId : undefined;
     const roundId = typeof req.query.roundId === 'string' ? req.query.roundId : undefined;
     const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : undefined;
@@ -106,7 +148,8 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     const facts = await loadServerFacts({
       user: req.user,
       catalogUserId,
-      mode: 'learn',
+      mode: studio?.owner === 'mastery' ? 'mastery' : studio?.owner === 'review' ? 'find_bug'
+        : studio?.owner === 'role_specific' ? 'role_specific' : 'learn',
       problemId,
       contestId,
       roundId,
@@ -127,12 +170,20 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
 
     const repo = getAiRepository();
     const all = await repo.listPregeneratedHints(problemId, facts.locale);
-    const unlocked = all.filter((h) => h.level <= facts.allowedHintLevel);
+    const options = {
+      canaries: [makeCanaryToken(problemId)],
+      masteryAvoidKeywords: studio?.owner === 'mastery' ? masteryPatternTerms(studio.entry) : undefined,
+      reviewPlantedBugs: studio?.owner === 'review' ? studio.entry.plantedBugs : undefined,
+    };
+    const unlocked = all.filter((h) => h.reviewedBy && h.level <= facts.allowedHintLevel
+      && runOutputGate(h.body, { ...facts, effectiveHintLevel: h.level }, options).ok)
+      .map(({ level, body }) => ({ level, body }));
 
     res.json({
       problemId,
       allowedHintLevel: facts.allowedHintLevel,
       isAssisted: facts.isAssisted,
+      masteryDiagnosed: facts.masteryDiagnosed,
       minutesOnProblem: facts.minutesOnProblem,
       submissionCount: facts.submissionCount,
       failedSubmissionCount: facts.failedSubmissionCount,
@@ -185,14 +236,15 @@ router.post(
         (req.headers.accept || '').includes('text/event-stream');
 
       const abortController = new AbortController();
-      req.on('close', () => {
+      res.once('close', () => {
         if (!res.writableEnded) abortController.abort();
       });
 
-      if (wantsStream) {
+      function startStream() {
+        if (res.headersSent) return;
         res.setHeader('Content-Type', 'text/event-stream');
         res.setHeader('Cache-Control', 'no-cache, no-transform');
-        res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
         res.flushHeaders?.();
       }
 
@@ -208,7 +260,9 @@ router.post(
         gradeReceipt: body.gradeReceipt,
         requestedHintLevel: body.requestedHintLevel as HintLevel | undefined,
         confirmAssistedReveal: body.confirmAssistedReveal,
-        masteryDiagnosed: body.masteryDiagnosed,
+        studioTask: body.studioTask,
+        drillLine: body.drillLine,
+        files: body.files,
         code: body.code,
         language: body.language,
         logs: body.logs,
@@ -218,22 +272,27 @@ router.post(
         signal: abortController.signal,
         onDelta: wantsStream
           ? (chunk) => {
-              if (!res.writableEnded) {
+              if (!res.destroyed && !res.writableEnded) {
+                startStream();
                 res.write(`event: delta\ndata: ${JSON.stringify({ text: chunk })}\n\n`);
               }
             }
           : undefined,
       });
 
-      if (wantsStream) {
+      if (res.destroyed) return;
+      if (wantsStream && result.status < 400) {
         if (!res.writableEnded) {
+          startStream();
           res.write(`event: done\ndata: ${JSON.stringify(result)}\n\n`);
           res.end();
         }
         return;
       }
 
-      res.status(result.status).json(result);
+      res.status(result.status).json(result.status === 403
+        ? { ...result, error: { code: 'INTEGRITY_LOCK', message: result.text } }
+        : result);
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         if (!res.writableEnded) res.end();

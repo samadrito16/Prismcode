@@ -40,6 +40,8 @@ export interface AiRepository {
   ): Promise<void>;
   getPregeneratedHint(problemId: string, level: 0 | 1 | 2 | 3, locale: AiLocale): Promise<ProblemHintRecord | null>;
   upsertPregeneratedHint(record: Omit<ProblemHintRecord, 'updatedAt'>): Promise<ProblemHintRecord>;
+  insertPregeneratedDraft(record: Omit<ProblemHintRecord, 'updatedAt' | 'reviewedBy'>): Promise<boolean>;
+  approvePregeneratedHint(problemId: string, level: 0 | 1 | 2 | 3, locale: AiLocale, body: string, reviewer: string): Promise<boolean>;
   listPregeneratedHints(problemId: string, locale: AiLocale): Promise<ProblemHintRecord[]>;
   searchSemanticConceptCache(
     embedding: number[],
@@ -319,6 +321,31 @@ export class JsonAiRepository implements AiRepository {
       if (hit) out.push({ ...hit });
     }
     return out;
+  }
+
+  public async insertPregeneratedDraft(record: Omit<ProblemHintRecord, 'updatedAt' | 'reviewedBy'>): Promise<boolean> {
+    await this.init();
+    return this.withLock(async () => {
+      const key = `${record.problemId}:${record.level}:${record.locale}`;
+      if (this.store.problemHints[key]) return false;
+      this.store.problemHints[key] = { ...record, reviewedBy: null, updatedAt: new Date().toISOString() };
+      await this.persist();
+      return true;
+    });
+  }
+
+  public async approvePregeneratedHint(
+    problemId: string, level: 0 | 1 | 2 | 3, locale: AiLocale, body: string, reviewer: string,
+  ): Promise<boolean> {
+    await this.init();
+    return this.withLock(async () => {
+      const hint = this.store.problemHints[`${problemId}:${level}:${locale}`];
+      if (!hint || hint.reviewedBy || hint.body !== body) return false;
+      hint.reviewedBy = reviewer;
+      hint.updatedAt = new Date().toISOString();
+      await this.persist();
+      return true;
+    });
   }
 
   public async searchSemanticConceptCache(
@@ -652,6 +679,24 @@ export class PostgresAiRepository implements AiRepository {
       reviewedBy: row.reviewedBy,
       updatedAt: row.updatedAt.toISOString(),
     }));
+  }
+
+  public async insertPregeneratedDraft(record: Omit<ProblemHintRecord, 'updatedAt' | 'reviewedBy'>): Promise<boolean> {
+    const inserted = await this.prisma.problemHint.createMany({
+      data: { ...record, reviewedBy: null },
+      skipDuplicates: true,
+    });
+    return inserted.count === 1;
+  }
+
+  public async approvePregeneratedHint(
+    problemId: string, level: 0 | 1 | 2 | 3, locale: AiLocale, body: string, reviewer: string,
+  ): Promise<boolean> {
+    const updated = await this.prisma.problemHint.updateMany({
+      where: { problemId, level, locale, body, reviewedBy: null },
+      data: { reviewedBy: reviewer, updatedAt: new Date() },
+    });
+    return updated.count === 1;
   }
 
   public async searchSemanticConceptCache(

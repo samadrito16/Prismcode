@@ -37,6 +37,8 @@ interface InterviewRoundAssignment {
 export interface AiProblemSessionRecord {
   firstSeenAt: string;
   solutionUnlockedAt?: string;
+  masteryDiagnosedAt?: string;
+  reviewRuns?: number;
 }
 
 interface DatabaseSchema {
@@ -466,6 +468,19 @@ export class Database {
       await this.save();
     }
     return existing;
+  }
+
+  public async recordAiMasteryDiagnosis(userId: string, problemId: string): Promise<void> {
+    const session = await this.touchAiProblemSession(userId, problemId);
+    if (session.masteryDiagnosedAt) return;
+    session.masteryDiagnosedAt = new Date().toISOString();
+    await this.save();
+  }
+
+  public async recordAiReviewRun(userId: string, problemId: string): Promise<void> {
+    const session = await this.touchAiProblemSession(userId, problemId);
+    session.reviewRuns = (session.reviewRuns ?? 0) + 1;
+    await this.save();
   }
 
   public getDailyAssignments(userId: string): Readonly<Record<string, string>> {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import Editor from '@monaco-editor/react';
 import {
   AlertCircle,
@@ -39,6 +39,8 @@ import { runCode, submitCode, type ExecutionResponse } from '../services/executi
 import { requestExecutionTrace } from '../services';
 import type { ExecutionTraceResult } from '../types/scrubber';
 import { TracePanel } from '../components/scrubber/TracePanel';
+import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { useAi } from '../context/AiContext';
 import CollectionPicker from '../components/CollectionPicker';
 import EditorSettingsPopover from '../components/EditorSettingsPopover';
 import ProblemExamples from '../components/ProblemExamples';
@@ -79,6 +81,22 @@ import type { Problem } from '../types';
 type RunnerAction = 'run' | 'submit';
 type RunnerState = 'idle' | 'running' | 'completed' | 'error';
 type ConsoleTab = 'testcases' | 'console' | 'scrubber';
+
+function summarizeTrace(trace: ExecutionTraceResult): string {
+  const sample = Array.from({ length: Math.min(7, trace.steps.length) }, (_, index) =>
+    trace.steps[Math.round(index * (trace.steps.length - 1) / Math.max(1, Math.min(7, trace.steps.length) - 1))]);
+  const frames = sample.map(step => {
+    const values = Object.entries(step.variables).slice(0, 8).map(([name, value]) =>
+      `${name}=${String(value.preview ?? JSON.stringify(value.value) ?? value.refId ?? value.type).slice(0, 42)}`);
+    const heap = Object.values(step.heap).slice(0, 4).map(object =>
+      `${object.id}=${object.type}${object.items
+        ? JSON.stringify(object.items.slice(0, 4).map(value => value.preview ?? value.value ?? value.refId)).slice(0, 60)
+        : ''}`);
+    return `Step ${step.stepNumber}, line ${step.line}, ${step.event} in ${step.funcName}: ${values.join(', ')}. Heap: ${heap.join(', ')}. Stack: ${step.callStack.map(frame => frame.funcName).slice(-4).join(' > ')}`.slice(0, 425);
+  });
+  return [`${trace.totalSteps} recorded steps${trace.truncated ? ' (truncated)' : ''}.`,
+    trace.error?.slice(0, 250), ...frames].filter(Boolean).join('\n');
+}
 
 export default function Workspace() {
   const { problemId } = useParams();
@@ -163,7 +181,7 @@ export default function Workspace() {
 
   return (
     <WorkspaceSession
-      key={matchedProblem.id}
+      key={contestId ? `${contestId}:${matchedProblem.id}` : matchedProblem.id}
       problem={matchedProblem}
       problemList={problems}
       currentIndex={currentIndex}
@@ -183,6 +201,8 @@ function WorkspaceSession({
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId') || searchParams.get('contest');
   const isContestMode = Boolean(contestId);
+  const { isProctoredRoute } = useAi();
+  const hasAiCoach = !isProctoredRoute && (problem.owner === 'practice' || problem.owner === 'daily');
   const [isFullscreenActive, setIsFullscreenActive] = useState<boolean>(() => isAppFullscreen());
   const [fullscreenExits, setFullscreenExits] = useState<number>(() => {
     try {
@@ -267,6 +287,11 @@ function WorkspaceSession({
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
   const [traceResult, setTraceResult] = useState<ExecutionTraceResult | null>(null);
+  const [coachTraceRequested, setCoachTraceRequested] = useState(false);
+  const coachTrace = useMemo(() => language === 'python' && traceResult?.steps.length
+    ? { code: traceResult.code, summary: summarizeTrace(traceResult) }
+    : undefined, [language, traceResult]);
+  const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
   const [isTracing, setIsTracing] = useState<boolean>(false);
   const [activeTracedLine, setActiveTracedLine] = useState<number | null>(null);
   const editorRef = useRef<any>(null);
@@ -437,6 +462,7 @@ function WorkspaceSession({
     setConsoleCollapsed(false);
     setRunnerState('running');
     setExecutionError(null);
+    setVisibleFailure(undefined);
     setActiveResultCaseIndex(0);
 
     if (action === 'run') {
@@ -451,6 +477,12 @@ function WorkspaceSession({
           customInput,
         });
         setExecutionResult(res);
+        if (!isContestMode && !customInput && res.verdict !== 'Accepted') {
+          const failed = res.cases.find(test => !test.passed);
+          const lines = [res.verdict, failed && `Visible input: ${failed.input}\nExpected: ${failed.expected}\nActual: ${failed.actual}`,
+            failed?.stderr || res.stderr];
+          setVisibleFailure({ code, language, summary: lines.filter(Boolean).join('\n').slice(0, 3200) });
+        }
         setRunnerState('completed');
         announce(`Run completed: ${res.verdict}. ${res.totalPassed} of ${res.totalTests} tests passed.`);
       } catch (err: unknown) {
@@ -909,7 +941,8 @@ function WorkspaceSession({
       <section className={`workspace-pane workspace-description-pane ${descriptionCollapsed ? 'workspace-description-pane-collapsed' : ''}`}>
         <div className="workspace-tabs">
           <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto" role="tablist" aria-label="Problem information">
-            {(isContestMode ? ['Description', 'Notes', 'Submissions'] : ['Description', 'Notes', 'Submissions', 'Solutions']).map((tab) => (
+            {(isContestMode ? ['Description', 'Notes', 'Submissions'] :
+              ['Description', 'Notes', 'Submissions', 'Solutions', ...(hasAiCoach ? ['AI Coach'] : [])]).map((tab) => (
               <button
                 key={tab}
                 role="tab"
@@ -1058,6 +1091,22 @@ function WorkspaceSession({
               ) : (
                 <SubmissionsEmptyState problemTitle={problem.title} markedSolvedLocally={solved}/>
               )
+            ) : activeTab === 'AI Coach' && hasAiCoach ? (
+              <AiCoachPanel
+                problemId={problem.id}
+                language={language}
+                code={code}
+                failure={visibleFailure?.code === code && visibleFailure.language === language ? visibleFailure.summary : undefined}
+                progressVersion={problemSubmissions.length}
+                trace={coachTrace}
+                traceRequested={coachTraceRequested}
+                onTraceRequestHandled={() => setCoachTraceRequested(false)}
+                onApplyCode={(nextCode) => {
+                  updateCode(nextCode);
+                  markActivity();
+                  announce('Verified fix applied to the editor.');
+                }}
+              />
             ) : !isContestMode ? (
               <SolutionsPanel
                 problem={problem}
@@ -1381,6 +1430,10 @@ function WorkspaceSession({
                   onRunTrace={handleRunTrace}
                   defaultInput={selectedCase?.input || problem.examples?.[0]?.input || ''}
                   onActiveLineChange={(line) => setActiveTracedLine(line)}
+                  onExplainTrace={hasAiCoach && language === 'python' ? () => {
+                    setCoachTraceRequested(true);
+                    handleTabSelect('AI Coach');
+                  } : undefined}
                 />
               ) : (
                 <>

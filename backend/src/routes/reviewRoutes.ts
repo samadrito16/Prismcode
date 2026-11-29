@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rateLimiter.js';
 import { getCompilerId } from '../services/languageRegistry.js';
 import { executeCode } from '../services/execution/engine.js';
+import { getCatalogUser } from './catalogRoutes.js';
+import { db } from '../db/database.js';
 import {
   buildPythonReviewProgram,
   isSupportedPythonReviewScenario,
@@ -56,6 +58,7 @@ router.post(
       const program = buildPythonReviewProgram(scenarioId, files);
       const compilerId = getCompilerId('python');
       const execResult = await executeCode('python', compilerId, program, '');
+      await db.recordAiReviewRun(getCatalogUser(req, res), scenarioId);
 
       const stdout = execResult.stdout || '';
       const stderr = execResult.stderr || '';
