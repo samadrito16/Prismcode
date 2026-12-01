@@ -11,7 +11,6 @@ import {
   Globe,
   Layers,
   Search,
-  Sparkles,
   Terminal,
   XCircle,
   Zap,
@@ -54,7 +53,7 @@ export default function CsFundamentalsTab() {
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header Info */}
       <div
-        className="rounded-2xl border p-5 shadow-xs"
+        className="rounded-xl border p-5"
         style={{
           borderColor: 'var(--ca-border)',
           backgroundColor: 'var(--ca-surface)',
@@ -62,35 +61,35 @@ export default function CsFundamentalsTab() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500 border border-emerald-500/20">
-              <Cpu size={12} />
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
+              <Cpu size={14} strokeWidth={1.5} />
               <span>Core CS Engineering Curriculum</span>
             </div>
-            <h2 className="mt-2 text-lg sm:text-xl font-bold text-primary">
-              Operating Systems, DBMS, Networks & OOPs
+            <h2 className="mt-2 text-lg sm:text-xl font-medium text-primary">
+              Operating Systems, DBMS, Networks &amp; OOPs
             </h2>
             <p className="mt-1 text-xs text-muted max-w-2xl">
-              Master technical elimination questions asked across TCS Digital, Infosys InfyTQ, Cognizant GenC, and Persistent. Features virtual function vtable tracing, deadlock detection, subnet CIDR calculations, and ACID isolation levels.
+              Technical elimination questions asked across TCS Digital, Infosys InfyTQ, Cognizant GenC, and Persistent covering vtables, deadlocks, CIDR subnetting, and ACID isolation.
             </p>
           </div>
 
           <div
-            className="flex items-center gap-4 rounded-xl border p-3 text-center self-start sm:self-auto"
+            className="flex items-center gap-4 rounded-xl border p-3 text-center self-start sm:self-auto tabular-nums"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface-muted)',
             }}
           >
             <div>
-              <div className="text-[10px] text-muted uppercase font-bold">Total Drills</div>
-              <div className="text-xl font-extrabold text-primary">
+              <div className="text-xs text-muted font-medium">Total drills</div>
+              <div className="text-xl font-medium text-primary">
                 {CS_QUESTION_BANK.length}
               </div>
             </div>
             <div className="h-8 w-px bg-slate-200 dark:bg-neutral-800" />
             <div>
-              <div className="text-[10px] text-muted uppercase font-bold">Answered</div>
-              <div className="text-xl font-extrabold text-indigo-400">
+              <div className="text-xs text-muted font-medium">Answered</div>
+              <div className="text-xl font-medium text-indigo-400">
                 {Object.keys(userAnswers).length}
               </div>
             </div>
@@ -121,11 +120,11 @@ export default function CsFundamentalsTab() {
                   backgroundColor: isSelected ? 'var(--ca-surface-muted)' : 'var(--ca-surface)',
                   borderColor: isSelected ? 'var(--ca-accent, #3b82f6)' : 'var(--ca-border)',
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-bold whitespace-nowrap transition-all ${
-                  isSelected ? 'text-primary shadow-xs' : 'text-muted hover:text-primary'
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors ${
+                  isSelected ? 'text-primary' : 'text-muted hover:text-primary'
                 }`}
               >
-                <Icon size={12} />
+                <Icon size={14} strokeWidth={1.5} />
                 <span>{subj.label}</span>
               </button>
             );
@@ -134,13 +133,13 @@ export default function CsFundamentalsTab() {
 
         {/* Search */}
         <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted opacity-60" />
+          <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
             placeholder="Search topic or code snippet..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
+            className="w-full rounded-lg border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -159,7 +158,7 @@ export default function CsFundamentalsTab() {
           return (
             <div
               key={q.id}
-              className="rounded-2xl border p-5 shadow-xs transition-all space-y-4"
+              className="rounded-xl border p-5 transition-colors space-y-4"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -169,7 +168,7 @@ export default function CsFundamentalsTab() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--ca-border)' }}>
                 <div className="flex items-center gap-2">
                   <span
-                    className="flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold"
+                    className="flex h-6 w-6 items-center justify-center rounded-md text-xs font-medium tabular-nums"
                     style={{
                       backgroundColor: 'var(--ca-surface-muted)',
                       color: 'var(--ca-text)',
@@ -177,11 +176,11 @@ export default function CsFundamentalsTab() {
                   >
                     {qIdx + 1}
                   </span>
-                  <span className="text-xs font-bold text-primary">
+                  <span className="text-xs font-medium text-primary">
                     {q.subtopic}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.2 text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                       q.difficulty === 'Easy'
                         ? 'text-emerald-500 bg-emerald-500/10'
                         : q.difficulty === 'Medium'
@@ -193,15 +192,15 @@ export default function CsFundamentalsTab() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-muted">
+                <div className="flex items-center gap-2 text-xs text-muted tabular-nums">
                   <span>+{q.marks} Marks</span>
                   {userAnswer && (
                     <span
-                      className={`inline-flex items-center gap-1 font-bold ${
+                      className={`inline-flex items-center gap-1 font-medium ${
                         isCorrect ? 'text-emerald-500' : 'text-rose-500'
                       }`}
                     >
-                      {isCorrect ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                      {isCorrect ? <CheckCircle2 size={14} strokeWidth={1.5} /> : <XCircle size={14} strokeWidth={1.5} />}
                       {isCorrect ? 'Correct' : 'Incorrect'}
                     </span>
                   )}
@@ -223,14 +222,14 @@ export default function CsFundamentalsTab() {
                   }}
                 >
                   <div
-                    className="border-b px-4 py-1.5 text-[11px] font-mono text-muted flex items-center justify-between"
+                    className="border-b px-4 py-1.5 text-xs font-mono text-muted flex items-center justify-between"
                     style={{
                       backgroundColor: 'var(--ca-surface-muted)',
                       borderColor: 'var(--ca-border)',
                     }}
                   >
-                    <span>{q.codeSnippet.language.toUpperCase()} Program</span>
-                    <span>TCS / Infosys Elimination Format</span>
+                    <span>{q.codeSnippet.language} program</span>
+                    <span>TCS / Infosys elimination format</span>
                   </div>
                   <pre className="p-4 font-mono text-xs overflow-x-auto text-primary leading-relaxed">
                     <code>{q.codeSnippet.code}</code>
@@ -265,14 +264,14 @@ export default function CsFundamentalsTab() {
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectOption(q.id, opt.id)}
-                      className="flex items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition-all hover:opacity-90 font-mono"
+                      className="flex items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition-colors hover:opacity-90 font-mono"
                       style={{
                         borderColor: borderStyle,
                         backgroundColor: bgStyle,
                       }}
                     >
                       <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-bold text-[10px] ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-medium text-xs ${
                           isThisCorrect && userAnswer
                             ? 'bg-emerald-600 text-white'
                             : isSelected && !isThisCorrect
@@ -293,16 +292,16 @@ export default function CsFundamentalsTab() {
                 <button
                   type="button"
                   onClick={() => toggleSolution(q.id)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors"
+                  className="flex items-center gap-1.5 text-xs font-medium text-blue-500 hover:text-blue-400 transition-colors"
                 >
-                  <Sparkles size={13} />
-                  <span>{isRevealed ? 'Hide Architectural Solution' : 'View Deep Architecture & Trace Solution'}</span>
-                  <ChevronDown size={14} className={`transition-transform ${isRevealed ? 'rotate-180' : ''}`} />
+                  <BookOpen size={14} strokeWidth={1.5} />
+                  <span>{isRevealed ? 'Hide Architectural Solution' : 'View Architecture & Trace Solution'}</span>
+                  <ChevronDown size={14} strokeWidth={1.5} className={`transition-transform ${isRevealed ? 'rotate-180' : ''}`} />
                 </button>
 
                 {userAnswer && !isRevealed && (
-                  <span className="text-[11px] text-muted">
-                    Correct Option: <strong className="text-emerald-500">{q.correctOptionId}</strong>
+                  <span className="text-xs text-muted">
+                    Correct Option: <span className="font-medium text-emerald-500">{q.correctOptionId}</span>
                   </span>
                 )}
               </div>
@@ -316,9 +315,9 @@ export default function CsFundamentalsTab() {
                     borderColor: 'var(--ca-border)',
                   }}
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-primary">
-                    <Zap size={14} className="text-amber-500" />
-                    <span>Technical Principle & Step-by-Step Resolution</span>
+                  <div className="flex items-center gap-1.5 font-medium text-primary">
+                    <Zap size={14} strokeWidth={1.5} className="text-amber-500" />
+                    <span>Technical Principle &amp; Step-by-Step Resolution</span>
                   </div>
                   <p className="text-muted leading-relaxed">{q.explanation.summary}</p>
                   <ul className="list-disc pl-4 space-y-1 text-muted leading-relaxed">
@@ -329,13 +328,13 @@ export default function CsFundamentalsTab() {
 
                   {q.explanation.formulaOrShortcut && (
                     <div
-                      className="mt-2 rounded-lg p-2.5 font-mono text-[11px] text-primary border"
+                      className="mt-2 rounded-lg p-2.5 font-mono text-xs text-primary border"
                       style={{
                         backgroundColor: 'var(--ca-surface)',
                         borderColor: 'var(--ca-border)',
                       }}
                     >
-                      <span className="font-bold text-emerald-500">Key Takeaway: </span>
+                      <span className="font-medium text-emerald-500">Key Takeaway: </span>
                       {q.explanation.formulaOrShortcut}
                     </div>
                   )}

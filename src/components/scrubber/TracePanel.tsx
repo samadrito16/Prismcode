@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Play, Loader2, Sparkles, Terminal, Info, RefreshCw } from 'lucide-react';
+import { Play, Loader2, MessageSquare, Terminal, Info, RefreshCw } from 'lucide-react';
 import { VisualScrubber } from './VisualScrubber';
 import { VisualMemoryHeap } from './VisualMemoryHeap';
 import { CallStackInspector } from './CallStackInspector';
-import { useVisualScrubber, type PlaybackSpeed } from '../../hooks/useVisualScrubber';
+import { useVisualScrubber } from '../../hooks/useVisualScrubber';
 import type { ExecutionTraceResult, TraceStep } from '../../types/scrubber';
 
 interface TracePanelProps {
@@ -43,81 +43,76 @@ export const TracePanel: React.FC<TracePanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header Bar with Action & Input Toggle */}
       <div
-        className="p-3 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+        className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         style={{
           backgroundColor: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
         }}
       >
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-primary flex items-center gap-1.5">
-              <Sparkles size={14} className="text-indigo-400" />
-              Python Tutor Visual Scrubber
+            <h3 className="text-sm font-medium text-primary flex items-center gap-1.5">
+              <Terminal size={16} strokeWidth={1.5} className="text-muted" />
+              Python visual scrubber
             </h3>
-            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
-              Deterministic 0-AI
-            </span>
+            <span className="tag-pill">Deterministic</span>
           </div>
           <p className="text-xs text-muted">
-            Step through code line-by-line with exact pointer positions, heap arrays, and call stacks.
+            Step through execution frames with pointer positions, heap arrays, and call stacks.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {onExplainTrace && steps.length > 0 && (
             <button type="button" className="btn-secondary text-xs" disabled={isLoading} onClick={onExplainTrace}>
-              <Sparkles size={13} /> Explain Trace
+              <MessageSquare size={14} strokeWidth={1.5} /> Explain trace
             </button>
           )}
           <button
             type="button"
             onClick={() => setShowInputConfig((prev) => !prev)}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border text-muted hover:text-primary transition"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="btn-secondary text-xs"
           >
-            {showInputConfig ? 'Hide Input' : 'Edit Input'}
+            {showInputConfig ? 'Hide input' : 'Edit input'}
           </button>
           <button
             type="button"
             onClick={() => onRunTrace(customInput)}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-black hover:bg-neutral-200 transition shadow-xs disabled:opacity-50"
+            className="btn-primary text-xs"
           >
             {isLoading ? (
               <>
-                <Loader2 size={13} className="animate-spin" />
-                Tracing...
+                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+                Tracing…
               </>
             ) : (
               <>
-                <Play size={13} fill="currentColor" />
-                Trace Execution
+                <Play size={14} strokeWidth={1.5} />
+                Trace execution
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Input Configuration Box */}
       {showInputConfig && (
         <div
           className="p-3 rounded-xl border space-y-2 text-xs"
           style={{
-            backgroundColor: 'color-mix(in srgb, var(--ca-surface) 92%, black 8%)',
+            backgroundColor: 'var(--ca-surface-muted)',
             borderColor: 'var(--ca-border)',
           }}
         >
           <div className="flex items-center justify-between text-muted">
-            <span className="font-semibold text-primary">Test Case Input (Parameters / JSON / Named):</span>
+            <span className="font-medium text-primary">Test case input (parameters / JSON):</span>
             <button
               type="button"
               onClick={() => setCustomInput(defaultInput)}
-              className="inline-flex items-center gap-1 text-[11px] hover:text-primary"
+              className="inline-flex items-center gap-1 text-xs hover:text-primary"
             >
-              <RefreshCw size={11} /> Reset to example
+              <RefreshCw size={12} strokeWidth={1.5} /> Reset to example
             </button>
           </div>
           <input
@@ -125,23 +120,21 @@ export const TracePanel: React.FC<TracePanelProps> = ({
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
             placeholder="e.g. nums = [2, 7, 11, 15], target = 9"
-            className="w-full px-3 py-2 rounded-lg font-mono text-xs border bg-black/40 text-primary focus:outline-hidden focus:border-indigo-500"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="w-full px-3 py-2 rounded-lg font-mono text-xs border text-primary focus:outline-hidden"
+            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
           />
         </div>
       )}
 
-      {/* Error Banner if Trace Failed */}
       {traceResult && !traceResult.success && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs space-y-1">
-          <div className="font-bold flex items-center gap-1.5">
-            <Info size={14} /> Trace Execution Encountered an Issue
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs space-y-1">
+          <div className="font-medium flex items-center gap-1.5">
+            <Info size={16} strokeWidth={1.5} /> Trace execution encountered an issue
           </div>
-          <div className="font-mono text-[11px] whitespace-pre-wrap">{traceResult.error}</div>
+          <div className="font-mono text-xs whitespace-pre-wrap">{traceResult.error}</div>
         </div>
       )}
 
-      {/* Scrubber Controls */}
       {steps.length > 0 && (
         <VisualScrubber
           currentIndex={scrubber.currentIndex}
@@ -161,7 +154,6 @@ export const TracePanel: React.FC<TracePanelProps> = ({
         />
       )}
 
-      {/* Main Inspection Grid (Memory Heap + Call Stack) */}
       {scrubber.currentStep && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-4">
@@ -174,20 +166,19 @@ export const TracePanel: React.FC<TracePanelProps> = ({
               currentLine={scrubber.currentStep.line}
             />
 
-            {/* Standard Output Console */}
             {scrubber.currentStep.stdout && (
               <div
                 className="p-3 rounded-xl border space-y-1.5"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 92%, black 8%)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                   borderColor: 'var(--ca-border)',
                 }}
               >
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-                  <Terminal size={12} className="text-indigo-400" />
-                  <span>Program Output (stdout)</span>
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <Terminal size={14} strokeWidth={1.5} />
+                  <span>Program output (stdout)</span>
                 </div>
-                <pre className="p-2 rounded-sm bg-black/60 font-mono text-[11px] text-emerald-400 whitespace-pre-wrap overflow-x-auto max-h-32">
+                <pre className="p-2.5 rounded-lg font-mono text-xs text-emerald-600 dark:text-emerald-400 whitespace-pre-wrap overflow-x-auto max-h-32 border" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
                   {scrubber.currentStep.stdout}
                 </pre>
               </div>
@@ -196,7 +187,6 @@ export const TracePanel: React.FC<TracePanelProps> = ({
         </div>
       )}
 
-      {/* Empty State before Running */}
       {!traceResult && !isLoading && (
         <div
           className="p-8 rounded-2xl border text-center space-y-3"
@@ -205,13 +195,16 @@ export const TracePanel: React.FC<TracePanelProps> = ({
             borderColor: 'var(--ca-border)',
           }}
         >
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto">
-            <Sparkles size={20} />
+          <div
+            className="w-10 h-10 rounded-lg border text-muted flex items-center justify-center mx-auto"
+            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+          >
+            <Terminal size={18} strokeWidth={1.5} />
           </div>
           <div className="space-y-1 max-w-md mx-auto">
-            <h4 className="text-sm font-bold text-primary">Interactive Line-by-Line Scrubber</h4>
-            <p className="text-xs text-muted leading-relaxed">
-              Click <strong>Trace Execution</strong> above to record step-by-step memory snapshots. Watch variables mutate, pointers glide over arrays, and recursive frames unpack in real time.
+            <h4 className="text-sm font-medium text-primary">Line-by-line execution scrubber</h4>
+            <p className="text-xs text-muted leading-5">
+              Select Trace execution to record step-by-step memory snapshots, pointer updates, and call frames.
             </p>
           </div>
         </div>

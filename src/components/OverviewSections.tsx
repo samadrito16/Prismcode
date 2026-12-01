@@ -1,22 +1,18 @@
-import { useDailyAssignment } from '../hooks/useDailyAssignment';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
   Check,
   CheckCircle2,
   Clock,
-  Code2,
   Compass,
   Flame,
-  Layers,
   Play,
-  Send,
-  Sparkles,
   Terminal,
-  Trophy,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useDailyAssignment } from '../hooks/useDailyAssignment';
 import { useApp } from '../context/AppContext';
 import { useLearningPaths } from '../hooks/useDataServices';
 import {
@@ -27,52 +23,8 @@ import {
   isDailyChallengeCompleted,
 } from '../lib/progress';
 import { DifficultyBadge } from '../pages/Dashboard';
-import type { ActivityEvent, Problem, SubmissionRecord } from '../types';
+import type { Problem, SubmissionRecord } from '../types';
 
-/**
- * Animated number counter component that counts smoothly from 0 to value.
- */
-function AnimatedCounter({ value, duration = 650 }: { value: number; duration?: number }) {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    let startTimestamp: number | null = null;
-    const startVal = 0;
-    const endVal = value;
-
-    if (endVal === 0) {
-      setDisplayValue(0);
-      return;
-    }
-
-    const step = (timestamp: number) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      // Ease out quad
-      const easedProgress = 1 - (1 - progress) * (1 - progress);
-      const current = Math.floor(startVal + (endVal - startVal) * easedProgress);
-      setDisplayValue(current);
-
-      if (progress < 1) {
-        window.requestAnimationFrame(step);
-      } else {
-        setDisplayValue(endVal);
-      }
-    };
-
-    const animId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(animId);
-  }, [value, duration]);
-
-  return <span className="tabular-nums font-mono">{displayValue}</span>;
-}
-
-/**
- * ─────────────────────────────────────────────────────────────
- * SECTION A: Quick Stats Row
- * 4 responsive interactive cards displaying key overview metrics
- * ─────────────────────────────────────────────────────────────
- */
 export function QuickStatsRow() {
   const { solvedIds, problems, activityLog, submissions } = useApp();
   const { data: learningPaths } = useLearningPaths();
@@ -85,115 +37,87 @@ export function QuickStatsRow() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-sm font-semibold tracking-wider uppercase text-muted">
-          Your Performance Pulse
+        <h3 className="font-display text-base font-medium text-primary">
+          Practice summary
         </h3>
         <Link
           to="/progress"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500 hover:text-amber-600 dark:text-amber-400 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-secondary hover:text-primary hover:underline"
         >
-          Detailed analytics <ArrowRight size={12} />
+          Detailed analytics <ArrowRight size={14} strokeWidth={1.5} />
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        {/* Stat 1: Solved */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div
-          className="group relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg border"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
+          className="rounded-2xl p-5 border"
+          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/20 group-hover:scale-105 transition-transform">
-              <CheckCircle2 size={19} />
-            </span>
-            <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-full">
-              {solvedPercentage}% mastered
+            <CheckCircle2 size={16} strokeWidth={1.5} className="text-muted" />
+            <span className="text-xs font-mono text-muted tabular-nums">
+              {solvedPercentage}% solved
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
-              <AnimatedCounter value={solvedCount} />
+            <div className="text-2xl sm:text-3xl font-medium tracking-tight text-primary tabular-nums font-mono">
+              {solvedCount}
               <span className="text-sm font-normal text-muted ml-1.5">
                 / {problems.length || 0}
               </span>
             </div>
-            <p className="mt-1 text-xs sm:text-sm font-medium text-muted">Problems Solved</p>
+            <p className="mt-1 text-xs font-medium text-muted">Problems solved</p>
           </div>
         </div>
 
-        {/* Stat 2: Day Streak */}
         <div
-          className="group relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg border"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
+          className="rounded-2xl p-5 border"
+          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500 ring-1 ring-orange-500/20 group-hover:scale-105 transition-transform">
-              <Flame size={19} className="fill-orange-500/20" />
-            </span>
-            <span className="text-[11px] font-medium text-orange-600 dark:text-orange-400 font-mono bg-orange-500/10 px-2 py-0.5 rounded-full">
-              {currentStreak > 0 ? 'Active streak' : 'Build habit'}
+            <Flame size={16} strokeWidth={1.5} className="text-muted" />
+            <span className="text-xs font-mono text-muted">
+              {currentStreak > 0 ? 'Active' : 'Idle'}
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
-              <AnimatedCounter value={currentStreak} />
+            <div className="text-2xl sm:text-3xl font-medium tracking-tight text-primary tabular-nums font-mono">
+              {currentStreak}
               <span className="text-sm font-normal text-muted ml-1.5">days</span>
             </div>
-            <p className="mt-1 text-xs sm:text-sm font-medium text-muted">Daily Practice Streak</p>
+            <p className="mt-1 text-xs font-medium text-muted">Daily streak</p>
           </div>
         </div>
 
-        {/* Stat 3: Total Submissions */}
         <div
-          className="group relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg border"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
+          className="rounded-2xl p-5 border"
+          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 ring-1 ring-indigo-500/20 group-hover:scale-105 transition-transform">
-              <Terminal size={19} />
-            </span>
-            <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 font-mono bg-indigo-500/10 px-2 py-0.5 rounded-full">
-              Compiler runs
-            </span>
+            <Terminal size={16} strokeWidth={1.5} className="text-muted" />
+            <span className="text-xs font-mono text-muted">Runs</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
-              <AnimatedCounter value={submissions.length} />
+            <div className="text-2xl sm:text-3xl font-medium tracking-tight text-primary tabular-nums font-mono">
+              {submissions.length}
             </div>
-            <p className="mt-1 text-xs sm:text-sm font-medium text-muted">Code Submissions</p>
+            <p className="mt-1 text-xs font-medium text-muted">Code submissions</p>
           </div>
         </div>
 
-        {/* Stat 4: Learning Paths */}
         <div
-          className="group relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg border"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
+          className="rounded-2xl p-5 border"
+          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 ring-1 ring-violet-500/20 group-hover:scale-105 transition-transform">
-              <Compass size={19} />
-            </span>
-            <span className="text-[11px] font-medium text-violet-600 dark:text-violet-400 font-mono bg-violet-500/10 px-2 py-0.5 rounded-full">
-              Guided tracks
-            </span>
+            <Compass size={16} strokeWidth={1.5} className="text-muted" />
+            <span className="text-xs font-mono text-muted">Tracks</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
-              <AnimatedCounter value={learningPaths.length} />
+            <div className="text-2xl sm:text-3xl font-medium tracking-tight text-primary tabular-nums font-mono">
+              {learningPaths.length}
             </div>
-            <p className="mt-1 text-xs sm:text-sm font-medium text-muted">Curated Tracks</p>
+            <p className="mt-1 text-xs font-medium text-muted">Learning paths</p>
           </div>
         </div>
       </div>
@@ -201,12 +125,6 @@ export function QuickStatsRow() {
   );
 }
 
-/**
- * ─────────────────────────────────────────────────────────────
- * SECTION B: Daily Challenge Spotlight Card
- * Prominent card showcasing today's algorithmic puzzle
- * ─────────────────────────────────────────────────────────────
- */
 export function DailyChallengeCard() {
   const { dailyCompletions } = useApp();
   const assignment = useDailyAssignment();
@@ -220,47 +138,33 @@ export function DailyChallengeCard() {
   if (!challengeProblem) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border p-5 sm:p-7 transition-all duration-300"
+    <section
+      className="rounded-2xl border p-6"
       style={{
         backgroundColor: 'var(--ca-surface)',
-        borderColor: isCompleted
-          ? 'color-mix(in srgb, var(--ca-border) 80%, #10b981 20%)'
-          : 'color-mix(in srgb, var(--ca-border) 75%, #f59e0b 25%)',
-        boxShadow: isCompleted
-          ? '0 10px 30px -10px rgba(16, 185, 129, 0.08)'
-          : '0 10px 30px -10px rgba(245, 158, 11, 0.12)',
+        borderColor: 'var(--ca-border)',
       }}
     >
-      {/* Background ambient corner glow */}
-      <div
-        className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full opacity-20 blur-3xl"
-        style={{
-          background: isCompleted
-            ? 'radial-gradient(circle, #10b981, transparent)'
-            : 'radial-gradient(circle, #f59e0b, transparent)',
-        }}
-      />
-
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        {/* Left Column: Challenge Details */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
         <div className="space-y-3 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${
                 isCompleted
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                  : 'text-secondary'
               }`}
+              style={!isCompleted ? { backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' } : undefined}
             >
               {isCompleted ? (
                 <>
-                  <Check size={13} className="stroke-[3]" />
-                  <span>Challenge Completed</span>
+                  <Check size={14} strokeWidth={1.5} />
+                  <span>Completed today</span>
                 </>
               ) : (
                 <>
-                  <Flame size={13} className="fill-amber-500 animate-pulse" />
-                  <span>Today's Spotlight Challenge</span>
+                  <Flame size={14} strokeWidth={1.5} />
+                  <span>Daily challenge</span>
                 </>
               )}
             </span>
@@ -279,56 +183,51 @@ export function DailyChallengeCard() {
               to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
               className="group inline-flex items-center gap-2"
             >
-              <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-primary group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors">
+              <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-primary group-hover:underline">
                 {challengeProblem.title}
               </h3>
               <ArrowUpRight
-                size={18}
-                className="text-muted group-hover:text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                size={16}
+                strokeWidth={1.5}
+                className="text-muted group-hover:text-primary transition-colors"
               />
             </Link>
 
-            <p className="mt-1.5 text-xs sm:text-sm text-muted line-clamp-2 leading-relaxed">
+            <p className="mt-1.5 text-sm text-secondary line-clamp-2 leading-6">
               {challengeProblem.description?.slice(0, 160) ||
-                'Sharpen your problem-solving capabilities with today’s highlighted algorithm challenge.'}
-              ...
+                'Solve today’s selected algorithm problem in the workspace.'}
             </p>
           </div>
 
-          {/* Badges & Topics */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <DifficultyBadge difficulty={challengeProblem.difficulty} />
             {challengeProblem.topics.slice(0, 3).map((topic) => (
-              <span
-                key={topic}
-                className="rounded-lg bg-black/5 dark:bg-white/5 px-2.5 py-0.5 text-xs font-medium text-muted"
-              >
+              <span key={topic} className="tag-pill">
                 {topic}
               </span>
             ))}
-            <span className="inline-flex items-center gap-1 text-xs text-muted/80 ml-1">
-              <Clock size={12} /> ~15-20 min
+            <span className="inline-flex items-center gap-1 text-xs text-muted ml-1 font-mono">
+              <Clock size={14} strokeWidth={1.5} /> ~15-20 min
             </span>
           </div>
         </div>
 
-        {/* Right Column: CTA Buttons */}
         <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0 sm:items-center md:items-end">
           <Link
             to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
-            className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-xs ${
+            className={
               isCompleted
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/15'
+                ? 'btn-secondary'
                 : 'btn-primary'
-            }`}
+            }
           >
             {isCompleted ? (
               <>
-                <CheckCircle2 size={16} /> Revisit Workspace
+                <CheckCircle2 size={16} strokeWidth={1.5} /> Revisit workspace
               </>
             ) : (
               <>
-                Solve Today's Challenge <ArrowRight size={16} />
+                Solve today&apos;s challenge <ArrowRight size={16} strokeWidth={1.5} />
               </>
             )}
           </Link>
@@ -336,7 +235,7 @@ export function DailyChallengeCard() {
             to="/daily-challenges"
             className="text-xs font-medium text-muted hover:text-primary transition-colors text-center"
           >
-            Browse past challenges & streaks →
+            Past challenges and streaks
           </Link>
         </div>
       </div>
@@ -344,75 +243,65 @@ export function DailyChallengeCard() {
   );
 }
 
-/**
- * ─────────────────────────────────────────────────────────────
- * SECTION C: Recent Activity Feed
- * Horizontal or compact cards of the user's latest problem solving
- * ─────────────────────────────────────────────────────────────
- */
 export function RecentActivityFeed() {
   const { activityLog } = useApp();
   const recentEvents = useMemo(() => activityLog.slice(0, 6), [activityLog]);
 
   return (
-    <section className="space-y-3.5">
+    <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-primary">
-            Recent Practice & Solves
+          <h3 className="font-display text-lg sm:text-xl font-medium tracking-tight text-primary">
+            Recent practice and solves
           </h3>
-          <p className="text-xs text-muted">Your latest problem-solving activities and sessions</p>
+          <p className="text-xs text-muted">Latest problem-solving sessions</p>
         </div>
         <Link
           to="/progress"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500 hover:text-amber-600 dark:text-amber-400 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-secondary hover:text-primary hover:underline"
         >
-          View full history <ArrowRight size={12} />
+          View full history <ArrowRight size={14} strokeWidth={1.5} />
         </Link>
       </div>
 
       {recentEvents.length === 0 ? (
         <div
-          className="rounded-2xl p-6 sm:p-8 text-center border space-y-3"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
+          className="rounded-2xl p-8 text-center border space-y-3"
+          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 ring-1 ring-amber-500/20">
-            <Sparkles size={20} />
+          <div
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border text-muted"
+            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+          >
+            <Activity size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="font-display text-sm font-semibold text-primary">
-              No recent activity recorded yet
+            <h4 className="font-display text-sm font-medium text-primary">
+              No recent activity recorded
             </h4>
             <p className="mt-1 text-xs text-muted max-w-sm mx-auto">
-              Jump into the Problem Arena, test your code, and your solves and practice sessions
-              will automatically appear here.
+              Open a problem in the workspace and run your solution to record solves and session times here.
             </p>
           </div>
-          <Link to="/problems" className="btn-primary inline-flex text-xs px-4 py-2">
-            Explore Problem Arena <ArrowRight size={14} />
+          <Link to="/problems" className="btn-primary inline-flex text-xs">
+            Explore problems <ArrowRight size={14} strokeWidth={1.5} />
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {recentEvents.map((event) => {
             const isSolved = event.type === 'solved';
             return (
               <Link
                 key={event.id}
                 to={`/workspace/${event.problemId}`}
-                className="group relative flex flex-col justify-between rounded-xl sm:rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md border"
-                style={{
-                  backgroundColor: 'var(--ca-surface)',
-                  borderColor: 'var(--ca-border)',
-                }}
+                className="group flex flex-col justify-between rounded-xl p-4 border transition-colors hover:bg-[var(--ca-surface-muted)]"
+                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md ${
                         isSolved
                           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                           : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
@@ -420,29 +309,29 @@ export function RecentActivityFeed() {
                     >
                       {isSolved ? (
                         <>
-                          <CheckCircle2 size={12} /> Solved
+                          <CheckCircle2 size={14} strokeWidth={1.5} /> Solved
                         </>
                       ) : (
                         <>
-                          <Clock size={12} /> Practice
+                          <Clock size={14} strokeWidth={1.5} /> Practice
                         </>
                       )}
                     </span>
-                    <span className="text-[11px] font-mono text-muted">
+                    <span className="text-xs font-mono text-muted tabular-nums">
                       {formatActivityTime(event.timestamp)}
                     </span>
                   </div>
 
-                  <h4 className="font-display text-sm font-semibold text-primary group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors line-clamp-1">
+                  <h4 className="font-display text-sm font-medium text-primary group-hover:underline line-clamp-1">
                     {event.title}
                   </h4>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between pt-2 border-t border-[color:var(--ca-border)] text-xs text-muted">
+                <div className="mt-3 flex items-center justify-between pt-2.5 border-t text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
                   <DifficultyBadge difficulty={event.difficulty} />
-                  <span className="text-[11px] truncate max-w-[120px]">{event.topic}</span>
+                  <span className="text-xs truncate max-w-32">{event.topic}</span>
                   {typeof event.durationSeconds === 'number' && event.durationSeconds > 0 && (
-                    <span className="text-[10px] font-mono text-muted/80">
+                    <span className="text-xs font-mono text-muted tabular-nums">
                       {formatDuration(event.durationSeconds)}
                     </span>
                   )}
@@ -456,12 +345,6 @@ export function RecentActivityFeed() {
   );
 }
 
-/**
- * ─────────────────────────────────────────────────────────────
- * SECTION D: Continue Where You Left Off
- * Quick resumption tiles for recently attempted problems
- * ─────────────────────────────────────────────────────────────
- */
 export function ContinueWhereYouLeftOff() {
   const { submissions, problems, solvedIds } = useApp();
 
@@ -489,19 +372,19 @@ export function ContinueWhereYouLeftOff() {
   if (recentAttempted.length === 0) return null;
 
   return (
-    <section className="space-y-3.5">
+    <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-primary">
-            Pick Up Where You Left Off
+          <h3 className="font-display text-lg sm:text-xl font-medium tracking-tight text-primary">
+            Continue practicing
           </h3>
-          <p className="text-xs text-muted">Jump straight back into your code editor</p>
+          <p className="text-xs text-muted">Return to your recent workspace drafts</p>
         </div>
         <Link
           to="/problems"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500 hover:text-amber-600 dark:text-amber-400 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-secondary hover:text-primary hover:underline"
         >
-          All problems <ArrowRight size={12} />
+          All problems <ArrowRight size={14} strokeWidth={1.5} />
         </Link>
       </div>
 
@@ -509,64 +392,55 @@ export function ContinueWhereYouLeftOff() {
         {recentAttempted.map(({ problem, lastSubmission, isSolved }) => (
           <div
             key={problem.id}
-            className="group relative overflow-hidden rounded-2xl p-5 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg flex flex-col justify-between"
-            style={{
-              backgroundColor: 'var(--ca-surface)',
-              borderColor: 'var(--ca-border)',
-            }}
+            className="flex flex-col justify-between rounded-2xl p-5 border"
+            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
             <div>
               <div className="flex items-center justify-between gap-3 mb-2.5">
                 <span
-                  className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md ${
                     isSolved
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                      : 'text-secondary'
                   }`}
+                  style={!isSolved ? { backgroundColor: 'var(--ca-surface-muted)' } : undefined}
                 >
                   {isSolved ? (
                     <>
-                      <CheckCircle2 size={13} /> Solved
+                      <CheckCircle2 size={14} strokeWidth={1.5} /> Solved
                     </>
                   ) : (
                     <>
-                      <Play size={11} className="fill-current" /> In Progress
+                      <Play size={14} strokeWidth={1.5} /> In progress
                     </>
                   )}
                 </span>
-                <span className="text-[11px] font-mono text-muted">
+                <span className="text-xs font-mono text-muted tabular-nums">
                   Last run: {formatActivityTime(lastSubmission.timestamp)}
                 </span>
               </div>
 
-              <h4 className="font-display text-base sm:text-lg font-bold text-primary group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors">
+              <h4 className="font-display text-base font-medium text-primary">
                 {problem.title}
               </h4>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <DifficultyBadge difficulty={problem.difficulty} />
-                <span className="rounded-md bg-black/5 dark:bg-white/5 px-2 py-0.5 text-xs font-medium text-muted">
-                  {lastSubmission.language}
-                </span>
+                <span className="tag-pill">{lastSubmission.language}</span>
                 {problem.topics.slice(0, 2).map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-md bg-black/5 dark:bg-white/5 px-2 py-0.5 text-xs font-medium text-muted"
-                  >
-                    {t}
-                  </span>
+                  <span key={t} className="tag-pill">{t}</span>
                 ))}
               </div>
             </div>
 
-            <div className="mt-5 pt-3.5 border-t border-[color:var(--ca-border)] flex items-center justify-between">
+            <div className="mt-5 pt-3.5 border-t flex items-center justify-between" style={{ borderColor: 'var(--ca-border)' }}>
               <span className="text-xs text-muted">
                 Outcome:{' '}
                 <span
-                  className={`font-semibold capitalize ${
+                  className={`font-medium capitalize ${
                     lastSubmission.outcome === 'accepted'
-                      ? 'text-emerald-500'
-                      : 'text-amber-500 dark:text-amber-400'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
                   }`}
                 >
                   {lastSubmission.outcome.replace('_', ' ')}
@@ -574,9 +448,9 @@ export function ContinueWhereYouLeftOff() {
               </span>
               <Link
                 to={`/workspace/${problem.id}`}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline group-hover:translate-x-0.5 transition-transform"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
               >
-                Open Workspace <ArrowRight size={13} />
+                Open workspace <ArrowRight size={14} strokeWidth={1.5} />
               </Link>
             </div>
           </div>

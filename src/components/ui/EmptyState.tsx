@@ -32,8 +32,8 @@ export default function EmptyState({
       >
         {icon}
       </div>
-      <p className={`mt-3 font-semibold text-primary ${compact ? 'text-xs' : 'text-sm'}`}>{title}</p>
-      <p className={`mx-auto mt-1.5 max-w-md leading-5 text-muted ${compact ? 'text-[11px]' : 'text-xs'}`}>
+      <p className="mt-3 font-medium text-primary text-sm">{title}</p>
+      <p className="mx-auto mt-1.5 max-w-md leading-5 text-muted text-xs">
         {description}
       </p>
       {(action || secondaryAction) && (

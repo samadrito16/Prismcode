@@ -39,14 +39,14 @@ export function EditorLoadingSkeleton() {
       role="status"
       aria-label="Loading code editor"
     >
-      <div className="flex items-center gap-2 text-[11px] font-semibold text-muted">
-        <span className="h-2 w-2 rounded-full bg-indigo-500/70"/>
+      <div className="flex items-center gap-2 text-xs font-medium text-muted">
+        <span className="h-2 w-2 rounded-full" style={{ background: 'var(--ca-accent-solid)' }} />
         <span>Initializing code editor…</span>
       </div>
       <div className="space-y-2.5 pt-1">
         {widths.map((width, index) => (
           <div key={index} className="flex items-center gap-4">
-            <span className="w-5 text-right text-[10px] text-muted/60 tabular-nums">{index + 1}</span>
+            <span className="w-5 text-right text-xs text-muted tabular-nums">{index + 1}</span>
             <SkeletonLine width={width} height="12px"/>
           </div>
         ))}

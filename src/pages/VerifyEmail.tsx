@@ -66,25 +66,25 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
 
   return (
     <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-[32px] p-6 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200">
+      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 text-center animate-in fade-in duration-200">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition backdrop-blur-md"
+            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
             aria-label="Close"
           >
             <X size={16} />
           </button>
         )}
-        {/* Top Centered Glowing Brand Icon Badge */}
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15 backdrop-blur-md shadow-lg shadow-black/5 mb-4">
-          <PrismMark size={32} className="brand-mark-pulse" />
+        {/* Top Centered Brand Icon Badge */}
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15 mb-4">
+          <PrismMark size={28} />
         </div>
 
         {state === 'verifying' && (
           <div className="py-4">
-            <h2 className="text-xl font-bold font-display text-primary mb-2">
+            <h2 className="text-xl font-semibold font-display text-primary mb-2">
               Verifying Your Email
             </h2>
             <p className="text-sm text-muted mb-6">
@@ -101,16 +101,16 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
             <div className="inline-flex p-3 rounded-full bg-emerald-500/10 text-emerald-500 mb-4 border border-emerald-500/20">
               <CheckCircle2 size={32} />
             </div>
-            <h2 className="text-2xl font-bold font-display text-primary mb-2">
-              Email Verified!
+            <h2 className="text-2xl font-semibold font-display text-primary mb-2">
+              Email Verified
             </h2>
             <p className="text-sm text-muted mb-6 leading-relaxed">
-              Your PrismCode account has been verified successfully. You have full access to problem tracking, real submissions, and discussion features.
+              Your PrismCode account has been verified successfully. You have full access to problem tracking, submissions, and discussions.
             </p>
             <button
               type="button"
               onClick={() => navigate('/dashboard', { replace: true })}
-              className="btn-primary w-full py-2.5 flex items-center justify-center gap-2 text-sm font-semibold"
+              className="btn-primary w-full py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
             >
               <span>Continue to Dashboard</span>
               <ArrowRight size={16} />
@@ -123,7 +123,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
             <div className="inline-flex p-3 rounded-full bg-rose-500/10 text-rose-500 mb-4 border border-rose-500/20">
               <AlertTriangle size={30} />
             </div>
-            <h2 className="text-xl font-bold font-display text-primary mb-2">
+            <h2 className="text-xl font-semibold font-display text-primary mb-2">
               {state === 'error' ? 'Verification Link Expired' : 'Email Verification'}
             </h2>
             <p className="text-xs text-muted mb-6 leading-relaxed">
@@ -132,7 +132,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
 
             <form onSubmit={handleResend} className="space-y-3.5 text-left">
               <div>
-                <label className="block text-xs font-semibold text-primary mb-1.5" htmlFor="verify-email-input">
+                <label className="block text-xs font-medium text-primary mb-1.5" htmlFor="verify-email-input">
                   Your Account Email
                 </label>
                 <div className="relative">
@@ -144,7 +144,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="glass-auth-input w-full rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm transition focus:outline-hidden"
+                    className="glass-auth-input w-full rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm transition-colors focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -158,7 +158,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
               <button
                 type="submit"
                 disabled={isResending || !resendEmail.trim()}
-                className="glass-auth-submit-btn w-full py-2.5 rounded-full flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold disabled:opacity-50 active:scale-[0.99] transition"
+                className="glass-auth-submit-btn w-full py-2.5 rounded-full flex items-center justify-center gap-2 text-xs sm:text-sm font-medium disabled:opacity-50 transition-colors"
               >
                 {isResending ? (
                   <>

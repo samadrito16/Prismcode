@@ -21,9 +21,7 @@ import {
   RotateCcw,
   Send,
   ShieldAlert,
-  Sparkles,
   Terminal,
-  ThumbsUp,
   X,
   XCircle,
 } from 'lucide-react';
@@ -858,31 +856,31 @@ function WorkspaceSession({
   return <div className="workspace-screen">
     {/* Contest Mode Fullscreen Mandatory Lockdown Gate */}
     {isContestMode && !isFullscreenActive && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in select-none">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 select-none">
         <div
-          className="max-w-md w-full rounded-2xl border p-6 sm:p-7 space-y-5 text-center shadow-2xl"
+          className="max-w-md w-full rounded-2xl border p-6 space-y-5 text-center"
           style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-500 shadow-inner">
-            <ShieldAlert size={30} className="animate-pulse" />
+          <div className="mx-auto w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-500">
+            <ShieldAlert size={24} strokeWidth={1.5} />
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-lg font-black text-primary tracking-tight">
-              Fullscreen Lockdown Required
+            <h3 className="text-lg font-medium text-primary tracking-tight">
+              Fullscreen lockdown required
             </h3>
             <p className="text-xs text-muted leading-relaxed">
-              Contest challenges must be solved in <strong>Exclusive Fullscreen Mode</strong>. You cannot write code, test, or view problem details while windowed.
+              Contest challenges must be solved in exclusive fullscreen mode. You cannot write code, test, or view problem details while windowed.
             </p>
           </div>
 
           <div className="p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5">
-            <div className="flex items-center justify-between font-bold text-amber-700 dark:text-amber-400">
-              <span>Fullscreen Exit Strike Counter</span>
-              <span className="font-mono">{fullscreenExits} / 3 Strikes</span>
+            <div className="flex items-center justify-between font-medium text-amber-700 dark:text-amber-400">
+              <span>Fullscreen exit strike counter</span>
+              <span className="font-mono tabular-nums">{fullscreenExits} / 3 strikes</span>
             </div>
-            <p className="text-[11px] text-muted">
-              Exiting fullscreen mode 3 times will permanently lock and auto-submit your contest attempt.
+            <p className="text-xs text-muted">
+              Exiting fullscreen mode 3 times will lock and auto-submit your contest attempt.
             </p>
           </div>
 
@@ -890,17 +888,17 @@ function WorkspaceSession({
             <button
               type="button"
               onClick={handleEnterContestFullscreen}
-              className="w-full py-3 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg transition flex items-center justify-center gap-2"
+              className="btn-primary w-full justify-center"
             >
-              <Maximize2 size={15} />
-              <span>Enter Fullscreen & Continue Solving</span>
+              <Maximize2 size={16} strokeWidth={1.5} />
+              <span>Enter fullscreen and continue</span>
             </button>
             <button
               type="button"
               onClick={handleAbandonContest}
-              className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition"
+              className="w-full py-2 px-4 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-500/10 transition-colors"
             >
-              Abandon & Auto-Submit Contest
+              Abandon and auto-submit contest
             </button>
           </div>
         </div>
@@ -908,28 +906,28 @@ function WorkspaceSession({
     )}
     {isContestMode && (
       <div
-        className="flex items-center justify-between px-4 py-2 text-xs font-semibold border-b shrink-0 z-20"
+        className="flex items-center justify-between px-4 py-2 text-xs font-medium border-b shrink-0 z-20"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
         }}
       >
         <div className="flex items-center gap-2">
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 animate-pulse">
-            CONTEST ARENA MODE
+          <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+            Contest arena
           </span>
-          <span className="text-primary font-bold">
-            Weekly Contest Session
+          <span className="text-primary font-medium">
+            Weekly contest session
           </span>
-          <span className="text-muted text-[11px] hidden sm:inline">
-            &bull; Proctoring active &bull; Test cases, trace & solutions disabled
+          <span className="text-muted text-xs hidden sm:inline">
+            · Proctoring active · Test cases, trace and solutions disabled
           </span>
         </div>
         <Link
           to={`/contests/${contestId}`}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition"
+          className="btn-primary py-1 text-xs"
         >
-          <span>Return to Contest Arena</span>
+          <span>Return to contest arena</span>
         </Link>
       </div>
     )}
@@ -1004,19 +1002,19 @@ function WorkspaceSession({
                 </div>
               </div>
               {spacedReviewItem && !spacedReviewItem.isGraduated && !spacedReviewItem.dismissed && (
-                <div className="mb-4 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3 sm:p-4 flex items-start justify-between gap-3 text-xs">
+                <div className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5 flex items-start justify-between gap-3 text-xs">
                   <div className="flex items-start gap-2.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-purple-500/20 text-purple-400 font-bold text-[10px]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium text-primary" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                       S{spacedReviewItem.stage}
                     </span>
                     <div className="space-y-1">
-                      <p className="font-bold text-primary flex items-center gap-2 flex-wrap">
-                        <span>Spaced Repetition Review · Stage {spacedReviewItem.stage} of 3 ({SPACED_INTERVALS_DAYS[spacedReviewItem.stage]}-Day Recall)</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold bg-purple-500/20 text-purple-300">
+                      <p className="font-medium text-primary flex items-center gap-2 flex-wrap">
+                        <span>Spaced repetition review · Stage {spacedReviewItem.stage} of 3 ({SPACED_INTERVALS_DAYS[spacedReviewItem.stage]}-day recall)</span>
+                        <span className="tag-pill">
                           {formatScheduleLabel(spacedReviewItem.nextReviewDate).label}
                         </span>
                       </p>
-                      <p className="text-muted text-[11px] leading-relaxed">
+                      <p className="text-muted text-xs leading-5">
                         {spacedReviewItem.reason === 'both' ? 'Flagged from previous failed attempts and slow solve time.'
                           : spacedReviewItem.reason === 'failed' ? 'Flagged from previous unaccepted submissions.'
                           : 'Flagged from previous slow solve time.'} Aim to solve in under {Math.round(getSlowThreshold(problem.difficulty) / 60)} minutes to advance to the next interval.
@@ -1025,38 +1023,38 @@ function WorkspaceSession({
                   </div>
                 </div>
               )}
-              <p className="workspace-eyebrow">PROBLEM STATEMENT</p>
-              <h1 className="problem-title mt-1 text-2xl font-bold">{problem.title}</h1>
-              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-muted">{problem.description}</p>
+              <p className="workspace-eyebrow">Problem statement</p>
+              <h1 className="problem-title mt-1 text-2xl font-medium">{problem.title}</h1>
+              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-secondary">{problem.description}</p>
               <ProblemExamples examples={problem.examples} className="mt-4"/>
-              <div className="mt-5"><h3 className="mb-2.5 text-xs font-bold text-primary">Constraints</h3><ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-muted">{problem.constraints.map((item) => <li key={item}>{item}</li>)}</ul></div>
+              <div className="mt-5"><h3 className="mb-2.5 text-xs font-medium text-primary">Constraints</h3><ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-muted">{problem.constraints.map((item) => <li key={item}>{item}</li>)}</ul></div>
               <div className="workspace-description-footer mt-8">
                 <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
                   {problem.acceptance && problem.acceptance !== '—' && problem.acceptance !== '0%' && (
                     <div>
-                      <p className="text-[10px] text-muted">Acceptance rate</p>
-                      <p className="mt-0.5 text-xs font-bold text-primary tabular-nums">{problem.acceptance}</p>
+                      <p className="text-xs text-muted">Acceptance rate</p>
+                      <p className="mt-0.5 font-mono text-xs font-medium text-primary tabular-nums">{problem.acceptance}</p>
                     </div>
                   )}
                   <div
                     title={`Estimated active practice time for this session. Automatically pauses when the browser tab is hidden or after ${PRACTICE_IDLE_THRESHOLD_MINUTES} minutes without interaction. Sessions under ${MIN_PRACTICE_SESSION_SECONDS}s are not logged.`}
                   >
-                    <p className="text-[10px] text-muted">Estimated practice time</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs font-bold text-primary tabular-nums">
+                    <p className="text-xs text-muted">Estimated practice time</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 font-mono text-xs font-medium text-primary tabular-nums">
                       <span
                         className={`workspace-practice-dot ${practiceTimerStatus === 'active' ? 'workspace-practice-dot-active' : 'workspace-practice-dot-paused'}`}
                         aria-hidden="true"
                       />
                       <span>{formatPracticeClock(estimatedPracticeSeconds)}</span>
                       {practiceTimerStatus !== 'active' && (
-                        <span className="text-[10px] font-semibold text-muted">
+                        <span className="text-xs font-normal text-muted">
                           ({practiceTimerStatus === 'idle' ? 'paused · idle' : 'paused'})
                         </span>
                       )}
                     </p>
                   </div>
                   {isPastDailyView && dailyParam && (
-                    <p className="w-full text-[10px] text-muted">
+                    <p className="w-full text-xs text-muted">
                       {completedPastDaily ? `Completed for ${dailyParam} daily` : `Past daily (${dailyParam}) · not completed on that date`}
                     </p>
                   )}
@@ -1245,7 +1243,7 @@ function WorkspaceSession({
               minimap: { enabled: editorPrefs.minimap },
               glyphMargin: true,
               fontSize: editorPrefs.fontSize,
-              fontFamily: "'Geist Mono', ui-monospace, SFMono-Regular, monospace",
+              fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
               fontLigatures: true,
               padding: { top: 22, bottom: 18 },
               scrollBeyondLastLine: false,
@@ -1295,29 +1293,29 @@ function WorkspaceSession({
                     type="button"
                     onClick={() => handleRunTrace()}
                     disabled={isTracing || runnerState === 'running'}
-                    className="btn-secondary h-7 px-3 text-[11px] font-semibold gap-1 text-indigo-400 hover:text-indigo-300"
+                    className="btn-secondary h-7 px-3 text-xs font-medium gap-1.5"
                     title="Step-through Python execution line-by-line"
                   >
-                    <Sparkles size={11} className="text-indigo-400" /><span>Visual Trace</span>
+                    <Terminal size={12} strokeWidth={1.5} className="text-muted" /><span>Visual trace</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => requestExecution('run')}
                   disabled={runnerState === 'running'}
-                  className="btn-secondary h-7 px-3 text-[11px] font-semibold gap-1"
+                  className="btn-secondary h-7 px-3 text-xs font-medium gap-1"
                   title={selectedCase ? `Run against ${selectedCase.name} (Ctrl+Enter)` : 'Run code (Ctrl+Enter)'}
                 >
-                  <Play size={11} /><span>Run</span>
+                  <Play size={12} strokeWidth={1.5} /><span>Run</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => requestExecution('submit')}
                   disabled={runnerState === 'running'}
-                  className="btn-primary h-7 px-3 text-[11px] font-semibold gap-1"
+                  className="btn-primary h-7 px-3 text-xs font-medium gap-1"
                   title="Submit solution (Ctrl+Shift+Enter)"
                 >
-                  <Send size={11} /><span>Submit</span>
+                  <Send size={12} strokeWidth={1.5} /><span>Submit</span>
                 </button>
               </div>
             </div>
@@ -1333,7 +1331,7 @@ function WorkspaceSession({
                       onClick={() => { setConsoleTab('testcases'); setConsoleCollapsed(false); }}
                       className={`workspace-console-tab ${consoleTab === 'testcases' ? 'workspace-console-tab-active' : ''}`}
                     >
-                      <FlaskConical size={13}/>
+                      <FlaskConical size={14} strokeWidth={1.5} />
                       <span>Testcases</span>
                       <span className="workspace-console-count tabular-nums">{allCases.length}</span>
                     </button>
@@ -1345,7 +1343,7 @@ function WorkspaceSession({
                     onClick={() => { setConsoleTab('console'); setConsoleCollapsed(false); }}
                     className={`workspace-console-tab ${consoleTab === 'console' ? 'workspace-console-tab-active' : ''}`}
                   >
-                    <Terminal size={13}/>
+                    <Terminal size={14} strokeWidth={1.5} />
                     <span>Console</span>
                     {runnerState === 'error' && <span className="workspace-console-alert-dot" aria-hidden="true"/>}
                   </button>
@@ -1357,8 +1355,8 @@ function WorkspaceSession({
                       onClick={() => { setConsoleTab('scrubber'); setConsoleCollapsed(false); }}
                       className={`workspace-console-tab ${consoleTab === 'scrubber' ? 'workspace-console-tab-active' : ''}`}
                     >
-                      <Sparkles size={13} className="text-indigo-400" />
-                      <span>Visual Scrubber</span>
+                      <Cpu size={14} strokeWidth={1.5} />
+                      <span>Visual scrubber</span>
                       {traceResult && traceResult.steps.length > 0 && (
                         <span className="workspace-console-count tabular-nums">{traceResult.steps.length}</span>
                       )}
@@ -1373,7 +1371,7 @@ function WorkspaceSession({
                   aria-label="Collapse console drawer"
                   title="Collapse drawer (Alt+J)"
                 >
-                  <ChevronDown size={13}/>
+                  <ChevronDown size={14} strokeWidth={1.5} />
                 </button>
               </div>
               <div className="flex items-center gap-2">
@@ -1382,11 +1380,11 @@ function WorkspaceSession({
                     type="button"
                     onClick={() => handleRunTrace()}
                     disabled={isTracing || runnerState === 'running'}
-                    className="btn-secondary workspace-run-button gap-1.5 text-indigo-400 hover:text-indigo-300"
+                    className="btn-secondary workspace-run-button gap-1.5"
                     title="Step through Python code with exact runtime memory state"
                   >
-                    <Sparkles size={13} className="text-indigo-400" />
-                    <span>Visual Trace</span>
+                    <Terminal size={14} strokeWidth={1.5} className="text-muted" />
+                    <span>Visual trace</span>
                   </button>
                 )}
                 <button
@@ -1456,7 +1454,7 @@ function WorkspaceSession({
                         <p className="text-xs font-semibold text-primary">
                           {runnerAction === 'run' ? 'Executing solution…' : 'Submitting solution to OnlineCompiler…'}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-muted">
+                        <p className="mt-0.5 text-xs text-muted">
                           Running with {CODE_LANGUAGE_META[language].label} · OnlineCompiler.io
                         </p>
                       </div>
@@ -1465,15 +1463,15 @@ function WorkspaceSession({
 
                   {runnerState === 'error' && (
                     <div className="workspace-run-unavailable" role="status">
-                      <div className="workspace-warning-icon"><AlertCircle size={16}/></div>
+                      <div className="workspace-warning-icon"><AlertCircle size={16} strokeWidth={1.5} /></div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs font-bold text-primary">Execution Error</p>
-                          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                          <p className="text-xs font-medium text-primary">Execution error</p>
+                          <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                             Failed
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] leading-5 text-muted font-mono whitespace-pre-wrap">
+                        <p className="mt-1 text-xs leading-5 text-muted font-mono whitespace-pre-wrap">
                           {executionError || 'An error occurred during code execution.'}
                         </p>
                       </div>
@@ -1652,7 +1650,7 @@ function WorkspaceSession({
 
     {shortcutsOpen && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px] ca-modal-backdrop"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 ca-modal-backdrop"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) setShortcutsOpen(false);
         }}
@@ -1661,12 +1659,12 @@ function WorkspaceSession({
           role="dialog"
           aria-modal="true"
           aria-labelledby="ws-shortcuts-title"
-          className="panel-card ca-modal-panel w-full max-w-md p-5 sm:p-6 shadow-2xl"
+          className="panel-card ca-modal-panel w-full max-w-md p-6"
         >
           <div className="flex items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--ca-border)' }}>
             <div className="flex items-center gap-2">
-              <Keyboard size={16} className="themed-link" aria-hidden="true"/>
-              <h3 id="ws-shortcuts-title" className="font-display text-base font-bold text-primary">
+              <Keyboard size={16} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
+              <h3 id="ws-shortcuts-title" className="font-display text-base font-medium text-primary">
                 Workspace keyboard shortcuts
               </h3>
             </div>
@@ -1674,9 +1672,9 @@ function WorkspaceSession({
               type="button"
               onClick={() => setShortcutsOpen(false)}
               aria-label="Close keyboard shortcuts"
-              className="rounded-lg p-1.5 text-muted transition hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
+              className="rounded-lg p-1.5 text-muted transition-colors hover:text-primary"
             >
-              <X size={16}/>
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
           <dl className="mt-4 space-y-2.5 text-xs">

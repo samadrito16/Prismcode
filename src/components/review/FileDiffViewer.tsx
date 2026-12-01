@@ -81,7 +81,7 @@ export default function FileDiffViewer({
 
   return (
     <div
-      className="panel-card flex flex-col rounded-2xl border overflow-hidden shadow-xs"
+      className="panel-card flex flex-col rounded-xl border overflow-hidden"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       {/* File Tabs & Mode Toolbar */}
@@ -99,16 +99,16 @@ export default function FileDiffViewer({
                 key={file.filename}
                 type="button"
                 onClick={() => onSelectFile(file.filename)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition shrink-0 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors shrink-0 ${
                   isActive
-                    ? 'bg-white dark:bg-slate-800 text-indigo-500 shadow-xs border border-black/10 dark:border-white/10'
+                    ? 'bg-white dark:bg-slate-800 text-indigo-500 border border-black/10 dark:border-white/10'
                     : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
                 }`}
               >
-                <FileCode2 size={13} className={isActive ? 'text-indigo-500' : 'text-muted'} />
+                <FileCode2 size={14} strokeWidth={1.5} className={isActive ? 'text-indigo-500' : 'text-muted'} />
                 <span>{file.filename}</span>
                 {file.is_primary && (
-                  <span className="text-[9px] uppercase px-1 py-0.2 rounded-sm bg-indigo-500/10 text-indigo-500 font-bold font-sans">
+                  <span className="text-xs px-1.5 py-0.5 rounded-sm bg-indigo-500/10 text-indigo-500 font-medium font-sans">
                     Primary
                   </span>
                 )}
@@ -132,25 +132,25 @@ export default function FileDiffViewer({
             <button
               type="button"
               onClick={() => setViewMode('edit')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 viewMode === 'edit'
-                  ? 'bg-white dark:bg-slate-800 text-primary shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Pencil size={11} />
+              <Pencil size={12} strokeWidth={1.5} />
               <span>Edit</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('diff')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 viewMode === 'diff'
-                  ? 'bg-white dark:bg-slate-800 text-indigo-500 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-indigo-500'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <GitCompare size={11} />
+              <GitCompare size={12} strokeWidth={1.5} />
               <span>Diff vs Buggy</span>
             </button>
           </div>
@@ -160,10 +160,10 @@ export default function FileDiffViewer({
               type="button"
               onClick={() => onResetFile(activeFile.filename)}
               title="Revert this file to original buggy code"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold text-muted hover:text-primary transition"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-muted hover:text-primary transition-colors"
               style={{ borderColor: 'var(--ca-border)' }}
             >
-              <RotateCcw size={11} />
+              <RotateCcw size={12} strokeWidth={1.5} />
               <span className="hidden sm:inline">Reset File</span>
             </button>
           )}
@@ -223,22 +223,22 @@ export default function FileDiffViewer({
 
       {/* Editor Bottom Status Bar */}
       <div
-        className="flex items-center justify-between px-4 py-2 border-t text-[11px] font-mono text-muted bg-black/[0.02] dark:bg-white/[0.02]"
+        className="flex items-center justify-between px-4 py-2 border-t text-xs font-mono text-muted bg-black/[0.02] dark:bg-white/[0.02]"
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div className="flex items-center gap-3">
           <span>Active: {activeFile.filename}</span>
-          <span className="px-1.5 py-0.5 rounded-sm bg-black/5 dark:bg-white/5 text-[10px]">
+          <span className="px-1.5 py-0.5 rounded-sm bg-black/5 dark:bg-white/5 text-xs">
             {activeFile.language}
           </span>
           {isModified ? (
-            <span className="text-amber-500 font-semibold">Modified</span>
+            <span className="text-amber-500 font-medium">Modified</span>
           ) : (
             <span className="text-muted/70">Unmodified buggy starter</span>
           )}
         </div>
-        <div className="text-[11px] font-sans text-muted">
-          Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-white/10 font-mono text-[10px]">Ctrl+Enter</kbd> to verify fix
+        <div className="text-xs font-sans text-muted">
+          Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-white/10 font-mono text-xs">Ctrl+Enter</kbd> to verify fix
         </div>
       </div>
     </div>

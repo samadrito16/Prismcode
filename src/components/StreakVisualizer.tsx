@@ -1,13 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   Calendar,
   CheckCircle2,
   Clock,
   Flame,
   Play,
-  Sparkles,
   Target,
   Trophy,
   Zap,
@@ -31,14 +29,14 @@ interface DayStreakInfo {
 }
 
 export default function StreakVisualizer({ problems = [] }: { problems?: Problem[] }) {
-  const { activityLog, dailyCompletions, dailyChallengeByDate } = useApp();
+  void problems;
+  const { activityLog, dailyCompletions } = useApp();
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => getLocalDateKey(today), [today]);
 
   const currentStreak = useMemo(() => getCurrentStreak(activityLog, today), [activityLog, today]);
   const bestStreak = useMemo(() => getBestStreak(activityLog), [activityLog]);
 
-  // Build the 14-day rolling window (13 days ago through today)
   const days: DayStreakInfo[] = useMemo(() => {
     return Array.from({ length: 14 }, (_, index) => {
       const offset = 13 - index;
@@ -76,28 +74,23 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
 
   const completedCount14 = useMemo(() => days.filter((d) => d.isCompleted).length, [days]);
   const completionPercentage = Math.round((completedCount14 / 14) * 100);
-  const todayDone = days.find((d) => d.isToday)?.isCompleted ?? false;
 
   return (
     <div
-      className="rounded-3xl border overflow-hidden p-6 sm:p-7 shadow-xs transition-all"
+      className="rounded-2xl border overflow-hidden p-6"
       style={{
         borderColor: 'var(--ca-border)',
         background: 'var(--ca-surface)',
       }}
     >
-      {/* ── Top Header & Stats Summary ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-2xl border text-primary shadow-xs"
-            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
-          >
-            <Flame size={20} className="fill-current" />
+          <span className="panel-icon">
+            <Flame size={16} strokeWidth={1.5} />
           </span>
           <div>
-            <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-primary">
-              14-Day Streak Visualizer
+            <h3 className="font-display text-lg font-medium tracking-tight text-primary">
+              14-day streak history
             </h3>
             <p className="text-xs text-muted">
               Daily completion status and practice consistency
@@ -105,85 +98,71 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
           </div>
         </div>
 
-        {/* Quick Streak KPI Pills */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div
-            className="flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-xs"
+            className="flex items-center gap-2 rounded-lg border px-3 py-1.5"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
-            <Flame size={15} className="text-primary" />
-            <div className="leading-tight">
-              <span className="font-display text-sm font-extrabold text-primary tabular-nums">
-                {currentStreak}
-              </span>
-              <span className="ml-1.5 text-[11px] font-medium text-muted">
-                {currentStreak === 1 ? 'day streak' : 'days streak'}
-              </span>
-            </div>
+            <Flame size={14} strokeWidth={1.5} className="text-muted" />
+            <span className="font-mono text-sm font-medium text-primary tabular-nums">
+              {currentStreak}
+            </span>
+            <span className="text-xs text-muted">
+              {currentStreak === 1 ? 'day streak' : 'days streak'}
+            </span>
           </div>
 
           <div
-            className="flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-xs"
+            className="flex items-center gap-2 rounded-lg border px-3 py-1.5"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
-            <Trophy size={15} className="text-primary" />
-            <div className="leading-tight">
-              <span className="font-display text-sm font-extrabold text-primary tabular-nums">
-                {bestStreak}
-              </span>
-              <span className="ml-1.5 text-[11px] font-medium text-muted">best</span>
-            </div>
+            <Trophy size={14} strokeWidth={1.5} className="text-muted" />
+            <span className="font-mono text-sm font-medium text-primary tabular-nums">
+              {bestStreak}
+            </span>
+            <span className="text-xs text-muted">best</span>
           </div>
 
           <div
-            className="flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-xs"
+            className="flex items-center gap-2 rounded-lg border px-3 py-1.5"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
-            <Zap size={15} className="text-primary" />
-            <div className="leading-tight">
-              <span className="font-display text-sm font-extrabold text-primary tabular-nums">
-                {completedCount14}/14
-              </span>
-              <span className="ml-1.5 text-[11px] font-medium text-muted">({completionPercentage}%)</span>
-            </div>
+            <Zap size={14} strokeWidth={1.5} className="text-muted" />
+            <span className="font-mono text-sm font-medium text-primary tabular-nums">
+              {completedCount14}/14
+            </span>
+            <span className="text-xs text-muted font-mono tabular-nums">({completionPercentage}%)</span>
           </div>
         </div>
       </div>
 
-      {/* ── 14-Day Interactive Timeline ── */}
       <div className="mt-6">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-muted mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-3">
           <span className="flex items-center gap-1.5">
-            <Calendar size={13} className="text-muted" />
+            <Calendar size={14} strokeWidth={1.5} />
             <span>{days[0]?.monthLabel} {days[0]?.dayNumber}</span>
           </span>
           <div className="flex items-center gap-2">
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium"
               style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
             >
-              <CheckCircle2 size={11} /> Solved
+              <CheckCircle2 size={12} strokeWidth={1.5} /> Solved
             </span>
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold text-primary"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium text-primary"
               style={{ borderColor: 'var(--ca-accent-solid)', background: 'var(--ca-surface-muted)' }}
             >
-              <Target size={11} /> Today
+              <Target size={12} strokeWidth={1.5} /> Today
             </span>
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-medium text-muted"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-muted" /> Rest
-            </span>
+            <span className="tag-pill">Rest</span>
           </div>
           <span>Today ({days[13]?.monthLabel} {days[13]?.dayNumber})</span>
         </div>
 
         <div className="relative overflow-x-auto pb-2 pt-1">
-          {/* Baseline track connector */}
           <div
-            className="absolute left-6 right-6 top-[50px] h-0.5 -translate-y-1/2 z-0 hidden sm:block opacity-40"
+            className="absolute left-6 right-6 top-12 h-px z-0 hidden sm:block"
             style={{ background: 'var(--ca-border)' }}
           />
 
@@ -195,11 +174,7 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
                   key={day.dateKey}
                   type="button"
                   onClick={() => setSelectedDateKey(day.dateKey)}
-                  className={`group relative flex flex-1 flex-col items-center rounded-2xl p-2.5 transition-all duration-200 focus:outline-hidden cursor-pointer ${
-                    isSelected
-                      ? 'border shadow-md -translate-y-0.5'
-                      : 'hover:bg-[var(--ca-surface-muted)] hover:-translate-y-0.5'
-                  }`}
+                  className="group relative flex flex-1 flex-col items-center rounded-xl p-2 transition-colors border"
                   style={{
                     borderColor: isSelected ? 'var(--ca-accent-solid)' : 'transparent',
                     backgroundColor: isSelected ? 'var(--ca-surface-muted)' : undefined,
@@ -212,48 +187,40 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
                       : 'Rest day'
                   }`}
                 >
-                  {/* Weekday abbreviation */}
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  <span className="text-xs text-muted">
                     {day.dayLabel}
                   </span>
 
-                  {/* Calendar day number */}
-                  <span
-                    className={`mt-0.5 text-xs font-bold tabular-nums ${
-                      day.isToday ? 'font-extrabold text-primary' : 'text-primary'
-                    }`}
-                  >
+                  <span className="mt-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                     {day.dayNumber}
                   </span>
 
-                  {/* Completion Indicator Icon/Circle */}
                   <div
-                    className="mt-2 flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 group-hover:scale-105 shadow-xs"
+                    className="mt-2 flex h-8 w-8 items-center justify-center rounded-full transition-colors"
                     style={{
                       background: day.isCompleted ? 'var(--ca-accent-solid)' : 'var(--ca-surface)',
                       color: day.isCompleted ? 'var(--ca-accent-text)' : 'var(--ca-text)',
-                      border: day.isToday && !day.isCompleted ? '2px dashed var(--ca-accent-solid)' : '1px solid var(--ca-border)',
+                      border: day.isToday && !day.isCompleted ? '1.5px dashed var(--ca-accent-solid)' : '1px solid var(--ca-border)',
                     }}
                   >
                     {day.isCompleted ? (
-                      <CheckCircle2 size={16} />
+                      <CheckCircle2 size={16} strokeWidth={1.5} />
                     ) : day.isToday ? (
-                      <Play size={13} className="ml-0.5 fill-current" />
+                      <Play size={14} strokeWidth={1.5} />
                     ) : (
-                      <span className="h-1.5 w-1.5 rounded-full bg-muted opacity-40" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-30" />
                     )}
                   </div>
 
-                  {/* Today Badge */}
                   {day.isToday ? (
                     <span
-                      className="mt-1.5 rounded-full px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wider"
+                      className="mt-1.5 rounded px-1.5 py-0.5 text-xs font-medium"
                       style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
                     >
                       Today
                     </span>
                   ) : (
-                    <span className="mt-1.5 h-3 text-[9px] text-muted opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="mt-1.5 text-xs text-muted opacity-0 group-hover:opacity-100 transition-opacity">
                       {day.isCompleted ? 'Done' : 'Rest'}
                     </span>
                   )}
@@ -264,15 +231,14 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
         </div>
       </div>
 
-      {/* ── Interactive Selected Day Inspection Card ── */}
       <div
-        className="mt-5 rounded-2xl border p-4 sm:p-5 transition-all"
+        className="mt-5 rounded-xl border p-4 sm:p-5"
         style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Calendar size={15} className="text-muted" />
-            <h4 className="text-sm font-bold text-primary">
+            <Calendar size={16} strokeWidth={1.5} className="text-muted" />
+            <h4 className="text-sm font-medium text-primary">
               {selectedDay.date.toLocaleDateString(undefined, {
                 weekday: 'long',
                 month: 'short',
@@ -281,7 +247,7 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
               })}
             </h4>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-medium border"
               style={{
                 background: selectedDay.isCompleted ? 'var(--ca-accent-solid)' : 'var(--ca-surface)',
                 color: selectedDay.isCompleted ? 'var(--ca-accent-text)' : 'var(--ca-text)',
@@ -290,18 +256,18 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
             >
               {selectedDay.isCompleted ? (
                 <>
-                  <CheckCircle2 size={12} />
+                  <CheckCircle2 size={14} strokeWidth={1.5} />
                   <span>
-                    {selectedDay.solvedCount} {selectedDay.solvedCount === 1 ? 'Problem' : 'Problems'} Solved
+                    {selectedDay.solvedCount} {selectedDay.solvedCount === 1 ? 'problem' : 'problems'} solved
                   </span>
                 </>
               ) : selectedDay.isToday ? (
                 <>
-                  <Target size={12} />
-                  <span>Ready to Solve Today</span>
+                  <Target size={14} strokeWidth={1.5} />
+                  <span>Pending today</span>
                 </>
               ) : (
-                <span>Rest Day</span>
+                <span>Rest day</span>
               )}
             </span>
           </div>
@@ -309,60 +275,49 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
           {selectedDay.isToday && !selectedDay.isCompleted && (
             <Link
               to="/daily-challenges"
-              className="btn-primary py-2 px-4 text-xs font-bold inline-flex items-center gap-1.5 rounded-xl self-start sm:self-auto"
+              className="btn-primary text-xs self-start sm:self-auto"
             >
-              <span>Take Today's Daily Challenge</span>
-              <ArrowRight size={13} />
+              <span>Take today&apos;s daily challenge</span>
+              <ArrowRight size={14} strokeWidth={1.5} />
             </Link>
           )}
 
           {selectedDay.isToday && selectedDay.isCompleted && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-              <CheckCircle2 size={14} /> Streak maintained for today!
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+              <CheckCircle2 size={14} strokeWidth={1.5} /> Streak maintained for today
             </span>
           )}
         </div>
 
-        {/* Selected Day Activity List */}
         {selectedDay.events.length > 0 ? (
-          <div className="mt-3.5 space-y-2">
+          <div className="mt-4 space-y-2">
             {selectedDay.events.map((event) => {
               const isSolved = event.type === 'solved';
               return (
                 <div
                   key={event.id}
-                  className="flex items-center justify-between p-3 rounded-xl border text-xs transition-colors"
+                  className="flex items-center justify-between p-3 rounded-lg border text-xs transition-colors"
                   style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-primary"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded border text-secondary"
                       style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
                     >
-                      {isSolved ? <CheckCircle2 size={13} /> : <Play size={11} />}
+                      {isSolved ? <CheckCircle2 size={14} strokeWidth={1.5} /> : <Play size={12} strokeWidth={1.5} />}
                     </span>
                     <Link
                       to={`/workspace/${event.problemId}`}
-                      className="truncate font-semibold text-primary hover:text-muted transition-colors"
+                      className="truncate font-medium text-primary hover:underline"
                     >
                       {event.title}
                     </Link>
-                    <span
-                      className="rounded-sm px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider border text-muted"
-                      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-                    >
-                      {event.difficulty}
-                    </span>
-                    <span
-                      className="rounded-sm px-1.5 py-0.5 text-[10px] text-muted border"
-                      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-                    >
-                      {event.topic}
-                    </span>
+                    <span className="tag-pill">{event.difficulty}</span>
+                    <span className="tag-pill">{event.topic}</span>
                   </div>
                   {event.durationSeconds ? (
-                    <span className="flex items-center gap-1 text-[11px] text-muted shrink-0 ml-3">
-                      <Clock size={12} /> {Math.max(1, Math.round(event.durationSeconds / 60))}m
+                    <span className="flex items-center gap-1 font-mono text-xs text-muted shrink-0 ml-3 tabular-nums">
+                      <Clock size={14} strokeWidth={1.5} /> {Math.max(1, Math.round(event.durationSeconds / 60))}m
                     </span>
                   ) : null}
                 </div>
@@ -372,7 +327,7 @@ export default function StreakVisualizer({ problems = [] }: { problems?: Problem
         ) : (
           <p className="mt-3 text-xs text-muted">
             {selectedDay.isToday
-              ? 'No problems or daily challenges logged yet today. Practice now to keep your streak burning!'
+              ? 'No problems or daily challenges logged yet today.'
               : 'No practice activity logged on this date.'}
           </p>
         )}

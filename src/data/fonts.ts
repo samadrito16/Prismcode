@@ -5,64 +5,37 @@ export interface FontOption {
   description: string;
   fontFamily: string;
   previewSample: string;
-  provider: 'google' | 'fontshare';
+  provider: 'google' | 'system';
 }
 
-export const defaultFontId = 'manrope';
+export const defaultFontId = 'inter';
 
 export const fontOptions: FontOption[] = [
   {
-    id: 'manrope',
-    name: 'Manrope',
-    category: 'Geometric Sans',
-    description: 'Modern, balanced default UI typeface',
-    fontFamily: "'Manrope', ui-sans-serif, system-ui, sans-serif",
-    previewSample: 'Sphinx of black quartz, judge my vow',
-    provider: 'google',
-  },
-  {
-    id: 'supreme',
-    name: 'Supreme',
-    category: 'Modern Geometric',
-    description: 'Constructivist, clean neo-grotesque',
-    fontFamily: "'Supreme', ui-sans-serif, system-ui, sans-serif",
-    previewSample: 'Sphinx of black quartz, judge my vow',
-    provider: 'fontshare',
-  },
-  {
     id: 'inter',
     name: 'Inter',
-    category: 'Neo-grotesque',
-    description: 'High-precision interface standard',
+    category: 'Interface Sans',
+    description: 'Neutral neo-grotesque for long practice sessions',
     fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif",
-    previewSample: 'Sphinx of black quartz, judge my vow',
-    provider: 'google',
-  },
-  {
-    id: 'roboto',
-    name: 'Roboto',
-    category: 'Neo-grotesque',
-    description: 'Crisp, universally recognizable clarity',
-    fontFamily: "'Roboto', ui-sans-serif, system-ui, sans-serif",
-    previewSample: 'Sphinx of black quartz, judge my vow',
-    provider: 'google',
-  },
-  {
-    id: 'instrument-serif',
-    name: 'Instrument Serif',
-    category: 'Editorial Serif',
-    description: 'Expressive, refined luxury serif',
-    fontFamily: "'Instrument Serif', Georgia, serif",
-    previewSample: 'Sphinx of black quartz, judge my vow',
+    previewSample: 'O(n log n) · 42 test cases passed in 18 ms',
     provider: 'google',
   },
   {
     id: 'jetbrains-mono',
     name: 'JetBrains Mono',
-    category: 'Developer Monospace',
-    description: 'Engineered for dense technical comprehension',
-    fontFamily: "'JetBrains Mono', ui-monospace, monospace",
-    previewSample: 'Sphinx of black quartz, judge my vow',
+    category: 'Developer Mono',
+    description: 'Tabular monospace across labels and code readouts',
+    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+    previewSample: 'O(n log n) · 42 test cases passed in 18 ms',
     provider: 'google',
+  },
+  {
+    id: 'system',
+    name: 'System UI',
+    category: 'Native Sans',
+    description: 'Operating system default interface typeface',
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    previewSample: 'O(n log n) · 42 test cases passed in 18 ms',
+    provider: 'system',
   },
 ];

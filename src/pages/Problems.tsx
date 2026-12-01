@@ -411,24 +411,24 @@ export default function Problems() {
             <Folder size={12} className={filters.collectionId !== 'all' ? 'text-indigo-500' : 'themed-link'} />
             <span>Collections</span>
             {activeCollection && (
-              <span className="text-[10px] text-indigo-500 font-bold max-w-[120px] truncate">
+              <span className="font-mono text-xs text-primary font-medium max-w-32 truncate">
                 ({activeCollection.name})
               </span>
             )}
-            <ChevronDown size={11} className={`transition-transform duration-150 ${collectionsOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown size={14} strokeWidth={1.5} className={`transition-transform duration-150 ${collectionsOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-muted">
-          <span className="tabular-nums">
-            Showing <strong className="text-primary">{rangeStart}–{rangeEnd}</strong> of <strong className="text-primary">{filtered.length}</strong>
+        <div className="flex items-center gap-3 text-xs text-muted">
+          <span className="tabular-nums font-mono">
+            Showing <strong className="text-primary font-medium">{rangeStart}–{rangeEnd}</strong> of <strong className="text-primary font-medium">{filtered.length}</strong>
             {filtered.length !== problems.length ? ` (${problems.length} total)` : ''}
           </span>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetAllFilters}
-              className="font-bold themed-link"
+              className="font-medium themed-link hover:underline"
             >
               Reset filters
             </button>
@@ -484,13 +484,13 @@ export default function Problems() {
                 aria-label="New collection name"
                 className="collection-create-input h-7 w-40"
               />
-              <button type="submit" disabled={!newCollectionName.trim()} className="btn-primary px-2.5 py-1 text-[10px] disabled:opacity-45">
+              <button type="submit" disabled={!newCollectionName.trim()} className="btn-primary px-2.5 py-1 text-xs disabled:opacity-45">
                 Save
               </button>
               <button
                 type="button"
                 onClick={() => { setCreatingCollection(false); setNewCollectionName(''); }}
-                className="btn-secondary px-2 py-1 text-[10px]"
+                className="btn-secondary px-2.5 py-1 text-xs"
               >
                 Cancel
               </button>
@@ -510,12 +510,12 @@ export default function Problems() {
 
     {/* Problem List */}
     <section className="panel-card overflow-visible">
-      <div className="hidden grid-cols-[minmax(0,1.5fr)_104px_92px_112px_162px] gap-4 rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-6 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:border-slate-800 dark:bg-slate-800/40 md:grid">
+      <div className="hidden grid-cols-[minmax(0,1.5fr)_104px_92px_112px_162px] gap-4 rounded-t-2xl border-b px-6 py-3 text-xs font-medium text-muted md:grid" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
         <span>Problem</span>
         <span>Difficulty</span>
         <span>Acceptance</span>
         <span>Status</span>
-        <span className="text-right">Preview & tools</span>
+        <span className="text-right">Tools</span>
       </div>
       {paginated.length ? paginated.map((problem, pageIdx) => {
         const absoluteIdx = startIndex + pageIdx;
@@ -528,21 +528,21 @@ export default function Problems() {
         const matchHint = getSearchMatchHint(problem, note?.content ?? '', normalizedQuery);
 
         return (
-          <div key={problem.id} className={pageIdx < paginated.length - 1 ? 'border-b border-slate-100 dark:border-slate-800' : ''}>
-            <div className="problem-row grid gap-3 px-4 py-4 transition hover:bg-slate-50/80 dark:hover:bg-slate-800/30 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_104px_92px_112px_162px] md:items-center">
+          <div key={problem.id} className={pageIdx < paginated.length - 1 ? 'border-b' : ''} style={{ borderColor: 'var(--ca-border)' }}>
+            <div className="problem-row grid gap-3 px-4 py-4 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_104px_92px_112px_162px] md:items-center">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-semibold text-slate-300 tabular-nums">{String(absoluteIdx + 1).padStart(2, '0')}</span>
-                  <Link to={`/workspace/${problem.id}`} className="truncate text-sm font-bold text-slate-800 hover:text-indigo-600 dark:text-slate-100 dark:hover:text-indigo-300">
+                  <span className="font-mono text-xs text-muted tabular-nums">{String(absoluteIdx + 1).padStart(2, '0')}</span>
+                  <Link to={`/workspace/${problem.id}`} className="truncate text-sm font-medium text-primary hover:underline">
                     {problem.title}
                   </Link>
                   {isProblemDue(problem.id) && (
-                    <span className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                      Review Due
+                    <span className="shrink-0 tag-pill">
+                      Review due
                     </span>
                   )}
                   {matchHint && (
-                    <span className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold" style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 13%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}>
+                    <span className="shrink-0 tag-pill">
                       {matchHint}
                     </span>
                   )}
@@ -552,26 +552,25 @@ export default function Problems() {
                   {problem.companyTags?.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20"
+                      className="tag-pill gap-1"
                     >
-                      <Briefcase size={8} /> {tag}
+                      <Briefcase size={12} strokeWidth={1.5} /> {tag}
                     </span>
                   ))}
                   {problem.campusTags?.map((ctag) => (
                     <span
                       key={ctag}
-                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                      className="tag-pill gap-1"
                     >
-                      <GraduationCap size={8} /> {ctag}
+                      <GraduationCap size={12} strokeWidth={1.5} /> {ctag}
                     </span>
                   ))}
                   {problemCollections.map((col) => (
                     <span
                       key={col.id}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold"
-                      style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 13%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}
+                      className="tag-pill gap-1"
                     >
-                      <Folder size={9}/> {col.name}
+                      <Folder size={12} strokeWidth={1.5} /> {col.name}
                     </span>
                   ))}
                 </div>
@@ -579,23 +578,23 @@ export default function Problems() {
                   <button
                     type="button"
                     onClick={() => setExpandedNoteId(problem.id)}
-                    className="ml-6 mt-1.5 flex max-w-full items-center gap-1.5 text-left text-[11px] text-muted hover:text-primary"
+                    className="ml-6 mt-1.5 flex max-w-full items-center gap-1.5 text-left text-xs text-muted hover:text-primary"
                     title="Click to edit your private note"
                   >
-                    <StickyNote size={11} className="shrink-0 themed-link"/>
+                    <StickyNote size={14} strokeWidth={1.5} className="shrink-0 text-muted" />
                     <span className="truncate">{note.content}</span>
                   </button>
                 )}
               </div>
 
               <div>
-                <span className="mb-1 block text-[10px] text-slate-400 md:hidden">Difficulty</span>
-                <DifficultyBadge difficulty={problem.difficulty}/>
+                <span className="mb-1 block text-xs text-muted md:hidden">Difficulty</span>
+                <DifficultyBadge difficulty={problem.difficulty} />
               </div>
 
               <div>
-                <span className="mb-1 block text-[10px] text-slate-400 md:hidden">Acceptance</span>
-                <span className="text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300">
+                <span className="mb-1 block text-xs text-muted md:hidden">Acceptance</span>
+                <span className="font-mono text-xs font-medium text-secondary tabular-nums">
                   {problem.acceptance && problem.acceptance !== '—' && problem.acceptance !== '0%'
                     ? problem.acceptance
                     : '—'}
@@ -603,8 +602,8 @@ export default function Problems() {
               </div>
 
               <div>
-                <span className="mb-1 block text-[10px] text-slate-400 md:hidden">Status</span>
-<span className="text-xs font-semibold text-muted">{solved ? 'Solved' : 'Unsolved'}</span>
+                <span className="mb-1 block text-xs text-muted md:hidden">Status</span>
+                <span className="text-xs font-medium text-muted">{solved ? 'Solved' : 'Unsolved'}</span>
               </div>
 
               <div className="flex items-center justify-start gap-1.5 md:justify-end">
@@ -688,12 +687,11 @@ export default function Problems() {
         </div>
       )}
 
-      {/* Pagination Bar */}
       {filtered.length > 0 && (
         <div className="problem-pagination-bar">
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
-            <span className="tabular-nums">
-              Page <strong className="text-primary">{safePage}</strong> of <strong className="text-primary">{totalPages}</strong>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+            <span className="tabular-nums font-mono">
+              Page <strong className="text-primary font-medium">{safePage}</strong> of <strong className="text-primary font-medium">{totalPages}</strong>
             </span>
             <label className="inline-flex items-center gap-1.5">
               <span>Per page</span>
@@ -718,7 +716,7 @@ export default function Problems() {
               className="problem-page-btn"
               aria-label="Previous page"
             >
-              <ChevronLeft size={14}/> Previous
+              <ChevronLeft size={14} strokeWidth={1.5} /> Previous
             </button>
             <button
               type="button"
@@ -727,16 +725,16 @@ export default function Problems() {
               className="problem-page-btn"
               aria-label="Next page"
             >
-              Next <ChevronRight size={14}/>
+              Next <ChevronRight size={14} strokeWidth={1.5} />
             </button>
           </div>
         </div>
       )}
     </section>
 
-    <div className="flex flex-wrap items-center justify-center gap-2 text-center text-[11px] text-muted">
-      <HardDrive size={13} className="themed-link"/>
-      <span>Your search filters, sorting, pagination, bookmarks, private notes, and collections are stored locally in this browser until account sync is added.</span>
+    <div className="flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted">
+      <HardDrive size={14} strokeWidth={1.5} className="text-muted" />
+      <span>Search filters, sorting, pagination, bookmarks, notes, and collections are stored in this browser.</span>
     </div>
 
     {previewProblem && (

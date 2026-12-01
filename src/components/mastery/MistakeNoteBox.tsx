@@ -40,12 +40,12 @@ export default function MistakeNoteBox({
 
   return (
     <div
-      className="panel-card p-6 border transition-all"
+      className="panel-card p-6 border transition-colors"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
-          <h3 className="text-sm font-semibold text-primary">
+          <h3 className="text-sm font-medium text-primary">
             Implementation Notes
           </h3>
           <p className="text-xs text-muted mt-0.5">
@@ -55,21 +55,21 @@ export default function MistakeNoteBox({
 
         <div className="flex items-center gap-3">
           {isSaved ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500">
-              <Check size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-500">
+              <Check size={14} strokeWidth={1.5} />
               Saved to local store
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted animate-pulse">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
               Saving…
             </span>
           )}
           <button
             type="button"
             onClick={handleManualSave}
-            className="btn-secondary h-7 px-2.5 text-xs font-semibold gap-1"
+            className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1"
           >
-            <Save size={12} />
+            <Save size={12} strokeWidth={1.5} />
             Save
           </button>
         </div>
@@ -81,7 +81,7 @@ export default function MistakeNoteBox({
           value={note}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="What tripped you up or what boundary condition should you remember 48 hours from now? (e.g. 'Watch out for left < right vs left <= right; remember to advance left past all duplicates')."
-          className="w-full rounded-xl border p-3.5 text-xs leading-relaxed outline-hidden transition resize-y"
+          className="w-full rounded-xl border p-3.5 text-xs leading-relaxed outline-hidden transition-colors resize-y"
           style={{
             borderColor: 'var(--ca-border)',
             background: 'var(--ca-surface-muted)',

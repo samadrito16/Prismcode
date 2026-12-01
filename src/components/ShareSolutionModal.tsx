@@ -4,9 +4,8 @@ import {
   CheckCircle2,
   Code2,
   GraduationCap,
-  HelpCircle,
   Lightbulb,
-  Sparkles,
+  Send,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -127,21 +126,19 @@ export default function ShareSolutionModal({
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
-          {/* Quality Standard Notice Banner */}
           <div
-            className="rounded-2xl border p-4 space-y-1.5"
+            className="rounded-xl border p-4 space-y-1.5"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
-              borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 25%, var(--ca-border))',
+              backgroundColor: 'var(--ca-surface-muted)',
+              borderColor: 'var(--ca-border)',
             }}
           >
-            <div className="flex items-center gap-2 text-indigo-400 font-bold">
-              <Sparkles size={14} />
-              <span>Community Quality Standard: Explain It in Your Own Words</span>
+            <div className="flex items-center gap-2 text-primary font-medium">
+              <Lightbulb size={16} strokeWidth={1.5} className="text-muted" />
+              <span>Community quality standard: explain in your own words</span>
             </div>
-            <p className="text-[11px] text-muted leading-relaxed">
-              To keep solutions educational and prevent blind code dumps, every published solution
-              must include an original explanation of the core intuition, reasoning, or pattern.
+            <p className="text-xs text-muted leading-5">
+              Every published solution must include an original explanation of the core intuition, reasoning, or pattern.
             </p>
           </div>
 
@@ -337,10 +334,10 @@ export default function ShareSolutionModal({
               <button
                 type="submit"
                 disabled={!isFormValid || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 text-xs font-bold text-white shadow-xs transition-all"
+                className="btn-primary text-xs"
               >
-                <Sparkles size={14} />
-                <span>{isSubmitting ? 'Publishing...' : 'Publish Solution'}</span>
+                <Send size={14} strokeWidth={1.5} />
+                <span>{isSubmitting ? 'Publishing…' : 'Publish solution'}</span>
               </button>
             </div>
           </div>

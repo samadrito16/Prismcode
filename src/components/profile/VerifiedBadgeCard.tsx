@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Award, CheckCircle2, Copy, ExternalLink, Lock, Share2, Sparkles } from 'lucide-react';
-import { getBadgeTierClasses, getLinkedInSharePostUrl, generateBadgeAnnouncement } from '../../lib/certificates';
+import { Award, CheckCircle2, Copy, Lock, Share2 } from 'lucide-react';
+import { getBadgeTierClasses, getLinkedInSharePostUrl } from '../../lib/certificates';
 import type { VerifiedBadge } from '../../types';
 
 interface VerifiedBadgeCardProps {
@@ -28,9 +28,9 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
 
   return (
     <div
-      className={`group relative flex flex-col justify-between p-4 rounded-xl border transition-all duration-300 ${
+      className={`group relative flex flex-col justify-between p-4 rounded-xl border transition-colors ${
         badge.unlocked
-          ? `${tierClasses.border} ${tierClasses.bg} ${tierClasses.glow}`
+          ? `${tierClasses.border} ${tierClasses.bg}`
           : 'border-slate-800/80 bg-slate-900/30 opacity-60 hover:opacity-80'
       }`}
     >
@@ -49,21 +49,21 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-primary tracking-tight">{badge.title}</span>
+                <span className="text-xs font-medium text-primary tracking-tight">{badge.title}</span>
                 {badge.unlocked && (
                   <span title="Verified Credential" className="shrink-0 flex items-center">
                     <CheckCircle2 size={13} className="text-emerald-400" />
                   </span>
                 )}
               </div>
-              <span className="text-[10px] uppercase font-semibold text-muted tracking-wider">
+              <span className="text-xs font-medium text-muted">
                 {badge.category} • {badge.tier}
               </span>
             </div>
           </div>
 
           {/* Tier Pill */}
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${tierClasses.badgePill}`}>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${tierClasses.badgePill}`}>
             {badge.tier}
           </span>
         </div>
@@ -77,7 +77,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
         {badge.unlocked ? (
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-mono text-muted select-all">
+              <span className="text-xs font-mono text-muted select-all">
                 {badge.verificationHash || 'PRISM-VERIFIED'}
               </span>
               <button
@@ -95,7 +95,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
               <button
                 type="button"
                 onClick={handleShareLinkedIn}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] font-semibold text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 border border-blue-500/20 transition-all"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 border border-blue-500/20 transition-colors"
                 title="Share this achievement on LinkedIn"
               >
                 <Share2 size={11} />
@@ -105,13 +105,13 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
           </div>
         ) : (
           <div>
-            <div className="flex items-center justify-between text-[11px] text-muted mb-1.5 font-medium">
+            <div className="flex items-center justify-between text-xs text-muted mb-1.5 font-medium tabular-nums">
               <span>Progress</span>
               <span>{badge.progressLabel}</span>
             </div>
             <div className="h-1.5 w-full bg-slate-800/80 rounded-full overflow-hidden">
               <div
-                className="h-full bg-linear-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
+                className="h-full bg-indigo-500 rounded-full transition-[width] duration-300"
                 style={{ width: `${Math.min(100, Math.round((badge.progress / Math.max(1, badge.target)) * 100))}%` }}
               />
             </div>

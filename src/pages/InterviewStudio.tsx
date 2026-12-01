@@ -146,28 +146,28 @@ function InterviewSession({ roundId }: { roundId?: string }) {
     <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
       {/* Fallback Entry Prompt if browser blocked auto-fullscreen without gesture */}
       {!isFullscreenActive && !round.isCompleted && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-in fade-in select-none">
           <div
-            className="w-full max-w-md rounded-3xl p-7 shadow-2xl border space-y-5 text-center"
+            className="w-full max-w-md rounded-2xl p-7 border space-y-5 text-center"
             style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
-              <Maximize2 size={26} />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+              <Maximize2 size={24} strokeWidth={1.5} />
             </div>
             <div className="space-y-2">
-              <h3 className="text-xl font-bold text-primary">Enter Fullscreen Mode</h3>
+              <h3 className="text-xl font-medium text-primary">Enter Fullscreen Mode</h3>
               <p className="text-xs text-muted leading-relaxed">
-                Mock technical interviews run in distraction-free full-screen mode to accurately simulate live coding conditions.
+                Mock technical interviews run in fullscreen mode to accurately simulate live coding conditions.
               </p>
             </div>
             {fullscreenError && <p role="alert" className="text-sm text-rose-500">{fullscreenError}</p>}
             <button
               type="button"
               onClick={handleEnterFullscreen}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-lg hover:bg-indigo-500 active:scale-95 transition-all"
+              className="btn-primary w-full flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-medium"
             >
-              <Maximize2 size={15} />
-              <span>Enter Fullscreen & Begin</span>
+              <Maximize2 size={16} strokeWidth={1.5} />
+              <span>Enter Fullscreen &amp; Begin</span>
             </button>
             <button type="button" className="btn-secondary mt-3" onClick={() => navigate('/interview')}>Back to Interview hub</button>
           </div>
@@ -196,7 +196,7 @@ function InterviewSession({ roundId }: { roundId?: string }) {
         {/* Left Column: Distraction-Free Problem Statement (Collapsible) */}
         {!isBriefCollapsed && (
           <div
-            className="w-full lg:w-[42%] h-full overflow-hidden border-r shrink-0 transition-all duration-300"
+            className="w-full lg:w-[42%] h-full overflow-hidden border-r shrink-0 transition-colors"
             style={{ borderColor: 'var(--ca-border)' }}
           >
             <ProblemBrief

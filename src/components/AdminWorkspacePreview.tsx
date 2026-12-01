@@ -24,15 +24,15 @@ export default function AdminWorkspacePreview({ problem }: { problem: Problem })
           {problem.topics.length ? (
             problem.topics.map((tag) => <span key={tag} className="tag-pill">{tag}</span>)
           ) : (
-            <span className="text-[10px] italic text-muted">No topic tags yet</span>
+            <span className="text-xs text-muted">No topic tags yet</span>
           )}
         </div>
 
-        <p className="workspace-eyebrow">PROBLEM STATEMENT</p>
-        <h3 className="problem-title mt-1 text-2xl font-bold">
+        <p className="workspace-eyebrow">Problem statement</p>
+        <h3 className="problem-title mt-1 text-2xl font-semibold">
           {hasTitle ? problem.title : <span className="opacity-45">Untitled problem</span>}
         </h3>
-        <p className="mt-1 font-mono text-[10px] text-muted">ID: {problem.id || 'auto-generated'}</p>
+        <p className="mt-1 font-mono text-xs text-muted">ID: {problem.id || 'auto-generated'}</p>
 
         <p className="mt-4 whitespace-pre-line text-sm leading-7 text-muted">
           {hasDescription ? problem.description : 'Start typing the problem statement to see how it renders in the workspace.'}
@@ -52,20 +52,20 @@ export default function AdminWorkspacePreview({ problem }: { problem: Problem })
         )}
 
         <div className="mt-5">
-          <h4 className="mb-2.5 text-xs font-bold text-primary">Constraints</h4>
+          <h4 className="mb-2.5 text-xs font-medium text-primary">Constraints</h4>
           {problem.constraints.length > 0 ? (
             <ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-muted">
               {problem.constraints.map((item, idx) => <li key={`${idx}-${item}`}>{item}</li>)}
             </ul>
           ) : (
-            <p className="text-xs italic text-muted">No constraints added yet.</p>
+            <p className="text-xs text-muted">No constraints added yet.</p>
           )}
         </div>
 
         <div className="workspace-description-footer mt-6">
           <div>
-            <p className="text-[10px] text-muted">Acceptance rate</p>
-            <p className="mt-0.5 text-xs font-bold text-primary tabular-nums">{problem.acceptance || '—'}</p>
+            <p className="text-xs text-muted">Acceptance rate</p>
+            <p className="mt-0.5 text-xs font-medium text-primary tabular-nums">{problem.acceptance || '—'}</p>
           </div>
           <span className="workspace-solve-button pointer-events-none opacity-80">
             <ThumbsUp size={13}/> Mark as solved

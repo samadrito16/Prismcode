@@ -1,18 +1,14 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
   ChevronDown,
   ChevronUp,
   Code2,
   Gauge,
   Play,
-  TrendingDown,
-  Zap,
   CheckCircle2,
   Clock,
   Flame,
   Activity,
-  Layers,
 } from 'lucide-react';
 import { BruteForceSolution, OptimalSolution, ScaleBenchmark } from '../../types/mastery';
 
@@ -39,14 +35,14 @@ export default function BruteForceCompare({
 
   return (
     <div
-      className="panel-card p-6 border transition-all space-y-6"
+      className="panel-card p-6 border transition-colors space-y-6"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
-          <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
-            <Gauge size={15} className="text-indigo-400" />
-            Complexity & Scale Verification
+          <h3 className="text-sm font-medium text-primary flex items-center gap-2">
+            <Gauge size={16} strokeWidth={1.5} className="text-muted" />
+            Complexity &amp; Scale Verification
           </h3>
           <p className="text-xs text-muted mt-0.5">
             Algorithmic proof of why naive brute force fails at production scale while the optimal blueprint succeeds.
@@ -54,8 +50,8 @@ export default function BruteForceCompare({
         </div>
 
         {scaleBenchmark && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
-            <Activity size={12} />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0 tabular-nums">
+            <Activity size={14} strokeWidth={1.5} />
             Stress Test N = {scaleBenchmark.n_size.toLocaleString()}
           </span>
         )}
@@ -70,20 +66,20 @@ export default function BruteForceCompare({
         >
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <span className="text-xs font-medium text-muted">
                 Naive Brute Force
               </span>
-              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-sm border border-rose-500/20 text-rose-500 bg-rose-500/5">
+              <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-sm border border-rose-500/20 text-rose-500 bg-rose-500/5">
                 {bruteForce.time_complexity} Time
               </span>
             </div>
             <p className="text-xs font-medium text-primary mb-1">{bruteForce.approach}</p>
             <p className="text-xs text-muted leading-relaxed">{bruteForce.why_it_is_too_slow}</p>
           </div>
-          <div className="mt-4 pt-3 border-t flex items-center justify-between text-[11px] font-mono" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs font-mono tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
             <span className="text-muted">Space: {bruteForce.space_complexity}</span>
-            <span className="text-rose-400 font-semibold flex items-center gap-1">
-              <Clock size={11} />
+            <span className="text-rose-400 font-medium flex items-center gap-1">
+              <Clock size={12} strokeWidth={1.5} />
               {scaleBenchmark?.brute_force_benchmark || 'TLE (>4000ms)'}
             </span>
           </div>
@@ -96,10 +92,10 @@ export default function BruteForceCompare({
         >
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <span className="text-xs font-medium text-muted">
                 Optimal Blueprint
               </span>
-              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-sm border border-emerald-500/20 text-emerald-500 bg-emerald-500/5">
+              <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-sm border border-emerald-500/20 text-emerald-500 bg-emerald-500/5">
                 {optimalSolution.time_complexity} Time
               </span>
             </div>
@@ -108,10 +104,10 @@ export default function BruteForceCompare({
               Eliminates redundant search branches by exploiting monotonic boundary invariants in a single pass.
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t flex items-center justify-between text-[11px] font-mono" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs font-mono tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
             <span className="text-muted">Space: {optimalSolution.space_complexity}</span>
-            <span className="text-emerald-400 font-semibold flex items-center gap-1">
-              <CheckCircle2 size={11} />
+            <span className="text-emerald-400 font-medium flex items-center gap-1">
+              <CheckCircle2 size={12} strokeWidth={1.5} />
               {scaleBenchmark?.optimal_time_benchmark || '< 25ms'}
             </span>
           </div>
@@ -129,12 +125,12 @@ export default function BruteForceCompare({
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <span className="text-xs font-bold text-primary flex items-center gap-1.5">
-                <Flame size={13} className="text-amber-500" />
+              <span className="text-xs font-medium text-primary flex items-center gap-1.5">
+                <Flame size={14} strokeWidth={1.5} className="text-amber-500" />
                 Live Scale Stress Benchmark (N = {scaleBenchmark.n_size.toLocaleString()})
               </span>
-              <p className="text-[11px] text-muted">
-                Empirically demonstrates that naive quadratic/exponential enumeration triggers Time Limit Exceeded.
+              <p className="text-xs text-muted">
+                Demonstrates that quadratic or exponential enumeration triggers Time Limit Exceeded.
               </p>
             </div>
 
@@ -142,15 +138,15 @@ export default function BruteForceCompare({
               type="button"
               onClick={handleRunBenchmark}
               disabled={benchmarkStatus === 'running'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-black hover:bg-neutral-200 transition shadow-xs disabled:opacity-50 shrink-0"
+              className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50 shrink-0"
             >
               {benchmarkStatus === 'running' ? (
                 <>
-                  <Clock size={12} className="animate-spin" /> Running Benchmark...
+                  <Clock size={12} strokeWidth={1.5} className="animate-spin" /> Running Benchmark...
                 </>
               ) : (
                 <>
-                  <Play size={12} fill="currentColor" /> Run Differential Benchmark
+                  <Play size={12} strokeWidth={1.5} fill="currentColor" /> Run Differential Benchmark
                 </>
               )}
             </button>
@@ -158,23 +154,23 @@ export default function BruteForceCompare({
 
           {/* Benchmark Results Display */}
           {benchmarkStatus === 'completed' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-mono">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-mono tabular-nums">
               <div className="p-3 rounded-lg border bg-rose-500/10 border-rose-500/30 text-rose-300 space-y-1">
-                <div className="flex items-center justify-between font-bold">
+                <div className="flex items-center justify-between font-medium">
                   <span>Brute Force ({bruteForce.time_complexity})</span>
-                  <span className="text-rose-400">⏱ TLE</span>
+                  <span className="text-rose-400">TLE</span>
                 </div>
-                <div className="text-[11px] text-rose-400/90 leading-relaxed">
+                <div className="text-xs text-rose-400/90 leading-relaxed font-sans">
                   Execution stopped after 4,000ms container limit. Quadratic checks exceed 200M operations.
                 </div>
               </div>
 
               <div className="p-3 rounded-lg border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 space-y-1">
-                <div className="flex items-center justify-between font-bold">
+                <div className="flex items-center justify-between font-medium">
                   <span>Optimal Blueprint ({optimalSolution.time_complexity})</span>
-                  <span className="text-emerald-400">✓ Accepted ({scaleBenchmark.optimal_time_benchmark})</span>
+                  <span className="text-emerald-400">Accepted ({scaleBenchmark.optimal_time_benchmark})</span>
                 </div>
-                <div className="text-[11px] text-emerald-400/90 leading-relaxed">
+                <div className="text-xs text-emerald-400/90 leading-relaxed font-sans">
                   Completed in a single pass well within the 100ms threshold without redundant comparisons.
                 </div>
               </div>
@@ -188,11 +184,11 @@ export default function BruteForceCompare({
         <button
           type="button"
           onClick={() => setShowCode(!showCode)}
-          className="flex items-center gap-2 text-xs font-semibold text-muted hover:text-primary transition"
+          className="flex items-center gap-2 text-xs font-medium text-muted hover:text-primary transition-colors"
         >
-          <Code2 size={14} />
+          <Code2 size={14} strokeWidth={1.5} />
           <span>{showCode ? 'Hide Naive Brute-Force Code' : 'View Naive Brute-Force Code'}</span>
-          {showCode ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {showCode ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
         </button>
 
         {showCode && (

@@ -5,7 +5,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import { ActiveInterviewRound } from '../../types/interview';
 
@@ -40,7 +39,7 @@ export default function InterviewHUD({
   return (
     <>
       <header
-        className="sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-all duration-300 select-none"
+        className="sticky top-0 z-40 w-full border-b transition-colors select-none"
         style={{
           backgroundColor: 'var(--ca-surface)',
           borderColor: isCriticalTime
@@ -48,7 +47,6 @@ export default function InterviewHUD({
             : isLowTime
             ? 'rgba(245, 158, 11, 0.4)'
             : 'var(--ca-border)',
-          boxShadow: isCriticalTime ? '0 0 20px rgba(239, 68, 68, 0.15)' : 'none',
         }}
       >
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
@@ -58,16 +56,16 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(0)}
-              className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 round.currentProblemIndex === 0
-                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30 shadow-xs'
+                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
                   : 'text-muted hover:bg-white/5 border border-transparent'
               }`}
             >
               {p1Solved ? (
-                <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
+                <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
               ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-[10px] text-indigo-500 border border-indigo-500/20">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-500/10 text-xs text-indigo-500 border border-indigo-500/20 tabular-nums">
                   1
                 </span>
               )}
@@ -80,16 +78,16 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(1)}
-              className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 round.currentProblemIndex === 1
-                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30 shadow-xs'
+                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
                   : 'text-muted hover:bg-white/5 border border-transparent'
               }`}
             >
               {p2Solved ? (
-                <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
+                <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
               ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-[10px] text-indigo-500 border border-indigo-500/20">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-500/10 text-xs text-indigo-500 border border-indigo-500/20 tabular-nums">
                   2
                 </span>
               )}
@@ -103,21 +101,21 @@ export default function InterviewHUD({
               <button
                 type="button"
                 onClick={onToggleBriefCollapse}
-                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ml-1 ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ml-1 ${
                   isBriefCollapsed
-                    ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-xs'
+                    ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
                     : 'text-muted hover:bg-white/5 border border-transparent hover:border-white/10'
                 }`}
                 title={isBriefCollapsed ? 'Show problem statement' : 'Collapse problem statement for full-width code editor'}
               >
                 {isBriefCollapsed ? (
                   <>
-                    <PanelLeftOpen size={14} />
+                    <PanelLeftOpen size={14} strokeWidth={1.5} />
                     <span className="hidden lg:inline">Show Problem</span>
                   </>
                 ) : (
                   <>
-                    <PanelLeftClose size={14} />
+                    <PanelLeftClose size={14} strokeWidth={1.5} />
                     <span className="hidden lg:inline">Collapse Problem</span>
                   </>
                 )}
@@ -127,7 +125,7 @@ export default function InterviewHUD({
 
           {/* Center: Empty/Minimalist */}
           <div className="hidden md:flex items-center text-xs text-muted font-medium">
-            <span className="text-[11px] uppercase tracking-wider text-muted font-bold">
+            <span className="text-xs text-muted font-medium">
               {round.title}
             </span>
           </div>
@@ -136,16 +134,16 @@ export default function InterviewHUD({
           <div className="flex items-center gap-3 shrink-0">
             {/* Top-Right Countdown Timer */}
             <div
-              className={`flex items-center gap-2 rounded-2xl px-3.5 py-1.5 font-mono text-xs sm:text-sm font-bold tracking-wider transition-all duration-300 ${
+              className={`flex items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs sm:text-sm font-medium transition-colors tabular-nums ${
                 isCriticalTime
-                  ? 'bg-rose-500/15 text-rose-500 border border-rose-500/40 animate-pulse'
+                  ? 'bg-rose-500/15 text-rose-500 border border-rose-500/40'
                   : isLowTime
                   ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                   : 'bg-white/5 text-primary border border-white/10'
               }`}
               title="Time remaining in this mock interview"
             >
-              <Clock size={15} />
+              <Clock size={14} strokeWidth={1.5} />
               <span>{formattedTime}</span>
             </div>
 
@@ -153,10 +151,10 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => setShowConfirmModal(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-indigo-500 active:scale-95 transition-all"
+              className="btn-primary flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium"
             >
-              <Send size={13} />
-              <span className="hidden sm:inline">Finish & Grade</span>
+              <Send size={14} strokeWidth={1.5} />
+              <span className="hidden sm:inline">Finish &amp; Grade</span>
               <span className="sm:hidden">Finish</span>
             </button>
           </div>
@@ -165,44 +163,44 @@ export default function InterviewHUD({
 
       {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
           <div
-            className="w-full max-w-md rounded-2xl p-6 shadow-2xl border space-y-5"
+            className="w-full max-w-md rounded-2xl p-6 border space-y-5"
             style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-                <Sparkles size={18} />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+                <Send size={16} strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-primary">Submit Mock Interview?</h3>
+                <h3 className="text-base font-medium text-primary">Submit Mock Interview?</h3>
                 <p className="text-xs text-muted">You will exit full screen and be graded on correctness, pacing, and Big-O efficiency.</p>
               </div>
             </div>
 
             {/* Solved Summary Card */}
             <div
-              className="rounded-xl p-3.5 space-y-2 border text-xs"
+              className="rounded-xl p-3.5 space-y-2 border text-xs tabular-nums"
               style={{ backgroundColor: 'var(--ca-bg)', borderColor: 'var(--ca-border)' }}
             >
               <div className="flex items-center justify-between">
                 <span className="text-muted">Problem 1: {round.problem1.title}</span>
-                <span className={p1Solved ? 'font-bold text-emerald-500' : 'text-amber-500 font-semibold'}>
-                  {p1Solved ? '✓ Solved' : 'Unsolved'}
+                <span className={p1Solved ? 'font-medium text-emerald-500' : 'text-amber-500 font-medium'}>
+                  {p1Solved ? 'Solved' : 'Unsolved'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Problem 2: {round.problem2.title}</span>
-                <span className={p2Solved ? 'font-bold text-emerald-500' : 'text-amber-500 font-semibold'}>
-                  {p2Solved ? '✓ Solved' : 'Unsolved'}
+                <span className={p2Solved ? 'font-medium text-emerald-500' : 'text-amber-500 font-medium'}>
+                  {p2Solved ? 'Solved' : 'Unsolved'}
                 </span>
               </div>
               <div
                 className="border-t pt-2 flex items-center justify-between text-muted"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
-                <span>Time Remaining:</span>
-                <span className="font-mono font-bold text-primary">{formattedTime}</span>
+                <span>Time remaining:</span>
+                <span className="font-mono font-medium text-primary">{formattedTime}</span>
               </div>
             </div>
 
@@ -210,7 +208,7 @@ export default function InterviewHUD({
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-muted hover:text-primary transition-colors"
+                className="rounded-lg px-4 py-2 text-xs font-medium text-muted hover:text-primary transition-colors"
               >
                 Keep Coding
               </button>
@@ -220,9 +218,9 @@ export default function InterviewHUD({
                   setShowConfirmModal(false);
                   onSubmitInterview();
                 }}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-500 transition-all"
+                className="btn-primary rounded-lg px-4 py-2 text-xs font-medium"
               >
-                Confirm & Grade
+                Confirm &amp; Grade
               </button>
             </div>
           </div>

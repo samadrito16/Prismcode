@@ -312,7 +312,7 @@ export default function ContestArena() {
   if (!contest) {
     return (
       <div className="mx-auto max-w-[1240px] px-4 py-12 text-center space-y-4">
-        <h2 className="text-xl font-bold text-primary">Contest Not Found</h2>
+        <h2 className="text-xl font-medium text-primary">Contest Not Found</h2>
         <Link to="/contests" className="btn-primary text-xs py-2 px-4">
           Back to Contests
         </Link>
@@ -335,17 +335,17 @@ export default function ContestArena() {
 
       {/* 2. Fullscreen Exit Alert Banner (Strike system: 3 exits = auto-submit) */}
       {fullscreenExitAlert && !isContestFinished && (
-        <div className="w-full bg-rose-500/15 border-b border-rose-500/30 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between font-bold animate-in slide-in-from-top duration-200">
+        <div className="w-full bg-rose-500/15 border-b border-rose-500/30 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between font-medium">
           <div className="flex items-center gap-2">
-            <ShieldAlert size={16} className="text-rose-500 shrink-0 animate-pulse" />
+            <ShieldAlert size={16} strokeWidth={1.5} className="text-rose-500 shrink-0" />
             <span>
-              <strong>Proctoring Alert: Fullscreen Exited ({fullscreenExits}/3 strikes).</strong> Live contests must remain in fullscreen mode. <strong>Exiting fullscreen mode 3 times will automatically submit your contest!</strong>
+              Proctoring Alert: Fullscreen exited ({fullscreenExits}/3 strikes). Live contests must remain in fullscreen mode. Exiting fullscreen mode 3 times automatically submits your contest.
             </span>
           </div>
           <button
             type="button"
             onClick={handleEnterFullscreen}
-            className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition shrink-0 ml-3 shadow-xs"
+            className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-medium transition-colors shrink-0 ml-3"
           >
             Re-enter Fullscreen ({3 - fullscreenExits} strikes remaining)
           </button>
@@ -354,14 +354,14 @@ export default function ContestArena() {
 
       {/* 3. Auto-Submit / Finished Banner */}
       {isContestFinished && (
-        <div className="w-full bg-indigo-600 text-white px-4 py-3 text-center text-xs font-bold shadow-md flex items-center justify-center gap-3">
-          <CheckCircle2 size={16} />
+        <div className="w-full bg-indigo-600 text-white px-4 py-3 text-center text-xs font-medium flex items-center justify-center gap-3">
+          <CheckCircle2 size={16} strokeWidth={1.5} />
           <span>
-            {finishReason || 'Contest session completed! Final scores and Campus Cup standings recorded.'}
+            {finishReason || 'Contest session completed. Final scores and Campus Cup standings recorded.'}
           </span>
           <Link
             to="/contests"
-            className="ml-2 px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-white font-bold transition text-[11px]"
+            className="ml-2 px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-white font-medium transition-colors text-xs"
           >
             Return to Contests Hub
           </Link>
@@ -371,34 +371,34 @@ export default function ContestArena() {
       <div className="mx-auto max-w-[1280px] w-full px-4 py-5 sm:px-6 lg:px-8 space-y-6 flex-1">
         {/* Sticky Top Proctored Header Bar */}
         <div
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border shadow-xs backdrop-blur-md"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-xl border"
           style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center gap-3">
             <Link
               to="/contests"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-muted hover:text-primary transition"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted hover:text-primary transition-colors"
               style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
               title="Back to Contests"
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={16} strokeWidth={1.5} />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-primary tracking-tight">
+                <h1 className="text-base sm:text-lg font-medium text-primary tracking-tight">
                   {contest.title}
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 animate-pulse">
-                  PROCTORED ARENA
+                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+                  Proctored arena
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted mt-0.5">
-                <span className="font-mono">Saturday & Sunday Window</span>
+                <span className="font-mono">Saturday &amp; Sunday Window</span>
                 {userCollege && (
                   <>
                     <span>&bull;</span>
-                    <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold">
-                      <GraduationCap size={12} />
+                    <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-medium">
+                      <GraduationCap size={12} strokeWidth={1.5} />
                       {userCollege}
                     </span>
                   </>
@@ -408,29 +408,29 @@ export default function ContestArena() {
           </div>
 
           {/* Proctoring Status & Timer */}
-          <div className="flex flex-wrap items-center gap-3 self-end sm:self-center">
+          <div className="flex flex-wrap items-center gap-3 self-end sm:self-center tabular-nums">
             {/* Proctoring Live Telemetry Badge */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
-              <ShieldCheck size={14} className="text-indigo-500 shrink-0" />
-              <span>Tabs: <strong>{tabSwitches}/4</strong></span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-medium">
+              <ShieldCheck size={14} strokeWidth={1.5} className="text-indigo-500 shrink-0" />
+              <span>Tabs: {tabSwitches}/4</span>
               <span className="text-muted/40">&bull;</span>
-              <span>FS Exits: <strong>{fullscreenExits}/3</strong></span>
+              <span>FS Exits: {fullscreenExits}/3</span>
               <span className="text-muted/40">&bull;</span>
-              <span>{isFullscreenActive ? 'Fullscreen ✓' : 'Windowed'}</span>
+              <span>{isFullscreenActive ? 'Fullscreen' : 'Windowed'}</span>
             </div>
 
             {/* Score Display */}
             <div className="text-right pr-2">
-              <span className="text-[10px] uppercase font-bold text-muted block">Score</span>
-              <span className="font-mono text-sm sm:text-base font-black text-primary tabular-nums">
+              <span className="text-xs font-medium text-muted block">Score</span>
+              <span className="font-mono text-sm sm:text-base font-medium text-primary">
                 {myScore} <span className="text-muted text-xs font-normal">/ {totalPossiblePoints} pts</span>
               </span>
             </div>
 
             {/* Live Solve Countdown */}
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Clock size={15} className="animate-spin" style={{ animationDuration: '6s' }} />
-              <span className="font-mono text-sm sm:text-base font-extrabold tracking-wider tabular-nums">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <Clock size={14} strokeWidth={1.5} />
+              <span className="font-mono text-sm sm:text-base font-medium">
                 {formattedTimer}
               </span>
             </div>
@@ -440,11 +440,11 @@ export default function ContestArena() {
               <button
                 type="button"
                 onClick={handleEnterFullscreen}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition text-primary hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-colors text-primary hover:bg-black/5 dark:hover:bg-white/5"
                 style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
                 title="Enter Fullscreen"
               >
-                <Maximize2 size={13} />
+                <Maximize2 size={14} strokeWidth={1.5} />
                 <span className="hidden sm:inline">Fullscreen</span>
               </button>
             )}
@@ -454,7 +454,7 @@ export default function ContestArena() {
               <button
                 type="button"
                 onClick={() => setShowFinishConfirm(true)}
-                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition"
+                className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition-colors"
               >
                 Finish Contest
               </button>
@@ -464,30 +464,30 @@ export default function ContestArena() {
 
         {/* Fullscreen Mandatory Lockdown Gate: strictly prohibits using contest while windowed */}
         {!isFullscreenActive && !isContestFinished && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in select-none">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 animate-in fade-in select-none">
             <div
-              className="max-w-md w-full rounded-2xl border p-6 sm:p-7 space-y-5 text-center shadow-2xl"
+              className="max-w-md w-full rounded-2xl border p-6 sm:p-7 space-y-5 text-center"
               style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
             >
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-500 shadow-inner">
-                <ShieldAlert size={30} className="animate-pulse" />
+              <div className="mx-auto w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-500">
+                <ShieldAlert size={24} strokeWidth={1.5} />
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-lg font-black text-primary tracking-tight">
+                <h3 className="text-lg font-medium text-primary tracking-tight">
                   Fullscreen Lockdown Required
                 </h3>
                 <p className="text-xs text-muted leading-relaxed">
-                  Contest arena requires <strong>Exclusive Fullscreen Mode</strong>. External screen switching and windowed solving are strictly prohibited.
+                  Contest arena requires <span className="font-medium text-primary">Exclusive Fullscreen Mode</span>. External screen switching and windowed solving are prohibited.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5">
-                <div className="flex items-center justify-between font-bold text-amber-700 dark:text-amber-400">
-                  <span>Proctoring Strike Counter</span>
-                  <span className="font-mono">{fullscreenExits} / 3 Strikes</span>
+              <div className="p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5 tabular-nums">
+                <div className="flex items-center justify-between font-medium text-amber-700 dark:text-amber-400">
+                  <span>Proctoring strike counter</span>
+                  <span className="font-mono">{fullscreenExits} / 3 strikes</span>
                 </div>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   Exiting fullscreen mode 3 times automatically submits and seals your contest score.
                 </p>
               </div>
@@ -496,17 +496,17 @@ export default function ContestArena() {
                 <button
                   type="button"
                   onClick={handleEnterFullscreen}
-                  className="w-full py-3 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg transition flex items-center justify-center gap-2"
+                  className="btn-primary w-full py-3 px-4 rounded-lg text-xs font-medium flex items-center justify-center gap-2"
                 >
-                  <Maximize2 size={15} />
+                  <Maximize2 size={16} strokeWidth={1.5} />
                   <span>Enter Fullscreen Mode</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleFinishContest}
-                  className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition"
+                  className="w-full py-2 px-4 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-500/10 transition-colors"
                 >
-                  Abandon & Auto-Submit Contest
+                  Abandon &amp; Auto-Submit Contest
                 </button>
               </div>
             </div>
@@ -518,28 +518,28 @@ export default function ContestArena() {
           <button
             type="button"
             onClick={() => setActiveTab('problems')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'problems'
-                ? 'bg-indigo-600 text-white shadow-md'
+                ? 'btn-primary'
                 : 'text-muted hover:text-primary border'
             }`}
             style={activeTab === 'problems' ? {} : { background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
-            <Code2 size={14} />
+            <Code2 size={14} strokeWidth={1.5} />
             <span>Contest Problems ({contest.problems.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('scoreboard')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'scoreboard'
-                ? 'bg-indigo-600 text-white shadow-md'
+                ? 'btn-primary'
                 : 'text-muted hover:text-primary border'
             }`}
             style={activeTab === 'scoreboard' ? {} : { background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
-            <Trophy size={14} />
+            <Trophy size={14} strokeWidth={1.5} />
             <span>Live Scoreboard</span>
           </button>
         </div>
@@ -561,23 +561,23 @@ export default function ContestArena() {
                 return (
                   <div
                     key={prob.id}
-                    className="rounded-2xl border p-5 sm:p-6 transition flex flex-col justify-between shadow-xs"
+                    className="rounded-xl border p-5 sm:p-6 transition-colors flex flex-col justify-between"
                     style={{
                       background: 'var(--ca-surface)',
                       borderColor: isAccepted ? 'rgba(16, 185, 129, 0.4)' : 'var(--ca-border)',
                     }}
                   >
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-muted">
+                      <div className="flex items-center justify-between gap-2 tabular-nums">
+                        <span className="font-mono text-xs font-medium text-muted">
                           Problem 0{idx + 1}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 rounded-sm text-[11px] font-bold border ${diffColors}`}>
+                          <span className={`px-2 py-0.5 rounded-sm text-xs font-medium border ${diffColors}`}>
                             {prob.difficulty}
                           </span>
                           <span
-                            className="font-mono text-xs font-bold text-primary px-2 py-0.5 rounded-sm border"
+                            className="font-mono text-xs font-medium text-primary px-2 py-0.5 rounded-sm border"
                             style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
                           >
                             {prob.points} pts
@@ -585,13 +585,13 @@ export default function ContestArena() {
                         </div>
                       </div>
 
-                      <h3 className="text-base font-bold text-primary">
+                      <h3 className="text-base font-medium text-primary">
                         {prob.title}
                       </h3>
 
                       {isAccepted ? (
-                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                          <CheckCircle2 size={13} />
+                        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20 tabular-nums">
+                          <CheckCircle2 size={14} strokeWidth={1.5} />
                           <span>Solved (+{userSolve.elapsedMinutes}m)</span>
                         </div>
                       ) : (
@@ -607,18 +607,18 @@ export default function ContestArena() {
                         logs={JSON.stringify({ title: prob.title, difficulty: prob.difficulty, result: userSolve })}
                         actions={[{ label: 'Upsolve with AI', prompt: 'Explain a reasonable approach for this completed contest problem and suggest how to practice it. Use only known results, and do not invent submission details.' }]} />
                     </div>}
-                    <div className="mt-5 pt-4 border-t flex items-center justify-between" style={{ borderColor: 'var(--ca-border)' }}>
-                      <span className="text-[11px] text-muted font-mono">
+                    <div className="mt-5 pt-4 border-t flex items-center justify-between tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
+                      <span className="text-xs text-muted font-mono">
                         {prob.solvedCount > 0 ? `${prob.solvedCount} solves` : 'Open challenge'}
                       </span>
 
                       <button
                         type="button"
                         onClick={(e) => handleOpenProblem(e, prob.problemId)}
-                        className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl text-xs font-bold transition ${
+                        className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 rounded-lg text-xs font-medium transition-colors ${
                           isAccepted
                             ? 'border text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
-                            : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md'
+                            : 'btn-primary'
                         }`}
                         style={isAccepted ? { background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' } : {}}
                       >
@@ -637,21 +637,21 @@ export default function ContestArena() {
           <div className="space-y-5">
             {/* College Filter Toolbar */}
             <div
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border shadow-xs"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border"
               style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
             >
               <div className="flex items-center gap-2">
-                <GraduationCap size={16} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <span className="text-xs font-bold text-primary">Filter Campus Standings:</span>
+                <GraduationCap size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+                <span className="text-xs font-medium text-primary">Filter Campus Standings:</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setCollegeFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     collegeFilter === 'all'
-                      ? 'bg-indigo-600 text-white shadow-xs'
+                      ? 'btn-primary'
                       : 'text-muted hover:text-primary border'
                   }`}
                   style={collegeFilter === 'all' ? {} : { background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
@@ -663,13 +663,13 @@ export default function ContestArena() {
                   <button
                     type="button"
                     onClick={() => setCollegeFilter(userCollege)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       collegeFilter.toLowerCase() === userCollege.toLowerCase()
-                        ? 'bg-indigo-600 text-white shadow-xs'
+                        ? 'btn-primary'
                         : 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 hover:bg-indigo-500/20'
                     }`}
                   >
-                    <GraduationCap size={13} />
+                    <GraduationCap size={14} strokeWidth={1.5} />
                     <span>My College ({userCollege})</span>
                   </button>
                 )}
@@ -690,16 +690,16 @@ export default function ContestArena() {
 
             {/* Standings Table */}
             <div
-              className="rounded-2xl border overflow-hidden shadow-xs"
+              className="rounded-xl border overflow-hidden"
               style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
             >
               <div
-                className="flex items-center justify-between px-5 py-3 border-b text-[10px] font-bold uppercase tracking-wider text-muted"
+                className="flex items-center justify-between px-5 py-3 border-b text-xs font-medium text-muted"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
                 <div className="flex items-center gap-6">
                   <span className="w-8">Rank</span>
-                  <span>Contestant & Campus</span>
+                  <span>Contestant &amp; Campus</span>
                 </div>
                 <div className="flex items-center gap-8 sm:gap-14">
                   <span className="hidden sm:inline">Problems (Q1-Q4)</span>
@@ -710,9 +710,9 @@ export default function ContestArena() {
 
               {filteredStandings.length === 0 ? (
                 <div className="p-8 text-center text-muted text-xs">
-                  <Trophy size={28} className="mx-auto mb-2 text-muted opacity-50" />
-                  <p className="font-semibold text-primary">No submissions recorded yet for this contest.</p>
-                  <p className="mt-1">Solve the contest challenges to see your name on the live scoreboard!</p>
+                  <Trophy size={24} strokeWidth={1.5} className="mx-auto mb-2 text-muted opacity-50" />
+                  <p className="font-medium text-primary">No submissions recorded yet for this contest.</p>
+                  <p className="mt-1">Solve the contest challenges to appear on the live scoreboard.</p>
                 </div>
               ) : (
                 <div className="divide-y" style={{ borderColor: 'var(--ca-border)' }}>
@@ -724,31 +724,31 @@ export default function ContestArena() {
                   return (
                     <div
                       key={participant.userId}
-                      className="flex items-center justify-between px-5 py-3.5 hover:bg-black/5 dark:hover:bg-white/5 transition"
+                      className="flex items-center justify-between px-5 py-3.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors tabular-nums"
                     >
                       {/* Rank & Identity */}
                       <div className="flex items-center gap-5 min-w-0">
-                        <span className="w-8 font-mono text-xs font-black tabular-nums flex items-center gap-1">
+                        <span className="w-8 font-mono text-xs font-medium flex items-center gap-1">
                           {isGold ? (
-                            <Crown size={14} className="text-amber-500" />
+                            <Crown size={14} strokeWidth={1.5} className="text-amber-500" />
                           ) : isSilver ? (
-                            <Medal size={14} className="text-slate-400" />
+                            <Medal size={14} strokeWidth={1.5} className="text-slate-400" />
                           ) : isBronze ? (
-                            <Medal size={14} className="text-amber-700" />
+                            <Medal size={14} strokeWidth={1.5} className="text-amber-700" />
                           ) : null}
                           <span className="text-primary">{String(participant.rank).padStart(2, '0')}</span>
                         </span>
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="truncate text-xs font-bold text-primary">
+                            <p className="truncate text-xs font-medium text-primary">
                               {participant.displayName}
                             </p>
-                            <span className="text-[10px] text-muted">@{participant.handle}</span>
+                            <span className="text-xs text-muted">@{participant.handle}</span>
                           </div>
                           {participant.university && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">
-                              <GraduationCap size={10} />
+                            <span className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                              <GraduationCap size={12} strokeWidth={1.5} />
                               {participant.university}
                             </span>
                           )}
@@ -757,11 +757,11 @@ export default function ContestArena() {
 
                       {/* Problem breakdown & Score */}
                       <div className="flex items-center gap-8 sm:gap-14 shrink-0">
-                        <div className="hidden sm:flex items-center gap-1.5 font-mono text-[10px]">
+                        <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs">
                           {Object.entries(participant.problemResults).map(([qid, res]) => (
                             <span
                               key={qid}
-                              className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold ${
+                              className={`px-1.5 py-0.5 rounded-sm text-xs font-medium ${
                                 res.status === 'accepted'
                                   ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                   : res.status === 'wrong_answer'
@@ -776,11 +776,11 @@ export default function ContestArena() {
                           ))}
                         </div>
 
-                        <span className="hidden sm:inline font-mono text-xs text-muted tabular-nums">
+                        <span className="hidden sm:inline font-mono text-xs text-muted">
                           {participant.totalTimeMinutes}m
                         </span>
 
-                        <span className="w-20 text-right font-mono text-xs font-black text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 tabular-nums px-2.5 py-1 rounded-lg">
+                        <span className="w-20 text-right font-mono text-xs font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-md">
                           {participant.totalScore}
                         </span>
                       </div>
@@ -796,27 +796,27 @@ export default function ContestArena() {
 
       {/* Finish Contest Confirmation Modal */}
       {showFinishConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
           <div
-            className="max-w-md w-full rounded-2xl border p-6 space-y-4 shadow-2xl"
+            className="max-w-md w-full rounded-2xl border p-6 space-y-4"
             style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
-            <h3 className="text-base font-bold text-primary">Finish and Submit Contest?</h3>
+            <h3 className="text-base font-medium text-primary">Finish and Submit Contest?</h3>
             <p className="text-xs text-muted leading-relaxed">
-              Are you ready to submit your contest attempt? Your score of <strong>{myScore} pts</strong> will be locked in and added to your campus total for the National Campus Cup.
+              Are you ready to submit your contest attempt? Your score of <span className="font-medium text-primary tabular-nums">{myScore} pts</span> will be locked in and added to your campus total for the National Campus Cup.
             </p>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowFinishConfirm(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:text-primary transition"
+                className="btn-secondary px-4 py-2 rounded-lg text-xs font-medium"
               >
                 Continue Solving
               </button>
               <button
                 type="button"
                 onClick={handleFinishContest}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition shadow-md"
+                className="px-4 py-2 rounded-lg text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors"
               >
                 Confirm & Submit
               </button>

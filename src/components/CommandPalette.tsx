@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BarChart3,
+  Brain,
   CheckCircle2,
   Code2,
-  Compass,
   CornerDownLeft,
   FileText,
   Flame,
@@ -11,18 +11,19 @@ import {
   Layers,
   LayoutDashboard,
   Map,
+  MessageSquare,
   Moon,
+  Play,
   Search,
   Settings,
   Shield,
   ShieldCheck,
-  Sparkles,
   Sun,
+  Terminal,
+  Timer,
   Trophy,
   UserRound,
-  Timer,
   X,
-  Brain,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useUi } from '../context/UiContext';
@@ -48,7 +49,7 @@ const GROUP_ORDER: CommandGroup[] = ['Quick actions', 'Navigation', 'Problems', 
 
 export default function CommandPalette() {
   const { drawerAvailable, openDrawer } = useAi();
-  const { solvedIds, theme, setTheme, dailyChallengeByDate } = useApp();
+  const { solvedIds, theme, setTheme } = useApp();
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
   const { commandPaletteOpen, closeCommandPalette, requestNavigate, announce } = useUi();
@@ -80,20 +81,24 @@ export default function CommandPalette() {
 
     const quickActions: CommandItem[] = [
       ...(drawerAvailable ? ([
-        ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept.'],
-        ['site_help', 'Ask AI for Site Help', 'Search PrismCode’s help and navigation guides.'],
+        ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept'],
+        ['site_help', 'Ask AI for Site Help', 'Search PrismCode documentation and navigation guides'],
       ] as const).map(([mode, title, subtitle]): CommandItem => ({
-        id: 'action-ai-' + mode, group: 'Quick actions', title, subtitle,
-        keywords: 'prismcode ai assistant coach faq help concept', icon: <Sparkles size={15} />,
+        id: 'action-ai-' + mode,
+        group: 'Quick actions',
+        title,
+        subtitle,
+        keywords: 'prismcode ai assistant coach faq help concept',
+        icon: <MessageSquare size={16} strokeWidth={1.5} />,
         onSelect: () => { closeCommandPalette(); openDrawer({ mode }); },
       })) : []),
       {
         id: 'action-toggle-theme',
         group: 'Quick actions',
-        title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`,
+        title: `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`,
         subtitle: 'Toggle display theme across PrismCode',
         keywords: 'theme dark light mode appearance',
-        icon: theme === 'dark' ? <Sun size={15}/> : <Moon size={15}/>,
+        icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />,
         badge: theme === 'dark' ? 'Dark' : 'Light',
         badgeTone: 'neutral',
         onSelect: () => {
@@ -109,7 +114,7 @@ export default function CommandPalette() {
         title: 'Open today’s daily challenge',
         subtitle: 'Jump straight into today’s scheduled workspace problem',
         keywords: 'daily challenge today streak',
-        icon: <Flame size={15}/>,
+        icon: <Flame size={16} strokeWidth={1.5} />,
         badge: 'Today',
         badgeTone: 'neutral' as const,
         onSelect: () => {
@@ -123,7 +128,7 @@ export default function CommandPalette() {
         title: `Practice next unsolved: ${nextUnsolved.title}`,
         subtitle: `${nextUnsolved.difficulty} · ${nextUnsolved.topics.slice(0, 2).join(', ')}`,
         keywords: `next unsolved practice random ${nextUnsolved.title} ${nextUnsolved.topics.join(' ')}`,
-        icon: <Sparkles size={15}/>,
+        icon: <Play size={16} strokeWidth={1.5} />,
         badge: nextUnsolved.difficulty,
         badgeTone: (nextUnsolved.difficulty === 'Easy' ? 'easy' : nextUnsolved.difficulty === 'Medium' ? 'medium' : 'hard') as CommandItem['badgeTone'],
         onSelect: () => {
@@ -134,25 +139,25 @@ export default function CommandPalette() {
     ];
 
     const navItems: CommandItem[] = [
-      { path: '/dashboard', title: 'Overview', subtitle: 'Dashboard, recommendations, and recent sessions', keywords: 'home dashboard overview', icon: <LayoutDashboard size={15}/> },
-      { path: '/mastery', title: 'Pattern Mastery', subtitle: 'Master the 5 core patterns through active blueprint recall', keywords: 'pattern mastery blueprints triggers subgoals recall two pointers sliding window', icon: <Sparkles size={15}/>, badge: 'Curated Blueprints' },
-      { path: '/learning-paths', title: 'Learning paths', subtitle: '8 structured DSA roadmaps', keywords: 'roadmap curriculum modules paths', icon: <Map size={15}/> },
-      { path: '/editor', title: 'Code Editor', subtitle: 'Personal multi-language scratchpad and playground', keywords: 'editor scratchpad personal playground code editor', icon: <Compass size={15}/> },
-      { path: '/problems?filter=review_due', title: 'Spaced Repetition Reviews', subtitle: 'Review problems scheduled at 3, 7, and 21 day intervals', keywords: 'spaced repetition review failed slow retention leitner', icon: <Brain size={15}/> },
-      { path: '/interview', title: 'Mock Interview', subtitle: 'Simulate 45-min live technical rounds with warmup + anchor pairing', keywords: 'interview mock technical faang timer contest google meta amazon', icon: <Timer size={15}/> },
-      { path: '/placement', title: 'Company OA Simulator', subtitle: 'TCS NQT, Infosys, Wipro, Accenture & Cognizant mock assessments', keywords: 'placement mock company oa simulator tcs nqt infosys accenture wipro cognizant aptitude', icon: <GraduationCap size={15}/>, badge: 'New' },
-      { path: '/role-specific', title: 'Role Specific', subtitle: 'Frontend UI/DOM, backend APIs, and SQL data pipelines', keywords: 'role specific practical frontend mentor greatfrontend ui dom api sql', icon: <Layers size={15}/>, badge: 'New' },
-      { path: '/problems', title: 'Problems', subtitle: 'Search, filter, bookmark, and organize problems', keywords: 'library questions dsa list', icon: <Code2 size={15}/> },
-      { path: `/workspace/${problems[0]?.id ?? 'two-sum'}`, title: 'Problem Workspace', subtitle: 'Open the interactive problem solving workspace', keywords: 'workspace monaco ide code editor', icon: <Code2 size={15}/> },
-      { path: '/daily-challenges', title: 'Daily challenges', subtitle: 'Today’s daily pick and recent history', keywords: 'daily streak challenge', icon: <Flame size={15}/> },
-      { path: '/progress', title: 'Your progress', subtitle: 'Heatmap, topic mastery, weekly/monthly summaries, achievements', keywords: 'analytics stats progress heatmap achievements', icon: <BarChart3 size={15}/> },
-      { path: '/profile', title: 'Profile', subtitle: 'Edit local display name, bio, avatar, and preview', keywords: 'profile bio avatar account', icon: <UserRound size={15}/> },
-      { path: '/contests', title: 'Weekly Contests', subtitle: 'Live competitive rounds, problem sets, and campus scoreboards', keywords: 'contest weekly arena competition campus cup', icon: <Trophy size={15}/>, badge: 'Weekly' },
-      { path: '/leaderboard', title: 'Leaderboard', subtitle: 'Compare standings in the arena & Campus Cup', keywords: 'rank leaderboard top performers campus cup colleges', icon: <Trophy size={15}/> },
-      { path: '/settings', title: 'Settings', subtitle: 'Theme mode and interface color palettes', keywords: 'preferences palette appearance settings', icon: <Settings size={15}/> },
-      { path: '/terms', title: 'Terms of Service', subtitle: 'Developer agreement, sandbox rules, and acceptable use', keywords: 'terms legal service acceptable use agreement rules sandbox', icon: <FileText size={15}/> },
-      { path: '/privacy', title: 'Privacy Policy', subtitle: 'Data protection, cookies, subprocessors, and user rights', keywords: 'privacy policy gdpr ccpa cookies data protection security', icon: <Shield size={15}/> },
-      { path: '/admin', title: 'Admin dashboard', subtitle: 'Create, edit, import, and export local questions', keywords: 'admin editor import export json', icon: <ShieldCheck size={15}/> },
+      { path: '/dashboard', title: 'Overview', subtitle: 'Dashboard, recommendations, and recent sessions', keywords: 'home dashboard overview', icon: <LayoutDashboard size={16} strokeWidth={1.5} /> },
+      { path: '/mastery', title: 'Pattern Mastery', subtitle: 'Master the 5 core patterns through active blueprint recall', keywords: 'pattern mastery blueprints triggers subgoals recall two pointers sliding window', icon: <Layers size={16} strokeWidth={1.5} /> },
+      { path: '/learning-paths', title: 'Learning paths', subtitle: 'Structured DSA roadmaps', keywords: 'roadmap curriculum modules paths', icon: <Map size={16} strokeWidth={1.5} /> },
+      { path: '/editor', title: 'Code Editor', subtitle: 'Multi-language scratchpad and playground', keywords: 'editor scratchpad personal playground code editor', icon: <Terminal size={16} strokeWidth={1.5} /> },
+      { path: '/problems?filter=review_due', title: 'Spaced Repetition Reviews', subtitle: 'Review problems scheduled at 3, 7, and 21 day intervals', keywords: 'spaced repetition review failed slow retention leitner', icon: <Brain size={16} strokeWidth={1.5} /> },
+      { path: '/interview', title: 'Mock Interview', subtitle: 'Simulate 45-min live technical rounds', keywords: 'interview mock technical faang timer contest', icon: <Timer size={16} strokeWidth={1.5} /> },
+      { path: '/placement', title: 'Company OA Simulator', subtitle: 'TCS NQT, Infosys, Wipro, Accenture and Cognizant mocks', keywords: 'placement mock company oa simulator tcs nqt infosys accenture wipro cognizant aptitude', icon: <GraduationCap size={16} strokeWidth={1.5} /> },
+      { path: '/role-specific', title: 'Role Specific', subtitle: 'Frontend UI/DOM, backend APIs, and SQL pipelines', keywords: 'role specific practical frontend mentor ui dom api sql', icon: <Layers size={16} strokeWidth={1.5} /> },
+      { path: '/problems', title: 'Problems', subtitle: 'Search, filter, bookmark, and organize problems', keywords: 'library questions dsa list', icon: <Code2 size={16} strokeWidth={1.5} /> },
+      { path: `/workspace/${problems[0]?.id ?? 'two-sum'}`, title: 'Problem Workspace', subtitle: 'Open the interactive problem solving workspace', keywords: 'workspace monaco ide code editor', icon: <Code2 size={16} strokeWidth={1.5} /> },
+      { path: '/daily-challenges', title: 'Daily challenges', subtitle: 'Today’s daily pick and recent history', keywords: 'daily streak challenge', icon: <Flame size={16} strokeWidth={1.5} /> },
+      { path: '/progress', title: 'Your progress', subtitle: 'Heatmap, topic mastery, weekly summaries, achievements', keywords: 'analytics stats progress heatmap achievements', icon: <BarChart3 size={16} strokeWidth={1.5} /> },
+      { path: '/profile', title: 'Profile', subtitle: 'Edit display name, bio, and avatar', keywords: 'profile bio avatar account', icon: <UserRound size={16} strokeWidth={1.5} /> },
+      { path: '/contests', title: 'Weekly Contests', subtitle: 'Competitive rounds, problem sets, and campus scoreboards', keywords: 'contest weekly arena competition campus cup', icon: <Trophy size={16} strokeWidth={1.5} /> },
+      { path: '/leaderboard', title: 'Leaderboard', subtitle: 'Compare standings in the arena and Campus Cup', keywords: 'rank leaderboard top performers campus cup colleges', icon: <Trophy size={16} strokeWidth={1.5} /> },
+      { path: '/settings', title: 'Settings', subtitle: 'Theme mode, color palettes, and preferences', keywords: 'preferences palette appearance settings', icon: <Settings size={16} strokeWidth={1.5} /> },
+      { path: '/terms', title: 'Terms of Service', subtitle: 'Developer agreement, sandbox rules, and acceptable use', keywords: 'terms legal service acceptable use agreement rules sandbox', icon: <FileText size={16} strokeWidth={1.5} /> },
+      { path: '/privacy', title: 'Privacy Policy', subtitle: 'Data protection, cookies, subprocessors, and user rights', keywords: 'privacy policy gdpr ccpa cookies data protection security', icon: <Shield size={16} strokeWidth={1.5} /> },
+      { path: '/admin', title: 'Admin dashboard', subtitle: 'Create, edit, import, and export questions', keywords: 'admin editor import export json', icon: <ShieldCheck size={16} strokeWidth={1.5} /> },
     ].map((item) => ({
       id: `nav-${item.path}`,
       group: 'Navigation' as const,
@@ -174,7 +179,7 @@ export default function CommandPalette() {
         title: problem.title,
         subtitle: `${problem.topics.slice(0, 3).join(' · ')}${problem.acceptance && problem.acceptance !== '—' && problem.acceptance !== '0%' ? ` · ${problem.acceptance} acceptance` : ''}`,
         keywords: `${problem.id} ${problem.title} ${problem.difficulty} ${problem.topics.join(' ')} ${problem.description}`,
-        icon: isSolved ? <CheckCircle2 size={15} className="text-emerald-500"/> : <Code2 size={15}/>,
+        icon: isSolved ? <CheckCircle2 size={16} strokeWidth={1.5} className="text-emerald-500" /> : <Code2 size={16} strokeWidth={1.5} />,
         badge: problem.difficulty,
         badgeTone: problem.difficulty === 'Easy' ? 'easy' : problem.difficulty === 'Medium' ? 'medium' : 'hard',
         onSelect: () => {
@@ -190,7 +195,7 @@ export default function CommandPalette() {
       title: path.title,
       subtitle: `${path.modules.length} modules · ${path.topics.slice(0, 3).join(', ')}`,
       keywords: `path roadmap ${path.title} ${path.topics.join(' ')} ${path.subtitle} ${path.description}`,
-      icon: <Map size={15}/>,
+      icon: <Map size={16} strokeWidth={1.5} />,
       badge: `Path ${String(path.order).padStart(2, '0')}`,
       badgeTone: 'neutral',
       onSelect: () => {
@@ -205,7 +210,6 @@ export default function CommandPalette() {
   const filteredItems = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) {
-      // Show concise default set: Quick actions, Navigation, and first 6 problems.
       const quick = allItems.filter((item) => item.group === 'Quick actions');
       const nav = allItems.filter((item) => item.group === 'Navigation');
       const topProblems = allItems.filter((item) => item.group === 'Problems').slice(0, 6);
@@ -268,7 +272,7 @@ export default function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 px-3 pt-[10vh] backdrop-blur-[2px] sm:px-4 ca-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-20 ca-modal-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeCommandPalette();
       }}
@@ -278,11 +282,11 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="panel-card ca-modal-panel flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden shadow-2xl"
+        className="panel-card ca-modal-panel flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden"
       >
         <h2 id={titleId} className="sr-only">Command palette</h2>
-        <div className="flex items-center gap-2.5 border-b px-4 py-3" style={{ borderColor: 'var(--ca-border)' }}>
-          <Search size={16} className="shrink-0 text-muted" aria-hidden="true"/>
+        <div className="flex items-center gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--ca-border)' }}>
+          <Search size={16} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -293,7 +297,7 @@ export default function CommandPalette() {
             aria-label="Search pages, problems, learning paths, or actions"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Jump to a page, problem, learning path, or action…"
+            placeholder="Search pages, problems, paths, or actions"
             className="min-w-0 flex-1 bg-transparent text-sm text-primary placeholder:text-muted focus:outline-hidden"
           />
           {query && (
@@ -304,19 +308,18 @@ export default function CommandPalette() {
                 inputRef.current?.focus();
               }}
               aria-label="Clear search query"
-              className="rounded-lg p-1 text-muted transition hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
+              className="rounded-lg p-1 text-muted transition-colors hover:text-primary"
             >
-              <X size={14}/>
+              <X size={16} strokeWidth={1.5} />
             </button>
           )}
           <button
             type="button"
             onClick={closeCommandPalette}
             aria-label="Close command palette"
-            className="rounded-lg border px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted transition hover:text-primary"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="ca-kbd transition-colors hover:text-primary"
           >
-            ESC
+            Esc
           </button>
         </div>
 
@@ -328,13 +331,13 @@ export default function CommandPalette() {
           className="flex-1 overflow-y-auto p-2"
         >
           {grouped.length ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {grouped.map((section) => (
                 <div key={section.group}>
-                  <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                  <p className="px-3 py-1 text-xs font-medium text-muted">
                     {section.group}
                   </p>
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     {section.items.map(({ item, flatIndex }) => {
                       const isActive = flatIndex === safeIndex;
                       const badgeStyle = item.badgeTone === 'easy'
@@ -343,7 +346,7 @@ export default function CommandPalette() {
                           ? 'difficulty-medium'
                           : item.badgeTone === 'hard'
                             ? 'difficulty-hard'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+                            : 'tag-pill';
                       return (
                         <button
                           key={item.id}
@@ -354,25 +357,21 @@ export default function CommandPalette() {
                           data-active={isActive}
                           onMouseEnter={() => setActiveIndex(flatIndex)}
                           onClick={item.onSelect}
-                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${isActive ? 'cmd-item-active' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.03]'}`}
+                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${isActive ? 'cmd-item-active' : 'hover:bg-black/5 dark:hover:bg-white/5'}`}
                         >
-                          <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-muted"
-                            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                            aria-hidden="true"
-                          >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center text-muted" aria-hidden="true">
                             {item.icon}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-bold text-primary">{item.title}</span>
-                            <span className="mt-0.5 block truncate text-[11px] text-muted">{item.subtitle}</span>
+                            <span className="block truncate text-sm font-medium text-primary">{item.title}</span>
+                            <span className="block truncate text-xs text-muted">{item.subtitle}</span>
                           </span>
                           {item.badge && (
-                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeStyle}`}>
+                            <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${badgeStyle}`}>
                               {item.badge}
                             </span>
                           )}
-                          {isActive && <CornerDownLeft size={13} className="shrink-0 themed-link" aria-hidden="true"/>}
+                          {isActive && <CornerDownLeft size={14} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />}
                         </button>
                       );
                     })}
@@ -383,9 +382,9 @@ export default function CommandPalette() {
           ) : (
             <EmptyState
               compact
-              icon={<Search size={18}/>}
-              title={`No matches for “${query}”`}
-              description="Try searching by problem title, topic (e.g. Array, Tree), difficulty, or page name."
+              icon={<Search size={16} strokeWidth={1.5} />}
+              title={`No matches for "${query}"`}
+              description="Try searching by problem title, topic, difficulty, or page name"
               action={
                 <button
                   type="button"
@@ -393,7 +392,7 @@ export default function CommandPalette() {
                     setQuery('');
                     inputRef.current?.focus();
                   }}
-                  className="btn-secondary py-1.5 text-xs"
+                  className="btn-secondary text-xs"
                 >
                   Clear search
                 </button>
@@ -403,7 +402,7 @@ export default function CommandPalette() {
         </div>
 
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-[10px] text-muted"
+          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
           <div className="flex flex-wrap items-center gap-3">
@@ -411,7 +410,7 @@ export default function CommandPalette() {
             <span><kbd className="ca-kbd">Enter</kbd> Select</span>
             <span><kbd className="ca-kbd">Esc</kbd> Close</span>
           </div>
-          <span role="status" aria-live="polite" className="tabular-nums">
+          <span role="status" aria-live="polite" className="font-mono tabular-nums">
             {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
           </span>
         </div>

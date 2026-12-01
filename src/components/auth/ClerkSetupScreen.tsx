@@ -36,7 +36,7 @@ export default function ClerkSetupScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div
-        className="max-w-xl w-full rounded-3xl border p-8 shadow-2xl backdrop-blur-xl animate-in fade-in"
+        className="max-w-xl w-full rounded-2xl border p-8 animate-in fade-in"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -44,9 +44,9 @@ export default function ClerkSetupScreen() {
       >
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
-            <PrismMark size={56} className="brand-mark-pulse" />
+            <PrismMark size={56} />
           </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-primary">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-primary">
             Clerk Authentication Ready
           </h1>
           <p className="mt-2 text-xs text-muted">
@@ -55,13 +55,13 @@ export default function ClerkSetupScreen() {
         </div>
 
         {/* Quick Connect Key Input */}
-        <div className="rounded-2xl border p-5 mb-6" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+        <div className="rounded-xl border p-5 mb-6" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-start gap-3 mb-4">
             <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 shrink-0">
               <Key size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-primary mb-0.5">
+              <h2 className="text-sm font-medium text-primary mb-0.5">
                 Quick Connect Publishable Key
               </h2>
               <p className="text-xs text-muted leading-relaxed">
@@ -80,7 +80,7 @@ export default function ClerkSetupScreen() {
                   if (error) setError(null);
                 }}
                 placeholder="pk_test_..."
-                className="w-full rounded-xl border px-3.5 py-2.5 font-mono text-xs text-primary transition focus:outline-hidden"
+                className="w-full rounded-xl border px-3.5 py-2.5 font-mono text-xs text-primary transition-colors focus:outline-hidden"
                 style={{
                   background: 'var(--ca-surface)',
                   borderColor: error ? '#f43f5e' : 'var(--ca-border)',
@@ -89,20 +89,20 @@ export default function ClerkSetupScreen() {
             </div>
 
             {error && (
-              <p className="text-[11px] text-rose-500 flex items-center gap-1.5 font-medium">
+              <p className="text-xs text-rose-500 flex items-center gap-1.5 font-medium">
                 <AlertCircle size={13} /> {error}
               </p>
             )}
 
             {saved && (
-              <p className="text-[11px] text-emerald-500 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 size={13} /> Key saved! Reloading application…
+              <p className="text-xs text-emerald-500 flex items-center gap-1.5 font-medium">
+                <CheckCircle2 size={13} /> Key saved. Reloading application…
               </p>
             )}
 
             <button
               type="submit"
-              className="button-primary w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold shadow-md transition"
+              className="button-primary w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-medium transition-colors"
             >
               <span>Activate Clerk</span>
               <ArrowRight size={14} />
@@ -111,9 +111,9 @@ export default function ClerkSetupScreen() {
         </div>
 
         {/* Instructions */}
-        <div className="rounded-2xl border p-4 mb-6 space-y-2.5 text-xs text-muted" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-          <p className="font-semibold text-primary">Required API Keys:</p>
-          <div className="space-y-1.5 font-mono text-[11px]">
+        <div className="rounded-xl border p-4 mb-6 space-y-2.5 text-xs text-muted" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+          <p className="font-medium text-primary">Required API Keys:</p>
+          <div className="space-y-1.5 font-mono text-xs">
             <p className="text-indigo-400">1. Frontend: VITE_CLERK_PUBLISHABLE_KEY=pk_test_...</p>
             <p className="text-emerald-400">2. Backend: CLERK_SECRET_KEY=sk_test_...</p>
           </div>

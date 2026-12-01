@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import { streamCoach, type CoachRequest, type CoachResult } from '../../services/aiService';
 import ConfirmDialog from '../ui/ConfirmDialog';
@@ -87,7 +87,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
   const canApply = Boolean(edit && source?.code === code && source?.language === language && code?.includes(edit.oldText));
   return (
     <section aria-label={title} aria-busy={busy} className="space-y-3">
-      <h2 className="flex items-center gap-2 text-sm font-bold text-primary"><Sparkles size={15} /> {title}</h2>
+      <h2 className="flex items-center gap-2 text-sm font-medium text-primary"><MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> {title}</h2>
       {status && <p className="text-xs text-muted">{status.credits.remaining} / {status.credits.limit} credits</p>}
       {statusError && <p className="text-xs text-muted">{statusError} <button type="button" className="themed-link underline"
         onClick={() => void refreshStatus(scorecard)}>Retry</button></p>}

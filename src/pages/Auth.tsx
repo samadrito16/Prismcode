@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, KeyRound, LoaderCircle, Mail, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, KeyRound, LoaderCircle, Mail, UserRound, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useClerk } from '@clerk/react';
 import ErrorAlert from '../components/ui/ErrorAlert';
@@ -309,27 +309,26 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
   return (
     <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      {/* Authentic Single-Card Frosted Glassmorphism Modal */}
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-[32px] p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 animate-in fade-in duration-200">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition backdrop-blur-md"
+            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
             aria-label="Close"
           >
             <X size={16} />
           </button>
         )}
 
-        {/* Top Centered Glowing Brand Icon Badge */}
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15 backdrop-blur-md shadow-lg shadow-black/5">
-          <PrismMark size={32} className="brand-mark-pulse" />
+        {/* Top Centered Brand Icon Badge */}
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
+          <PrismMark size={28} />
         </div>
 
         {/* Title & Subtitle */}
         <div className="mt-4 text-center">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
             {mode === 'register' ? 'Create your account' : 'Welcome back'}
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -341,7 +340,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
         {fromLocation && (
           <div className="mt-3.5 flex items-center justify-center gap-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3.5 py-2 text-xs text-indigo-700 dark:text-indigo-300 animate-in fade-in">
-            <Sparkles size={14} className="shrink-0 text-indigo-500 dark:text-indigo-400" />
+            <KeyRound size={14} className="shrink-0 text-indigo-500 dark:text-indigo-400" />
             <span>Sign in to access this feature</span>
           </div>
         )}
@@ -354,9 +353,9 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             aria-selected={mode === 'login'}
             disabled={isSubmitting}
             onClick={() => switchMode('login')}
-            className={`rounded-full py-1.5 text-xs font-semibold transition-all ${
+            className={`rounded-full py-1.5 text-xs font-medium transition-colors ${
               mode === 'login'
-                ? 'glass-auth-tab-active shadow-xs'
+                ? 'glass-auth-tab-active'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
@@ -368,9 +367,9 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             aria-selected={mode === 'register'}
             disabled={isSubmitting || isOAuthSubmitting !== null}
             onClick={() => switchMode('register')}
-            className={`rounded-full py-1.5 text-xs font-semibold transition-all ${
+            className={`rounded-full py-1.5 text-xs font-medium transition-colors ${
               mode === 'register'
-                ? 'glass-auth-tab-active shadow-xs'
+                ? 'glass-auth-tab-active'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
@@ -411,14 +410,14 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
           </button>
         </div>
 
-        {/* Subtle Frosted Divider */}
+        {/* Divider */}
         <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-300/60 dark:border-white/10" />
           </div>
-          <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
-            <span className="rounded-full bg-white/70 dark:bg-slate-900/70 px-2.5 py-0.5 font-medium text-slate-500 dark:text-slate-400 backdrop-blur-md border border-slate-200/50 dark:border-white/10">
-              or continue with email
+          <div className="relative flex justify-center text-xs">
+            <span className="rounded-full bg-white/80 dark:bg-slate-900/80 px-2.5 py-0.5 font-medium text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-white/10">
+              Or continue with email
             </span>
           </div>
         </div>
@@ -454,7 +453,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
                 />
               </div>
               {fieldErrors.name && (
-                <span className="mt-1 ml-3 block text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                <span className="mt-1 ml-3 block text-xs font-medium text-rose-600 dark:text-rose-400">
                   {fieldErrors.name}
                 </span>
               )}
@@ -480,7 +479,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
               />
             </div>
             {fieldErrors.email && (
-              <span className="mt-1 ml-3 block text-[11px] font-medium text-rose-600 dark:text-rose-400">
+              <span className="mt-1 ml-3 block text-xs font-medium text-rose-600 dark:text-rose-400">
                 {fieldErrors.email}
               </span>
             )}
@@ -505,7 +504,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
               />
             </div>
             {fieldErrors.password && (
-              <span className="mt-1 ml-3 block text-[11px] font-medium text-rose-600 dark:text-rose-400">
+              <span className="mt-1 ml-3 block text-xs font-medium text-rose-600 dark:text-rose-400">
                 {fieldErrors.password}
               </span>
             )}
@@ -514,7 +513,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
                 <Link
                   to="/forgot-password"
                   state={location.state}
-                  className="text-[11px] font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors"
                 >
                   Forgot password?
                 </Link>
@@ -542,7 +541,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
                 />
               </div>
               {fieldErrors.confirmPassword && (
-                <span className="mt-1 ml-3 block text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                <span className="mt-1 ml-3 block text-xs font-medium text-rose-600 dark:text-rose-400">
                   {fieldErrors.confirmPassword}
                 </span>
               )}
@@ -552,7 +551,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
           <button
             type="submit"
             disabled={isSubmitting || isOAuthSubmitting !== null}
-            className="glass-auth-submit-btn w-full mt-3 py-2.5 px-4 font-semibold text-xs sm:text-sm active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+            className="glass-auth-submit-btn w-full mt-3 py-2.5 px-4 font-medium text-xs sm:text-sm disabled:opacity-60 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <>
@@ -567,7 +566,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             )}
           </button>
 
-          <p className="mt-3 text-center text-[10px] sm:text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             By continuing, you agree to PrismCode&rsquo;s{' '}
             <Link to="/terms" className="themed-link underline font-medium">Terms</Link>
             {' '}and{' '}

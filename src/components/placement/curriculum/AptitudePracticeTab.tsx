@@ -1,12 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { AiCoachDisclosure } from '../../ai/FocusedAiCoach';
 import {
+  BookOpen,
   Brain,
   CheckCircle2,
   ChevronDown,
   Filter,
   Search,
-  Sparkles,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -56,7 +56,7 @@ export default function AptitudePracticeTab() {
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header Info */}
       <div
-        className="rounded-2xl border p-5 shadow-xs"
+        className="rounded-xl border p-5"
         style={{
           borderColor: 'var(--ca-border)',
           backgroundColor: 'var(--ca-surface)',
@@ -64,35 +64,35 @@ export default function AptitudePracticeTab() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-500 border border-blue-500/20">
-              <Brain size={12} />
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500 border border-blue-500/20">
+              <Brain size={14} strokeWidth={1.5} />
               <span>Campus Aptitude Mastery</span>
             </div>
-            <h2 className="mt-2 text-lg sm:text-xl font-bold text-primary">
-              Quantitative, Logical Reasoning & Verbal Curriculum
+            <h2 className="mt-2 text-lg sm:text-xl font-medium text-primary">
+              Quantitative, Logical Reasoning &amp; Verbal Curriculum
             </h2>
             <p className="mt-1 text-xs text-muted max-w-2xl">
-              Targeted practice questions with verified step-by-step mathematical derivations and formula shortcuts. Master time-saving LCM and ratio techniques used in TCS NQT, Wipro, and Infosys elimination rounds.
+              Targeted practice questions with step-by-step mathematical derivations and formula shortcuts for TCS NQT, Wipro, and Infosys rounds.
             </p>
           </div>
 
           <div
-            className="flex items-center gap-4 rounded-xl border p-3 text-center self-start sm:self-auto"
+            className="flex items-center gap-4 rounded-xl border p-3 text-center self-start sm:self-auto tabular-nums"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface-muted)',
             }}
           >
             <div>
-              <div className="text-[10px] text-muted uppercase font-bold">Total Bank</div>
-              <div className="text-xl font-extrabold text-primary">
+              <div className="text-xs text-muted font-medium">Total bank</div>
+              <div className="text-xl font-medium text-primary">
                 {APTITUDE_QUESTION_BANK.length}
               </div>
             </div>
             <div className="h-8 w-px bg-slate-200 dark:bg-neutral-800" />
             <div>
-              <div className="text-[10px] text-muted uppercase font-bold">Solved</div>
-              <div className="text-xl font-extrabold text-emerald-500">
+              <div className="text-xs text-muted font-medium">Solved</div>
+              <div className="text-xl font-medium text-emerald-500">
                 {Object.keys(userAnswers).length}
               </div>
             </div>
@@ -121,8 +121,8 @@ export default function AptitudePracticeTab() {
                 backgroundColor: selectedSection === sec.id ? 'var(--ca-surface-muted)' : 'var(--ca-surface)',
                 borderColor: selectedSection === sec.id ? 'var(--ca-accent, #3b82f6)' : 'var(--ca-border)',
               }}
-              className={`rounded-xl border px-3.5 py-1.5 font-bold whitespace-nowrap transition-all ${
-                selectedSection === sec.id ? 'text-primary shadow-xs' : 'text-muted hover:text-primary'
+              className={`rounded-lg border px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors ${
+                selectedSection === sec.id ? 'text-primary' : 'text-muted hover:text-primary'
               }`}
             >
               {sec.label}
@@ -132,13 +132,13 @@ export default function AptitudePracticeTab() {
 
         {/* Search */}
         <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted opacity-60" />
+          <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
             placeholder="Search subtopic or question..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
+            className="w-full rounded-lg border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -149,9 +149,9 @@ export default function AptitudePracticeTab() {
 
       {/* Subtopic Filter Chips */}
       {subtopics.length > 2 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
-          <span className="text-muted flex items-center gap-1 font-semibold pr-1">
-            <Filter size={11} /> Topic:
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          <span className="text-muted flex items-center gap-1 font-medium pr-1">
+            <Filter size={12} strokeWidth={1.5} /> Topic:
           </span>
           {subtopics.map((st) => (
             <button
@@ -160,7 +160,7 @@ export default function AptitudePracticeTab() {
               onClick={() => setSelectedSubtopic(st)}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors border ${
                 selectedSubtopic === st
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                  ? 'btn-primary'
                   : 'text-muted hover:text-primary'
               }`}
               style={{
@@ -184,7 +184,7 @@ export default function AptitudePracticeTab() {
           return (
             <div
               key={q.id}
-              className="rounded-2xl border p-5 shadow-xs transition-all space-y-4"
+              className="rounded-xl border p-5 transition-colors space-y-4"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -194,7 +194,7 @@ export default function AptitudePracticeTab() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--ca-border)' }}>
                 <div className="flex items-center gap-2">
                   <span
-                    className="flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold"
+                    className="flex h-6 w-6 items-center justify-center rounded-md text-xs font-medium tabular-nums"
                     style={{
                       backgroundColor: 'var(--ca-surface-muted)',
                       color: 'var(--ca-text)',
@@ -202,11 +202,11 @@ export default function AptitudePracticeTab() {
                   >
                     {qIdx + 1}
                   </span>
-                  <span className="text-xs font-bold text-primary">
+                  <span className="text-xs font-medium text-primary">
                     {q.subtopic}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.2 text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                       q.difficulty === 'Easy'
                         ? 'text-emerald-500 bg-emerald-500/10'
                         : q.difficulty === 'Medium'
@@ -218,15 +218,15 @@ export default function AptitudePracticeTab() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-muted">
+                <div className="flex items-center gap-2 text-xs text-muted tabular-nums">
                   <span>+{q.marks} Marks</span>
                   {userAnswer && (
                     <span
-                      className={`inline-flex items-center gap-1 font-bold ${
+                      className={`inline-flex items-center gap-1 font-medium ${
                         isCorrect ? 'text-emerald-500' : 'text-rose-500'
                       }`}
                     >
-                      {isCorrect ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                      {isCorrect ? <CheckCircle2 size={14} strokeWidth={1.5} /> : <XCircle size={14} strokeWidth={1.5} />}
                       {isCorrect ? 'Correct' : 'Incorrect'}
                     </span>
                   )}
@@ -265,14 +265,14 @@ export default function AptitudePracticeTab() {
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectOption(q.id, opt.id)}
-                      className="flex items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition-all hover:opacity-90"
+                      className="flex items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition-colors hover:opacity-90"
                       style={{
                         borderColor: borderStyle,
                         backgroundColor: bgStyle,
                       }}
                     >
                       <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-bold text-[10px] ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-medium text-xs ${
                           isThisCorrect && userAnswer
                             ? 'bg-emerald-600 text-white'
                             : isSelected && !isThisCorrect
@@ -293,16 +293,16 @@ export default function AptitudePracticeTab() {
                 <button
                   type="button"
                   onClick={() => toggleSolution(q.id)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors"
+                  className="flex items-center gap-1.5 text-xs font-medium text-blue-500 hover:text-blue-400 transition-colors"
                 >
-                  <Sparkles size={13} />
+                  <BookOpen size={14} strokeWidth={1.5} />
                   <span>{isRevealed ? 'Hide Derivation & Shortcut' : 'Show Step-by-Step Derivation & Shortcut'}</span>
-                  <ChevronDown size={14} className={`transition-transform ${isRevealed ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} strokeWidth={1.5} className={`transition-transform ${isRevealed ? 'rotate-180' : ''}`} />
                 </button>
 
                 {userAnswer && !isRevealed && (
-                  <span className="text-[11px] text-muted">
-                    Correct Option: <strong className="text-emerald-500">{q.correctOptionId}</strong>
+                  <span className="text-xs text-muted">
+                    Correct Option: <span className="font-medium text-emerald-500">{q.correctOptionId}</span>
                   </span>
                 )}
               </div>
@@ -316,9 +316,9 @@ export default function AptitudePracticeTab() {
                     borderColor: 'var(--ca-border)',
                   }}
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-primary">
-                    <Zap size={14} className="text-amber-500" />
-                    <span>Explanation & Derivation Steps</span>
+                  <div className="flex items-center gap-1.5 font-medium text-primary">
+                    <Zap size={14} strokeWidth={1.5} className="text-amber-500" />
+                    <span>Explanation &amp; Derivation Steps</span>
                   </div>
                   <p className="text-muted leading-relaxed">{q.explanation.summary}</p>
                   <ul className="list-disc pl-4 space-y-1 text-muted leading-relaxed">
@@ -329,13 +329,13 @@ export default function AptitudePracticeTab() {
 
                   {q.explanation.formulaOrShortcut && (
                     <div
-                      className="mt-2 rounded-lg p-2.5 font-mono text-[11px] text-primary border"
+                      className="mt-2 rounded-lg p-2.5 font-mono text-xs text-primary border"
                       style={{
                         backgroundColor: 'var(--ca-surface)',
                         borderColor: 'var(--ca-border)',
                       }}
                     >
-                      <span className="font-bold text-blue-500">Shortcut / Formula: </span>
+                      <span className="font-medium text-blue-500">Shortcut / Formula: </span>
                       {q.explanation.formulaOrShortcut}
                     </div>
                   )}

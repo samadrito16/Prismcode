@@ -10,13 +10,12 @@ import {
   Clock,
   Code2,
   Compass,
+  FileText,
   GraduationCap,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
   TrendingUp,
   XCircle,
-  Zap,
 } from 'lucide-react';
 import { AssessmentReport, CompanyAssessment, type CodingSubmissionResult } from '../../types/placement';
 import { FocusedAiCoach } from '../ai/FocusedAiCoach';
@@ -102,23 +101,23 @@ export default function ScorecardView({
           backgroundColor: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
         }}
-        className="relative overflow-hidden rounded-3xl border p-6 sm:p-8 shadow-xs"
+        className="relative overflow-hidden rounded-2xl border p-6 sm:p-8"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           {/* Left: Company & Assessment Details */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
               <span
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold text-white shadow-xs"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-base font-medium text-white"
                 style={{ backgroundColor: company?.brandColor || '#3b82f6' }}
               >
                 {report.companyName.charAt(0)}
               </span>
               <div>
-                <span className="text-xs font-semibold text-muted">
-                  {company?.shortName || report.companyName} • Placement Simulation
+                <span className="text-xs font-medium text-muted">
+                  {company?.shortName || report.companyName} &middot; Placement Simulation
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-primary">
+                <h1 className="font-display text-xl sm:text-2xl font-medium text-primary">
                   {report.assessmentTitle}
                 </h1>
               </div>
@@ -127,9 +126,9 @@ export default function ScorecardView({
             {/* Verdict Badge */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold border shadow-xs ${report.verdictTier.badgeColor}`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium border ${report.verdictTier.badgeColor}`}
               >
-                <Award size={14} />
+                <Award size={14} strokeWidth={1.5} />
                 <span>Verdict: {report.verdictTier.trackName}</span>
               </div>
               <span className="text-xs text-muted">
@@ -144,18 +143,18 @@ export default function ScorecardView({
               backgroundColor: 'var(--ca-surface-muted)',
               borderColor: 'var(--ca-border)',
             }}
-            className="flex items-center gap-4 sm:gap-6 rounded-2xl border p-4 shadow-xs"
+            className="flex items-center gap-4 sm:gap-6 rounded-xl border p-4 tabular-nums"
           >
             {/* Score */}
             <div className="text-center px-2">
-              <div className="text-[11px] font-medium text-muted">Total Score</div>
-              <div className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-primary">
+              <div className="text-xs font-medium text-muted">Total Score</div>
+              <div className="mt-0.5 font-display text-2xl sm:text-3xl font-medium text-primary">
                 {report.totalScore}
-                <span className="text-sm font-semibold text-muted opacity-70">
+                <span className="text-sm font-medium text-muted opacity-70">
                   /{report.maxScore}
                 </span>
               </div>
-              <div className="mt-0.5 text-xs font-bold text-blue-500">
+              <div className="mt-0.5 text-xs font-medium text-blue-500">
                 {report.percentage}% Accuracy
               </div>
             </div>
@@ -174,8 +173,8 @@ export default function ScorecardView({
           style={{ borderColor: 'var(--ca-border)' }}
           className="mt-6 border-t pt-4"
         >
-          <div className="text-xs font-bold uppercase tracking-wider text-muted mb-2">
-            Assessment Diagnostic Summary
+          <div className="text-xs font-medium text-muted mb-2">
+            Assessment diagnostic summary
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {report.summaryFeedback.map((fb, idx) => (
@@ -183,7 +182,7 @@ export default function ScorecardView({
                 key={idx}
                 className="flex items-start gap-2 text-xs text-primary"
               >
-                <Sparkles size={13} className="shrink-0 text-blue-500 mt-0.5" />
+                <CheckCircle2 size={14} strokeWidth={1.5} className="shrink-0 text-blue-500 mt-0.5" />
                 <span>{fb}</span>
               </div>
             ))}
@@ -199,27 +198,27 @@ export default function ScorecardView({
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-medium transition-colors ${
             activeTab === 'overview'
               ? 'border-blue-500 text-blue-500'
               : 'border-transparent text-muted hover:text-primary'
           }`}
         >
-          <TrendingUp size={14} />
-          <span>Section & Topic Breakdown</span>
+          <TrendingUp size={14} strokeWidth={1.5} />
+          <span>Section &amp; Topic Breakdown</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('review')}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-medium transition-colors ${
             activeTab === 'review'
               ? 'border-blue-500 text-blue-500'
               : 'border-transparent text-muted hover:text-primary'
           }`}
         >
-          <BookOpen size={14} />
-          <span>Detailed Solutions & Code Review</span>
+          <BookOpen size={14} strokeWidth={1.5} />
+          <span>Detailed Solutions &amp; Code Review</span>
         </button>
       </div>
 
@@ -228,8 +227,8 @@ export default function ScorecardView({
         <div className="space-y-6">
           {/* Sectional Performance Grid */}
           <div>
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-muted mb-3">
-              Sectional Scorecard
+            <h3 className="font-display text-sm font-medium text-muted mb-3">
+              Sectional scorecard
             </h3>
             <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {report.sectionalReports.map((sec) => (
@@ -239,33 +238,33 @@ export default function ScorecardView({
                     backgroundColor: 'var(--ca-surface)',
                     borderColor: 'var(--ca-border)',
                   }}
-                  className="rounded-2xl border p-4 shadow-xs"
+                  className="rounded-xl border p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary truncate">
+                    <span className="text-xs font-medium text-primary truncate">
                       {sec.sectionTitle}
                     </span>
                     {sec.clearedCutoff ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-500 border border-emerald-500/20">
-                        <CheckCircle2 size={11} />
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
+                        <CheckCircle2 size={12} strokeWidth={1.5} />
                         Cleared
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-500 border border-rose-500/20">
-                        <XCircle size={11} />
+                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-500 border border-rose-500/20">
+                        <XCircle size={12} strokeWidth={1.5} />
                         Cutoff Missed
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-3 flex items-baseline justify-between">
-                    <div className="font-display text-xl font-bold text-primary">
+                  <div className="mt-3 flex items-baseline justify-between tabular-nums">
+                    <div className="font-display text-xl font-medium text-primary">
                       {sec.score}
                       <span className="text-xs font-normal text-muted opacity-70">
                         /{sec.maxScore}
                       </span>
                     </div>
-                    <div className="text-xs font-semibold text-muted">
+                    <div className="text-xs font-medium text-muted">
                       {sec.percentage}%
                     </div>
                   </div>
@@ -276,14 +275,14 @@ export default function ScorecardView({
                     className="mt-2.5 h-1.5 w-full rounded-full overflow-hidden"
                   >
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded-full transition-[width] duration-300 ${
                         sec.clearedCutoff ? 'bg-emerald-500' : 'bg-rose-500'
                       }`}
                       style={{ width: `${Math.min(100, sec.percentage)}%` }}
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-muted">
+                  <div className="mt-3 flex items-center justify-between text-xs text-muted tabular-nums">
                     <span>Attempted: {sec.attemptedQuestions}/{sec.totalQuestions}</span>
                     <span>Correct: {sec.correctAnswers}</span>
                   </div>
@@ -294,8 +293,8 @@ export default function ScorecardView({
 
           {/* Topic Diagnostic Matrix */}
           <div>
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-muted mb-3">
-              Topic Strengths & Focus Areas
+            <h3 className="font-display text-sm font-medium text-muted mb-3">
+              Topic strengths &amp; focus areas
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               {report.topicDiagnostics.map((topic) => (
@@ -305,14 +304,14 @@ export default function ScorecardView({
                     backgroundColor: 'var(--ca-surface)',
                     borderColor: 'var(--ca-border)',
                   }}
-                  className="rounded-2xl border p-4 shadow-xs"
+                  className="rounded-xl border p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary">
+                    <span className="text-xs font-medium text-primary">
                       {topic.subjectTitle}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                         topic.strength === 'Strong'
                           ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                           : topic.strength === 'Moderate'
@@ -324,11 +323,11 @@ export default function ScorecardView({
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between text-xs text-muted">
+                  <div className="mt-2.5 flex items-center justify-between text-xs text-muted tabular-nums">
                     <span>
                       Score: {topic.correct} / {topic.total}
                     </span>
-                    <span className="font-bold text-primary">
+                    <span className="font-medium text-primary">
                       {topic.percentage}%
                     </span>
                   </div>
@@ -338,7 +337,7 @@ export default function ScorecardView({
                     className="mt-2 h-1.5 w-full rounded-full overflow-hidden"
                   >
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded-full transition-[width] duration-300 ${
                         topic.strength === 'Strong'
                           ? 'bg-emerald-500'
                           : topic.strength === 'Moderate'
@@ -375,9 +374,9 @@ export default function ScorecardView({
                       ? 'var(--ca-accent, #3b82f6)'
                       : 'var(--ca-border)',
                 }}
-                className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   selectedSectionIdx === idx
-                    ? 'text-primary shadow-xs font-bold'
+                    ? 'text-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
@@ -398,7 +397,7 @@ export default function ScorecardView({
                     backgroundColor: 'var(--ca-surface)',
                     borderColor: 'var(--ca-border)',
                   }}
-                  className="rounded-2xl border overflow-hidden shadow-xs"
+                  className="rounded-xl border overflow-hidden"
                 >
                   {/* Question Summary Bar */}
                   <div
@@ -411,16 +410,16 @@ export default function ScorecardView({
                           backgroundColor: 'var(--ca-surface-muted)',
                           color: 'var(--ca-text)',
                         }}
-                        className="flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-xs font-medium tabular-nums"
                       >
                         {qIdx + 1}
                       </span>
                       <div>
-                        <div className="text-xs font-semibold text-primary line-clamp-1">
+                        <div className="text-xs font-medium text-primary line-clamp-1">
                           {q.type === 'mcq' ? q.question : q.title}
                         </div>
-                        <div className="text-[11px] text-muted">
-                          {q.subtopic} • {q.marks} Marks
+                        <div className="text-xs text-muted tabular-nums">
+                          {q.subtopic} &middot; {q.marks} Marks
                         </div>
                       </div>
                     </div>
@@ -428,6 +427,7 @@ export default function ScorecardView({
                     <div className="flex items-center gap-2">
                       <ChevronDown
                         size={16}
+                        strokeWidth={1.5}
                         className={`text-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                       />
                     </div>
@@ -478,7 +478,7 @@ export default function ScorecardView({
                                   className="flex items-start gap-2.5 rounded-xl border p-3"
                                 >
                                   <span
-                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-bold text-[10px] ${
+                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-medium text-xs ${
                                       isCorrect
                                         ? 'bg-emerald-600 text-white'
                                         : 'bg-neutral-500/20 text-muted'
@@ -490,8 +490,8 @@ export default function ScorecardView({
                                     {opt.text}
                                   </span>
                                   {isCorrect && (
-                                    <span className="font-bold text-emerald-500 text-[10px] uppercase tracking-wide">
-                                      Correct Option
+                                    <span className="font-medium text-emerald-500 text-xs">
+                                      Correct
                                     </span>
                                   )}
                                 </div>
@@ -507,9 +507,9 @@ export default function ScorecardView({
                             }}
                             className="rounded-xl border p-4 space-y-2 text-primary"
                           >
-                            <div className="flex items-center gap-1.5 font-bold text-blue-500 text-xs">
-                              <Sparkles size={13} />
-                              <span>Step-by-Step Derivation & Solution</span>
+                            <div className="flex items-center gap-1.5 font-medium text-blue-500 text-xs">
+                              <FileText size={14} strokeWidth={1.5} />
+                              <span>Step-by-Step Derivation &amp; Solution</span>
                             </div>
                             <p className="leading-relaxed text-muted">{q.explanation.summary}</p>
                             <ul className="list-disc pl-4 space-y-1 text-muted">
@@ -523,9 +523,9 @@ export default function ScorecardView({
                                   backgroundColor: 'var(--ca-surface-muted)',
                                   borderColor: 'var(--ca-border)',
                                 }}
-                                className="mt-2 rounded-lg p-2 font-mono text-[11px] text-primary border"
+                                className="mt-2 rounded-lg p-2 font-mono text-xs text-primary border"
                               >
-                                <span className="font-bold text-blue-500">Shortcut / Formula: </span>
+                                <span className="font-medium text-blue-500">Shortcut / Formula: </span>
                                 {q.explanation.formulaOrShortcut}
                               </div>
                             )}
@@ -551,7 +551,7 @@ export default function ScorecardView({
                                   backgroundColor: 'var(--ca-surface-muted)',
                                   borderColor: 'var(--ca-border)',
                                 }}
-                                className="border-b px-4 py-1.5 text-[11px] font-mono text-muted"
+                                className="border-b px-4 py-1.5 text-xs font-mono text-muted"
                               >
                                 Reference Solution ({q.referenceCode.language})
                               </div>
@@ -568,7 +568,7 @@ export default function ScorecardView({
                             }}
                             className="rounded-xl border p-3.5 text-primary"
                           >
-                            <span className="font-bold text-primary">Explanation: </span>
+                            <span className="font-medium text-primary">Explanation: </span>
                             <span className="text-muted">{q.explanation.summary}</span>
                           </div>
                         </div>

@@ -16,7 +16,6 @@ import {
   Moon,
   Share2,
   Sliders,
-  Sparkles,
   Sun,
   Target,
   UserCheck,
@@ -46,7 +45,7 @@ function PrivacyToggle({
 }) {
   return (
     <div
-      className="group flex items-start justify-between gap-4 p-3.5 rounded-xl border transition-all duration-150 hover:bg-slate-500/[0.03]"
+      className="group flex items-start justify-between gap-4 p-3.5 rounded-xl border transition-colors hover:bg-slate-500/[0.03]"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="flex items-start gap-3 min-w-0">
@@ -56,8 +55,8 @@ function PrivacyToggle({
           </span>
         )}
         <div>
-          <p className="text-xs font-semibold text-primary">{label}</p>
-          <p className="mt-0.5 text-[11px] text-muted leading-relaxed">{description}</p>
+          <p className="text-xs font-medium text-primary">{label}</p>
+          <p className="mt-0.5 text-xs text-muted leading-relaxed">{description}</p>
         </div>
       </div>
       <button
@@ -102,7 +101,7 @@ export default function Settings() {
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">
             Settings & Preferences
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
@@ -116,14 +115,14 @@ export default function Settings() {
         <section aria-labelledby="settings-appearance-title">
           <h2
             id="settings-appearance-title"
-            className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight mb-6"
+            className="text-xl sm:text-2xl font-semibold text-primary tracking-tight mb-6"
           >
             Appearance
           </h2>
 
           <div>
             <div
-              className="flex items-center justify-between p-4 rounded-xl border transition-all"
+              className="flex items-center justify-between p-4 rounded-xl border transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div className="flex items-center gap-3">
@@ -135,8 +134,8 @@ export default function Settings() {
                   )}
                 </span>
                 <div>
-                  <p className="text-xs font-semibold text-primary">Dark mode</p>
-                  <p className="text-[11px] text-muted leading-relaxed">
+                  <p className="text-xs font-medium text-primary">Dark mode</p>
+                  <p className="text-xs text-muted leading-relaxed">
                     {theme === 'dark'
                       ? 'Dark theme is active across the interface.'
                       : 'Light theme is active across the interface.'}
@@ -154,7 +153,7 @@ export default function Settings() {
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
                     theme === 'dark' ? 'translate-x-4' : 'translate-x-0'
                   }`}
                 />
@@ -176,15 +175,15 @@ export default function Settings() {
                     onClick={() => setPalette(item.id)}
                     aria-pressed={selected}
                     title={`${item.name} — ${item.description}`}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-all ${
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-colors ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20 shadow-xs'
+                        ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
                         : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className="relative flex h-3 w-3 shrink-0 overflow-hidden rounded-full border border-black/15 shadow-xs dark:border-white/20"
+                        className="relative flex h-3 w-3 shrink-0 overflow-hidden rounded-full border border-black/15 dark:border-white/20"
                         style={{ background: panelBg }}
                         aria-hidden="true"
                       >
@@ -193,7 +192,7 @@ export default function Settings() {
                           style={{ background: accentBg }}
                         />
                       </span>
-                      <span className="truncate text-xs font-semibold">
+                      <span className="truncate text-xs font-medium">
                         {item.name}
                       </span>
                     </div>
@@ -208,8 +207,8 @@ export default function Settings() {
             {/* Font Size Selection */}
             <div className="mt-8 pt-6 border-t" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="mb-3">
-                <p className="text-xs font-semibold text-primary">Font size</p>
-                <p className="text-[11px] text-muted leading-relaxed">
+                <p className="text-xs font-medium text-primary">Font size</p>
+                <p className="text-xs text-muted leading-relaxed">
                   Adjust the text scale across the entire interface.
                 </p>
               </div>
@@ -245,18 +244,18 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontSize(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-all ${
+                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20 shadow-xs'
+                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
                           : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-primary">
+                          <span className="text-sm font-medium text-primary">
                             {item.name}
                           </span>
-                          <span className="font-mono text-[10px] text-muted font-bold px-1.5 py-0.5 rounded-md bg-slate-500/10">
+                          <span className="font-mono text-xs text-muted font-medium px-1.5 py-0.5 rounded-md bg-slate-500/10 tabular-nums">
                             {item.scale}
                           </span>
                         </div>
@@ -271,7 +270,7 @@ export default function Settings() {
                       <p className={`mt-2 font-medium text-primary ${item.sampleClass}`}>
                         The quick brown fox
                       </p>
-                      <span className="mt-2 text-[10px] text-muted/70 block">
+                      <span className="mt-2 text-xs text-muted/70 block">
                         {item.description}
                       </span>
                     </button>
@@ -283,8 +282,8 @@ export default function Settings() {
             {/* Typography Selection */}
             <div className="mt-8 pt-6 border-t" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="mb-3">
-                <p className="text-xs font-semibold text-primary">Typography</p>
-                <p className="text-[11px] text-muted leading-relaxed">
+                <p className="text-xs font-medium text-primary">Typography</p>
+                <p className="text-xs text-muted leading-relaxed">
                   Choose a typeface for the interface, content, and controls.
                 </p>
               </div>
@@ -298,21 +297,21 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontFamily(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-all ${
+                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20 shadow-xs'
+                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
                           : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
                         <span
-                          className="text-base font-bold text-primary truncate"
+                          className="text-base font-medium text-primary truncate"
                           style={{ fontFamily: item.fontFamily }}
                         >
                           {item.name}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-semibold text-muted px-1.5 py-0.5 rounded-md bg-slate-500/10">
+                          <span className="text-xs font-medium text-muted px-1.5 py-0.5 rounded-md bg-slate-500/10">
                             {item.category}
                           </span>
                           {selected && (
@@ -330,7 +329,7 @@ export default function Settings() {
                       >
                         {item.previewSample}
                       </p>
-                      <span className="mt-2 text-[10px] text-muted/60 block">
+                      <span className="mt-2 text-xs text-muted/60 block">
                         {item.description}
                       </span>
                     </button>
@@ -345,7 +344,7 @@ export default function Settings() {
         <section aria-labelledby="settings-privacy-title">
           <h2
             id="settings-privacy-title"
-            className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight mb-6"
+            className="text-xl sm:text-2xl font-semibold text-primary tracking-tight mb-6"
           >
             Privacy & Visibility
           </h2>
@@ -353,7 +352,7 @@ export default function Settings() {
           <div className="space-y-6">
             {/* Simple Toggle for Private / Public Profile */}
             <div
-              className="flex items-center justify-between p-4 rounded-xl border transition-all"
+              className="flex items-center justify-between p-4 rounded-xl border transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div className="flex items-center gap-3">
@@ -365,8 +364,8 @@ export default function Settings() {
                   )}
                 </span>
                 <div>
-                  <p className="text-xs font-semibold text-primary">Private profile</p>
-                  <p className="text-[11px] text-muted leading-relaxed">
+                  <p className="text-xs font-medium text-primary">Private profile</p>
+                  <p className="text-xs text-muted leading-relaxed">
                     {isPrivate
                       ? 'Hidden from search and other users across the platform.'
                       : 'Discoverable in search; other users can view permitted details.'}
@@ -461,12 +460,12 @@ export default function Settings() {
             <div className="flex items-center gap-2.5">
               <h2
                 id="settings-adaptive-title"
-                className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight"
+                className="text-xl sm:text-2xl font-semibold text-primary tracking-tight"
               >
                 Adaptive Preparation &amp; YearPlanner
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-500 border border-amber-500/20">
-                <Sparkles size={11} /> Smart Pacing
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-500 border border-amber-500/20">
+                <Target size={11} /> Smart Pacing
               </span>
             </div>
             <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
@@ -475,7 +474,7 @@ export default function Settings() {
           </div>
 
           <div
-            className="p-5 rounded-2xl border transition-all space-y-6"
+            className="p-5 rounded-xl border transition-colors space-y-6"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             {/* Master Toggle Card */}
@@ -485,7 +484,7 @@ export default function Settings() {
                   <Target size={20} />
                 </span>
                 <div>
-                  <h3 className="text-sm font-bold text-primary">
+                  <h3 className="text-sm font-medium text-primary">
                     Connect YearPlanner to Mastery Data
                   </h3>
                   <p className="text-xs text-muted mt-0.5 leading-relaxed">
@@ -521,7 +520,7 @@ export default function Settings() {
               <div className="pt-5 border-t space-y-6 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
                 {/* Target Milestone / Goal Selection */}
                 <div>
-                  <label htmlFor="settings-adaptive-goal" className="block text-xs font-bold text-primary mb-2">
+                  <label htmlFor="settings-adaptive-goal" className="block text-xs font-medium text-primary mb-2">
                     Target Milestone &amp; Objective
                   </label>
                   <div className="flex flex-wrap gap-2 mb-3">
@@ -546,7 +545,7 @@ export default function Settings() {
                               dailyPace: Math.max(1, Math.ceil(25 / days)),
                             });
                           }}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+                          className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
                             isSelected
                               ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
                               : 'border-slate-200 dark:border-slate-800 text-muted hover:text-primary'
@@ -570,8 +569,8 @@ export default function Settings() {
                 {/* Days remaining slider */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-primary">Timeline Horizon</span>
-                    <span className="text-xs font-mono font-bold text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-medium text-primary">Timeline Horizon</span>
+                    <span className="text-xs font-mono font-medium text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md tabular-nums">
                       {adaptiveMasteryPlan.targetDays} Days Target
                     </span>
                   </div>
@@ -597,30 +596,30 @@ export default function Settings() {
                 {/* Dynamic Calculated Pacing Preview Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                    <p className="text-[10px] font-bold uppercase text-muted">Daily Target Pace</p>
-                    <p className="mt-1 text-base sm:text-lg font-extrabold text-primary flex items-center gap-1.5">
+                    <p className="text-xs font-medium text-muted">Daily target pace</p>
+                    <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
                       <Flame size={16} className="text-orange-500" />
                       <span>{Math.max(1, Math.ceil(25 / adaptiveMasteryPlan.targetDays))} blueprints / day</span>
                     </p>
-                    <p className="mt-0.5 text-[10px] text-muted">To conquer 25 blueprints</p>
+                    <p className="mt-0.5 text-xs text-muted">To complete 25 blueprints</p>
                   </div>
 
                   <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                    <p className="text-[10px] font-bold uppercase text-muted">Target Completion</p>
-                    <p className="mt-1 text-base sm:text-lg font-extrabold text-primary flex items-center gap-1.5">
+                    <p className="text-xs font-medium text-muted">Target completion</p>
+                    <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
                       <Calendar size={16} className="text-indigo-400" />
                       <span>{adaptiveMasteryPlan.targetDate}</span>
                     </p>
-                    <p className="mt-0.5 text-[10px] text-muted">{adaptiveMasteryPlan.targetDays} days countdown</p>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">{adaptiveMasteryPlan.targetDays} days remaining</p>
                   </div>
 
                   <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                    <p className="text-[10px] font-bold uppercase text-muted">Curriculum Scope</p>
-                    <p className="mt-1 text-base sm:text-lg font-extrabold text-emerald-500 flex items-center gap-1.5">
+                    <p className="text-xs font-medium text-muted">Curriculum scope</p>
+                    <p className="mt-1 text-base sm:text-lg font-semibold text-emerald-500 flex items-center gap-1.5">
                       <CheckCircle2 size={16} />
                       <span>Curated Blueprints</span>
                     </p>
-                    <p className="mt-0.5 text-[10px] text-muted">5 Core Algorithmic Patterns</p>
+                    <p className="mt-0.5 text-xs text-muted">5 Core Algorithmic Patterns</p>
                   </div>
                 </div>
 
@@ -642,7 +641,7 @@ export default function Settings() {
                   </span>
                   <Link
                     to="/year"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-500 hover:text-indigo-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-500 hover:text-indigo-400 hover:underline"
                   >
                     <span>View Today&apos;s Set in YearPlanner</span>
                     <ArrowRight size={13} />
@@ -657,7 +656,7 @@ export default function Settings() {
         <section aria-labelledby="settings-account-title">
           <h2
             id="settings-account-title"
-            className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight mb-6"
+            className="text-xl sm:text-2xl font-semibold text-primary tracking-tight mb-6"
           >
             Account & Authentication
           </h2>
@@ -665,12 +664,12 @@ export default function Settings() {
           <div>
             {user ? (
               <div
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-5 rounded-2xl border transition-all"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-5 rounded-xl border transition-colors"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-bold text-sm select-none"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-medium text-sm select-none"
                     style={{
                       background: 'color-mix(in srgb, var(--ca-accent-solid) 14%, var(--ca-surface-muted))',
                       color: 'var(--ca-accent-solid)',
@@ -691,11 +690,11 @@ export default function Settings() {
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-primary truncate">
+                      <h3 className="text-sm font-medium text-primary truncate">
                         {user.name || 'Developer'}
                       </h3>
                       {user?.role === 'admin' && (
-                        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                           Administrator
                         </span>
                       )}
@@ -704,11 +703,11 @@ export default function Settings() {
                       <span className="truncate">{user.email || 'No email connected'}</span>
                       {user?.email && (
                         user.email_verified ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                             <CheckCircle2 size={10} /> Verified
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
                             <Clock size={10} /> Unverified
                           </span>
                         )
@@ -724,14 +723,14 @@ export default function Settings() {
                   {!user?.email_verified && (
                     <Link
                       to="/verify-email"
-                      className="btn-secondary py-2 px-3 text-xs font-semibold"
+                      className="btn-secondary py-2 px-3 text-xs font-medium"
                     >
                       Verify email
                     </Link>
                   )}
                   <Link
                     to="/forgot-password"
-                    className="btn-secondary py-2 px-3.5 text-xs font-semibold flex items-center gap-1.5"
+                    className="btn-secondary py-2 px-3.5 text-xs font-medium flex items-center gap-1.5"
                   >
                     <KeyRound size={13} />
                     <span>Reset password</span>
@@ -739,7 +738,7 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="btn-secondary py-2 px-3.5 text-xs font-semibold flex items-center gap-1.5 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500 transition"
+                    className="btn-secondary py-2 px-3.5 text-xs font-medium flex items-center gap-1.5 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                   >
                     <LogOut size={13} />
                     <span>Logout</span>
@@ -748,12 +747,12 @@ export default function Settings() {
               </div>
             ) : (
               <div
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-5 rounded-2xl border transition-all"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-5 rounded-xl border transition-colors"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-bold text-sm select-none"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-medium text-sm select-none"
                     style={{
                       background: 'color-mix(in srgb, var(--ca-accent-solid) 14%, var(--ca-surface-muted))',
                       color: 'var(--ca-accent-solid)',
@@ -763,7 +762,7 @@ export default function Settings() {
                     <UserRound size={18} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-primary">Guest Account</h3>
+                    <h3 className="text-sm font-medium text-primary">Guest Account</h3>
                     <p className="mt-0.5 text-xs text-muted">
                       You are exploring PrismCode as a guest. Sign in to save settings, sync editor preferences, and track progress.
                     </p>

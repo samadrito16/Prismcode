@@ -92,17 +92,15 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
         </div>
       )}
 
-      {/* Array / Heap Visualizer */}
       {heapObjects.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-            <Database size={13} className="text-indigo-400" />
-            <span>Heap Objects & Data Structures ({heapObjects.length})</span>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+            <Database size={14} strokeWidth={1.5} className="text-muted" />
+            <span>Heap objects &amp; data structures ({heapObjects.length})</span>
           </div>
 
           <div className="space-y-3">
             {heapObjects.map((obj) => {
-              // Find local variable name that references this heap object
               const refVarNames = Object.entries(variables)
                 .filter(([_, v]) => v.refId === obj.id)
                 .map(([name]) => name);
@@ -117,20 +115,19 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
                     key={obj.id}
                     className="p-3 rounded-xl border space-y-2.5"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--ca-surface) 92%, black 8%)',
+                      backgroundColor: 'var(--ca-surface-muted)',
                       borderColor: 'var(--ca-border)',
                     }}
                   >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-primary">{label}</span>
-                        <span className="text-muted text-[10px] font-mono">
+                        <span className="font-mono font-medium text-primary">{label}</span>
+                        <span className="text-muted text-xs font-mono">
                           [{obj.type}, len={obj.length}]
                         </span>
                       </div>
                     </div>
 
-                    {/* Array Cells Strip */}
                     <div className="overflow-x-auto pb-1 pt-4">
                       <div className="flex items-end gap-1.5 min-w-max">
                         {items.map((item, idx) => {
@@ -138,35 +135,33 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
 
                           return (
                             <div key={idx} className="flex flex-col items-center">
-                              {/* Pointer Flag Flags */}
                               <div className="h-6 flex items-center justify-center gap-1 mb-1">
                                 {activePtrs.map((ptrName) => {
                                   const style = getPointerStyle(ptrName);
                                   return (
                                     <span
                                       key={ptrName}
-                                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-sm text-[10px] font-mono font-bold border uppercase shadow-xs ${style.bg} ${style.text} ${style.border}`}
+                                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-mono font-medium border ${style.bg} ${style.text} ${style.border}`}
                                     >
                                       {ptrName}
-                                      <ArrowDown size={9} />
+                                      <ArrowDown size={10} strokeWidth={1.5} />
                                     </span>
                                   );
                                 })}
                               </div>
 
-                              {/* Array Cell */}
                               <div
-                                className={`w-12 h-12 rounded-lg flex items-center justify-center font-mono text-sm font-bold border transition ${
+                                className={`w-12 h-12 rounded-lg flex items-center justify-center font-mono text-sm font-medium border transition-colors ${
                                   activePtrs.length > 0
-                                    ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300 shadow-xs shadow-indigo-500/20'
-                                    : 'border-neutral-700 bg-neutral-900/60 text-primary'
+                                    ? 'bg-indigo-500/15 border-indigo-500 text-primary'
+                                    : 'text-primary'
                                 }`}
+                                style={activePtrs.length === 0 ? { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' } : undefined}
                               >
                                 {renderValueString(item)}
                               </div>
 
-                              {/* Index Marker */}
-                              <span className="text-[10px] font-mono text-muted mt-1">
+                              <span className="text-xs font-mono text-muted mt-1 tabular-nums">
                                 {idx}
                               </span>
                             </div>
@@ -185,21 +180,21 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
                     key={obj.id}
                     className="p-3 rounded-xl border space-y-2"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--ca-surface) 92%, black 8%)',
+                      backgroundColor: 'var(--ca-surface-muted)',
                       borderColor: 'var(--ca-border)',
                     }}
                   >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-primary">{label}</span>
-                        <span className="text-muted text-[10px] font-mono">
+                        <span className="font-mono font-medium text-primary">{label}</span>
+                        <span className="text-muted text-xs font-mono">
                           {'{dict}'} ({entries.length} keys)
                         </span>
                       </div>
                     </div>
 
                     {entries.length === 0 ? (
-                      <div className="text-[11px] text-muted italic font-mono p-2">
+                      <div className="text-xs text-muted font-mono p-2">
                         {'{ }'} (empty dictionary)
                       </div>
                     ) : (
@@ -213,10 +208,10 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
                               borderColor: 'var(--ca-border)',
                             }}
                           >
-                            <span className="text-indigo-400 font-semibold truncate">
+                            <span className="text-secondary font-medium truncate">
                               {renderValueString(entry.key)}:
                             </span>
-                            <span className="text-emerald-400 font-bold truncate">
+                            <span className="text-primary font-medium truncate">
                               {renderValueString(entry.value)}
                             </span>
                           </div>
@@ -233,15 +228,14 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
         </div>
       )}
 
-      {/* Scalar Primitive Variables */}
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-          <Layers size={13} className="text-indigo-400" />
-          <span>Local Variables ({primitiveVars.length})</span>
+        <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+          <Layers size={14} strokeWidth={1.5} className="text-muted" />
+          <span>Local variables ({primitiveVars.length})</span>
         </div>
 
         {primitiveVars.length === 0 ? (
-          <div className="text-[11px] text-muted italic font-mono p-2">
+          <div className="text-xs text-muted font-mono p-2">
             No scalar variables in current frame.
           </div>
         ) : (
@@ -249,16 +243,16 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
             {primitiveVars.map(([varName, val]) => (
               <div
                 key={varName}
-                className="p-2.5 rounded-xl border flex flex-col gap-0.5 font-mono shadow-xs"
+                className="p-2.5 rounded-xl border flex flex-col gap-0.5 font-mono"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 92%, black 8%)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                   borderColor: 'var(--ca-border)',
                 }}
               >
-                <span className="text-[10px] text-muted uppercase font-semibold">
+                <span className="text-xs text-muted font-medium">
                   {varName} ({val.type})
                 </span>
-                <span className="text-sm font-bold text-primary truncate">
+                <span className="text-sm font-medium text-primary truncate">
                   {renderValueString(val)}
                 </span>
               </div>

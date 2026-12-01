@@ -62,7 +62,6 @@ export default function AccountMenu({
     }
   }
 
-  // Topbar variant (matches screenshot rectangular pill, fully adapts to light and dark mode)
   if (variant === 'topbar') {
     return (
       <div className="relative" ref={ref}>
@@ -71,56 +70,56 @@ export default function AccountMenu({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="group flex items-center gap-2 rounded-lg border border-slate-300/90 bg-slate-100/90 hover:bg-slate-200/90 hover:border-slate-400 text-slate-800 hover:text-slate-900 dark:border-neutral-700/80 dark:bg-neutral-900/70 dark:text-neutral-300 dark:hover:bg-neutral-800/90 dark:hover:border-neutral-500/80 dark:hover:text-white px-2.5 py-1 text-xs transition-all shadow-xs select-none"
+          className="group flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs text-primary transition-colors select-none"
+          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
-          {/* Avatar square */}
-          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-amber-100 text-[10px] font-bold text-amber-800 border border-amber-300/60 dark:bg-[#38332b] dark:text-amber-200/90 dark:border-transparent shadow-xs">
+          <div
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-medium text-primary"
+            style={{ background: 'var(--ca-surface)', border: '1px solid var(--ca-border)' }}
+          >
             {initials}
           </div>
-          <span className="font-medium text-xs text-slate-800 group-hover:text-slate-900 dark:text-neutral-200 dark:group-hover:text-white max-w-[120px] sm:max-w-[150px] truncate">
+          <span className="font-medium text-xs text-primary max-w-32 sm:max-w-40 truncate">
             {displayName}
           </span>
           <ChevronDown
-            size={12}
-            className={`text-slate-400 group-hover:text-slate-700 dark:text-neutral-400 dark:group-hover:text-white transition-transform duration-150 ${
-              open ? 'rotate-180' : ''
-            }`}
+            size={14}
+            strokeWidth={1.5}
+            className={`text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
           />
         </button>
 
         {open && (
           <div
-            className="glass-dropdown-menu absolute right-0 top-full mt-2 w-56 rounded-2xl p-1.5 shadow-2xl z-50 text-left"
+            className="glass-dropdown-menu absolute right-0 top-full mt-2 w-56 rounded-xl p-1.5 z-50 text-left"
             role="menu"
           >
-            {/* Header / User Info */}
-            <div className="mb-1 border-b border-slate-200/60 dark:border-white/10 px-2.5 py-2">
-              <div className="flex items-center justify-between gap-1">
-                <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{displayName}</p>
+            <div className="mb-1 border-b px-2.5 py-2" style={{ borderColor: 'var(--ca-border)' }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-primary">{displayName}</p>
                 {user?.role === 'admin' && (
-                  <span className="inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                    <ShieldCheck size={10} /> Admin
+                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-secondary border" style={{ borderColor: 'var(--ca-border)' }}>
+                    <ShieldCheck size={12} strokeWidth={1.5} /> Admin
                   </span>
                 )}
               </div>
-              <p className="truncate text-[10px] text-slate-700 dark:text-neutral-400">{user?.email ?? 'Guest user'}</p>
+              <p className="truncate text-xs text-muted">{user?.email ?? 'Guest user'}</p>
             </div>
 
             {logoutError && (
-              <p className="px-2 py-1 text-[10px] text-rose-500 dark:text-rose-400 font-medium">{logoutError}</p>
+              <p className="px-2.5 py-1 text-xs text-rose-500 font-medium">{logoutError}</p>
             )}
 
-            {/* Links */}
             <Link
               to="/profile"
               onClick={() => {
                 setOpen(false);
                 onAction?.();
               }}
-              className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-900/5 hover:text-slate-900 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white transition-all"
+              className="dropdown-item text-xs"
               role="menuitem"
             >
-              <UserRound size={14} className="text-slate-500 dark:text-neutral-400" />
+              <UserRound size={16} strokeWidth={1.5} className="text-muted" />
               <span>Profile</span>
             </Link>
 
@@ -130,10 +129,10 @@ export default function AccountMenu({
                 setOpen(false);
                 onAction?.();
               }}
-              className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-900/5 hover:text-slate-900 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white transition-all"
+              className="dropdown-item text-xs"
               role="menuitem"
             >
-              <TrendingUp size={14} className="text-slate-500 dark:text-neutral-400" />
+              <TrendingUp size={16} strokeWidth={1.5} className="text-muted" />
               <span>Progress</span>
             </Link>
 
@@ -143,10 +142,10 @@ export default function AccountMenu({
                 setOpen(false);
                 onAction?.();
               }}
-              className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-900/5 hover:text-slate-900 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white transition-all"
+              className="dropdown-item text-xs"
               role="menuitem"
             >
-              <Settings size={14} className="text-slate-500 dark:text-neutral-400" />
+              <Settings size={16} strokeWidth={1.5} className="text-muted" />
               <span>Settings</span>
             </Link>
 
@@ -157,31 +156,31 @@ export default function AccountMenu({
                   setOpen(false);
                   onAction?.();
                 }}
-                className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10 transition-all"
+                className="dropdown-item text-xs"
                 role="menuitem"
               >
-                <ShieldCheck size={14} className="text-amber-500 dark:text-amber-400" />
-                <span>Admin Dashboard</span>
+                <ShieldCheck size={16} strokeWidth={1.5} className="text-muted" />
+                <span>Admin dashboard</span>
               </Link>
             )}
 
-            <div className="my-1 border-t border-slate-200/60 dark:border-white/10" />
+            <div className="my-1 border-t" style={{ borderColor: 'var(--ca-border)' }} />
 
             {user ? (
               <button
                 type="button"
                 disabled={isLoggingOut}
                 onClick={handleSignOut}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-500 dark:text-rose-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-300 transition-all disabled:opacity-60"
+                className="dropdown-item text-xs text-rose-600 dark:text-rose-400 disabled:opacity-60"
                 role="menuitem"
               >
                 {isLoggingOut ? (
                   <>
-                    <LoaderCircle size={14} className="animate-spin" /> Signing out…
+                    <LoaderCircle size={16} strokeWidth={1.5} className="animate-spin" /> Signing out…
                   </>
                 ) : (
                   <>
-                    <LogOut size={14} /> Sign out
+                    <LogOut size={16} strokeWidth={1.5} /> Sign out
                   </>
                 )}
               </button>
@@ -193,10 +192,10 @@ export default function AccountMenu({
                   setOpen(false);
                   onAction?.();
                 }}
-                className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/15 transition-all"
+                className="dropdown-item text-xs themed-link"
                 role="menuitem"
               >
-                <UserRound size={14} /> Sign in / register
+                <UserRound size={16} strokeWidth={1.5} /> Sign in / register
               </Link>
             )}
           </div>
@@ -205,29 +204,28 @@ export default function AccountMenu({
     );
   }
 
-  // Mobile / drawer fallback variant
   return (
     <div className="relative" ref={ref}>
       <div
-        className={`glass-dropdown-menu account-popover absolute bottom-full left-0 z-50 mb-2 rounded-2xl p-1.5 shadow-2xl ${
+        className={`glass-dropdown-menu account-popover absolute bottom-full left-0 z-50 mb-2 rounded-xl p-1.5 ${
           collapsed ? 'w-56' : 'right-0'
         } ${open ? 'account-popover-open' : ''}`}
         aria-hidden={!open}
       >
-        <div className="mb-1.5 border-b border-slate-200/60 dark:border-white/10 px-2.5 py-2">
-          <div className="flex items-center justify-between gap-1">
-            <p className="truncate text-xs font-bold text-primary">{displayName}</p>
+        <div className="mb-1.5 border-b px-2.5 py-2" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-medium text-primary">{displayName}</p>
             {user?.role === 'admin' && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/10 text-amber-500">
-                <ShieldCheck size={10} /> Admin
+              <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-secondary border" style={{ borderColor: 'var(--ca-border)' }}>
+                <ShieldCheck size={12} strokeWidth={1.5} /> Admin
               </span>
             )}
           </div>
-          <p className="truncate text-[10px] text-muted">{user?.email ?? 'Not signed in'}</p>
+          <p className="truncate text-xs text-muted">{user?.email ?? 'Not signed in'}</p>
         </div>
 
         {logoutError && (
-          <p className="px-2 py-1 text-[10px] text-rose-500 font-medium">
+          <p className="px-2 py-1 text-xs text-rose-500 font-medium">
             {logoutError}
           </p>
         )}
@@ -235,25 +233,25 @@ export default function AccountMenu({
         <Link
           to="/profile"
           onClick={() => { setOpen(false); onAction?.(); }}
-          className="dropdown-item"
+          className="dropdown-item text-xs"
         >
-          <UserRound size={15} /> Profile
+          <UserRound size={16} strokeWidth={1.5} className="text-muted" /> Profile
         </Link>
 
         <Link
           to="/progress"
           onClick={() => { setOpen(false); onAction?.(); }}
-          className="dropdown-item"
+          className="dropdown-item text-xs"
         >
-          <TrendingUp size={15} /> Progress
+          <TrendingUp size={16} strokeWidth={1.5} className="text-muted" /> Progress
         </Link>
 
         <Link
           to="/settings"
           onClick={() => { setOpen(false); onAction?.(); }}
-          className="dropdown-item"
+          className="dropdown-item text-xs"
         >
-          <Settings size={15} /> Settings
+          <Settings size={16} strokeWidth={1.5} className="text-muted" /> Settings
         </Link>
 
         {user ? (
@@ -261,15 +259,15 @@ export default function AccountMenu({
             type="button"
             disabled={isLoggingOut}
             onClick={handleSignOut}
-            className="dropdown-item w-full text-left text-rose-500 hover:bg-rose-500/10 dark:text-rose-400 disabled:opacity-60"
+            className="dropdown-item w-full text-left text-xs text-rose-600 dark:text-rose-400 disabled:opacity-60"
           >
             {isLoggingOut ? (
               <>
-                <LoaderCircle size={15} className="animate-spin" /> Signing out…
+                <LoaderCircle size={16} strokeWidth={1.5} className="animate-spin" /> Signing out…
               </>
             ) : (
               <>
-                <LogOut size={15} /> Sign out
+                <LogOut size={16} strokeWidth={1.5} /> Sign out
               </>
             )}
           </button>
@@ -278,9 +276,9 @@ export default function AccountMenu({
             to="/login"
             state={{ backgroundLocation: location }}
             onClick={() => { setOpen(false); onAction?.(); }}
-            className="dropdown-item themed-link"
+            className="dropdown-item text-xs themed-link"
           >
-            <UserRound size={15} /> Sign in / register
+            <UserRound size={16} strokeWidth={1.5} /> Sign in / register
           </Link>
         )}
       </div>
@@ -290,7 +288,7 @@ export default function AccountMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`account-trigger flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition ${
+        className={`account-trigger flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${
           open ? 'account-trigger-active' : ''
         }`}
       >
@@ -302,12 +300,12 @@ export default function AccountMenu({
           size="sm"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-primary">{displayName}</p>
-          <p className="truncate text-[10px] text-muted">
+          <p className="truncate text-xs font-medium text-primary">{displayName}</p>
+          <p className="truncate text-xs text-muted">
             {user ? (user.role === 'admin' ? 'Administrator' : 'Member') : 'Guest'}
           </p>
         </div>
-        <ChevronsUpDown size={14} className="shrink-0 text-muted" />
+        <ChevronsUpDown size={16} strokeWidth={1.5} className="shrink-0 text-muted" />
       </button>
     </div>
   );

@@ -4,10 +4,8 @@ import {
   CheckCircle2,
   Code2,
   Database,
-  HelpCircle,
   Play,
   RotateCcw,
-  Sparkles,
   Table,
   Terminal,
   XCircle,
@@ -61,7 +59,7 @@ export default function SqlPracticeTab() {
     if (hasCoreComponents || userClean === expectedClean) {
       setQueryExecution({
         status: 'success',
-        message: 'Query passed all test assertions with optimal execution plan!',
+        message: 'Query passed all test assertions with optimal execution plan.',
         rows: activeQuestion.expectedOutput,
       });
       setActiveTab('output');
@@ -79,7 +77,7 @@ export default function SqlPracticeTab() {
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header Info */}
       <div
-        className="rounded-2xl border p-5 shadow-xs"
+        className="rounded-xl border p-5"
         style={{
           borderColor: 'var(--ca-border)',
           backgroundColor: 'var(--ca-surface)',
@@ -87,15 +85,15 @@ export default function SqlPracticeTab() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-bold text-cyan-500 border border-cyan-500/20">
-              <Database size={12} />
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500/10 px-2.5 py-0.5 text-xs font-medium text-cyan-500 border border-cyan-500/20">
+              <Database size={14} strokeWidth={1.5} />
               <span>Campus SQL Query Arena</span>
             </div>
-            <h2 className="mt-2 text-lg sm:text-xl font-bold text-primary">
-              Relational Database Queries & Schema Challenges
+            <h2 className="mt-2 text-lg sm:text-xl font-medium text-primary">
+              Relational Database Queries &amp; Schema Challenges
             </h2>
             <p className="mt-1 text-xs text-muted max-w-2xl">
-              SQL questions tested during technical interview rounds at TCS Digital, Persistent Systems, Accenture, and Cognizant. Practice real schema joins, aggregations, anti-joins, and ranking window functions.
+              SQL questions tested during technical interview rounds at TCS Digital, Persistent Systems, Accenture, and Cognizant. Practice joins, aggregations, anti-joins, and ranking window functions.
             </p>
           </div>
 
@@ -107,7 +105,7 @@ export default function SqlPracticeTab() {
             }}
           >
             <span>Dialect:</span>
-            <span className="font-bold text-primary font-mono">MySQL / PostgreSQL</span>
+            <span className="font-medium text-primary font-mono">MySQL / PostgreSQL</span>
           </div>
         </div>
       </div>
@@ -118,13 +116,13 @@ export default function SqlPracticeTab() {
         <div className="lg:col-span-5 space-y-4">
           {/* Question List Tabs */}
           <div
-            className="rounded-2xl border p-3 shadow-xs space-y-1.5"
+            className="rounded-xl border p-3 space-y-1.5"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',
             }}
           >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-muted px-2 py-1">
+            <div className="text-xs font-medium text-muted px-2 py-1">
               Select SQL Challenge
             </div>
             {SQL_PRACTICE_QUESTIONS.map((q, idx) => (
@@ -140,20 +138,20 @@ export default function SqlPracticeTab() {
                   backgroundColor: selectedIdx === idx ? 'var(--ca-surface-muted)' : 'transparent',
                   borderColor: selectedIdx === idx ? 'var(--ca-border)' : 'transparent',
                 }}
-                className={`w-full text-left rounded-xl border p-2.5 transition-all flex items-center justify-between ${
-                  selectedIdx === idx ? 'shadow-xs' : 'hover:opacity-80'
+                className={`w-full text-left rounded-lg border p-2.5 transition-colors flex items-center justify-between ${
+                  selectedIdx === idx ? '' : 'hover:opacity-80'
                 }`}
               >
                 <div>
-                  <div className="text-xs font-bold text-primary">{q.title}</div>
-                  <div className="text-[10px] text-muted flex items-center gap-2 mt-0.5">
+                  <div className="text-xs font-medium text-primary">{q.title}</div>
+                  <div className="text-xs text-muted flex items-center gap-2 mt-0.5">
                     <span>{q.category}</span>
-                    <span>•</span>
+                    <span>&middot;</span>
                     <span className="text-blue-500">{q.companyTags[0]}</span>
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                  className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                     q.difficulty === 'Easy'
                       ? 'text-emerald-500 bg-emerald-500/10'
                       : q.difficulty === 'Medium'
@@ -169,7 +167,7 @@ export default function SqlPracticeTab() {
 
           {/* Active Question Details */}
           <div
-            className="rounded-2xl border p-5 shadow-xs space-y-4"
+            className="rounded-xl border p-5 space-y-4"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',
@@ -177,15 +175,15 @@ export default function SqlPracticeTab() {
           >
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-cyan-500 uppercase">
+                <span className="text-xs font-medium text-cyan-500">
                   {activeQuestion.category}
                 </span>
-                <span className="text-xs text-muted">•</span>
-                <span className="text-xs font-semibold text-muted">
+                <span className="text-xs text-muted">&middot;</span>
+                <span className="text-xs font-medium text-muted">
                   Asked at {activeQuestion.companyTags.join(', ')}
                 </span>
               </div>
-              <h3 className="text-base font-bold text-primary mt-1">
+              <h3 className="text-base font-medium text-primary mt-1">
                 {activeQuestion.title}
               </h3>
             </div>
@@ -198,7 +196,7 @@ export default function SqlPracticeTab() {
 
         {/* Right: Schema, Editor & Execution (7 cols) */}
         <div
-          className="lg:col-span-7 rounded-2xl border shadow-xs overflow-hidden flex flex-col"
+          className="lg:col-span-7 rounded-xl border overflow-hidden flex flex-col"
           style={{
             borderColor: 'var(--ca-border)',
             backgroundColor: 'var(--ca-surface)',
@@ -216,29 +214,29 @@ export default function SqlPracticeTab() {
               <button
                 type="button"
                 onClick={() => setActiveTab('schema')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   activeTab === 'schema'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
                 <span className="flex items-center gap-1.5">
-                  <Table size={13} />
-                  <span>Schema & Seed Data</span>
+                  <Table size={14} strokeWidth={1.5} />
+                  <span>Schema &amp; Seed Data</span>
                 </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('output')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   activeTab === 'output'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
                 <span className="flex items-center gap-1.5">
-                  <Terminal size={13} />
+                  <Terminal size={14} strokeWidth={1.5} />
                   <span>Query Output</span>
                   {queryExecution.status === 'success' && (
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -249,14 +247,14 @@ export default function SqlPracticeTab() {
               <button
                 type="button"
                 onClick={() => setActiveTab('solution')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   activeTab === 'solution'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
                 <span className="flex items-center gap-1.5">
-                  <Sparkles size={13} />
+                  <Code2 size={14} strokeWidth={1.5} />
                   <span>Official Solution</span>
                 </span>
               </button>
@@ -269,7 +267,7 @@ export default function SqlPracticeTab() {
                 title="Reset Query"
                 className="p-1.5 rounded-lg text-muted hover:text-primary transition-colors"
               >
-                <RotateCcw size={14} />
+                <RotateCcw size={14} strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -279,8 +277,8 @@ export default function SqlPracticeTab() {
             <div className="p-4 space-y-4 max-h-[260px] overflow-y-auto border-b" style={{ borderColor: 'var(--ca-border)' }}>
               {activeQuestion.schemaTables.map((tbl) => (
                 <div key={tbl.tableName} className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-primary">
-                    <Table size={13} className="text-cyan-500" />
+                  <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                    <Table size={14} strokeWidth={1.5} className="text-cyan-500" />
                     <span>Table: {tbl.tableName}</span>
                   </div>
 
@@ -291,13 +289,13 @@ export default function SqlPracticeTab() {
                           backgroundColor: 'var(--ca-surface-muted)',
                           borderColor: 'var(--ca-border)',
                         }}
-                        className="border-b text-muted font-bold"
+                        className="border-b text-muted font-medium"
                       >
                         <tr>
                           {tbl.columns.map((c) => (
                             <th key={c.name} className="px-3 py-1.5">
-                              {c.name} <span className="text-[10px] font-normal opacity-70">({c.type})</span>
-                              {c.isKey && <span className="text-amber-500 ml-1 font-sans text-[9px]">[PK]</span>}
+                              {c.name} <span className="text-xs font-normal opacity-70">({c.type})</span>
+                              {c.isKey && <span className="text-amber-500 ml-1 font-sans text-xs">[PK]</span>}
                             </th>
                           ))}
                         </tr>
@@ -325,12 +323,12 @@ export default function SqlPracticeTab() {
             <div className="p-4 space-y-3 max-h-[260px] overflow-y-auto border-b" style={{ borderColor: 'var(--ca-border)' }}>
               {queryExecution.status === 'idle' ? (
                 <div className="text-center py-6 text-xs text-muted">
-                  Click <strong>Run SQL Query</strong> below to execute your query against the test database.
+                  Click <span className="font-medium text-primary">Run SQL Query</span> below to execute your query against the test database.
                 </div>
               ) : queryExecution.status === 'success' ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-500">
-                    <CheckCircle2 size={15} />
+                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-500">
+                    <CheckCircle2 size={16} strokeWidth={1.5} />
                     <span>{queryExecution.message}</span>
                   </div>
 
@@ -342,7 +340,7 @@ export default function SqlPracticeTab() {
                             backgroundColor: 'var(--ca-surface-muted)',
                             borderColor: 'var(--ca-border)',
                           }}
-                          className="border-b text-muted font-bold"
+                          className="border-b text-muted font-medium"
                         >
                           <tr>
                             {Object.keys(queryExecution.rows[0]).map((k) => (
@@ -369,12 +367,12 @@ export default function SqlPracticeTab() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-rose-500">
-                    <XCircle size={15} />
+                  <div className="flex items-center gap-2 text-xs font-medium text-rose-500">
+                    <XCircle size={16} strokeWidth={1.5} />
                     <span>{queryExecution.message}</span>
                   </div>
-                  <p className="text-[11px] text-muted leading-relaxed">
-                    Review your join criteria, column aliases, or grouping conditions. Check the <strong>Official Solution</strong> tab for detailed explanation.
+                  <p className="text-xs text-muted leading-relaxed">
+                    Review your join criteria, column aliases, or grouping conditions. Check the Official Solution tab for a detailed explanation.
                   </p>
                 </div>
               )}
@@ -384,8 +382,8 @@ export default function SqlPracticeTab() {
           {/* Tab 3: Official Solution View */}
           {activeTab === 'solution' && (
             <div className="p-4 space-y-3 max-h-[260px] overflow-y-auto border-b text-xs" style={{ borderColor: 'var(--ca-border)' }}>
-              <div className="font-bold text-primary flex items-center gap-1.5">
-                <Code2 size={13} className="text-indigo-400" />
+              <div className="font-medium text-primary flex items-center gap-1.5">
+                <Code2 size={14} strokeWidth={1.5} className="text-muted" />
                 <span>Canonical SQL Query</span>
               </div>
               <pre
@@ -398,7 +396,7 @@ export default function SqlPracticeTab() {
                 <code>{activeQuestion.expectedQuery}</code>
               </pre>
               <div className="text-muted leading-relaxed">
-                <span className="font-bold text-primary">Explanation: </span>
+                <span className="font-medium text-primary">Explanation: </span>
                 {activeQuestion.explanation}
               </div>
             </div>
@@ -407,11 +405,11 @@ export default function SqlPracticeTab() {
           {/* SQL Editor Area */}
           <div className="p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-primary flex items-center gap-1.5">
-                <Terminal size={13} className="text-blue-500" />
+              <span className="font-medium text-primary flex items-center gap-1.5">
+                <Terminal size={14} strokeWidth={1.5} className="text-muted" />
                 <span>Write Your SQL Query</span>
               </span>
-              <span className="text-[11px] text-muted">Press Run Query to execute</span>
+              <span className="text-xs text-muted">Press Run Query to execute</span>
             </div>
 
             <textarea
@@ -427,16 +425,16 @@ export default function SqlPracticeTab() {
             />
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-muted">
+              <span className="text-xs text-muted">
                 Tip: Use table aliases (e.g. <code className="text-primary font-mono">Employee e</code>) for clarity.
               </span>
 
               <button
                 type="button"
                 onClick={handleRunQuery}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium"
               >
-                <Play size={13} />
+                <Play size={14} strokeWidth={1.5} />
                 <span>Run SQL Query</span>
               </button>
             </div>

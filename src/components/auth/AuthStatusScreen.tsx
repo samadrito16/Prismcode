@@ -15,19 +15,19 @@ export default function AuthStatusScreen({
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div
-        className="max-w-md w-full rounded-2xl border p-8 text-center shadow-xl backdrop-blur-xl animate-in fade-in"
+        className="max-w-md w-full rounded-2xl border p-8 text-center animate-in fade-in"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
         }}
       >
         <div className="flex justify-center mb-6">
-          <PrismMark size={56} className="brand-mark-pulse" />
+          <PrismMark size={56} />
         </div>
 
         {type === 'loading' ? (
           <>
-            <h2 className="text-xl font-bold font-display text-primary mb-2">
+            <h2 className="text-xl font-semibold font-display text-primary mb-2">
               Connecting to PrismCode
             </h2>
             <p className="text-sm text-muted mb-6">
@@ -42,7 +42,7 @@ export default function AuthStatusScreen({
             <div className="inline-flex p-3 rounded-full bg-rose-500/10 text-rose-500 mb-4">
               <AlertTriangle size={24} />
             </div>
-            <h2 className="text-xl font-bold font-display text-primary mb-2">
+            <h2 className="text-xl font-semibold font-display text-primary mb-2">
               Connection Notice
             </h2>
             <p className="text-sm text-muted mb-6">
@@ -52,7 +52,7 @@ export default function AuthStatusScreen({
               <button
                 type="button"
                 onClick={onRetry}
-                className="button-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md transition"
+                className="button-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-colors"
               >
                 <RefreshCw size={16} />
                 Try Again

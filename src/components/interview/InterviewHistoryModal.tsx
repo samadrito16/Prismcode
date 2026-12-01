@@ -4,10 +4,9 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Sparkles,
+  TrendingUp,
   Trophy,
   X,
-  Zap,
 } from 'lucide-react';
 import { InterviewScorecard } from '../../types/interview';
 
@@ -42,7 +41,7 @@ export default function InterviewHistoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label="Interview Attempt History"
@@ -56,7 +55,7 @@ export default function InterviewHistoryModal({
 
       {/* Centered Modal Card */}
       <div
-        className="relative z-10 w-full max-w-4xl max-h-[85vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative z-10 w-full max-w-4xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
         style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
       >
         {/* Modal Header */}
@@ -65,13 +64,13 @@ export default function InterviewHistoryModal({
           style={{ borderColor: 'var(--ca-border)' }}
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-              <Trophy size={18} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+              <Trophy size={18} strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-primary">Interview Attempt History</h2>
-              <p className="text-xs text-muted">
-                {totalRounds} recorded session{totalRounds === 1 ? '' : 's'} with comprehensive proctored telemetry
+              <h2 className="text-lg font-medium text-primary">Interview Attempt History</h2>
+              <p className="text-xs text-muted tabular-nums">
+                {totalRounds} recorded session{totalRounds === 1 ? '' : 's'} with proctored telemetry
               </p>
             </div>
           </div>
@@ -79,36 +78,36 @@ export default function InterviewHistoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-muted hover:text-white hover:bg-white/10 transition"
+            className="rounded-lg p-2 text-muted hover:text-primary hover:bg-white/10 transition-colors"
             aria-label="Close dialog"
           >
-            <X size={18} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Telemetry Summary Strip inside modal */}
         {totalRounds > 0 && (
           <div
-            className="grid grid-cols-2 gap-3 p-4 sm:px-6 bg-black/20 border-b text-xs font-mono shrink-0"
+            className="grid grid-cols-2 gap-3 p-4 sm:px-6 bg-black/20 border-b text-xs font-mono shrink-0 tabular-nums"
             style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
-                <Trophy size={14} />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted">
+                <Trophy size={14} strokeWidth={1.5} />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-sans text-muted block">Completed</span>
-                <span className="font-bold text-primary">{totalRounds}</span>
+                <span className="text-xs font-sans text-muted block">Completed</span>
+                <span className="font-medium text-primary">{totalRounds}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
-                <Sparkles size={14} />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted">
+                <TrendingUp size={14} strokeWidth={1.5} />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-sans text-muted block">Hire Rate</span>
-                <span className="font-bold text-emerald-500">{passRate}%</span>
+                <span className="text-xs font-sans text-muted block">Hire rate</span>
+                <span className="font-medium text-emerald-500">{passRate}%</span>
               </div>
             </div>
           </div>
@@ -118,39 +117,39 @@ export default function InterviewHistoryModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {totalRounds === 0 ? (
             <div className="py-12 text-center space-y-3">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                <Trophy size={24} />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+                <Trophy size={22} strokeWidth={1.5} />
               </div>
-              <h3 className="text-base font-bold text-primary">No Recorded Sessions Yet</h3>
+              <h3 className="text-base font-medium text-primary">No recorded sessions yet</h3>
               <p className="text-xs text-muted max-w-sm mx-auto leading-relaxed">
-                Launch any mock interview format to simulate a real-world FAANG technical round under proctored conditions.
+                Launch any mock interview format to simulate a technical round under proctored conditions.
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: 'var(--ca-border)' }}>
+            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--ca-border)' }}>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr
-                    className="border-b text-muted font-bold uppercase tracking-wider bg-black/10"
+                    className="border-b text-muted font-medium bg-black/10"
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
                     <th className="p-3.5">Round</th>
                     <th className="p-3.5">Verdict</th>
                     <th className="p-3.5">Score</th>
                     <th className="p-3.5">Pacing</th>
-                    <th className="p-3.5">Integrity & Notes</th>
+                    <th className="p-3.5">Integrity &amp; Notes</th>
                     <th className="p-3.5">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y" style={{ borderColor: 'var(--ca-border)' }}>
+                <tbody className="divide-y tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
                   {history.map((item) => (
                     <tr key={item.roundId} className="hover:bg-white/5 transition-colors">
-                      <td className="p-3.5 font-bold text-primary max-w-[200px] truncate">
+                      <td className="p-3.5 font-medium text-primary max-w-[200px] truncate">
                         {item.title}
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold inline-block ${
+                          className={`rounded-md px-2 py-0.5 text-xs font-medium inline-block ${
                             item.verdict === 'STRONG HIRE'
                               ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                               : item.verdict === 'HIRE'
@@ -163,12 +162,12 @@ export default function InterviewHistoryModal({
                           {item.verdict}
                         </span>
                       </td>
-                      <td className="p-3.5 font-bold text-primary">{item.overallScore} / 100</td>
+                      <td className="p-3.5 font-medium text-primary">{item.overallScore} / 100</td>
                       <td className="p-3.5 text-muted">{item.timeAllocation.pacingRating}</td>
                       <td className="p-3.5 text-muted">
                         {item.autoSubmitReason ? (
                           <span className="text-rose-400 font-medium flex items-center gap-1">
-                            <AlertTriangle size={12} className="shrink-0" />
+                            <AlertTriangle size={12} strokeWidth={1.5} className="shrink-0" />
                             <span className="truncate max-w-[160px]" title={item.autoSubmitReason}>
                               {item.autoSubmitReason}
                             </span>
@@ -193,11 +192,11 @@ export default function InterviewHistoryModal({
           className="flex items-center justify-between p-4 sm:px-6 border-t bg-black/10 shrink-0 text-xs text-muted"
           style={{ borderColor: 'var(--ca-border)' }}
         >
-          <span>Tip: Each round tests algorithmic correctness, pacing, and focus integrity.</span>
+          <span>Each round tests algorithmic correctness, pacing, and focus integrity.</span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl px-4 py-2 font-semibold bg-white/10 hover:bg-white/15 text-primary transition"
+            className="btn-secondary rounded-lg px-4 py-2 font-medium text-primary"
           >
             Close
           </button>

@@ -72,11 +72,11 @@ export default function ProblemPreviewModal({
             <div className="flex flex-wrap items-center gap-2">
               <DifficultyBadge difficulty={problem.difficulty}/>
               {problem.acceptance && problem.acceptance !== '—' && problem.acceptance !== '0%' && (
-                <span className="text-[11px] font-semibold text-muted tabular-nums">{problem.acceptance} acceptance</span>
+                <span className="text-xs font-medium text-muted tabular-nums font-mono">{problem.acceptance} acceptance</span>
               )}
-              <span className="text-[10px] text-muted tabular-nums">· {currentIndex + 1} of {totalCount}</span>
+              <span className="text-xs text-muted tabular-nums font-mono">· {currentIndex + 1} of {totalCount}</span>
             </div>
-            <h3 className="mt-2 font-display text-xl font-bold tracking-tight text-primary">{problem.title}</h3>
+            <h3 className="mt-2 font-display text-xl font-medium tracking-tight text-primary">{problem.title}</h3>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <div className="workspace-pager" aria-label="Browse filtered problems">
@@ -131,31 +131,27 @@ export default function ProblemPreviewModal({
             ))}
           </div>
 
-          {/* Description */}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Problem statement</p>
+            <p className="text-xs font-medium text-muted">Problem statement</p>
             <p className="mt-2 whitespace-pre-line text-sm leading-6 text-primary">{problem.description}</p>
           </div>
 
-          {/* Saved Private Note */}
           {note?.content.trim() && (
-            <div className="rounded-xl border p-3.5" style={{ borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 28%, var(--ca-border))', background: 'color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface))' }}>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary">
-                <StickyNote size={13} className="themed-link"/> Your private note
+            <div className="rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+              <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                <StickyNote size={14} strokeWidth={1.5} className="text-muted" /> Your private note
               </div>
-              <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-muted">{note.content}</p>
+              <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-secondary">{note.content}</p>
             </div>
           )}
 
-          {/* Examples */}
           <div className="space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Examples</p>
+            <p className="text-xs font-medium text-muted">Examples</p>
             <ProblemExamples examples={problem.examples} headingTag="p" showSampleLabel={false}/>
           </div>
 
-          {/* Constraints */}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Constraints</p>
+            <p className="text-xs font-medium text-muted">Constraints</p>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-5 text-muted">
               {problem.constraints.map((constraint) => (
                 <li key={constraint}>{constraint}</li>

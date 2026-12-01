@@ -196,19 +196,19 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
         borderColor: 'var(--ca-border)',
         color: 'var(--ca-text)',
       }}
-      className="fixed z-50 w-72 select-none rounded-2xl border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      className="fixed z-50 w-72 select-none rounded-xl border overflow-hidden animate-in fade-in duration-150"
     >
       {/* Draggable Header */}
       <div
         onMouseDown={onMouseDownHeader}
-        className="flex cursor-grab active:cursor-grabbing items-center justify-between border-b px-3 py-2 text-xs font-semibold"
+        className="flex cursor-grab active:cursor-grabbing items-center justify-between border-b px-3 py-2 text-xs font-medium"
         style={{
           borderColor: 'var(--ca-border)',
           backgroundColor: 'var(--ca-surface-muted)',
         }}
       >
         <div className="flex items-center gap-1.5 text-primary">
-          <Calculator size={14} className="text-indigo-400" />
+          <Calculator size={14} strokeWidth={1.5} className="text-muted" />
           <span>TCS iON Virtual Calculator</span>
         </div>
         <button
@@ -216,16 +216,16 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           onClick={onClose}
           className="rounded-sm p-0.5 text-muted hover:text-primary transition-colors"
         >
-          <X size={14} />
+          <X size={14} strokeWidth={1.5} />
         </button>
       </div>
 
       {/* Calculator Screen */}
-      <div className="bg-black/90 p-3 text-right font-mono text-white">
-        <div className="h-4 text-[10px] text-slate-400">
+      <div className="bg-black/90 p-3 text-right font-mono text-white tabular-nums">
+        <div className="h-4 text-xs text-slate-400">
           {memory !== null && `${memory} ${pendingOp || ''}`}
         </div>
-        <div className="text-xl font-bold tracking-wider truncate">{display}</div>
+        <div className="text-xl font-medium truncate">{display}</div>
       </div>
 
       {/* Button Grid */}
@@ -310,7 +310,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-lg bg-rose-500/15 border border-rose-500/30 p-2 font-bold text-rose-500 hover:bg-rose-500/25"
+            className="rounded-lg bg-rose-500/15 border border-rose-500/30 p-2 font-medium text-rose-500 hover:bg-rose-500/25"
           >
             C
           </button>
@@ -318,15 +318,15 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={handleBackspace}
             style={sciBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80 flex items-center justify-center"
+            className="rounded-lg border p-2 font-medium hover:opacity-80 flex items-center justify-center"
           >
-            <Delete size={14} />
+            <Delete size={14} strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={handleNegate}
             style={sciBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             ±
           </button>
@@ -334,7 +334,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleOperator('÷')}
             style={opBtnStyle}
-            className="rounded-lg border p-2 font-bold text-indigo-400 hover:opacity-80"
+            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
           >
             ÷
           </button>
@@ -344,7 +344,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('7')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             7
           </button>
@@ -352,7 +352,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('8')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             8
           </button>
@@ -360,7 +360,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('9')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             9
           </button>
@@ -368,7 +368,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleOperator('×')}
             style={opBtnStyle}
-            className="rounded-lg border p-2 font-bold text-indigo-400 hover:opacity-80"
+            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
           >
             ×
           </button>
@@ -378,7 +378,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('4')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             4
           </button>
@@ -386,7 +386,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('5')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             5
           </button>
@@ -394,7 +394,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('6')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             6
           </button>
@@ -402,7 +402,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleOperator('-')}
             style={opBtnStyle}
-            className="rounded-lg border p-2 font-bold text-indigo-400 hover:opacity-80"
+            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
           >
             -
           </button>
@@ -412,7 +412,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('1')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             1
           </button>
@@ -420,7 +420,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('2')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             2
           </button>
@@ -428,7 +428,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('3')}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             3
           </button>
@@ -436,7 +436,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleOperator('+')}
             style={opBtnStyle}
-            className="rounded-lg border p-2 font-bold text-indigo-400 hover:opacity-80"
+            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
           >
             +
           </button>
@@ -446,7 +446,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={() => handleDigit('0')}
             style={numBtnStyle}
-            className="col-span-2 rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="col-span-2 rounded-lg border p-2 font-medium hover:opacity-80"
           >
             0
           </button>
@@ -454,14 +454,14 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
             type="button"
             onClick={handleDecimal}
             style={numBtnStyle}
-            className="rounded-lg border p-2 font-semibold hover:opacity-80"
+            className="rounded-lg border p-2 font-medium hover:opacity-80"
           >
             .
           </button>
           <button
             type="button"
             onClick={handleEquals}
-            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 p-2 font-bold text-white shadow-xs"
+            className="btn-primary rounded-lg p-2 font-medium"
           >
             =
           </button>

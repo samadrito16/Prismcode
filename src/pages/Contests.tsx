@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
   Swords,
   Trophy,
   Users,
@@ -60,19 +59,19 @@ function ContestCountdown({ startTime }: { startTime: string }) {
     <div className="flex items-center gap-2 sm:gap-3">
       {segments.map(({ value, label, accent }, index) => (
         <Fragment key={label}>
-          {index > 0 && <span className="font-mono text-xl font-bold text-muted">:</span>}
+          {index > 0 && <span className="font-mono text-xl font-medium text-muted">:</span>}
           <div
-            className="flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border bg-black/5 dark:bg-white/5 min-w-[64px] sm:min-w-[72px]"
+            className="flex flex-col items-center justify-center p-3 sm:p-4 rounded-xl border bg-black/5 dark:bg-white/5 min-w-[64px] sm:min-w-[72px]"
             style={{ borderColor: 'var(--ca-border)' }}
           >
             <span
-              className={`font-mono text-xl sm:text-3xl font-black tabular-nums ${
+              className={`font-mono text-xl sm:text-3xl font-semibold tabular-nums ${
                 accent ? 'text-amber-500' : 'text-primary'
               }`}
             >
               {String(value).padStart(2, '0')}
             </span>
-            <span className="text-[10px] font-bold text-muted uppercase mt-0.5">{label}</span>
+            <span className="text-xs font-medium text-muted mt-0.5">{label}</span>
           </div>
         </Fragment>
       ))}
@@ -239,20 +238,20 @@ export default function Contests() {
       >
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
               <Trophy size={12} />
               Weekly Weekend Arena
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
               <ShieldCheck size={12} />
               Live Proctored
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
               <GraduationCap size={12} />
               Campus Cup
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">
             College Contests & Campus Arena
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
@@ -266,9 +265,9 @@ export default function Contests() {
         <button
           type="button"
           onClick={() => handleTabChange('college-contest')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
             activeMainTab === 'college-contest'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
           }`}
         >
@@ -279,9 +278,9 @@ export default function Contests() {
         <button
           type="button"
           onClick={() => handleTabChange('campus-arena')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
             activeMainTab === 'campus-arena'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
           }`}
         >
@@ -292,9 +291,9 @@ export default function Contests() {
         <button
           type="button"
           onClick={() => handleTabChange('leaderboard')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
             activeMainTab === 'leaderboard'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
           }`}
         >
@@ -311,24 +310,24 @@ export default function Contests() {
           {/* Featured Next / Live Contest Hero Banner */}
           {nextUpcoming && (
             <div
-              className="relative overflow-hidden rounded-3xl border p-6 sm:p-8"
+              className="relative overflow-hidden rounded-2xl border p-6 sm:p-8"
               style={{
                 borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 35%, var(--ca-border))',
-                background: 'radial-gradient(ellipse at top left, color-mix(in srgb, var(--ca-accent-solid) 12%, transparent), var(--ca-surface))',
+                background: 'var(--ca-surface)',
               }}
             >
               <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
                 <div className="space-y-3 max-w-xl">
                   <div className="flex items-center gap-2">
                     {nextUpcoming.status === 'active' ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-500 border border-rose-500/30 animate-pulse">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-500/15 text-rose-500 border border-rose-500/30">
                         <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        LIVE NOW
+                        Live Now
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
                         <Calendar size={13} />
-                        COLLEGE WEEKLY ROUND
+                        College Weekly Round
                       </span>
                     )}
                     <span className="text-xs text-muted font-mono">
@@ -336,7 +335,7 @@ export default function Contests() {
                     </span>
                   </div>
 
-                  <h2 className="text-xl sm:text-2xl font-black text-primary tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-semibold text-primary tracking-tight">
                     {nextUpcoming.title}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted leading-relaxed">
@@ -370,7 +369,7 @@ export default function Contests() {
                       <button
                         type="button"
                         onClick={(e) => handleEnterContest(e, nextUpcoming.id)}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 text-xs shadow-lg transition"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-6 text-xs transition-colors"
                       >
                         <Zap size={14} />
                         <span>Enter Proctored Arena</span>
@@ -380,7 +379,7 @@ export default function Contests() {
                         <button
                           type="button"
                           onClick={() => handleRegister(nextUpcoming.id)}
-                          className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-5 text-xs font-bold transition shadow-md ${
+                          className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-5 text-xs font-medium transition-colors ${
                             registeredMap[nextUpcoming.id]
                               ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500'
                               : 'bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600'
@@ -389,7 +388,7 @@ export default function Contests() {
                           {registeredMap[nextUpcoming.id] ? (
                             <>
                               <ShieldCheck size={14} />
-                              <span>Registered ✓</span>
+                              <span>Registered</span>
                             </>
                           ) : (
                             <>
@@ -401,7 +400,7 @@ export default function Contests() {
                         <button
                           type="button"
                           onClick={(e) => handleEnterContest(e, nextUpcoming.id)}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                         >
                           <span>Preview Arena</span>
                         </button>
@@ -428,9 +427,9 @@ export default function Contests() {
                     key={key}
                     type="button"
                     onClick={() => setFilter(key)}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
                       filter === key
-                        ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+                        ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
                     }`}
                   >
@@ -455,7 +454,7 @@ export default function Contests() {
                   return (
                     <div
                       key={contest.id}
-                      className="group relative flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                      className="group relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 transition-colors"
                       style={{
                         background: 'var(--ca-surface)',
                         borderColor: isLive ? 'rgba(239, 68, 68, 0.4)' : 'var(--ca-border)',
@@ -465,16 +464,16 @@ export default function Contests() {
                         {/* Status badge & timing */}
                         <div className="flex items-center justify-between gap-2">
                           {isLive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20 animate-pulse">
-                              LIVE NOW
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                              Live now
                             </span>
                           ) : isPast ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-500/10 text-muted border border-slate-500/20">
-                              COMPLETED
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-500/10 text-muted border border-slate-500/20">
+                              Completed
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                              UPCOMING
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              Upcoming
                             </span>
                           )}
 
@@ -484,7 +483,7 @@ export default function Contests() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-base font-bold text-primary group-hover:text-indigo-400 transition-colors">
+                        <h3 className="text-base font-medium text-primary group-hover:text-indigo-400 transition-colors">
                           {contest.title}
                         </h3>
 
@@ -498,13 +497,13 @@ export default function Contests() {
                           {contest.problems.map((p, idx) => (
                             <span
                               key={p.id}
-                              className="px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
+                              className="px-2 py-0.5 rounded-sm text-xs font-mono font-medium bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
                               title={`${p.title} (${p.difficulty} - ${p.points} pts)`}
                             >
                               Q{idx + 1}
                             </span>
                           ))}
-                          <span className="text-[10px] text-muted ml-1">
+                          <span className="text-xs text-muted ml-1">
                             &bull; 90m proctored window
                           </span>
                         </div>
@@ -515,7 +514,7 @@ export default function Contests() {
                         className="mt-5 pt-4 border-t flex items-center justify-between text-xs"
                         style={{ borderColor: 'var(--ca-border)' }}
                       >
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-indigo-400 font-semibold">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-indigo-400 font-medium">
                           <ShieldCheck size={13} />
                           <span>Campus Cup Graded</span>
                         </span>
@@ -523,7 +522,7 @@ export default function Contests() {
                         <button
                           type="button"
                           onClick={(e) => handleEnterContest(e, contest.id)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600 transition shadow-xs"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors"
                         >
                           {isPast ? 'Scoreboard & Review' : isLive ? 'Enter Arena' : 'Enter Contest'}
                         </button>
@@ -547,9 +546,9 @@ export default function Contests() {
             <button
               type="button"
               onClick={() => setArenaSubTab('campus-cup')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
                 arenaSubTab === 'campus-cup'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
               }`}
             >
@@ -560,9 +559,9 @@ export default function Contests() {
             <button
               type="button"
               onClick={() => setArenaSubTab('college-students')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
                 arenaSubTab === 'college-students'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
               }`}
             >
@@ -573,15 +572,15 @@ export default function Contests() {
             <button
               type="button"
               onClick={() => setArenaSubTab('campus-clash')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
                 arenaSubTab === 'campus-clash'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
               }`}
             >
               <Swords size={13} className="text-rose-400" />
               <span>Campus Rivalry Clash</span>
-              <span className="rounded-full px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/20">
+              <span className="rounded-full px-1.5 py-0.5 text-xs font-medium bg-amber-500/15 text-amber-500 border border-amber-500/20">
                 Soon
               </span>
             </button>
@@ -589,15 +588,15 @@ export default function Contests() {
             <button
               type="button"
               onClick={() => setArenaSubTab('study-groups')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
                 arenaSubTab === 'study-groups'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-md'
+                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80'
               }`}
             >
               <Users size={13} className="text-cyan-400" />
               <span>College Study Groups</span>
-              <span className="rounded-full px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/20">
+              <span className="rounded-full px-1.5 py-0.5 text-xs font-medium bg-amber-500/15 text-amber-500 border border-amber-500/20">
                 Soon
               </span>
             </button>
@@ -607,21 +606,21 @@ export default function Contests() {
           {arenaSubTab === 'campus-cup' && (
             <div className="space-y-6">
               <div
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
                 style={{
                   borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, var(--ca-border))',
-                  background: 'radial-gradient(ellipse at top left, color-mix(in srgb, var(--ca-accent-solid) 12%, transparent), var(--ca-surface))',
+                  background: 'var(--ca-surface)',
                 }}
               >
                 <div className="space-y-1">
-                  <h2 className="text-base sm:text-lg font-black text-primary">National Campus Cup 2026</h2>
+                  <h2 className="text-base sm:text-lg font-semibold text-primary">National Campus Cup 2026</h2>
                   <p className="text-xs text-muted max-w-xl leading-relaxed">
-                    Colleges ranked by collective algorithmic firepower. Every challenge solved and contest point earned by verified students boosts your campus on the leaderboard!
+                    Colleges ranked by collective algorithmic progress. Every challenge solved and contest point earned by verified students boosts your campus on the leaderboard.
                   </p>
                 </div>
                 <Link
                   to="/profile"
-                  className="btn-primary py-2 px-4 text-xs font-bold shrink-0"
+                  className="btn-primary py-2 px-4 text-xs font-medium shrink-0"
                 >
                   <GraduationCap size={14} />
                   <span>Set Your College in Profile</span>
@@ -673,13 +672,9 @@ export default function Contests() {
                               setSelectedCollege(college.collegeName);
                               setArenaSubTab('college-students');
                             }}
-                            className={`group relative flex flex-col justify-between p-5 rounded-2xl border transition-all hover:scale-[1.01] cursor-pointer ${
-                              isGold ? 'shadow-lg shadow-amber-500/5' : ''
-                            }`}
+                            className="group relative flex flex-col justify-between p-5 rounded-xl border transition-colors cursor-pointer"
                             style={{
-                              background: isGold
-                                ? 'radial-gradient(ellipse at top left, color-mix(in srgb, #f59e0b 8%, transparent), var(--ca-surface))'
-                                : 'var(--ca-surface)',
+                              background: 'var(--ca-surface)',
                               borderColor: isGold
                                 ? 'color-mix(in srgb, #f59e0b 35%, var(--ca-border))'
                                 : 'var(--ca-border)',
@@ -688,15 +683,15 @@ export default function Contests() {
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-center gap-3">
                                 <span
-                                  className={`flex h-8 w-8 items-center justify-center rounded-xl border text-xs font-black shadow-xs ${badgeBg}`}
+                                  className={`flex h-8 w-8 items-center justify-center rounded-xl border text-xs font-semibold ${badgeBg}`}
                                 >
                                   {icon}
                                 </span>
                                 <div>
-                                  <p className="font-extrabold text-sm text-primary group-hover:text-indigo-400 transition-colors">
+                                  <p className="font-semibold text-sm text-primary group-hover:text-indigo-400 transition-colors">
                                     {college.collegeName}
                                   </p>
-                                  <span className="text-[10px] text-muted">
+                                  <span className="text-xs text-muted">
                                     Top: {college.topStudent.name} ({college.topStudent.points} pts)
                                   </span>
                                 </div>
@@ -705,14 +700,14 @@ export default function Contests() {
 
                             <div className="mt-5 flex items-end justify-between border-t pt-3.5" style={{ borderColor: 'var(--ca-border)' }}>
                               <div className="space-y-0.5">
-                                <span className="text-[10px] uppercase font-bold text-muted">Campus Solved</span>
-                                <p className="text-xs font-semibold text-primary">
+                                <span className="text-xs font-medium text-muted">Campus solved</span>
+                                <p className="text-xs font-medium text-primary tabular-nums">
                                   {college.totalSolved} problems ({college.studentCount} students)
                                 </p>
                               </div>
                               <div className="text-right">
-                                <span className="text-[10px] uppercase font-bold text-muted">Campus Points</span>
-                                <p className="font-mono text-base font-extrabold text-primary">
+                                <span className="text-xs font-medium text-muted">Campus points</span>
+                                <p className="font-mono text-base font-semibold text-primary tabular-nums">
                                   {college.totalPoints.toLocaleString()}
                                 </p>
                               </div>
@@ -726,11 +721,11 @@ export default function Contests() {
                   {/* Remaining Colleges Table */}
                   {remainingColleges.length > 0 && (
                     <div
-                      className="rounded-2xl border overflow-hidden"
+                      className="rounded-xl border overflow-hidden"
                       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                     >
                       <div
-                        className="flex items-center justify-between px-5 py-3 border-b text-[10px] font-bold uppercase tracking-wider text-muted"
+                        className="flex items-center justify-between px-5 py-3 border-b text-xs font-medium text-muted"
                         style={{ borderColor: 'var(--ca-border)' }}
                       >
                         <div className="flex items-center gap-6">
@@ -752,17 +747,17 @@ export default function Contests() {
                               setSelectedCollege(college.collegeName);
                               setArenaSubTab('college-students');
                             }}
-                            className="cursor-pointer group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition"
+                            className="cursor-pointer group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
                           >
                             <div className="flex items-center gap-6 min-w-0">
-                              <span className="w-8 font-mono text-xs font-bold text-muted tabular-nums">
+                              <span className="w-8 font-mono text-xs font-medium text-muted tabular-nums">
                                 {String(idx + 4).padStart(2, '0')}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-primary group-hover:text-indigo-400 transition-colors">
+                                <p className="truncate text-xs font-medium text-primary group-hover:text-indigo-400 transition-colors">
                                   {college.collegeName}
                                 </p>
-                                <p className="text-[10px] text-muted">
+                                <p className="text-xs text-muted">
                                   Top: {college.topStudent.name} ({college.topStudent.points} pts)
                                 </p>
                               </div>
@@ -776,7 +771,7 @@ export default function Contests() {
                                 {college.totalSolved} solved
                               </span>
                               <span
-                                className="w-20 text-right font-mono text-xs font-extrabold text-primary tabular-nums px-2.5 py-1 rounded-lg"
+                                className="w-20 text-right font-mono text-xs font-semibold text-primary tabular-nums px-2.5 py-1 rounded-lg"
                                 style={{
                                   background: 'color-mix(in srgb, var(--ca-accent-solid) 10%, var(--ca-surface-muted))',
                                   color: 'var(--ca-accent-solid)',
@@ -800,13 +795,13 @@ export default function Contests() {
             <div className="space-y-6">
               {/* College Selector Header */}
               <div
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <GraduationCap size={18} className="text-indigo-400" />
-                    <h2 className="text-base sm:text-lg font-black text-primary">
+                    <h2 className="text-base sm:text-lg font-semibold text-primary">
                       {selectedCollege ? `${selectedCollege} Campus Standings` : 'Campus Coders'}
                     </h2>
                   </div>
@@ -854,11 +849,11 @@ export default function Contests() {
                 />
               ) : (
                 <div
-                  className="rounded-2xl border overflow-hidden"
+                  className="rounded-xl border overflow-hidden"
                   style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                 >
                   <div
-                    className="flex items-center justify-between px-5 py-3 border-b text-[10px] font-bold uppercase tracking-wider text-muted"
+                    className="flex items-center justify-between px-5 py-3 border-b text-xs font-medium text-muted"
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
                     <div className="flex items-center gap-6">
@@ -882,10 +877,10 @@ export default function Contests() {
                       return (
                         <div
                           key={person.handle}
-                          className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition"
+                          className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
                         >
                           <div className="flex items-center gap-6 min-w-0">
-                            <span className="w-8 font-mono text-xs font-bold text-muted tabular-nums flex items-center gap-1">
+                            <span className="w-8 font-mono text-xs font-medium text-muted tabular-nums flex items-center gap-1">
                               {isGold ? (
                                 <Crown size={14} className="text-amber-400" />
                               ) : isSilver ? (
@@ -898,15 +893,15 @@ export default function Contests() {
 
                             <div className="flex items-center gap-3 min-w-0">
                               <div
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br ${person.color} text-xs font-bold text-white`}
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 dark:bg-slate-700 text-xs font-medium text-white"
                               >
                                 {person.initials}
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-primary">
+                                <p className="truncate text-xs font-medium text-primary">
                                   {person.name}
                                 </p>
-                                <p className="truncate text-[10px] text-muted">{person.handle}</p>
+                                <p className="truncate text-xs text-muted">{person.handle}</p>
                               </div>
                             </div>
                           </div>
@@ -920,7 +915,7 @@ export default function Contests() {
                               <span>{person.streak}d</span>
                             </span>
                             <span
-                              className="w-16 text-right font-mono text-xs font-extrabold text-primary tabular-nums px-2 py-0.5 rounded-lg"
+                              className="w-16 text-right font-mono text-xs font-semibold text-primary tabular-nums px-2 py-0.5 rounded-lg"
                               style={{
                                 background: 'color-mix(in srgb, var(--ca-accent-solid) 10%, var(--ca-surface-muted))',
                                 color: 'var(--ca-accent-solid)',
@@ -942,42 +937,42 @@ export default function Contests() {
           {arenaSubTab === 'campus-clash' && (
             <div className="relative min-h-[50vh] w-full max-w-4xl mx-auto px-4 py-8 flex flex-col justify-center items-center space-y-8 animate-in fade-in duration-300">
               <div className="text-center space-y-3 max-w-xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 shadow-xs backdrop-blur-md">
-                  <Sparkles size={13} className="animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <Clock size={13} />
                   <span>Coming Soon · In Active Development</span>
                 </div>
 
-                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-primary leading-tight">
-                  Campus <span className="text-transparent bg-clip-text bg-linear-to-r from-rose-500 via-amber-500 to-indigo-500">Rivalry Clash</span>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-primary leading-tight">
+                  Campus Rivalry Clash
                 </h2>
 
                 <p className="text-xs sm:text-sm text-muted leading-relaxed max-w-lg mx-auto">
-                  Challenge your rival campus to an intense head-to-head algorithm sprint. Match up against top coders from other engineering colleges, track live team momentum, and claim campus bragging rights.
+                  Challenge your rival campus to a head-to-head algorithm sprint. Match up against coders from other engineering colleges, track live team momentum, and compare campus standings.
                 </p>
               </div>
 
               <div
-                className="w-full max-w-xl rounded-3xl p-6 sm:p-8 border shadow-xl text-center space-y-6"
+                className="w-full max-w-xl rounded-2xl p-6 sm:p-8 border text-center space-y-6"
                 style={{
                   backgroundColor: 'var(--ca-surface)',
                   borderColor: 'var(--ca-border)',
                 }}
               >
-                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/20 shadow-inner mx-auto">
-                  <Swords size={28} />
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/20 mx-auto">
+                  <Swords size={24} />
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-primary">Head-to-Head College Showdowns are Launching Soon!</h3>
+                  <h3 className="text-lg font-medium text-primary">Head-to-Head College Showdowns are Launching Soon</h3>
                   <p className="text-xs text-muted leading-relaxed">
                     Pick your rival university, trigger real-time duel notifications, rally batchmates on WhatsApp, and earn campus cup multipliers.
                   </p>
                 </div>
 
                 {clashSubscribed ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold shadow-xs">
+                  <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-medium">
                     <CheckCircle2 size={16} />
-                    <span>You're on the early access list! We'll notify you as soon as Campus Clash goes live.</span>
+                    <span>You're on the early access list. We'll notify you as soon as Campus Clash goes live.</span>
                   </div>
                 ) : (
                   <form
@@ -993,7 +988,7 @@ export default function Contests() {
                       value={clashEmail}
                       onChange={(e) => setClashEmail(e.target.value)}
                       placeholder="Enter your college email for early access..."
-                      className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition"
+                      className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
                       style={{
                         backgroundColor: 'var(--ca-surface-muted)',
                         borderColor: 'var(--ca-border)',
@@ -1001,7 +996,7 @@ export default function Contests() {
                     />
                     <button
                       type="submit"
-                      className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition"
+                      className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl font-medium text-xs bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
                     >
                       <Bell size={13} />
                       <span>Notify Me</span>
@@ -1012,7 +1007,7 @@ export default function Contests() {
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs">
                   <Link
                     to="/problems"
-                    className="inline-flex items-center gap-1.5 font-semibold text-muted hover:text-primary transition"
+                    className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
                     <span>Browse Problems</span>
                     <ArrowRight size={12} />
@@ -1020,7 +1015,7 @@ export default function Contests() {
                   <span className="text-muted">&bull;</span>
                   <Link
                     to="/placement"
-                    className="inline-flex items-center gap-1.5 font-semibold text-muted hover:text-primary transition"
+                    className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
                     <span>Placement Hub</span>
                     <ArrowRight size={12} />
@@ -1034,13 +1029,13 @@ export default function Contests() {
           {arenaSubTab === 'study-groups' && (
             <div className="relative min-h-[50vh] w-full max-w-4xl mx-auto px-4 py-8 flex flex-col justify-center items-center space-y-8 animate-in fade-in duration-300">
               <div className="text-center space-y-3 max-w-xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 shadow-xs backdrop-blur-md">
-                  <Sparkles size={13} className="animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <Clock size={13} />
                   <span>Coming Soon · In Active Development</span>
                 </div>
 
-                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-primary leading-tight">
-                  College <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-500 via-indigo-500 to-emerald-400">Study Groups & Squads</span>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-primary leading-tight">
+                  College Study Groups & Squads
                 </h2>
 
                 <p className="text-xs sm:text-sm text-muted leading-relaxed max-w-lg mx-auto">
@@ -1049,27 +1044,27 @@ export default function Contests() {
               </div>
 
               <div
-                className="w-full max-w-xl rounded-3xl p-6 sm:p-8 border shadow-xl text-center space-y-6"
+                className="w-full max-w-xl rounded-2xl p-6 sm:p-8 border text-center space-y-6"
                 style={{
                   backgroundColor: 'var(--ca-surface)',
                   borderColor: 'var(--ca-border)',
                 }}
               >
-                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-500 border border-cyan-500/20 shadow-inner mx-auto">
-                  <Users size={28} />
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-500 border border-cyan-500/20 mx-auto">
+                  <Users size={24} />
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-primary">Campus Study Circles are Coming Soon!</h3>
+                  <h3 className="text-lg font-medium text-primary">Campus Study Circles are Coming Soon</h3>
                   <p className="text-xs text-muted leading-relaxed">
-                    Features include weekly collective sprint targets (e.g. 50 DP problems), pinned daily challenge threads, member leaderboards, and instant batchmate invitation links.
+                    Features include weekly collective sprint targets (e.g. 50 DP problems), pinned daily challenge threads, member leaderboards, and batchmate invitation links.
                   </p>
                 </div>
 
                 {groupSubscribed ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold shadow-xs">
+                  <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-medium">
                     <CheckCircle2 size={16} />
-                    <span>You're on the early access list! We'll notify you as soon as Study Groups launch.</span>
+                    <span>You're on the early access list. We'll notify you as soon as Study Groups launch.</span>
                   </div>
                 ) : (
                   <form
@@ -1085,7 +1080,7 @@ export default function Contests() {
                       value={groupEmail}
                       onChange={(e) => setGroupEmail(e.target.value)}
                       placeholder="Enter your email for early group access..."
-                      className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition"
+                      className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
                       style={{
                         backgroundColor: 'var(--ca-surface-muted)',
                         borderColor: 'var(--ca-border)',
@@ -1093,7 +1088,7 @@ export default function Contests() {
                     />
                     <button
                       type="submit"
-                      className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition"
+                      className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl font-medium text-xs bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
                     >
                       <Bell size={13} />
                       <span>Notify Me</span>
@@ -1104,7 +1099,7 @@ export default function Contests() {
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs">
                   <Link
                     to="/problems"
-                    className="inline-flex items-center gap-1.5 font-semibold text-muted hover:text-primary transition"
+                    className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
                     <span>Browse Problems</span>
                     <ArrowRight size={12} />
@@ -1112,7 +1107,7 @@ export default function Contests() {
                   <span className="text-muted">&bull;</span>
                   <Link
                     to="/placement"
-                    className="inline-flex items-center gap-1.5 font-semibold text-muted hover:text-primary transition"
+                    className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
                     <span>Placement Hub</span>
                     <ArrowRight size={12} />

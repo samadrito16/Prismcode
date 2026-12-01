@@ -22,9 +22,9 @@ export default function AssessmentTimer({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 font-mono text-xs font-bold border transition-colors shadow-xs ${
+      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs font-medium border transition-colors tabular-nums ${
         isCriticalTime
-          ? 'border-rose-500 bg-rose-500/15 text-rose-500 animate-pulse'
+          ? 'border-rose-500 bg-rose-500/15 text-rose-500'
           : isLowTime
           ? 'border-amber-500 bg-amber-500/15 text-amber-500'
           : 'text-primary'
@@ -39,9 +39,9 @@ export default function AssessmentTimer({
       }
       title={sectionTitle ? `Section Time Remaining (${sectionTitle})` : 'Time Remaining'}
     >
-      <Clock size={14} className={isCriticalTime ? 'text-rose-500' : isLowTime ? 'text-amber-500' : 'text-indigo-400'} />
-      <span className="tracking-wider">{formattedTime}</span>
-      {isLowTime && <AlertCircle size={12} className="shrink-0" />}
+      <Clock size={14} strokeWidth={1.5} className={isCriticalTime ? 'text-rose-500' : isLowTime ? 'text-amber-500' : 'text-muted'} />
+      <span>{formattedTime}</span>
+      {isLowTime && <AlertCircle size={12} strokeWidth={1.5} className="shrink-0" />}
     </div>
   );
 }

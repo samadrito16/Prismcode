@@ -42,7 +42,7 @@ export default function QuestionViewer({
 
   return (
     <div
-      className="flex flex-col h-full rounded-2xl border shadow-xs overflow-hidden"
+      className="flex flex-col h-full rounded-xl border overflow-hidden"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
@@ -57,11 +57,11 @@ export default function QuestionViewer({
         }}
       >
         <div className="flex items-center gap-2.5">
-          <span className="font-display text-sm font-bold text-primary">
+          <span className="font-display text-sm font-medium text-primary tabular-nums">
             Question {questionNumber} of {totalQuestions}
           </span>
           <span
-            className="rounded-full px-2 py-0.5 text-[10px] font-semibold border"
+            className="rounded-md px-2 py-0.5 text-xs font-medium border"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',
@@ -72,12 +72,12 @@ export default function QuestionViewer({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-medium">
-          <span className="text-emerald-500 font-semibold">
+        <div className="flex items-center gap-2 text-xs font-medium tabular-nums">
+          <span className="text-emerald-500 font-medium">
             +{question.marks} {question.marks === 1 ? 'Mark' : 'Marks'}
           </span>
           {question.negativeMarks > 0 && (
-            <span className="text-rose-500 font-semibold">
+            <span className="text-rose-500 font-medium">
               -{question.negativeMarks} Negative
             </span>
           )}
@@ -107,13 +107,13 @@ export default function QuestionViewer({
                 backgroundColor: 'rgba(0, 0, 0, 0.4)',
               }}
             >
-              <span className="text-[11px] uppercase">{question.codeSnippet.language}</span>
+              <span className="text-xs">{question.codeSnippet.language}</span>
               <button
                 type="button"
                 onClick={handleCopyCode}
                 className="flex items-center gap-1 hover:text-white transition-colors"
               >
-                {copiedCode ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copiedCode ? <Check size={12} strokeWidth={1.5} className="text-emerald-400" /> : <Copy size={12} strokeWidth={1.5} />}
                 <span>{copiedCode ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
@@ -125,8 +125,8 @@ export default function QuestionViewer({
 
         {/* MCQ Options */}
         <div className="mt-4 space-y-2.5">
-          <div className="text-xs font-semibold text-muted uppercase tracking-wider">
-            Select an Option:
+          <div className="text-xs font-medium text-muted">
+            Select an option
           </div>
           <div className="grid gap-2.5">
             {question.options.map((option) => {
@@ -137,9 +137,9 @@ export default function QuestionViewer({
                   key={option.id}
                   type="button"
                   onClick={() => onSelectOption(option.id)}
-                  className={`group flex items-start gap-3.5 rounded-xl border p-3.5 text-left text-xs transition-all ${
+                  className={`group flex items-start gap-3.5 rounded-xl border p-3.5 text-left text-xs transition-colors ${
                     isSelected
-                      ? 'border-indigo-500 shadow-xs'
+                      ? 'border-indigo-500'
                       : 'hover:border-indigo-500/40 text-primary'
                   }`}
                   style={{
@@ -150,8 +150,8 @@ export default function QuestionViewer({
                   }}
                 >
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-                      isSelected ? 'bg-indigo-600 text-white shadow-xs' : 'border'
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-medium transition-colors ${
+                      isSelected ? 'btn-primary' : 'border'
                     }`}
                     style={
                       isSelected
@@ -187,7 +187,7 @@ export default function QuestionViewer({
           <button
             type="button"
             onClick={onToggleMarkForReview}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
               isMarkedForReview
                 ? 'border-purple-500 bg-purple-500/15 text-purple-400'
                 : 'text-muted hover:text-primary'
@@ -197,7 +197,7 @@ export default function QuestionViewer({
               backgroundColor: isMarkedForReview ? undefined : 'var(--ca-surface)',
             }}
           >
-            <Bookmark size={13} className={isMarkedForReview ? 'fill-current' : ''} />
+            <Bookmark size={14} strokeWidth={1.5} className={isMarkedForReview ? 'fill-current' : ''} />
             <span>{isMarkedForReview ? 'Marked for Review' : 'Mark for Review'}</span>
           </button>
 
@@ -205,13 +205,13 @@ export default function QuestionViewer({
             <button
               type="button"
               onClick={onClearResponse}
-              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors"
               style={{
                 borderColor: 'var(--ca-border)',
                 backgroundColor: 'var(--ca-surface)',
               }}
             >
-              <RotateCcw size={12} />
+              <RotateCcw size={12} strokeWidth={1.5} />
               <span>Clear</span>
             </button>
           )}
@@ -222,23 +222,23 @@ export default function QuestionViewer({
             type="button"
             disabled={isFirst}
             onClick={onPrev}
-            className="inline-flex items-center gap-1 rounded-xl border px-3.5 py-1.5 text-xs font-semibold text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-1.5 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',
             }}
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             <span>Previous</span>
           </button>
 
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-colors"
+            className="btn-primary inline-flex items-center gap-1 rounded-lg px-4 py-1.5 text-xs font-medium"
           >
             <span>{isLast ? 'Save & Next Section' : 'Save & Next'}</span>
-            <ChevronRight size={14} />
+            <ChevronRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>

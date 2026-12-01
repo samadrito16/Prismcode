@@ -12,7 +12,6 @@ import {
   Play,
   Search,
   Server,
-  Sparkles,
   Timer,
   Wrench,
 } from 'lucide-react';
@@ -73,84 +72,83 @@ export default function RoleSpecificHub() {
 
   return (
     <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-8 space-y-8 animate-in fade-in">
-      {/* Header Banner with Radiant Theme Gradient */}
+      {/* Header Banner */}
       <div
-        className="relative overflow-hidden rounded-3xl border p-6 sm:p-8 md:p-10 shadow-xs transition-all"
+        className="relative overflow-hidden rounded-2xl border p-6 sm:p-8 md:p-10 transition-colors"
         style={{
-          borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 25%, var(--ca-border))',
-          background:
-            'radial-gradient(ellipse at top left, color-mix(in srgb, var(--ca-accent-solid) 14%, transparent), var(--ca-surface))',
+          borderColor: 'var(--ca-border)',
+          background: 'var(--ca-surface)',
         }}
       >
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="max-w-3xl space-y-3.5">
             <div
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border"
+              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border"
               style={{
-                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 25%, var(--ca-border))',
-                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, var(--ca-surface))',
-                color: 'var(--ca-text)',
+                borderColor: 'var(--ca-border)',
+                backgroundColor: 'var(--ca-surface-muted)',
+                color: 'var(--ca-text-secondary)',
               }}
             >
-              <Sparkles size={13} style={{ color: 'var(--ca-accent-solid)' }} />
-              <span>Practical Role Benchmark • GreatFrontEnd & Frontend Mentor Model</span>
+              <Code2 size={14} strokeWidth={1.5} className="text-muted" />
+              <span>Practical role benchmark</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-primary">
+            <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-primary">
               Role-Specific Practical Coding
             </h1>
             <p className="text-sm text-muted leading-relaxed max-w-2xl">
-              Move beyond pure DSA puzzles. Practice real job-simulation challenges: Frontend UI/DOM builds with live sandboxed previews, production Backend API middlewares, and complex SQL data pipelines assessed by automated test runners.
+              Practice job-simulation challenges: Frontend UI/DOM builds with live sandboxed previews, backend API middlewares, and SQL data pipelines assessed by automated test runners.
             </p>
           </div>
 
           {/* Quick Highlights Counter */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0 w-full lg:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0 w-full lg:w-auto tabular-nums">
             <div
-              className="flex items-center gap-3 rounded-2xl p-3.5 border shadow-xs transition-all hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-xs text-primary"
-                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
+                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
-                <LayoutTemplate size={18} />
+                <LayoutTemplate size={16} strokeWidth={1.5} />
               </div>
               <div>
-                <div className="text-muted text-[11px] font-medium">Frontend DOM</div>
-                <div className="font-display text-lg font-bold text-primary">{trackStats.frontend} Challenges</div>
+                <div className="text-muted text-xs font-medium">Frontend DOM</div>
+                <div className="font-display text-base font-medium text-primary">{trackStats.frontend} Challenges</div>
               </div>
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-2xl p-3.5 border shadow-xs transition-all hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-xs text-primary"
-                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
+                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
-                <Server size={18} />
+                <Server size={16} strokeWidth={1.5} />
               </div>
               <div>
-                <div className="text-muted text-[11px] font-medium">Backend APIs</div>
-                <div className="font-display text-lg font-bold text-primary">{trackStats.backend} Challenges</div>
+                <div className="text-muted text-xs font-medium">Backend APIs</div>
+                <div className="font-display text-base font-medium text-primary">{trackStats.backend} Challenges</div>
               </div>
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-2xl p-3.5 border shadow-xs transition-all hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-xs text-primary"
-                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
+                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
-                <Database size={18} />
+                <Database size={16} strokeWidth={1.5} />
               </div>
               <div>
-                <div className="text-muted text-[11px] font-medium">SQL Pipelines</div>
-                <div className="font-display text-lg font-bold text-primary">{trackStats.sql} Challenges</div>
+                <div className="text-muted text-xs font-medium">SQL Pipelines</div>
+                <div className="font-display text-base font-medium text-primary">{trackStats.sql} Challenges</div>
               </div>
             </div>
           </div>
@@ -160,17 +158,17 @@ export default function RoleSpecificHub() {
       {/* Feature Pillar Highlights */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div
-          className="rounded-2xl p-5 border flex items-start gap-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
+          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
-            className="h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center shadow-xs text-primary"
+            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
             style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
           >
-            <Globe size={18} />
+            <Globe size={16} strokeWidth={1.5} />
           </div>
           <div className="space-y-1">
-            <h3 className="font-semibold text-sm text-primary">Live Sandboxed Previews</h3>
+            <h3 className="font-medium text-sm text-primary">Live Sandboxed Previews</h3>
             <p className="text-xs text-muted leading-relaxed">
               Multi-file HTML, CSS, and JS editor with real-time responsive viewport simulation (Desktop, Tablet, Mobile).
             </p>
@@ -178,17 +176,17 @@ export default function RoleSpecificHub() {
         </div>
 
         <div
-          className="rounded-2xl p-5 border flex items-start gap-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
+          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
-            className="h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center shadow-xs text-primary"
+            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
             style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
           >
-            <Wrench size={18} />
+            <Wrench size={16} strokeWidth={1.5} />
           </div>
           <div className="space-y-1">
-            <h3 className="font-semibold text-sm text-primary">Automated DOM & API Assertions</h3>
+            <h3 className="font-medium text-sm text-primary">Automated DOM & API Assertions</h3>
             <p className="text-xs text-muted leading-relaxed">
               Synthesizes real user events, keyboard navigations, WAI-ARIA states, and HTTP rate limiter assertions.
             </p>
@@ -196,17 +194,17 @@ export default function RoleSpecificHub() {
         </div>
 
         <div
-          className="rounded-2xl p-5 border flex items-start gap-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_30%,var(--ca-border))]"
+          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
-            className="h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center shadow-xs text-primary"
+            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
             style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
           >
-            <Layers size={18} />
+            <Layers size={16} strokeWidth={1.5} />
           </div>
           <div className="space-y-1">
-            <h3 className="font-semibold text-sm text-primary">Architectural Editorials</h3>
+            <h3 className="font-medium text-sm text-primary">Architectural Editorials</h3>
             <p className="text-xs text-muted leading-relaxed">
               Includes production best practices: debouncing closures, memory leak cleanups, and SQL window partitioning.
             </p>
@@ -221,9 +219,9 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border whitespace-nowrap transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
               selectedTrack === 'all'
-                ? 'shadow-xs'
+                ? ''
                 : 'text-muted hover:text-primary'
             }`}
             style={{
@@ -238,9 +236,9 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('frontend_ui')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 whitespace-nowrap transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'frontend_ui'
-                ? 'shadow-xs'
+                ? ''
                 : 'text-muted hover:text-primary'
             }`}
             style={{
@@ -249,16 +247,16 @@ export default function RoleSpecificHub() {
               borderColor: selectedTrack === 'frontend_ui' ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
             }}
           >
-            <LayoutTemplate size={14} />
+            <LayoutTemplate size={14} strokeWidth={1.5} />
             <span>Frontend UI / DOM</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedTrack('backend_api')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 whitespace-nowrap transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'backend_api'
-                ? 'shadow-xs'
+                ? ''
                 : 'text-muted hover:text-primary'
             }`}
             style={{
@@ -267,16 +265,16 @@ export default function RoleSpecificHub() {
               borderColor: selectedTrack === 'backend_api' ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
             }}
           >
-            <Server size={14} />
+            <Server size={14} strokeWidth={1.5} />
             <span>Backend APIs</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedTrack('sql_pipeline')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 whitespace-nowrap transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'sql_pipeline'
-                ? 'shadow-xs'
+                ? ''
                 : 'text-muted hover:text-primary'
             }`}
             style={{
@@ -285,7 +283,7 @@ export default function RoleSpecificHub() {
               borderColor: selectedTrack === 'sql_pipeline' ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
             }}
           >
-            <Database size={14} />
+            <Database size={14} strokeWidth={1.5} />
             <span>SQL & Data Pipelines</span>
           </button>
         </div>
@@ -295,7 +293,7 @@ export default function RoleSpecificHub() {
           <select
             value={selectedDifficulty}
             onChange={(e) => setSelectedDifficulty(e.target.value as PracticalDifficulty | 'all')}
-            className="px-3.5 py-2 text-xs font-medium rounded-xl border text-primary outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-all cursor-pointer"
+            className="px-3.5 py-2 text-xs font-medium rounded-lg border text-primary outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-colors cursor-pointer"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <option value="all">All Difficulties</option>
@@ -305,13 +303,13 @@ export default function RoleSpecificHub() {
           </select>
 
           <div className="relative min-w-[220px] sm:w-64">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted opacity-70" />
+            <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
               placeholder="Search challenges or roles..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border text-primary placeholder:text-muted outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-all"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border text-primary placeholder:text-muted outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             />
           </div>
@@ -323,14 +321,14 @@ export default function RoleSpecificHub() {
         {filteredChallenges.map((challenge) => (
           <div
             key={challenge.id}
-            className="group rounded-2xl border p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:border-[color-mix(in_srgb,var(--ca-accent-solid)_35%,var(--ca-border))]"
+            className="group rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[var(--ca-border-strong)]"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <div className="space-y-4">
               {/* Header Badges */}
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border"
                   style={{
                     borderColor: 'var(--ca-border)',
                     background: 'var(--ca-surface-muted)',
@@ -341,7 +339,7 @@ export default function RoleSpecificHub() {
                 </span>
 
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getDifficultyBadge(
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${getDifficultyBadge(
                     challenge.difficulty
                   )}`}
                 >
@@ -351,7 +349,7 @@ export default function RoleSpecificHub() {
 
               {/* Title & Description */}
               <div>
-                <h3 className="font-bold text-base text-primary group-hover:text-primary transition-colors">
+                <h3 className="font-medium text-base text-primary group-hover:text-primary transition-colors">
                   {challenge.title}
                 </h3>
                 <p className="mt-1.5 text-xs text-muted leading-relaxed line-clamp-3">
@@ -364,7 +362,7 @@ export default function RoleSpecificHub() {
                 {challenge.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="text-[10px] px-2 py-0.5 rounded-md border font-mono text-muted transition-colors hover:text-primary"
+                    className="text-xs px-2 py-0.5 rounded-md border font-mono text-muted transition-colors hover:text-primary"
                     style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                   >
                     {tag}
@@ -375,16 +373,16 @@ export default function RoleSpecificHub() {
 
             {/* Bottom Meta & CTA */}
             <div
-              className="mt-6 pt-4 border-t flex items-center justify-between gap-2"
+              className="mt-6 pt-4 border-t flex items-center justify-between gap-2 tabular-nums"
               style={{ borderColor: 'var(--ca-border)' }}
             >
               <div className="flex items-center gap-3 text-xs text-muted">
                 <span className="flex items-center gap-1 font-medium">
-                  <Timer size={13} className="text-muted" />
+                  <Timer size={14} strokeWidth={1.5} className="text-muted" />
                   <span>{challenge.estimatedMinutes}m</span>
                 </span>
                 <span
-                  className="text-[10px] px-2 py-0.5 rounded-md border font-medium"
+                  className="text-xs px-2 py-0.5 rounded-md border font-medium"
                   style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                 >
                   {challenge.testCases.length} tests
@@ -393,10 +391,10 @@ export default function RoleSpecificHub() {
 
               <Link
                 to={`/role-specific/${challenge.slug}`}
-                className="btn-primary py-2 px-3.5 text-xs font-bold inline-flex items-center gap-1.5 rounded-xl shadow-xs"
+                className="btn-primary py-2 px-3.5 text-xs font-medium inline-flex items-center gap-1.5 rounded-lg"
               >
                 <span>Open Challenge</span>
-                <ArrowRight size={13} />
+                <ArrowRight size={14} strokeWidth={1.5} />
               </Link>
             </div>
           </div>
@@ -405,11 +403,11 @@ export default function RoleSpecificHub() {
 
       {filteredChallenges.length === 0 && (
         <div
-          className="rounded-2xl border p-12 text-center space-y-3"
+          className="rounded-xl border p-12 text-center space-y-3"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
-          <Code2 size={32} className="mx-auto text-muted opacity-40" />
-          <h3 className="font-bold text-base text-primary">No matching role challenges found</h3>
+          <Code2 size={32} strokeWidth={1.5} className="mx-auto text-muted opacity-40" />
+          <h3 className="font-medium text-base text-primary">No matching role challenges found</h3>
           <p className="text-xs text-muted max-w-md mx-auto">
             Try adjusting your track filter, difficulty level, or search keyword to find available practical exercises.
           </p>
@@ -420,7 +418,7 @@ export default function RoleSpecificHub() {
               setSelectedDifficulty('all');
               setSearchQuery('');
             }}
-            className="btn-primary px-4 py-2 rounded-xl text-xs font-bold"
+            className="btn-primary px-4 py-2 rounded-lg text-xs font-medium"
           >
             Reset Filters
           </button>

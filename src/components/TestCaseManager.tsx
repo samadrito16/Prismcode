@@ -1,4 +1,4 @@
-import { Bookmark, Copy, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark, Copy, Plus, Sliders, Trash2, X } from 'lucide-react';
 import type { WorkspaceTestCase } from '../hooks/useProblemTestCases';
 
 interface TestCaseManagerProps {
@@ -54,7 +54,7 @@ export default function TestCaseManager({
 
         <div className="workspace-tc-group" role="group" aria-label="Personal custom test cases">
           <span className="workspace-tc-group-label workspace-tc-group-label-custom">
-            <Sparkles size={10}/> Custom
+            <Sliders size={12} strokeWidth={1.5} /> Custom
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {customCases.map((item) => {

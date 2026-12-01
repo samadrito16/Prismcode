@@ -252,10 +252,10 @@ export default function InterviewCodeRunner({
             <button
               type="button"
               onClick={onToggleBriefCollapse}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 active:scale-95 transition-all shadow-xs ml-1"
+              className="flex items-center gap-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-medium text-indigo-400 hover:bg-indigo-500/20 transition-colors ml-1"
               title="Expand problem statement"
             >
-              <PanelLeftOpen size={13} />
+              <PanelLeftOpen size={14} strokeWidth={1.5} />
               <span>Show Problem</span>
             </button>
           )}
@@ -284,7 +284,7 @@ export default function InterviewCodeRunner({
             className="workspace-reset-button"
             title="Reset code to starter template"
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={12} strokeWidth={1.5} />
             <span>Reset</span>
           </button>
 
@@ -304,10 +304,10 @@ export default function InterviewCodeRunner({
               type="button"
               onClick={handleRunCode}
               disabled={isRunning || isSubmitting}
-              className="flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold text-primary hover:bg-white/5 active:scale-95 disabled:opacity-50 transition-all"
+              className="flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium text-primary hover:bg-white/5 disabled:opacity-50 transition-colors"
               style={{ borderColor: 'var(--ca-border)' }}
             >
-              <Play size={12} className={isRunning ? 'animate-spin' : ''} />
+              <Play size={12} strokeWidth={1.5} className={isRunning ? 'animate-spin' : ''} />
               <span>{isRunning ? 'Running...' : 'Run'}</span>
             </button>
 
@@ -315,9 +315,9 @@ export default function InterviewCodeRunner({
               type="button"
               onClick={handleSubmitCode}
               disabled={isRunning || isSubmitting}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-emerald-500 active:scale-95 disabled:opacity-50 transition-all"
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors"
             >
-              <Send size={12} className={isSubmitting ? 'animate-pulse' : ''} />
+              <Send size={12} strokeWidth={1.5} />
               <span>{isSubmitting ? 'Submitting...' : 'Submit'}</span>
             </button>
           </div>
@@ -342,7 +342,7 @@ export default function InterviewCodeRunner({
           options={{
             minimap: { enabled: editorPrefs.minimap },
             fontSize: editorPrefs.fontSize,
-            fontFamily: "'Geist Mono', ui-monospace, SFMono-Regular, monospace",
+            fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
             fontLigatures: true,
             padding: { top: 16, bottom: 16 },
             scrollBeyondLastLine: false,
@@ -401,9 +401,9 @@ export default function InterviewCodeRunner({
 
             <div className="flex items-center gap-3">
               {runResult && (
-                <div className="text-[11px] font-mono flex items-center gap-2">
+                <div className="text-xs font-mono flex items-center gap-2 tabular-nums">
                   <span
-                    className={`font-bold ${
+                    className={`font-medium ${
                       runResult.verdict === 'Accepted' ? 'text-emerald-500' : 'text-rose-500'
                     }`}
                   >
@@ -425,7 +425,7 @@ export default function InterviewCodeRunner({
                 className="p-1 rounded-lg text-muted hover:text-primary hover:bg-white/5 transition-colors"
                 title="Collapse result console"
               >
-                <ChevronDown size={14} />
+                <ChevronDown size={14} strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -441,16 +441,16 @@ export default function InterviewCodeRunner({
                         key={i}
                         type="button"
                         onClick={() => setSelectedCaseIdx(i)}
-                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-[11px] transition-all ${
+                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium text-xs transition-colors ${
                           selectedCaseIdx === i
                             ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
                             : 'text-muted hover:bg-white/5'
                         }`}
                       >
                         {c.passed ? (
-                          <CheckCircle2 size={12} className="text-emerald-500" />
+                          <CheckCircle2 size={12} strokeWidth={1.5} className="text-emerald-500" />
                         ) : (
-                          <XCircle size={12} className="text-rose-500" />
+                          <XCircle size={12} strokeWidth={1.5} className="text-rose-500" />
                         )}
                         <span>Case {c.caseNumber || i + 1}</span>
                       </button>
@@ -460,22 +460,22 @@ export default function InterviewCodeRunner({
                   {runResult.cases[selectedCaseIdx] && (
                     <div className="space-y-2 font-mono text-xs">
                       <div>
-                        <div className="text-[10px] uppercase font-sans text-muted font-bold">Input:</div>
+                        <div className="text-xs font-sans text-muted font-medium">Input</div>
                         <div className="rounded-lg p-2 bg-black/20 text-primary border" style={{ borderColor: 'var(--ca-border)' }}>
                           {runResult.cases[selectedCaseIdx].input}
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <div className="text-[10px] uppercase font-sans text-muted font-bold">Expected:</div>
-                          <div className="rounded-lg p-2 bg-black/20 text-emerald-500 font-semibold border" style={{ borderColor: 'var(--ca-border)' }}>
+                          <div className="text-xs font-sans text-muted font-medium">Expected</div>
+                          <div className="rounded-lg p-2 bg-black/20 text-emerald-500 font-medium border" style={{ borderColor: 'var(--ca-border)' }}>
                             {runResult.cases[selectedCaseIdx].expected}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] uppercase font-sans text-muted font-bold">Actual Output:</div>
+                          <div className="text-xs font-sans text-muted font-medium">Actual output</div>
                           <div
-                            className={`rounded-lg p-2 bg-black/20 font-semibold border ${
+                            className={`rounded-lg p-2 bg-black/20 font-medium border ${
                               runResult.cases[selectedCaseIdx].passed
                                 ? 'text-emerald-500'
                                 : 'text-rose-400'
@@ -510,7 +510,7 @@ export default function InterviewCodeRunner({
 
               {runResult?.stdout && (
                 <div>
-                  <div className="text-[10px] uppercase font-sans text-muted font-bold mb-1">Standard Output:</div>
+                  <div className="text-xs font-sans text-muted font-medium mb-1">Standard output</div>
                   <pre className="rounded-lg p-2 bg-black/20 text-muted border overflow-x-auto" style={{ borderColor: 'var(--ca-border)' }}>
                     {runResult.stdout}
                   </pre>

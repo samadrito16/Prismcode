@@ -132,21 +132,21 @@ export default function CodingRunnerSection({
         }}
       >
         <div className="flex items-center gap-2.5">
-          <span className="font-display text-sm font-bold text-primary">
+          <span className="font-display text-sm font-medium text-primary tabular-nums">
             Question {questionNumber} of {totalQuestions}
           </span>
-          <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-400 border border-indigo-500/20">
+          <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/20">
             Hands-on Coding
           </span>
-          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-500 border border-emerald-500/20">
+          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
             {question.isStdinStdout ? 'Standard input and output' : 'Function entry point'}
           </span>
-          <span className="text-xs font-semibold text-primary">
+          <span className="text-xs font-medium text-primary">
             {question.title}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-emerald-500">
+        <div className="flex items-center gap-2 text-xs font-medium text-emerald-500 tabular-nums">
           +{question.marks} Marks
         </div>
       </div>
@@ -161,7 +161,7 @@ export default function CodingRunnerSection({
         {/* Left: Problem Details */}
         <div className="flex flex-col h-full overflow-y-auto p-5 space-y-4">
           <div>
-            <h3 className="font-display text-base font-bold text-primary">
+            <h3 className="font-display text-base font-medium text-primary">
               {question.title}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted whitespace-pre-line">
@@ -177,11 +177,11 @@ export default function CodingRunnerSection({
               backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface-muted))',
             }}
           >
-            <div className="font-bold text-primary flex items-center gap-1.5">
-              <Terminal size={13} className="text-indigo-400" />
+            <div className="font-medium text-primary flex items-center gap-1.5">
+              <Terminal size={14} strokeWidth={1.5} className="text-indigo-400" />
               <span>Standard I/O (stdin / stdout) Required</span>
             </div>
-            <p className="mt-1 text-[11px] text-muted leading-relaxed">
+            <p className="mt-1 text-xs text-muted leading-relaxed">
               Read all test input from standard input (<code className="text-primary font-mono">cin</code> / <code className="text-primary font-mono">Scanner</code> / <code className="text-primary font-mono">sys.stdin</code>). Print your final answers directly to standard output (<code className="text-primary font-mono">cout</code> / <code className="text-primary font-mono">System.out</code> / <code className="text-primary font-mono">print</code>).
             </p>
           </div>}
@@ -190,13 +190,13 @@ export default function CodingRunnerSection({
             <div className="space-y-2 text-xs">
               {question.inputFormat && (
                 <div>
-                  <span className="font-bold text-primary">Input Format: </span>
+                  <span className="font-medium text-primary">Input Format: </span>
                   <span className="text-muted">{question.inputFormat}</span>
                 </div>
               )}
               {question.outputFormat && (
                 <div>
-                  <span className="font-bold text-primary">Output Format: </span>
+                  <span className="font-medium text-primary">Output Format: </span>
                   <span className="text-muted">{question.outputFormat}</span>
                 </div>
               )}
@@ -205,7 +205,7 @@ export default function CodingRunnerSection({
 
           {/* Examples */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
+            <h4 className="text-xs font-medium text-muted">
               Examples
             </h4>
             {question.examples.map((ex, idx) => (
@@ -219,14 +219,14 @@ export default function CodingRunnerSection({
               >
                 <div>
                   <span className="text-muted">Input: </span>
-                  <span className="text-primary font-semibold">{ex.input}</span>
+                  <span className="text-primary font-medium">{ex.input}</span>
                 </div>
                 <div className="mt-1">
                   <span className="text-muted">Output: </span>
-                  <span className="text-emerald-500 font-bold">{ex.output}</span>
+                  <span className="text-emerald-500 font-medium">{ex.output}</span>
                 </div>
                 {ex.explanation && (
-                  <div className="mt-1.5 font-sans text-[11px] text-muted">
+                  <div className="mt-1.5 font-sans text-xs text-muted">
                     {ex.explanation}
                   </div>
                 )}
@@ -236,7 +236,7 @@ export default function CodingRunnerSection({
 
           {/* Constraints */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
+            <h4 className="text-xs font-medium text-muted">
               Constraints
             </h4>
             <ul className="mt-1.5 list-disc pl-4 text-xs text-muted space-y-1">
@@ -322,9 +322,9 @@ export default function CodingRunnerSection({
                     key={idx}
                     type="button"
                     onClick={() => setSelectedTestCaseIdx(idx)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       selectedTestCaseIdx === idx
-                        ? 'bg-indigo-600 text-white shadow-xs'
+                        ? 'btn-primary'
                         : 'border text-muted hover:text-primary'
                     }`}
                     style={
@@ -342,15 +342,15 @@ export default function CodingRunnerSection({
               </div>
 
               {lastExecution && (
-                <div className="flex items-center gap-1.5 text-xs font-bold">
+                <div className="flex items-center gap-1.5 text-xs font-medium tabular-nums">
                   {lastExecution.verdict === 'Accepted' ? (
                     <span className="flex items-center gap-1 text-emerald-500">
-                      <CheckCircle2 size={13} />
+                      <CheckCircle2 size={14} strokeWidth={1.5} />
                       Accepted ({lastExecution.passed}/{lastExecution.total})
                     </span>
                   ) : (
                     <span className="flex items-center gap-1 text-rose-500">
-                      <XCircle size={13} />
+                      <XCircle size={14} strokeWidth={1.5} />
                       {lastExecution.verdict} ({lastExecution.passed}/{lastExecution.total})
                     </span>
                   )}
@@ -361,17 +361,17 @@ export default function CodingRunnerSection({
             {/* Test Case Details */}
             {question.testCases[selectedTestCaseIdx] && (
               <div
-                className="mt-2.5 rounded-lg border p-2.5 font-mono text-[11px]"
+                className="mt-2.5 rounded-lg border p-2.5 font-mono text-xs"
                 style={{
                   borderColor: 'var(--ca-border)',
                   backgroundColor: 'var(--ca-surface)',
                 }}
               >
                 <div className="text-muted">
-                  Input: <span className="text-primary font-semibold">{question.testCases[selectedTestCaseIdx].input}</span>
+                  Input: <span className="text-primary font-medium">{question.testCases[selectedTestCaseIdx].input}</span>
                 </div>
                 <div className="mt-1 text-muted">
-                  Expected Output: <span className="text-emerald-500 font-semibold">{question.testCases[selectedTestCaseIdx].expected}</span>
+                  Expected Output: <span className="text-emerald-500 font-medium">{question.testCases[selectedTestCaseIdx].expected}</span>
                 </div>
               </div>
             )}
@@ -392,9 +392,9 @@ export default function CodingRunnerSection({
             type="button"
             disabled={isRunning}
             onClick={handleExecute}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-50 transition-all"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
           >
-            <Play size={13} className={isRunning ? 'animate-spin' : ''} />
+            <Play size={14} strokeWidth={1.5} className={isRunning ? 'animate-spin' : ''} />
             <span>{isRunning ? 'Evaluating...' : 'Submit Code for Grading'}</span>
           </button>
         </div>
@@ -404,20 +404,20 @@ export default function CodingRunnerSection({
             type="button"
             disabled={isFirst}
             onClick={onPrev}
-            className="inline-flex items-center gap-1 rounded-xl border px-3.5 py-2 text-xs font-semibold text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-2 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',
             }}
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             <span>Previous</span>
           </button>
 
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+            className="btn-primary inline-flex items-center gap-1 rounded-lg px-4 py-2 text-xs font-medium"
           >
             <span>{isLast ? 'Complete Section' : 'Save & Next'}</span>
             <ChevronRight size={14} />

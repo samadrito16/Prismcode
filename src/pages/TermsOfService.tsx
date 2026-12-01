@@ -54,8 +54,8 @@ export default function TermsOfService() {
       >
         <div className="mx-auto flex max-w-[1480px] items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-bold text-primary">
-              <PrismMark size={30} className="brand-mark-pulse" />
+            <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-semibold text-primary">
+              <PrismMark size={30} />
               <span>Prism Code<span className="themed-link">.</span></span>
             </Link>
             <div className="hidden items-center gap-1.5 sm:flex">
@@ -118,11 +118,11 @@ export default function TermsOfService() {
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-500/10 border border-sky-500/20 mb-3">
+              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-sky-600 dark:text-sky-400 bg-sky-500/10 border border-sky-500/20 mb-3">
                 <Scale size={13} />
                 <span>Developer Agreement & Acceptable Use</span>
               </div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
                 Prismcode Terms of Service
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-muted">
@@ -164,10 +164,10 @@ export default function TermsOfService() {
           {/* Table of Contents Column */}
           <aside className="hidden lg:block">
             <div
-              className="sticky top-24 rounded-2xl border p-5"
+              className="sticky top-24 rounded-xl border p-5"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider text-primary mb-3">
+              <h2 className="text-xs font-semibold text-primary mb-3">
                 Table of Contents
               </h2>
               <nav className="space-y-1.5 text-xs">
@@ -175,7 +175,7 @@ export default function TermsOfService() {
                   <a
                     key={sec.id}
                     href={`#${sec.id}`}
-                    className="block rounded-lg px-2.5 py-1.5 text-muted transition hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
+                    className="block rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
                   >
                     {sec.label}
                   </a>
@@ -183,9 +183,9 @@ export default function TermsOfService() {
               </nav>
 
               <div className="mt-6 border-t pt-4 text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
-                <p className="font-semibold text-primary">Questions About Our Terms?</p>
+                <p className="font-medium text-primary">Questions About Our Terms?</p>
                 <p className="mt-1">Contact our legal team at:</p>
-                <a href="mailto:legal@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-[11px]">
+                <a href="mailto:legal@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
                   <Mail size={12} />
                   legal@codearena.com
                 </a>
@@ -262,9 +262,9 @@ export default function TermsOfService() {
                 </p>
 
                 <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs">
-                  <h3 className="font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+                  <h3 className="font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
                     <AlertTriangle size={15} />
-                    STRICTLY PROHIBITED EXECUTION ACTIVITIES
+                    Prohibited Execution Activities
                   </h3>
                   <p className="mt-1 text-muted">
                     Any user code submission containing, attempting, or facilitating any of the following constitutes a severe breach of these Terms:
@@ -300,9 +300,9 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-primary">
-                  <h3 className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                  <h3 className="font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                     <CheckCircle2 size={15} />
-                    YOU OWN YOUR CODE
+                    You Own Your Code
                   </h3>
                   <p className="mt-1 leading-relaxed">
                     You retain 100% intellectual property, copyright, and full ownership of all original source code, algorithms,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Flag, LoaderCircle, Send, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Check, Flag, LoaderCircle, MessageSquare, Send, ThumbsDown, ThumbsUp } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
 import { useAi } from '../../context/AiContext';
@@ -237,17 +237,21 @@ function CoachPanel({
   return (
     <section aria-label={title} className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Sparkles size={17} className="themed-link" /> {title}</h2>
-        {status && <span className="rounded-full border border-[var(--ca-border)] px-2.5 py-1 text-xs text-muted">
-          {status.credits.remaining} / {status.credits.limit} credits
-        </span>}
+        <h2 className="flex items-center gap-2 text-base font-medium text-primary">
+          <MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> {title}
+        </h2>
+        {status && (
+          <span className="rounded-md border border-[var(--ca-border)] px-2.5 py-1 font-mono text-xs text-muted tabular-nums">
+            {status.credits.remaining} / {status.credits.limit} credits
+          </span>
+        )}
       </header>
 
       {(loadError || statusError) && <p className="text-xs text-muted" role="status">{loadError || statusError} <button type="button" className="themed-link underline" onClick={() => { void load(); void refreshStatus(); }}>Retry</button></p>}
       {status && !status.liveAvailable && <p className="text-xs text-muted">Live coaching is paused. Reviewed hints are free when available.</p>}
 
       {(variant === 'workspace' || variant === 'mastery' || variant === 'review') && <div>
-        <h3 className="mb-2 text-xs font-bold text-primary">Hint ladder</h3>
+        <h3 className="mb-2 text-xs font-medium text-primary">Hint ladder</h3>
         <div className="flex flex-wrap gap-1.5">
           {steps.map((label, index) => {
             const level = index as HintLevel;

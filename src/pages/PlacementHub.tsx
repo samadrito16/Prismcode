@@ -14,7 +14,6 @@ import {
   Play,
   RotateCcw,
   Search,
-  Sparkles,
   Terminal,
   Trophy,
   UserCheck,
@@ -182,9 +181,9 @@ export default function PlacementHub() {
               key={tab.id}
               type="button"
               onClick={() => setCurrentHubTab(tab.id)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold whitespace-nowrap transition-all border ${
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors border ${
                 isActive
-                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                  ? 'btn-primary'
                   : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
               }`}
               style={{
@@ -192,10 +191,10 @@ export default function PlacementHub() {
                 borderColor: isActive ? undefined : 'var(--ca-border)',
               }}
             >
-              <Icon size={16} className={isActive ? 'text-white' : 'text-indigo-400'} />
+              <Icon size={16} strokeWidth={1.5} className={isActive ? 'text-white' : 'text-muted'} />
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
+                className={`text-xs px-1.5 py-0.5 rounded-md font-medium ${
                   isActive ? 'bg-white/20 text-white' : 'bg-[var(--ca-surface-muted)] text-muted'
                 }`}
               >
@@ -216,21 +215,21 @@ export default function PlacementHub() {
           {/* Resume Banner (if an unfinished session exists) */}
           {activeSession && !activeSession.isCompleted && (
             <div
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-4 sm:p-5 shadow-xs transition-all"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border p-4 sm:p-5 transition-colors"
               style={{
                 borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 35%, var(--ca-border))',
                 backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
               }}
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-                  <Play size={18} />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-primary border border-[var(--ca-border)]">
+                  <Play size={16} strokeWidth={1.5} />
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">
-                    Unfinished Mock In Progress
+                  <div className="text-xs font-medium text-indigo-400">
+                    Unfinished Mock in Progress
                   </div>
-                  <div className="text-sm font-bold text-primary">
+                  <div className="text-sm font-medium text-primary">
                     {activeAssessmentObj?.title || 'Assessment in progress'}
                   </div>
                 </div>
@@ -240,7 +239,7 @@ export default function PlacementHub() {
                 <button
                   type="button"
                   onClick={handleDiscardActive}
-                  className="rounded-xl border px-3 py-1.5 text-xs font-semibold text-muted hover:text-rose-500 transition-colors"
+                  className="rounded-lg border px-3 py-1.5 text-xs font-medium text-muted hover:text-rose-500 transition-colors"
                   style={{ borderColor: 'var(--ca-border)' }}
                 >
                   Discard
@@ -248,10 +247,10 @@ export default function PlacementHub() {
                 <button
                   type="button"
                   onClick={handleResumeActive}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                  className="btn-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium"
                 >
                   <span>Resume Test</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={14} strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -259,122 +258,119 @@ export default function PlacementHub() {
 
           {/* Hero Showcase Banner */}
           <div
-            className="relative overflow-hidden rounded-3xl border p-6 sm:p-8 md:p-10 shadow-xs"
+            className="relative overflow-hidden rounded-2xl border p-6 sm:p-8 md:p-10"
             style={{
-              borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, var(--ca-border))',
-              background:
-                'radial-gradient(ellipse at top left, color-mix(in srgb, var(--ca-accent-solid) 12%, transparent), var(--ca-surface))',
+              borderColor: 'var(--ca-border)',
+              background: 'var(--ca-surface)',
             }}
           >
             <div className="max-w-3xl space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-xs font-bold text-indigo-400">
-                <GraduationCap size={14} />
-                <span>Tier 2 & 3 Campus Recruitment & OA Simulator</span>
+              <div className="inline-flex items-center gap-2 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-2.5 py-1 text-xs font-medium text-secondary">
+                <GraduationCap size={14} strokeWidth={1.5} className="text-muted" />
+                <span>Campus Recruitment &amp; OA Simulator</span>
               </div>
 
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-primary">
-                Ace Mass-Recruiter & Mid-Size OAs
+              <h1 className="font-display text-2xl sm:text-4xl font-medium tracking-tight text-primary">
+                Ace Mass-Recruiter &amp; Mid-Size OAs
               </h1>
 
               <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                Full-fidelity multi-section assessments with strict section locks, countdown timers,
-                negative marking, and raw <strong>stdin/stdout</strong> coding execution matching{' '}
-                <strong>TCS NQT</strong>, <strong>Infosys</strong>, <strong>Accenture</strong>,{' '}
-                <strong>Wipro</strong>, <strong>Cognizant</strong>, <strong>Zoho</strong>,{' '}
-                <strong>Persistent</strong>, and <strong>Capgemini</strong>.
+                Multi-section assessments with section locks, countdown timers, negative marking, and raw{' '}
+                <span className="font-medium text-primary">stdin/stdout</span> coding execution matching{' '}
+                TCS NQT, Infosys, Accenture, Wipro, Cognizant, Zoho, Persistent, and Capgemini.
               </p>
             </div>
 
             {/* Telemetry Stats Strip */}
             <div
-              className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5 border-t pt-6"
+              className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5 border-t pt-6 tabular-nums"
               style={{ borderColor: 'var(--ca-border)' }}
             >
               <div
-                className="rounded-2xl border p-4 shadow-xs transition-all hover:border-indigo-500/30"
+                className="rounded-xl border p-4 transition-colors hover:border-[var(--ca-border-strong)]"
                 style={{
                   borderColor: 'var(--ca-border)',
-                  backgroundColor: 'var(--ca-surface)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-semibold text-muted">Company Mocks</div>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                    <GraduationCap size={14} />
+                  <div className="text-xs font-medium text-muted">Company Mocks</div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface)] text-muted border border-[var(--ca-border)]">
+                    <GraduationCap size={14} strokeWidth={1.5} />
                   </div>
                 </div>
-                <div className="mt-2 font-display text-2xl font-extrabold text-primary">
+                <div className="mt-2 font-display text-2xl font-medium text-primary">
                   {assessments.length}
                 </div>
-                <div className="mt-0.5 text-[10px] text-muted font-medium">Mass Recruiters + Mid-Size</div>
+                <div className="mt-0.5 text-xs text-muted">Mass Recruiters + Mid-Size</div>
               </div>
 
               <div
-                className="rounded-2xl border p-4 shadow-xs transition-all hover:border-blue-500/30"
+                className="rounded-xl border p-4 transition-colors hover:border-[var(--ca-border-strong)]"
                 style={{
                   borderColor: 'var(--ca-border)',
-                  backgroundColor: 'var(--ca-surface)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-semibold text-muted">Attempts Taken</div>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    <CheckCircle2 size={14} />
+                  <div className="text-xs font-medium text-muted">Attempts Taken</div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface)] text-muted border border-[var(--ca-border)]">
+                    <CheckCircle2 size={14} strokeWidth={1.5} />
                   </div>
                 </div>
-                <div className="mt-2 font-display text-2xl font-extrabold text-primary">
+                <div className="mt-2 font-display text-2xl font-medium text-primary">
                   {totalAttempts}
                 </div>
-                <div className="mt-0.5 text-[10px] text-muted font-medium">Saved in browser storage</div>
+                <div className="mt-0.5 text-xs text-muted">Saved in browser storage</div>
               </div>
 
               <div
-                className="rounded-2xl border p-4 shadow-xs transition-all hover:border-emerald-500/30"
+                className="rounded-xl border p-4 transition-colors hover:border-[var(--ca-border-strong)]"
                 style={{
                   borderColor: 'var(--ca-border)',
-                  backgroundColor: 'var(--ca-surface)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-semibold text-muted">Avg Score</div>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <Trophy size={14} />
+                  <div className="text-xs font-medium text-muted">Avg Score</div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface)] text-muted border border-[var(--ca-border)]">
+                    <Trophy size={14} strokeWidth={1.5} />
                   </div>
                 </div>
-                <div className="mt-2 font-display text-2xl font-extrabold text-emerald-500">
+                <div className="mt-2 font-display text-2xl font-medium text-emerald-500">
                   {avgScore > 0 ? `${avgScore}%` : '—'}
                 </div>
-                <div className="mt-0.5 text-[10px] text-muted font-medium">National benchmark</div>
+                <div className="mt-0.5 text-xs text-muted">National benchmark</div>
               </div>
 
               <div
-                className="rounded-2xl border p-4 shadow-xs transition-all hover:border-purple-500/30"
+                className="rounded-xl border p-4 transition-colors hover:border-[var(--ca-border-strong)]"
                 style={{
                   borderColor: 'var(--ca-border)',
-                  backgroundColor: 'var(--ca-surface)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-semibold text-muted">Past Reports</div>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                    <History size={14} />
+                  <div className="text-xs font-medium text-muted">Past Reports</div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ca-surface)] text-muted border border-[var(--ca-border)]">
+                    <History size={14} strokeWidth={1.5} />
                   </div>
                 </div>
                 <div className="mt-2 flex items-baseline justify-between">
-                  <span className="font-display text-2xl font-extrabold text-primary">
+                  <span className="font-display text-2xl font-medium text-primary">
                     {totalAttempts}
                   </span>
                   <button
                     type="button"
                     disabled={totalAttempts === 0}
                     onClick={() => setIsHistoryOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-400 hover:text-indigo-300 disabled:opacity-40 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300 disabled:opacity-40 transition-colors"
                   >
                     <span>View All</span>
-                    <ArrowRight size={12} />
+                    <ArrowRight size={12} strokeWidth={1.5} />
                   </button>
                 </div>
-                <div className="mt-0.5 text-[10px] text-muted font-medium">Scorecard archive</div>
+                <div className="mt-0.5 text-xs text-muted">Scorecard archive</div>
               </div>
             </div>
           </div>
@@ -382,13 +378,13 @@ export default function PlacementHub() {
           {/* Category Switcher Tabs */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-              <span className="text-xs font-semibold text-muted shrink-0 mr-1">Category:</span>
+              <span className="text-xs font-medium text-muted shrink-0 mr-1">Category:</span>
               <button
                 type="button"
                 onClick={() => handleCategoryChange('all')}
-                className={`rounded-xl px-3.5 py-1.5 font-bold whitespace-nowrap border transition-all ${
+                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'all'
-                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
                 style={{
@@ -401,9 +397,9 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('mass_recruiter')}
-                className={`rounded-xl px-3.5 py-1.5 font-bold whitespace-nowrap border transition-all ${
+                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'mass_recruiter'
-                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
                 style={{
@@ -416,9 +412,9 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('mid_size')}
-                className={`rounded-xl px-3.5 py-1.5 font-bold whitespace-nowrap border transition-all ${
+                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'mid_size'
-                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                    ? 'btn-primary'
                     : 'text-muted hover:text-primary'
                 }`}
                 style={{
@@ -437,9 +433,9 @@ export default function PlacementHub() {
                 <button
                   type="button"
                   onClick={() => setSelectedCompanyFilter('all')}
-                  className={`rounded-xl px-3.5 py-1.5 font-bold whitespace-nowrap border transition-all ${
+                  className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                     selectedCompanyFilter === 'all'
-                      ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                      ? 'btn-primary'
                       : 'text-muted hover:text-primary'
                   }`}
                   style={{
@@ -457,9 +453,9 @@ export default function PlacementHub() {
                       key={comp.id}
                       type="button"
                       onClick={() => setSelectedCompanyFilter(comp.id)}
-                      className={`rounded-xl px-3.5 py-1.5 font-bold whitespace-nowrap border transition-all ${
+                      className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                         isSelected
-                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                          ? 'btn-primary'
                           : 'text-muted hover:text-primary'
                       }`}
                       style={{
@@ -509,32 +505,31 @@ export default function PlacementHub() {
 
       {/* Switch Mock Confirmation Modal */}
       {switchModalAssessment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
           <div
-            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border p-6 space-y-4"
             style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                <AlertCircle size={20} />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                <AlertCircle size={18} strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-primary">Switch Active Assessment?</h3>
+                <h3 className="text-sm font-medium text-primary">Switch Active Assessment?</h3>
                 <p className="text-xs text-muted">You have a mock currently in progress.</p>
               </div>
             </div>
 
             <p className="text-xs text-muted leading-relaxed">
-              You are currently taking <strong>{activeAssessmentObj?.title || 'an assessment'}</strong>. Launching{' '}
-              <strong>{switchModalAssessment.title}</strong> will switch your active session to this new assessment.
+              You are currently taking <span className="font-medium text-primary">{activeAssessmentObj?.title || 'an assessment'}</span>. Launching{' '}
+              <span className="font-medium text-primary">{switchModalAssessment.title}</span> will switch your active session to this new assessment.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setSwitchModalAssessment(null)}
-                className="rounded-xl border px-3.5 py-1.5 text-xs font-semibold text-muted hover:text-primary transition-colors"
-                style={{ borderColor: 'var(--ca-border)' }}
+                className="btn-secondary rounded-lg px-3.5 py-1.5 text-xs font-medium"
               >
                 Cancel
               </button>
@@ -546,7 +541,7 @@ export default function PlacementHub() {
                   clearActiveSession();
                   navigate(`/placement/${targetId}`);
                 }}
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-colors"
+                className="btn-primary rounded-lg px-4 py-1.5 text-xs font-medium"
               >
                 Switch to {switchModalAssessment.companyName}
               </button>
@@ -557,9 +552,9 @@ export default function PlacementHub() {
 
       {/* History Modal */}
       {isHistoryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
           <div
-            className="w-full max-w-xl rounded-2xl border p-6 shadow-2xl max-h-[80vh] flex flex-col"
+            className="w-full max-w-xl rounded-2xl border p-6 max-h-[80vh] flex flex-col"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -569,23 +564,23 @@ export default function PlacementHub() {
               className="flex items-center justify-between border-b pb-3"
               style={{ borderColor: 'var(--ca-border)' }}
             >
-              <h3 className="font-display text-base font-bold text-primary flex items-center gap-2">
-                <History size={16} className="text-indigo-400" />
+              <h3 className="font-display text-base font-medium text-primary flex items-center gap-2">
+                <History size={16} strokeWidth={1.5} className="text-muted" />
                 <span>Placement Mock History</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsHistoryOpen(false)}
-                className="text-xs font-semibold text-muted hover:text-primary transition-colors"
+                className="text-xs font-medium text-muted hover:text-primary transition-colors"
               >
-                <X size={16} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
             <div className="mt-4 flex-1 overflow-y-auto space-y-2.5">
               {history.length === 0 ? (
                 <div className="text-center py-8 text-xs text-muted">
-                  No mock assessment attempts recorded yet. Take an assessment to see your scorecards here!
+                  No mock assessment attempts recorded yet. Take an assessment to see your scorecards here.
                 </div>
               ) : (
                 history.map((h) => {
@@ -596,7 +591,7 @@ export default function PlacementHub() {
                   return (
                     <div
                       key={h.id}
-                      className="rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors hover:border-indigo-500/30"
+                      className="rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors hover:border-[var(--ca-border-strong)] tabular-nums"
                       style={{
                         borderColor: 'var(--ca-border)',
                         backgroundColor: 'var(--ca-surface-muted)',
@@ -604,27 +599,27 @@ export default function PlacementHub() {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-display text-xs font-bold text-white shadow-xs"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-display text-xs font-medium text-white"
                           style={{ backgroundColor: companyObj?.brandColor || '#6366f1' }}
                         >
                           {companyObj?.shortName?.charAt(0) || h.assessmentTitle.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-primary truncate">
+                          <div className="text-xs font-medium text-primary truncate">
                             {h.assessmentTitle}
                           </div>
-                          <div className="text-[11px] text-muted">
-                            Score: {h.totalScore}/{h.maxScore} ({h.percentage}%) •{' '}
+                          <div className="text-xs text-muted">
+                            Score: {h.totalScore}/{h.maxScore} ({h.percentage}%) &middot;{' '}
                             {new Date(h.completedAt).toLocaleDateString()}
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="font-display text-base font-extrabold text-emerald-500">
+                        <span className="font-display text-base font-medium text-emerald-500">
                           {h.percentage}%
                         </span>
-                        <div className="text-[10px] text-muted font-medium">{h.verdictTier.trackName}</div>
+                        <div className="text-xs text-muted font-medium">{h.verdictTier.trackName}</div>
                       </div>
                     </div>
                   );

@@ -19,7 +19,6 @@ import {
   RotateCcw,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Target,
   Terminal,
   Trash2,
@@ -451,31 +450,30 @@ export default function YearPlanner() {
     if (adaptiveMasteryPlan?.enabled) {
       return (
         <div
-          className="relative rounded-2xl sm:rounded-3xl p-6 sm:p-7 border shadow-lg overflow-hidden w-full space-y-6"
+          className="relative rounded-2xl p-6 sm:p-7 border overflow-hidden w-full space-y-6"
           style={{
             backgroundColor: 'var(--ca-surface)',
             borderColor: 'color-mix(in srgb, var(--ca-border) 60%, #6366f1 40%)',
-            boxShadow: '0 4px 24px -1px rgba(99, 102, 241, 0.08)',
           }}
         >
           {/* Top Row: Milestone Info & Actions */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                  <Sparkles size={11} className="animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  <Target size={11} />
                   Adaptive Placement Engine
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 tabular-nums">
                   <Flame size={10} />
                   {daysRemaining} days left
                 </span>
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-primary tracking-tight flex items-center gap-2">
+              <h1 className="font-display text-xl sm:text-2xl font-semibold text-primary tracking-tight flex items-center gap-2">
                 <span>{adaptiveMasteryPlan.targetGoal || 'Campus Placements in 45 Days'}</span>
               </h1>
               <p className="text-xs sm:text-sm text-muted">
-                Target Deadline: <strong className="text-primary">{adaptiveMasteryPlan.targetDate}</strong> · Pace: <strong className="text-primary">{dynamicDailyPace} blueprints/day</strong> to conquer all 25 patterns.
+                Target Deadline: <strong className="font-medium text-primary">{adaptiveMasteryPlan.targetDate}</strong> · Pace: <strong className="font-medium text-primary tabular-nums">{dynamicDailyPace} blueprints/day</strong> to cover all 25 patterns.
               </p>
             </div>
 
@@ -533,20 +531,20 @@ export default function YearPlanner() {
           {/* Overall Progress Bar & Track Badges */}
           <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'var(--ca-border)' }}>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-primary">
+              <span className="font-medium text-primary tabular-nums">
                 Curriculum Progress: {completedProblems.length} / {allMasteryProblems.length} Blueprints Mastered
               </span>
-              <span className="font-mono font-bold text-indigo-400">{masteryPercent}% Complete</span>
+              <span className="font-mono font-semibold text-indigo-400 tabular-nums">{masteryPercent}% Complete</span>
             </div>
             <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden relative">
               <div
-                className="h-full rounded-full transition-all duration-500 bg-linear-to-r from-indigo-500 via-purple-500 to-amber-500"
+                className="h-full rounded-full transition-[width] duration-300 bg-indigo-500"
                 style={{ width: `${masteryPercent}%` }}
               />
             </div>
 
             {/* Pattern Breakdown Badges */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               {(['two_pointers', 'sliding_window', 'hash_maps', 'dynamic_programming', 'breadth_first_search'] as PatternId[]).map((pid) => {
                 const conf = PATTERN_CONFIG[pid];
                 const stats = overallMasteryStats?.patternCompletion?.[pid] || { completed: 0, total: 20 };
@@ -562,36 +560,36 @@ export default function YearPlanner() {
                   >
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dotColor }} />
                     <span className="font-medium text-primary">{conf.name}</span>
-                    <span className="font-mono text-[10px] text-muted">{stats.completed}/{stats.total}</span>
+                    <span className="font-mono text-xs text-muted tabular-nums">{stats.completed}/{stats.total}</span>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* 🎯 Today's Set Section */}
+          {/* Today's Set Section */}
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Target size={16} className="text-amber-500" />
-                <h2 className="text-sm font-bold text-primary tracking-tight">Today&apos;s Set</h2>
+                <h2 className="text-sm font-semibold text-primary tracking-tight">Today&apos;s Set</h2>
                 <span className="text-xs text-muted">
                   · Calibrated for today&apos;s {dynamicDailyPace} blueprint pace
                 </span>
               </div>
               {unsolvedProblems.length > 0 && (
-                <span className="text-[11px] text-muted font-mono">
+                <span className="text-xs text-muted font-mono tabular-nums">
                   {unsolvedProblems.length} remaining in catalog
                 </span>
               )}
             </div>
 
             {todaysMasterySet.length === 0 ? (
-              <div className="p-6 rounded-2xl border text-center space-y-2 bg-emerald-500/5 border-emerald-500/20">
+              <div className="p-6 rounded-xl border text-center space-y-2 bg-emerald-500/5 border-emerald-500/20">
                 <Trophy size={28} className="mx-auto text-emerald-500" />
-                <h3 className="text-sm font-bold text-primary">All Blueprints Mastered!</h3>
+                <h3 className="text-sm font-semibold text-primary">All Blueprints Completed</h3>
                 <p className="text-xs text-muted max-w-md mx-auto">
-                  You have mastered every single algorithmic blueprint in the curriculum. Your placement algorithmic foundation is battle-ready!
+                  You have completed every algorithmic blueprint in the curriculum. Your placement foundation is ready.
                 </p>
               </div>
             ) : (
@@ -605,7 +603,7 @@ export default function YearPlanner() {
                   return (
                     <div
                       key={problem.id}
-                      className="rounded-xl p-4 border flex flex-col justify-between gap-3 transition-all hover:border-indigo-500/40 hover:shadow-xs"
+                      className="rounded-xl p-4 border flex flex-col justify-between gap-3 transition-colors hover:border-indigo-500/40"
                       style={{
                         backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                         borderColor: isDone ? 'rgba(16, 185, 129, 0.4)' : 'var(--ca-border)',
@@ -614,13 +612,13 @@ export default function YearPlanner() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider text-white"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-medium text-white"
                             style={{ backgroundColor: patternBadgeColor }}
                           >
                             {patternConf?.name || problem.pattern}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
+                            className={`text-xs font-medium px-1.5 py-0.5 rounded-sm ${
                               problem.difficulty === 'Easy'
                                 ? 'text-emerald-500 bg-emerald-500/10'
                                 : problem.difficulty === 'Medium'
@@ -632,7 +630,7 @@ export default function YearPlanner() {
                           </span>
                         </div>
 
-                        <h3 className="text-sm font-bold text-primary line-clamp-1" title={problem.title}>
+                        <h3 className="text-sm font-medium text-primary line-clamp-1" title={problem.title}>
                           {problem.title}
                         </h3>
 
@@ -640,7 +638,7 @@ export default function YearPlanner() {
                           {problem.statement.description}
                         </p>
 
-                        <div className="flex items-center gap-3 text-[11px] text-muted pt-1">
+                        <div className="flex items-center gap-3 text-xs text-muted pt-1">
                           <span className="flex items-center gap-1">
                             <Clock size={11} />
                             {problem.estimated_minutes || 20} min
@@ -656,7 +654,7 @@ export default function YearPlanner() {
                         <button
                           type="button"
                           onClick={() => toggleCompleted(problem.id)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                             isDone
                               ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
                               : 'border-[color:var(--ca-border)] text-muted hover:text-primary hover:border-slate-400 dark:hover:border-neutral-500'
@@ -669,7 +667,7 @@ export default function YearPlanner() {
 
                         <Link
                           to={`/mastery/${problem.slug}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition shadow-xs"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition-colors"
                         >
                           Launch Studio
                           <ArrowUpRight size={13} />
@@ -689,7 +687,7 @@ export default function YearPlanner() {
     return (
       <div className="space-y-4 w-full">
         <div
-          className="relative rounded-2xl sm:rounded-3xl p-6 sm:p-8 border shadow-xs overflow-hidden w-full"
+          className="relative rounded-2xl p-6 sm:p-8 border overflow-hidden w-full"
           style={{
             backgroundColor: 'var(--ca-surface)',
             borderColor: 'var(--ca-border)',
@@ -697,7 +695,7 @@ export default function YearPlanner() {
         >
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5 max-w-xl">
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-primary tracking-tight">
+              <h1 className="font-display text-xl sm:text-2xl font-semibold text-primary tracking-tight">
                 {selectedYear} is a blank wall. Fill it in.
               </h1>
               <p className="text-xs sm:text-sm text-muted leading-relaxed">
@@ -717,7 +715,7 @@ export default function YearPlanner() {
                     setSelectedPlanDayKey(thisWeek.days[0].dateKey);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition-colors"
               >
                 Add your first plan <ArrowUpRight size={14} />
               </button>
@@ -727,7 +725,7 @@ export default function YearPlanner() {
                   setNewHabitColor('#10b981');
                   setIsAddingHabit(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border text-primary hover:border-amber-500/40 transition shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium border text-primary hover:border-amber-500/40 transition-colors"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                   borderColor: 'var(--ca-border)',
@@ -748,7 +746,7 @@ export default function YearPlanner() {
           1. HEADER BAR (YEAR SELECTOR, PROGRESS, VIEW MODE, ACTIONS)
       ────────────────────────────────────────────────────────────── */}
       <header
-        className="w-full rounded-2xl p-4 sm:p-5 border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+        className="w-full rounded-2xl p-4 sm:p-5 border flex flex-col md:flex-row md:items-center justify-between gap-4"
         style={{
           backgroundColor: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -757,7 +755,7 @@ export default function YearPlanner() {
         {/* Left: Year Navigator & This Week button */}
         <div className="flex items-center gap-2.5">
           <div
-            className="flex items-center rounded-xl p-1 border shadow-xs"
+            className="flex items-center rounded-xl p-1 border"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -766,18 +764,18 @@ export default function YearPlanner() {
             <button
               type="button"
               onClick={() => setSelectedYear((y) => y - 1)}
-              className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition"
+              className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
               title="Previous year"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="font-mono text-base font-bold text-primary px-3 tracking-tight">
+            <span className="font-mono text-base font-semibold text-primary px-3 tracking-tight tabular-nums">
               {selectedYear}
             </span>
             <button
               type="button"
               onClick={() => setSelectedYear((y) => y + 1)}
-              className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition"
+              className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
               title="Next year"
             >
               <ChevronRight size={16} />
@@ -787,7 +785,7 @@ export default function YearPlanner() {
           <button
             type="button"
             onClick={handleScrollToThisWeek}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all text-primary hover:border-amber-500/40 shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors text-primary hover:border-amber-500/40"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -799,18 +797,18 @@ export default function YearPlanner() {
 
         {/* Center: Dynamic Year Progress Bar */}
         <div className="flex-1 max-w-xl flex items-center gap-3">
-          <span className="text-xs font-mono font-bold text-primary whitespace-nowrap">
+          <span className="text-xs font-mono font-medium text-primary whitespace-nowrap tabular-nums">
             Week {progressStats.currentWeekNumber} of {progressStats.totalWeeks}
           </span>
           <div className="flex-1 h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden relative">
             <div
-              className="h-full rounded-full transition-all duration-700 bg-slate-800 dark:bg-neutral-200"
+              className="h-full rounded-full transition-[width] duration-300 bg-slate-800 dark:bg-neutral-200"
               style={{
                 width: `${progressStats.percentGone}%`,
               }}
             />
           </div>
-          <span className="text-xs font-mono text-muted whitespace-nowrap">
+          <span className="text-xs font-mono text-muted whitespace-nowrap tabular-nums">
             {progressStats.daysLeft} days left · {progressStats.percentGone}% gone
           </span>
         </div>
@@ -820,14 +818,14 @@ export default function YearPlanner() {
           <button
             type="button"
             onClick={() => setShowHowItWorks(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <HelpCircle size={14} /> How it works
           </button>
 
           {/* Weeks / Days Toggle Pill */}
           <div
-            className="inline-flex rounded-xl p-1 border shadow-xs"
+            className="inline-flex rounded-xl p-1 border"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -836,9 +834,9 @@ export default function YearPlanner() {
             <button
               type="button"
               onClick={() => setViewMode('weeks')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 viewMode === 'weeks'
-                  ? 'bg-neutral-800 text-white dark:bg-neutral-700 font-bold shadow-xs'
+                  ? 'bg-neutral-800 text-white dark:bg-neutral-700'
                   : 'text-muted hover:text-primary'
               }`}
             >
@@ -847,9 +845,9 @@ export default function YearPlanner() {
             <button
               type="button"
               onClick={() => setViewMode('days')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 viewMode === 'days'
-                  ? 'bg-neutral-800 text-white dark:bg-neutral-700 font-bold shadow-xs'
+                  ? 'bg-neutral-800 text-white dark:bg-neutral-700'
                   : 'text-muted hover:text-primary'
               }`}
             >
@@ -861,7 +859,7 @@ export default function YearPlanner() {
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all text-primary shadow-xs hover:border-amber-500/40"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors text-primary hover:border-amber-500/40"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -890,7 +888,7 @@ export default function YearPlanner() {
           <aside className="w-full lg:w-[280px] xl:w-[320px] shrink-0 space-y-3.5">
             {/* Habits Card with Date and Main Active Habit */}
             <div
-              className="rounded-2xl p-3.5 sm:p-4 border space-y-3.5 shadow-xs"
+              className="rounded-xl p-3.5 sm:p-4 border space-y-3.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -898,10 +896,10 @@ export default function YearPlanner() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-semibold text-muted uppercase tracking-wider block">
+                  <span className="text-xs font-medium text-muted block">
                     Habits · today
                   </span>
-                  <span className="text-sm font-bold text-primary tracking-tight">
+                  <span className="text-sm font-semibold text-primary tracking-tight">
                     {today.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </span>
                 </div>
@@ -911,7 +909,7 @@ export default function YearPlanner() {
                     setNewHabitColor('#10b981');
                     setIsAddingHabit(true);
                   }}
-                  className="p-1 rounded-lg text-amber-500 hover:bg-amber-500/10 transition"
+                  className="p-1 rounded-lg text-amber-500 hover:bg-amber-500/10 transition-colors"
                   title="Add custom habit"
                 >
                   <Plus size={16} />
@@ -921,7 +919,7 @@ export default function YearPlanner() {
               {/* Featured Active Habit Box */}
               {primaryHabit && (
                 <div
-                  className="relative rounded-xl p-2.5 sm:p-3 border space-y-2 transition-all"
+                  className="relative rounded-xl p-2.5 sm:p-3 border space-y-2 transition-colors"
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                     borderColor: primaryHabitCompleted
@@ -938,8 +936,8 @@ export default function YearPlanner() {
                         <Terminal size={12} />
                       </span>
                       <div>
-                        <div className="text-xs font-bold text-primary">{primaryHabit.name}</div>
-                        <div className="text-[10px] text-muted flex items-center gap-1">
+                        <div className="text-xs font-medium text-primary">{primaryHabit.name}</div>
+                        <div className="text-xs text-muted flex items-center gap-1">
                           <Flame size={10} className="text-amber-500 fill-amber-500" />
                           <span>Start a streak</span>
                         </div>
@@ -949,7 +947,7 @@ export default function YearPlanner() {
                     <button
                       type="button"
                       onClick={() => toggleHabitForDate(primaryHabit.id, activeDateKey)}
-                      className="h-5 w-5 rounded-md flex items-center justify-center border transition"
+                      className="h-5 w-5 rounded-md flex items-center justify-center border transition-colors"
                       style={{
                         backgroundColor: primaryHabitCompleted ? primaryColor : 'transparent',
                         borderColor: primaryHabitCompleted ? primaryColor : '#666',
@@ -962,13 +960,13 @@ export default function YearPlanner() {
 
                   {/* Progress bar inside card */}
                   <div>
-                    <div className="flex justify-between text-[9px] text-muted font-mono mb-1">
+                    <div className="flex justify-between text-xs text-muted font-mono mb-1 tabular-nums">
                       <span>{primaryHabitCompleted ? `${primaryHabit.targetMinutes || 20} min` : '0 min'} today</span>
                       <span>Target: {primaryHabit.targetMinutes || 20}m</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-black/15 dark:bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all"
+                        className="h-full rounded-full transition-[width] duration-300"
                         style={{
                           backgroundColor: primaryColor,
                           width: primaryHabitCompleted ? '100%' : '15%',
@@ -1046,20 +1044,20 @@ export default function YearPlanner() {
 
             {/* Compact Perfect Weeks Counter */}
             <div
-              className="rounded-2xl p-3 sm:p-3.5 border space-y-1.5 shadow-xs"
+              className="rounded-xl p-3 sm:p-3.5 border space-y-1.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
               }}
             >
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 size={11} />
                 <span>Perfect weeks</span>
               </div>
-              <div className="text-xl font-bold text-primary tracking-tight">
+              <div className="text-xl font-semibold text-primary tracking-tight tabular-nums">
                 {perfectWeeksStats.perfectCount} perfect weeks
               </div>
-              <p className="text-[10px] text-muted leading-relaxed">
+              <p className="text-xs text-muted leading-relaxed tabular-nums">
                 {perfectWeeksStats.perfectCount} this year · best run {perfectWeeksStats.bestRun} weeks.
                 Every active habit hit its target.
               </p>
@@ -1067,15 +1065,15 @@ export default function YearPlanner() {
 
             {/* Compact Quarter Goals Section */}
             <div
-              className="rounded-2xl p-3 sm:p-3.5 border space-y-2.5 shadow-xs"
+              className="rounded-xl p-3 sm:p-3.5 border space-y-2.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
               }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-primary uppercase tracking-wider">Quarter goals</span>
-                <span className="text-[9px] text-muted">Click to edit</span>
+                <span className="text-xs font-medium text-primary">Quarter goals</span>
+                <span className="text-xs text-muted">Click to edit</span>
               </div>
 
               <div className="space-y-1.5">
@@ -1090,7 +1088,7 @@ export default function YearPlanner() {
                         setQuarterEditText(goal?.text || '');
                         setQuarterEditStatus(goal?.status || 'pending');
                       }}
-                      className={`group relative p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer ${
+                      className={`group relative p-2 sm:p-2.5 rounded-xl border transition-colors cursor-pointer ${
                         isCurrent
                           ? 'border-slate-400 dark:border-neutral-300 ring-1 ring-slate-900/10 dark:ring-white/20'
                           : 'border-[color:var(--ca-border)] hover:border-amber-500/30'
@@ -1100,20 +1098,20 @@ export default function YearPlanner() {
                       }}
                     >
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="font-mono text-[11px] font-bold text-primary">{qKey} goals</span>
+                        <span className="font-mono text-xs font-medium text-primary">{qKey} goals</span>
                         <span
-                          className={`text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded-full ${
+                          className={`text-xs font-mono font-medium px-1.5 py-0.5 rounded-full ${
                             goal?.status === 'done'
                               ? 'bg-slate-200 text-slate-700 dark:bg-neutral-800 dark:text-neutral-300'
                               : goal?.status === 'now'
-                              ? 'bg-slate-900 text-white dark:bg-white dark:text-black font-extrabold'
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-black font-semibold'
                               : 'bg-black/5 dark:bg-white/5 text-muted'
                           }`}
                         >
                           {goal?.status === 'done' ? 'Done' : goal?.status === 'now' ? 'Now' : 'Upcoming'}
                         </span>
                       </div>
-                      <div className="text-[11px] text-muted group-hover:text-primary transition line-clamp-1">
+                      <div className="text-xs text-muted group-hover:text-primary transition-colors line-clamp-1">
                         {goal?.text || 'What would make this quarter count?'}
                       </div>
                     </div>
@@ -1124,15 +1122,15 @@ export default function YearPlanner() {
 
             {/* Bottom-Left Habit Filter Section */}
             <div
-              className="rounded-2xl p-3 sm:p-3.5 border space-y-2 shadow-xs"
+              className="rounded-xl p-3 sm:p-3.5 border space-y-2"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
               }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Show on calendar</span>
-                <span className="text-[9px] text-muted">Click to toggle</span>
+                <span className="text-xs font-medium text-muted">Show on calendar</span>
+                <span className="text-xs text-muted">Click to toggle</span>
               </div>
 
               <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -1144,9 +1142,9 @@ export default function YearPlanner() {
                       key={habit.id}
                       type="button"
                       onClick={() => toggleHabitFilter(habit.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                         isEnabled
-                          ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white shadow-xs hover:scale-105'
+                          ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white'
                           : 'border-transparent bg-black/5 dark:bg-white/5 text-muted opacity-40 hover:opacity-75'
                       }`}
                     >
@@ -1168,7 +1166,7 @@ export default function YearPlanner() {
 
             {/* 4-Quadrant Annual Week Grid (NO vertical center divider line) */}
             <div
-              className="rounded-2xl sm:rounded-3xl p-5 sm:p-7 border shadow-xs space-y-8 overflow-x-auto w-full"
+              className="rounded-2xl p-5 sm:p-7 border space-y-8 overflow-x-auto w-full"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -1239,12 +1237,12 @@ export default function YearPlanner() {
 
               {/* Bottom Footnote text matching reference */}
               <div className="pt-4 border-t border-[color:var(--ca-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-                <span className="text-[11px] leading-relaxed">
+                <span className="text-xs leading-relaxed">
                   Weeks run Monday to Sunday, W1 is the week that holds the year's first Thursday, so it can start in late December. Click any week or date to add plans.
                 </span>
 
                 {hoveredDay && (
-                  <span className="font-mono text-xs font-bold text-primary">
+                  <span className="font-mono text-xs font-medium text-primary">
                     {hoveredDay.day.date.toLocaleDateString(undefined, {
                       weekday: 'short',
                       month: 'short',
@@ -1265,7 +1263,7 @@ export default function YearPlanner() {
 
           {/* Quick Habit Filters Strip in Days View */}
           <div className="flex flex-wrap items-center gap-2 px-1">
-            <span className="text-[11px] font-mono font-bold text-muted uppercase tracking-wider">
+            <span className="text-xs font-mono font-medium text-muted">
               Filter habits:
             </span>
             {habits.map((habit) => {
@@ -1276,9 +1274,9 @@ export default function YearPlanner() {
                   key={habit.id}
                   type="button"
                   onClick={() => toggleHabitFilter(habit.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                     isEnabled
-                      ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white shadow-xs hover:scale-105'
+                      ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white'
                       : 'border-transparent bg-black/5 dark:bg-white/5 text-muted opacity-40 hover:opacity-75'
                   }`}
                 >
@@ -1364,16 +1362,16 @@ export default function YearPlanner() {
 
       {/* Add Habit Modal with Color Selection */}
       {isAddingHabit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-primary">Create a New Habit</h3>
+              <h3 className="font-display text-lg font-semibold text-primary">Create a New Habit</h3>
               <button
                 type="button"
                 onClick={() => setIsAddingHabit(false)}
@@ -1420,8 +1418,8 @@ export default function YearPlanner() {
                         key={col.id}
                         type="button"
                         onClick={() => setNewHabitColor(col.hex)}
-                        className={`h-7 w-7 rounded-full flex items-center justify-center transition-all ${
-                          isSelected ? 'ring-2 ring-white scale-110 shadow-md' : 'hover:scale-105 opacity-80 hover:opacity-100'
+                        className={`h-7 w-7 rounded-full flex items-center justify-center transition-opacity ${
+                          isSelected ? 'ring-2 ring-white opacity-100' : 'opacity-80 hover:opacity-100'
                         }`}
                         style={{ backgroundColor: col.hex }}
                         title={col.label}
@@ -1457,16 +1455,16 @@ export default function YearPlanner() {
 
       {/* Edit Habit Modal with Color Selection */}
       {editingHabit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-primary">Edit Habit</h3>
+              <h3 className="font-display text-lg font-semibold text-primary">Edit Habit</h3>
               <button
                 type="button"
                 onClick={() => setEditingHabit(null)}
@@ -1511,8 +1509,8 @@ export default function YearPlanner() {
                         key={col.id}
                         type="button"
                         onClick={() => setEditingHabit({ ...editingHabit, color: col.hex })}
-                        className={`h-7 w-7 rounded-full flex items-center justify-center transition-all ${
-                          isSelected ? 'ring-2 ring-white scale-110 shadow-md' : 'hover:scale-105 opacity-80 hover:opacity-100'
+                        className={`h-7 w-7 rounded-full flex items-center justify-center transition-opacity ${
+                          isSelected ? 'ring-2 ring-white opacity-100' : 'opacity-80 hover:opacity-100'
                         }`}
                         style={{ backgroundColor: col.hex }}
                         title={col.label}
@@ -1556,16 +1554,16 @@ export default function YearPlanner() {
 
       {/* Edit Quarter Goal Modal */}
       {editingQuarter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-primary">
+              <h3 className="font-display text-lg font-semibold text-primary">
                 Edit {editingQuarter} Goal
               </h3>
               <button
@@ -1579,7 +1577,7 @@ export default function YearPlanner() {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-primary block mb-1">Goal Description</label>
+                <label className="text-xs font-medium text-primary block mb-1">Goal Description</label>
                 <textarea
                   value={quarterEditText}
                   onChange={(e) => setQuarterEditText(e.target.value)}
@@ -1591,16 +1589,16 @@ export default function YearPlanner() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-primary block mb-1">Quarter Status</label>
+                <label className="text-xs font-medium text-primary block mb-1">Quarter Status</label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['pending', 'now', 'done'] as const).map((st) => (
                     <button
                       key={st}
                       type="button"
                       onClick={() => setQuarterEditStatus(st)}
-                      className={`py-2 rounded-xl text-xs font-bold border transition ${
+                      className={`py-2 rounded-xl text-xs font-medium border transition-colors ${
                         quarterEditStatus === st
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white shadow-xs font-extrabold'
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white font-semibold'
                           : 'border-[color:var(--ca-border)] text-muted hover:text-primary'
                       }`}
                     >
@@ -1615,7 +1613,7 @@ export default function YearPlanner() {
               <button
                 type="button"
                 onClick={handleClearQuarterGoal}
-                className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 flex items-center gap-1.5 transition"
+                className="px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 flex items-center gap-1.5 transition-colors"
               >
                 <Trash2 size={13} /> Clear Goal
               </button>
@@ -1623,14 +1621,14 @@ export default function YearPlanner() {
                 <button
                   type="button"
                   onClick={() => setEditingQuarter(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:text-primary transition"
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-muted hover:text-primary transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveQuarterGoal}
-                  className="btn-primary px-5 py-2 text-xs font-semibold"
+                  className="btn-primary px-5 py-2 text-xs font-medium"
                 >
                   Save Goal
                 </button>
@@ -1642,16 +1640,16 @@ export default function YearPlanner() {
 
       {/* How it Works Modal */}
       {showHowItWorks && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
           <div
-            className="w-full max-w-lg rounded-2xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl p-6 border space-y-4"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-primary flex items-center gap-2">
+              <h3 className="font-display text-lg font-semibold text-primary flex items-center gap-2">
                 <Info size={18} className="text-amber-500" /> How the Year Planner Works
               </h3>
               <button
@@ -1739,7 +1737,7 @@ function DaysGridView({
 
   return (
     <div
-      className="rounded-2xl sm:rounded-3xl p-5 sm:p-7 border shadow-xs space-y-5 overflow-x-auto w-full"
+      className="rounded-2xl p-5 sm:p-7 border space-y-5 overflow-x-auto w-full"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
@@ -1759,7 +1757,7 @@ function DaysGridView({
             {Array.from({ length: 31 }, (_, i) => i + 1).map((dayNum) => (
               <div
                 key={dayNum}
-                className="text-center font-mono text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-neutral-400 select-none"
+                className="text-center font-mono text-xs font-medium text-slate-500 dark:text-neutral-400 select-none tabular-nums"
               >
                 {dayNum}
               </div>
@@ -1774,7 +1772,7 @@ function DaysGridView({
           return (
             <div key={mName} className="flex items-center gap-2">
               {/* Month Label with vertical right border divider */}
-              <div className="w-10 sm:w-12 shrink-0 font-mono text-xs sm:text-sm font-bold text-primary border-r border-slate-200 dark:border-neutral-700/80 pr-2 flex items-center justify-between">
+              <div className="w-10 sm:w-12 shrink-0 font-mono text-xs sm:text-sm font-medium text-primary border-r border-slate-200 dark:border-neutral-700/80 pr-2 flex items-center justify-between">
                 <span>{mName}</span>
               </div>
 
@@ -1847,14 +1845,14 @@ function DaysGridView({
                           )
                         }
                         style={cellStyle}
-                        className={`h-full w-full rounded-md sm:rounded-lg font-mono text-[10px] sm:text-xs font-semibold flex items-center justify-center transition cursor-pointer relative ${cellCls} ${
+                        className={`h-full w-full rounded-md sm:rounded-lg font-mono text-xs font-medium flex items-center justify-center transition-colors cursor-pointer relative tabular-nums ${cellCls} ${
                           isToday
-                            ? `border-2 border-slate-900 dark:border-white ring-2 ring-slate-900/25 dark:ring-white/40 font-extrabold shadow-lg z-10 scale-105 ${
+                            ? `border-2 border-slate-900 dark:border-white ring-2 ring-slate-900/25 dark:ring-white/40 font-semibold z-10 ${
                                 totalScore === 0 ? 'text-slate-900 dark:text-white bg-slate-200/80 dark:bg-neutral-800' : 'text-white'
                               }`
                             : isSelectedDate
                             ? 'ring-2 ring-amber-500 border-amber-500 text-primary'
-                            : 'hover:scale-105'
+                            : ''
                         }`}
                         aria-label={`${dKey}: ${totalScore} activities`}
                       >
@@ -1871,7 +1869,7 @@ function DaysGridView({
 
                       {/* Floating '+' badge on hover as seen in user reference */}
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-20">
-                        <div className="h-3.5 w-3.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black shadow-md flex items-center justify-center font-bold text-[9px] leading-none">
+                        <div className="h-4 w-4 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-xs leading-none">
                           +
                         </div>
                       </div>
@@ -1886,12 +1884,12 @@ function DaysGridView({
 
       {/* Bottom Footnote text matching reference */}
       <div className="pt-4 border-t border-[color:var(--ca-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span className="text-[11px] leading-relaxed">
+        <span className="text-xs leading-relaxed">
           Weeks run Monday to Sunday, W1 is the week that holds the year's first Thursday, so it can start in late December. Drag across days to add a plan.
         </span>
 
         {hoveredDay && (
-          <span className="font-mono text-xs font-bold text-primary">
+          <span className="font-mono text-xs font-medium text-primary">
             {hoveredDay.day.date.toLocaleDateString(undefined, {
               weekday: 'short',
               month: 'short',
@@ -1941,7 +1939,7 @@ function QuarterSection({
   return (
     <div className="space-y-3">
       {/* Quarter Header */}
-      <div className="text-[11px] font-mono font-bold text-muted uppercase tracking-wider">
+      <div className="text-xs font-mono font-medium text-muted">
         {quarter.label}
       </div>
 
@@ -1950,7 +1948,7 @@ function QuarterSection({
         {quarter.months.map((month) => (
           <div key={month.name} className="flex items-center gap-3">
             {/* Month Label (e.g. JAN, FEB, MAR) */}
-            <span className="w-8 font-mono text-[11px] font-bold text-primary shrink-0">
+            <span className="w-8 font-mono text-xs font-medium text-primary shrink-0">
               {month.name}
             </span>
 
@@ -1967,11 +1965,11 @@ function QuarterSection({
                     key={`week-${week.weekNumber}`}
                     ref={isNowWeek ? currentWeekRef : undefined}
                     onClick={() => onSelectWeek(week)}
-                    className={`relative rounded-xl p-2.5 sm:p-3 border transition-all cursor-pointer ${
+                    className={`relative rounded-xl p-2.5 sm:p-3 border transition-colors cursor-pointer ${
                       isSelectedWeek
-                        ? 'border-amber-500 ring-2 ring-amber-500/40 shadow-lg bg-amber-50/90 dark:bg-neutral-900/95 scale-[1.02]'
+                        ? 'border-amber-500 ring-2 ring-amber-500/40 bg-amber-50/90 dark:bg-neutral-900/95'
                         : isNowWeek
-                        ? 'border-slate-800 dark:border-white shadow-lg ring-1 ring-slate-800/20 dark:ring-white/30 bg-slate-100 dark:bg-neutral-900/90'
+                        ? 'border-slate-800 dark:border-white ring-1 ring-slate-800/20 dark:ring-white/30 bg-slate-100 dark:bg-neutral-900/90'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] hover:border-amber-500/50 hover:bg-slate-200/70 dark:hover:bg-neutral-900/50'
                     }`}
                     title={weekFocus ? `Focus: ${weekFocus}` : `Week ${week.weekNumber}`}
@@ -1980,7 +1978,7 @@ function QuarterSection({
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className={`font-mono text-[11px] font-bold ${
+                          className={`font-mono text-xs font-medium tabular-nums ${
                             isSelectedWeek
                               ? 'text-amber-800 dark:text-amber-300'
                               : isNowWeek
@@ -1999,8 +1997,8 @@ function QuarterSection({
                       </div>
 
                       {isNowWeek && (
-                        <span className="px-1.5 py-0.2 rounded-sm text-[8px] font-mono font-extrabold uppercase bg-slate-900 text-white dark:bg-white dark:text-black">
-                          NOW
+                        <span className="px-1.5 py-0.5 rounded-sm text-xs font-mono font-medium bg-slate-900 text-white dark:bg-white dark:text-black">
+                          Now
                         </span>
                       )}
                     </div>
@@ -2055,10 +2053,10 @@ function QuarterSection({
                               }}
                               onMouseEnter={() => onHoverDay(day, totalScore)}
                               style={cellStyle}
-                              className={`h-full w-full rounded-[2.5px] transition-all cursor-pointer relative ${cellCls} ${
+                              className={`h-full w-full rounded-[2.5px] transition-colors cursor-pointer relative ${cellCls} ${
                                 isToday
-                                  ? 'border border-slate-900 dark:border-white ring-1 ring-slate-900/40 dark:ring-white/60 scale-105'
-                                  : 'hover:scale-105'
+                                  ? 'border border-slate-900 dark:border-white ring-1 ring-slate-900/40 dark:ring-white/60'
+                                  : ''
                               }`}
                               aria-label={`${day.dateKey}: ${totalScore} activities`}
                             />
@@ -2073,7 +2071,7 @@ function QuarterSection({
 
                             {/* Floating '+' badge on hover as seen in user reference */}
                             <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 opacity-0 group-hover/day:opacity-100 pointer-events-none transition-opacity z-20">
-                              <div className="h-3.5 w-3.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black shadow-md flex items-center justify-center font-bold text-[9px] leading-none">
+                              <div className="h-4 w-4 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-xs leading-none">
                                 +
                               </div>
                             </div>
@@ -2185,13 +2183,13 @@ function WeekDetailDrawer({
     <>
       {/* Backdrop for mobile devices */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 lg:hidden"
+        className="fixed inset-0 bg-black/50 z-40 lg:hidden"
         onClick={onClose}
       />
 
       {/* Slide-over Right Panel */}
       <aside
-        className="fixed top-0 right-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 border-l shadow-2xl flex flex-col bg-[color:var(--ca-surface)] text-primary animate-in slide-in-from-right duration-200"
+        className="fixed top-0 right-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 border-l flex flex-col bg-[color:var(--ca-surface)] text-primary animate-in slide-in-from-right duration-200"
         style={{ borderColor: 'var(--ca-border)' }}
       >
         {/* Top Header */}
@@ -2200,8 +2198,8 @@ function WeekDetailDrawer({
           style={{ borderColor: 'var(--ca-border)' }}
         >
           <div>
-            <span className="text-xs font-mono font-semibold text-muted">Week {week.weekNumber}</span>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-primary mt-0.5">
+            <span className="text-xs font-mono font-medium text-muted tabular-nums">Week {week.weekNumber}</span>
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-primary mt-0.5">
               {formatWeekDateRange(week.startDate, week.endDate)}
             </h2>
           </div>
@@ -2261,7 +2259,7 @@ function WeekDetailDrawer({
             </div>
 
             {/* Grid Header: M T W T F S S */}
-            <div className="grid grid-cols-[1fr_repeat(7,26px)_36px] gap-1.5 items-center px-1 text-[11px] font-mono font-bold text-muted">
+            <div className="grid grid-cols-[1fr_repeat(7,26px)_36px] gap-1.5 items-center px-1 text-xs font-mono font-medium text-muted">
               <span />
               <span className="text-center">M</span>
               <span className="text-center">T</span>
@@ -2319,7 +2317,7 @@ function WeekDetailDrawer({
                     })}
 
                     {/* Score (e.g. 0/7) */}
-                    <span className="text-right font-mono text-xs font-bold text-primary">
+                    <span className="text-right font-mono text-xs font-medium text-primary tabular-nums">
                       {completedCount}/7
                     </span>
                   </div>
@@ -2329,8 +2327,8 @@ function WeekDetailDrawer({
           </div>
 
           {/* 3. Add a plan Card */}
-          <div className="rounded-2xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] p-4 space-y-3.5">
-            <span className="text-xs font-semibold text-muted block">Add a plan</span>
+          <div className="rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] p-4 space-y-3.5">
+            <span className="text-xs font-medium text-muted block">Add a plan</span>
 
             <input
               type="text"
@@ -2340,15 +2338,15 @@ function WeekDetailDrawer({
                 if (e.key === 'Enter') handleAddPlanSubmit();
               }}
               placeholder="e.g. Dentist, Ship v2, Pune trip"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-500 transition"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-500 transition-colors"
             />
 
             {/* When row */}
             <div className="flex items-center justify-between text-xs pt-0.5">
               <span className="text-muted">
-                When: <strong className="text-primary font-semibold">{activeDayLabel}</strong>
+                When: <strong className="text-primary font-medium">{activeDayLabel}</strong>
               </span>
-              <span className="text-[10px] text-muted italic">Drag on the board for a range</span>
+              <span className="text-xs text-muted">Drag on the board for a range</span>
             </div>
 
             {/* Mon to Sun Pill Buttons */}
@@ -2361,9 +2359,9 @@ function WeekDetailDrawer({
                     key={day.dateKey}
                     type="button"
                     onClick={() => onSelectPlanDayKey(day.dateKey)}
-                    className={`py-1.5 rounded-lg text-xs font-semibold border transition ${
+                    className={`py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       isSelected
-                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white shadow-xs font-bold'
+                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white font-semibold'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-muted hover:text-primary'
                     }`}
                   >
@@ -2382,9 +2380,9 @@ function WeekDetailDrawer({
                     key={cat.id}
                     type="button"
                     onClick={() => setPlanCategory(cat.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                       isSelected
-                        ? 'border-slate-400 bg-white text-slate-900 dark:border-neutral-500 dark:bg-neutral-800 dark:text-white shadow-xs ring-1 ring-slate-900/10 dark:ring-white/10'
+                        ? 'border-slate-400 bg-white text-slate-900 dark:border-neutral-500 dark:bg-neutral-800 dark:text-white ring-1 ring-slate-900/10 dark:ring-white/10'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-muted hover:text-primary'
                     }`}
                   >
@@ -2400,7 +2398,7 @@ function WeekDetailDrawer({
               type="button"
               onClick={handleAddPlanSubmit}
               disabled={!planTitle.trim()}
-              className="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white dark:bg-neutral-700 dark:hover:bg-neutral-600 transition disabled:opacity-40 disabled:pointer-events-none shadow-xs"
+              className="w-full py-2.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white dark:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
               Add plan
             </button>
@@ -2418,7 +2416,7 @@ function WeekDetailDrawer({
                 <div
                   key={day.dateKey}
                   onClick={() => onSelectPlanDayKey(day.dateKey)}
-                  className={`flex items-start gap-3 p-2 rounded-xl transition cursor-pointer ${
+                  className={`flex items-start gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
                     isSelectedDay
                       ? 'bg-[color:var(--ca-surface-muted)] ring-1 ring-slate-300 dark:ring-neutral-700'
                       : 'hover:bg-black/[0.03] dark:hover:bg-neutral-900/40'
@@ -2426,14 +2424,14 @@ function WeekDetailDrawer({
                 >
                   {/* Day Badge */}
                   <div
-                    className={`w-11 h-12 rounded-xl flex flex-col items-center justify-center border font-mono shrink-0 transition ${
+                    className={`w-11 h-12 rounded-xl flex flex-col items-center justify-center border font-mono shrink-0 transition-colors ${
                       isToday
-                        ? 'border-amber-500/80 bg-amber-500/10 text-amber-600 dark:text-amber-400 shadow-xs'
+                        ? 'border-amber-500/80 bg-amber-500/10 text-amber-600 dark:text-amber-400'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-primary'
                     }`}
                   >
-                    <span className="text-[10px] uppercase font-bold text-muted">{dayName}</span>
-                    <span className="text-sm font-extrabold">{day.dayOfMonth}</span>
+                    <span className="text-xs font-medium text-muted">{dayName}</span>
+                    <span className="text-sm font-semibold tabular-nums">{day.dayOfMonth}</span>
                   </div>
 
                   {/* Right side content */}
@@ -2448,13 +2446,13 @@ function WeekDetailDrawer({
                           return (
                             <div
                               key={p.id}
-                              className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] hover:border-slate-300 dark:hover:border-neutral-700 transition"
+                              className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] hover:border-slate-300 dark:hover:border-neutral-700 transition-colors"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: catColor }} />
                                 <span className="text-xs font-medium text-primary truncate">{p.title}</span>
                                 <span
-                                  className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold uppercase shrink-0"
+                                  className="text-xs px-1.5 py-0.5 rounded-full font-mono font-medium shrink-0"
                                   style={{ backgroundColor: `${catColor}20`, color: catColor }}
                                 >
                                   {catConfig?.label}

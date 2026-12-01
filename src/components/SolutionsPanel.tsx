@@ -15,7 +15,6 @@ import {
   Lock,
   Plus,
   ShieldAlert,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import type { ProblemEditorial, ResourceStatus } from '../services';
@@ -105,23 +104,19 @@ export default function SolutionsPanel({
         className="flex items-center justify-between border-b pb-2"
         style={{ borderColor: 'var(--ca-border)' }}
       >
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--ca-surface-muted)] text-xs font-bold">
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--ca-surface-muted)] text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveSubTab('peer')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
               activeSubTab === 'peer'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-[var(--ca-surface)] text-primary'
                 : 'text-muted hover:text-primary'
             }`}
           >
-            <Users size={13} />
-            <span>Peer Solutions</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                activeSubTab === 'peer' ? 'bg-white/20 text-white' : 'bg-slate-500/10 text-muted'
-              }`}
-            >
+            <Users size={14} strokeWidth={1.5} />
+            <span>Peer solutions</span>
+            <span className="font-mono text-xs text-muted tabular-nums">
               {peerSolutions.length}
             </span>
           </button>
@@ -129,14 +124,14 @@ export default function SolutionsPanel({
           <button
             type="button"
             onClick={() => setActiveSubTab('editorial')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
               activeSubTab === 'editorial'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-[var(--ca-surface)] text-primary'
                 : 'text-muted hover:text-primary'
             }`}
           >
-            <BookOpen size={13} />
-            <span>Official Editorial</span>
+            <BookOpen size={14} strokeWidth={1.5} />
+            <span>Official editorial</span>
           </button>
         </div>
 
@@ -144,10 +139,10 @@ export default function SolutionsPanel({
           <button
             type="button"
             onClick={() => setIsShareModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors"
+            className="btn-primary py-1.5 px-3 text-xs"
           >
-            <Plus size={14} />
-            <span>Share Solution</span>
+            <Plus size={14} strokeWidth={1.5} />
+            <span>Share solution</span>
           </button>
         )}
       </div>
@@ -223,74 +218,60 @@ export default function SolutionsPanel({
               {filteredPeerSolutions.map((sol) => (
                 <div
                   key={sol.id}
-                  className="rounded-2xl border p-4 sm:p-5 space-y-4 transition-all"
+                  className="rounded-xl border p-4 sm:p-5 space-y-4 transition-colors"
                   style={{
                     backgroundColor: 'var(--ca-surface)',
                     borderColor: 'var(--ca-border)',
                   }}
                 >
-                  {/* Author Header */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${
-                          sol.authorAvatarColor || 'from-indigo-500 to-blue-500'
-                        } text-xs font-bold text-white shadow-xs`}
-                      >
+                      <div className="avatar-small flex items-center justify-center text-xs font-medium text-primary">
                         {sol.authorName.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-primary truncate">
+                          <span className="text-xs font-medium text-primary truncate">
                             {sol.authorName}
                           </span>
-                          {/* College badge ONLY if author explicitly set it in their profile */}
                           {sol.authorCollege && (
-                            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-medium">
-                              <GraduationCap size={10} />
+                            <span className="tag-pill gap-1">
+                              <GraduationCap size={12} strokeWidth={1.5} />
                               <span className="truncate">{sol.authorCollege}</span>
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-muted">{sol.authorHandle}</span>
+                        <span className="text-xs text-muted">{sol.authorHandle}</span>
                       </div>
                     </div>
 
-                    {/* Upvote Button */}
                     <button
                       type="button"
                       onClick={() => handleUpvote(sol.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                         sol.hasUpvoted
                           ? 'bg-rose-500/10 text-rose-500 border-rose-500/30'
                           : 'text-muted hover:text-primary bg-[var(--ca-surface-muted)] border-[var(--ca-border)]'
                       }`}
                     >
                       <Heart
-                        size={13}
+                        size={14}
+                        strokeWidth={1.5}
                         className={sol.hasUpvoted ? 'fill-rose-500 text-rose-500' : ''}
                       />
-                      <span>{sol.upvotes}</span>
+                      <span className="tabular-nums font-mono">{sol.upvotes}</span>
                     </button>
                   </div>
 
-                  {/* Title & Complexities */}
-                  <div className="space-y-1">
-                    <h4 className="text-sm font-bold text-primary">{sol.title}</h4>
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
-                      <span className="px-2 py-0.5 rounded-md bg-[var(--ca-surface-muted)] text-primary font-semibold">
-                        Time: {sol.timeComplexity}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[var(--ca-surface-muted)] text-primary font-semibold">
-                        Space: {sol.spaceComplexity}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-semibold uppercase">
-                        {sol.language}
-                      </span>
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-medium text-primary">{sol.title}</h4>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                      <span className="tag-pill">Time: {sol.timeComplexity}</span>
+                      <span className="tag-pill">Space: {sol.spaceComplexity}</span>
+                      <span className="tag-pill">{sol.language}</span>
                     </div>
                   </div>
 
-                  {/* MANDATORY: "Explain It In Your Own Words" Card */}
                   <div
                     className="rounded-xl border p-3.5 space-y-1.5"
                     style={{
@@ -298,25 +279,24 @@ export default function SolutionsPanel({
                       borderColor: 'var(--ca-border)',
                     }}
                   >
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-400">
-                      <Lightbulb size={13} className="text-amber-400" />
-                      <span>In Author's Own Words (Intuition & Approach)</span>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                      <Lightbulb size={14} strokeWidth={1.5} className="text-muted" />
+                      <span>In author&apos;s own words</span>
                     </div>
-                    <p className="text-xs text-muted leading-relaxed whitespace-pre-line">
+                    <p className="text-xs text-secondary leading-5 whitespace-pre-line">
                       {sol.intuitionNote}
                     </p>
                   </div>
 
-                  {/* Code Snippet Box */}
                   <div className="relative rounded-xl border overflow-hidden font-mono text-xs" style={{ borderColor: 'var(--ca-border)' }}>
                     <div
-                      className="flex items-center justify-between px-3 py-1.5 border-b text-[10px] font-bold text-muted"
+                      className="flex items-center justify-between px-3 py-1.5 border-b text-xs font-medium text-muted"
                       style={{
                         backgroundColor: 'var(--ca-surface-muted)',
                         borderColor: 'var(--ca-border)',
                       }}
                     >
-                      <span className="uppercase">{sol.language} Implementation</span>
+                      <span>{sol.language} implementation</span>
                       <button
                         type="button"
                         onClick={() => handleCopyCode(sol.id, sol.code)}
@@ -324,12 +304,12 @@ export default function SolutionsPanel({
                       >
                         {copiedCodeId === sol.id ? (
                           <>
-                            <Check size={11} className="text-emerald-500" />
+                            <Check size={12} strokeWidth={1.5} className="text-emerald-500" />
                             <span className="text-emerald-500">Copied</span>
                           </>
                         ) : (
                           <>
-                            <Copy size={11} />
+                            <Copy size={12} strokeWidth={1.5} />
                             <span>Copy</span>
                           </>
                         )}
@@ -337,7 +317,7 @@ export default function SolutionsPanel({
                     </div>
 
                     <pre
-                      className="p-3.5 overflow-x-auto text-xs leading-relaxed text-primary"
+                      className="p-3.5 overflow-x-auto text-xs leading-6 text-primary"
                       style={{ backgroundColor: 'var(--ca-surface)' }}
                     >
                       <code>{sol.code}</code>
@@ -350,9 +330,6 @@ export default function SolutionsPanel({
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* SUBTAB 2: OFFICIAL EDITORIAL                             */}
-      {/* ======================================================== */}
       {activeSubTab === 'editorial' && (
         <div className="space-y-5">
           {status === 'loading' && <CardSkeleton rows={4} />}
@@ -368,12 +345,12 @@ export default function SolutionsPanel({
                 className="workspace-tab-empty-card p-6 space-y-4 border rounded-2xl"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 mx-auto">
-                  <Lock size={22} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border text-muted mx-auto" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
+                  <Lock size={18} strokeWidth={1.5} />
                 </div>
                 <div className="space-y-1 text-center">
-                  <h3 className="text-sm font-bold text-primary">Pro & Premium Editorial</h3>
-                  <p className="text-xs text-muted leading-relaxed max-w-sm mx-auto">
+                  <h3 className="text-sm font-medium text-primary">Pro &amp; Premium editorial</h3>
+                  <p className="text-xs text-muted leading-5 max-w-sm mx-auto">
                     {error}
                   </p>
                 </div>
@@ -381,13 +358,13 @@ export default function SolutionsPanel({
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="btn-secondary py-1.5 px-4 text-xs font-semibold"
+                    className="btn-secondary py-1.5 px-4 text-xs"
                   >
-                    Check Again
+                    Check again
                   </button>
                   <a
                     href="/settings"
-                    className="btn-primary py-1.5 px-4 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white"
+                    className="btn-primary py-1.5 px-4 text-xs"
                   >
                     Upgrade to Pro
                   </a>
@@ -405,45 +382,43 @@ export default function SolutionsPanel({
 
           {!editorial && status !== 'loading' && !error && (
             <div className="workspace-tab-empty-card">
-              <div className="workspace-empty-icon"><BookOpen size={20}/></div>
-              <h2 className="mt-3 text-sm font-bold text-primary">Editorial not available yet</h2>
+              <div className="workspace-empty-icon"><BookOpen size={18} strokeWidth={1.5} /></div>
+              <h2 className="mt-3 text-sm font-medium text-primary">Editorial not available yet</h2>
               <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted">
-                No static hints or walkthrough have been authored for <strong className="text-primary">{problem.title}</strong> yet. You can check the <button type="button" onClick={() => setActiveSubTab('peer')} className="text-indigo-400 font-bold underline">Peer Solutions</button> tab to see community approaches!
+                No walkthrough has been authored for <strong className="font-medium text-primary">{problem.title}</strong> yet. Check <button type="button" onClick={() => setActiveSubTab('peer')} className="themed-link font-medium underline">Peer solutions</button> for community approaches.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveSubTab('peer')}
                 className="btn-primary mt-4 py-1.5 px-3 text-xs"
               >
-                View Peer Solutions ({peerSolutions.length})
+                View peer solutions ({peerSolutions.length})
               </button>
             </div>
           )}
 
           {editorial && (
             <>
-              {/* Official Verified Editorial Notice */}
               <div className="workspace-static-banner" role="note">
-                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-400" />
+                <CheckCircle2 size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-emerald-500" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-bold text-primary">Official Editorial</span>
-                    <span className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
-                      Verified Walkthrough
+                    <span className="text-xs font-medium text-primary">Official editorial</span>
+                    <span className="tag-pill">
+                      Verified walkthrough
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-5 text-muted">
-                    Includes the complete progressive hint ladder, algorithmic breakdown, and reference implementation.
+                  <p className="mt-0.5 text-xs leading-5 text-muted">
+                    Includes progressive hint ladder, algorithmic breakdown, and reference implementation.
                   </p>
                 </div>
               </div>
 
-              {/* Progressive Hints */}
               <section>
                 <div className="mb-2.5 flex items-center gap-2">
-                  <Lightbulb size={14} className="text-amber-500" />
-                  <h3 className="text-xs font-bold text-primary">Progressive hints</h3>
-                  <span className="text-[10px] text-muted">({editorial.hints.length})</span>
+                  <Lightbulb size={14} strokeWidth={1.5} className="text-muted" />
+                  <h3 className="text-xs font-medium text-primary">Progressive hints</h3>
+                  <span className="font-mono text-xs text-muted">({editorial.hints.length})</span>
                 </div>
                 <div className="space-y-2">
                   {editorial.hints.map((hint, index) => {
@@ -454,17 +429,17 @@ export default function SolutionsPanel({
                           type="button"
                           onClick={() => toggleHint(index)}
                           aria-expanded={open}
-                          className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-primary"
+                          className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-primary"
                         >
                           <span>Hint {index + 1}</span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold themed-link">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium themed-link">
                             {open ? 'Hide' : 'Reveal'}
-                            {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                            {open ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
                           </span>
                         </button>
                         {open && (
                           <p
-                            className="mt-2 border-t pt-2 text-xs leading-5 text-muted"
+                            className="mt-2 border-t pt-2 text-xs leading-5 text-secondary"
                             style={{ borderColor: 'var(--ca-border)' }}
                           >
                             {hint}
@@ -476,20 +451,15 @@ export default function SolutionsPanel({
                 </div>
               </section>
 
-              {/* Recommended Approach */}
               <section className="workspace-editorial-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold text-primary">{editorial.approachTitle}</h3>
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                    <span className="rounded-md px-2 py-0.5 font-semibold text-primary" style={{ background: 'var(--ca-surface)' }}>
-                      Time: {editorial.timeComplexity}
-                    </span>
-                    <span className="rounded-md px-2 py-0.5 font-semibold text-primary" style={{ background: 'var(--ca-surface)' }}>
-                      Space: {editorial.spaceComplexity}
-                    </span>
+                  <h3 className="text-xs font-medium text-primary">{editorial.approachTitle}</h3>
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+                    <span className="tag-pill">Time: {editorial.timeComplexity}</span>
+                    <span className="tag-pill">Space: {editorial.spaceComplexity}</span>
                   </div>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-muted">{editorial.summary}</p>
+                <p className="mt-2 text-xs leading-5 text-secondary">{editorial.summary}</p>
                 <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-5 text-muted">
                   {editorial.approachSteps.map((step, index) => (
                     <li key={index}>{step}</li>
@@ -497,12 +467,11 @@ export default function SolutionsPanel({
                 </ol>
               </section>
 
-              {/* Common Pitfalls */}
               {editorial.pitfalls.length > 0 && (
                 <section className="workspace-editorial-card">
                   <div className="mb-2 flex items-center gap-1.5">
-                    <ShieldAlert size={13} className="text-amber-500" />
-                    <h3 className="text-xs font-bold text-primary">Common pitfalls</h3>
+                    <ShieldAlert size={14} strokeWidth={1.5} className="text-muted" />
+                    <h3 className="text-xs font-medium text-primary">Common pitfalls</h3>
                   </div>
                   <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-muted">
                     {editorial.pitfalls.map((item, index) => (
@@ -512,7 +481,6 @@ export default function SolutionsPanel({
                 </section>
               )}
 
-              {/* Reference Implementation */}
               {editorial.referenceCode && (
                 <section className="workspace-editorial-card">
                   <button
@@ -521,13 +489,13 @@ export default function SolutionsPanel({
                     aria-expanded={showEditorialCode}
                     className="flex w-full items-center justify-between gap-2 text-left"
                   >
-                    <span className="inline-flex items-center gap-2 text-xs font-bold text-primary">
-                      <Code2 size={14} className="themed-link" />
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-primary">
+                      <Code2 size={14} strokeWidth={1.5} className="text-muted" />
                       <span>Reference implementation ({editorial.referenceCode.language})</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold themed-link">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium themed-link">
                       {showEditorialCode ? 'Hide code' : 'Show code'}
-                      {showEditorialCode ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                      {showEditorialCode ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
                     </span>
                   </button>
                   {showEditorialCode && (

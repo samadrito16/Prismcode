@@ -54,8 +54,8 @@ export default function PrivacyPolicy() {
       >
         <div className="mx-auto flex max-w-[1480px] items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-bold text-primary">
-              <PrismMark size={30} className="brand-mark-pulse" />
+            <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-semibold text-primary">
+              <PrismMark size={30} />
               <span>Prism Code<span className="themed-link">.</span></span>
             </Link>
             <div className="hidden items-center gap-1.5 sm:flex">
@@ -118,11 +118,11 @@ export default function PrivacyPolicy() {
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 mb-3">
+              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 mb-3">
                 <Shield size={13} />
                 <span>Transparent & Developer-First</span>
               </div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
                 Prismcode Privacy Policy
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-muted">
@@ -164,10 +164,10 @@ export default function PrivacyPolicy() {
           {/* Table of Contents Column */}
           <aside className="hidden lg:block">
             <div
-              className="sticky top-24 rounded-2xl border p-5"
+              className="sticky top-24 rounded-xl border p-5"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider text-primary mb-3">
+              <h2 className="text-xs font-semibold text-primary mb-3">
                 Table of Contents
               </h2>
               <nav className="space-y-1.5 text-xs">
@@ -175,7 +175,7 @@ export default function PrivacyPolicy() {
                   <a
                     key={sec.id}
                     href={`#${sec.id}`}
-                    className="block rounded-lg px-2.5 py-1.5 text-muted transition hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
+                    className="block rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
                   >
                     {sec.label}
                   </a>
@@ -183,9 +183,9 @@ export default function PrivacyPolicy() {
               </nav>
 
               <div className="mt-6 border-t pt-4 text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
-                <p className="font-semibold text-primary">Need Privacy Assistance?</p>
+                <p className="font-medium text-primary">Need Privacy Assistance?</p>
                 <p className="mt-1">Contact our Data Protection team at:</p>
-                <a href="mailto:privacy@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-[11px]">
+                <a href="mailto:privacy@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
                   <Mail size={12} />
                   privacy@codearena.com
                 </a>
@@ -239,7 +239,7 @@ export default function PrivacyPolicy() {
                 </p>
 
                 <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <h3 className="font-bold text-primary text-xs uppercase tracking-wider">A. Account & Profile Information</h3>
+                  <h3 className="font-semibold text-primary text-xs">A. Account & Profile Information</h3>
                   <ul className="list-disc pl-5 space-y-1 text-xs">
                     <li><strong>Account Credentials:</strong> Full name, email address, salted bcrypt password hash (we never store plain-text passwords), and account role (<code className="font-mono">user</code> or <code className="font-mono">admin</code>).</li>
                     <li><strong>Optional Developer Profile Data:</strong> Developer biography, professional affiliation/organization, geographic location, and external social profile URLs (GitHub, LinkedIn, Twitter/X, personal portfolio).</li>
@@ -248,7 +248,7 @@ export default function PrivacyPolicy() {
                 </div>
 
                 <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <h3 className="font-bold text-primary text-xs uppercase tracking-wider">B. Code Submissions & Practice Metrics</h3>
+                  <h3 className="font-semibold text-primary text-xs">B. Code Submissions & Practice Metrics</h3>
                   <ul className="list-disc pl-5 space-y-1 text-xs">
                     <li><strong>Source Code Solutions:</strong> Source code written and submitted in JavaScript, Python, Java, or C++.</li>
                     <li><strong>Execution Diagnostics:</strong> Execution runtimes (in milliseconds), memory allocation (in megabytes), exit codes, test case verdicts (Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error), and compiler output (<code className="font-mono">stdout</code> and <code className="font-mono">stderr</code>).</li>
@@ -257,7 +257,7 @@ export default function PrivacyPolicy() {
                 </div>
 
                 <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <h3 className="font-bold text-primary text-xs uppercase tracking-wider">C. Technical & Security Logs</h3>
+                  <h3 className="font-semibold text-primary text-xs">C. Technical & Security Logs</h3>
                   <ul className="list-disc pl-5 space-y-1 text-xs">
                     <li><strong>Security & Abuse Prevention:</strong> IP addresses and request rates collected strictly to enforce rate limits (via Express rate limiters) and mitigate automated denial-of-service attempts.</li>
                     <li><strong>Session Identifiers:</strong> Randomly generated cryptographic session identifiers stored in HTTP-only cookies.</li>
@@ -308,8 +308,8 @@ export default function PrivacyPolicy() {
                 <div className="space-y-3 mt-4">
                   <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-primary text-xs">OnlineCompiler.io</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Code Execution Engine</span>
+                      <span className="font-medium text-primary text-xs">OnlineCompiler.io</span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Code Execution Engine</span>
                     </div>
                     <p className="mt-2 text-xs text-muted">
                       We transmit user code and test case inputs to OnlineCompiler.io via secured HTTPS endpoints to compile and evaluate solutions in isolated execution sandboxes.
@@ -319,8 +319,8 @@ export default function PrivacyPolicy() {
 
                   <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-primary text-xs">Clerk</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Authentication / SSO Provider</span>
+                      <span className="font-medium text-primary text-xs">Clerk</span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Authentication / SSO Provider</span>
                     </div>
                     <p className="mt-2 text-xs text-muted">
                       When you choose to authenticate via Single Sign-On (Google or GitHub OAuth), Clerk processes the identity token verification.
@@ -330,8 +330,8 @@ export default function PrivacyPolicy() {
 
                   <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-primary text-xs">Transactional Email Provider</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Email Delivery</span>
+                      <span className="font-medium text-primary text-xs">Transactional Email Provider</span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/10 text-muted">Email Delivery</span>
                     </div>
                     <p className="mt-2 text-xs text-muted">
                       Used strictly to dispatch transactional notifications such as verification tokens and password reset requests. No marketing emails or newsletters are sent without explicit opt-in.
@@ -349,7 +349,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Lock size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">5. Cookies & Local Storage Audit</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">5. Cookies & Local Storage Audit</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -360,34 +360,34 @@ export default function PrivacyPolicy() {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b" style={{ borderColor: 'var(--ca-border)' }}>
-                        <th className="py-2.5 font-bold text-primary">Identifier</th>
-                        <th className="py-2.5 font-bold text-primary">Storage Type</th>
-                        <th className="py-2.5 font-bold text-primary">Purpose & Duration</th>
+                        <th className="py-2.5 font-semibold text-primary">Identifier</th>
+                        <th className="py-2.5 font-semibold text-primary">Storage Type</th>
+                        <th className="py-2.5 font-semibold text-primary">Purpose & Duration</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y" style={{ borderColor: 'var(--ca-border)' }}>
                       <tr>
-                        <td className="py-2 font-mono text-[11px] text-primary">prismcode_session</td>
+                        <td className="py-2 font-mono text-xs text-primary">prismcode_session</td>
                         <td className="py-2">HTTP-only Cookie</td>
                         <td className="py-2 text-muted">Essential session authorization token. Expires in 7 days or upon explicit sign-out.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-[11px] text-primary">prismcode-theme</td>
+                        <td className="py-2 font-mono text-xs text-primary">prismcode-theme</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores active UI mode (<code className="font-mono">light</code> or <code className="font-mono">dark</code>). Persistent.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-[11px] text-primary">prismcode-palette</td>
+                        <td className="py-2 font-mono text-xs text-primary">prismcode-palette</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores active color accent palette (Ocean, Classic, Emerald, etc.). Persistent.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-[11px] text-primary">prismcode-privacy</td>
+                        <td className="py-2 font-mono text-xs text-primary">prismcode-privacy</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores granular profile data visibility preferences.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-[11px] text-primary">prismcode-draft-*</td>
+                        <td className="py-2 font-mono text-xs text-primary">prismcode-draft-*</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Autosaves in-progress code drafts per problem so your code is not lost during navigation.</td>
                       </tr>

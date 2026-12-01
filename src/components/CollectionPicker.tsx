@@ -76,8 +76,8 @@ export default function CollectionPicker({
           aria-label={`Collections for ${problemTitle}`}
         >
           <div className="border-b pb-2" style={{ borderColor: 'var(--ca-border)' }}>
-            <p className="text-xs font-bold text-primary">Add to collection</p>
-            <p className="mt-0.5 truncate text-[10px] text-muted">{problemTitle}</p>
+            <p className="text-xs font-medium text-primary">Add to collection</p>
+            <p className="mt-0.5 truncate text-xs text-muted">{problemTitle}</p>
           </div>
 
           <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
@@ -93,16 +93,16 @@ export default function CollectionPicker({
                   className={`collection-option ${checked ? 'collection-option-active' : ''}`}
                 >
                   <span className={`collection-check ${checked ? 'collection-check-active' : ''}`}>
-                    {checked && <Check size={11}/>}
+                    {checked && <Check size={12} strokeWidth={1.5} />}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-primary">
+                  <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-primary">
                     {collection.name}
                   </span>
-                  <span className="text-[10px] text-muted tabular-nums">{collection.problemIds.length}</span>
+                  <span className="font-mono text-xs text-muted tabular-nums">{collection.problemIds.length}</span>
                 </button>
               );
             }) : (
-              <p className="py-2 text-center text-[11px] text-muted">No collections yet. Create one below.</p>
+              <p className="py-2 text-center text-xs text-muted">No collections yet. Create one below.</p>
             )}
           </div>
 
@@ -111,21 +111,21 @@ export default function CollectionPicker({
               type="text"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="New collection..."
+              placeholder="New collection"
               aria-label="New collection name"
               className="collection-create-input"
             />
             <button
               type="submit"
               disabled={!newName.trim()}
-              className="btn-primary px-2.5 py-1.5 text-[10px] disabled:opacity-45"
+              className="btn-primary px-2.5 py-1 text-xs disabled:opacity-45"
             >
-              <Plus size={12}/> Add
+              <Plus size={12} strokeWidth={1.5} /> Add
             </button>
           </form>
 
-          <p className="mt-2 text-[9px] leading-4 text-muted">
-            Stored locally in this browser until account sync is added.
+          <p className="mt-2 text-xs leading-4 text-muted">
+            Stored locally in this browser.
           </p>
         </div>
       )}

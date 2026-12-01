@@ -378,9 +378,9 @@ export default function Admin() {
         <div className="flex items-center gap-2 rounded-xl border px-3.5 py-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
           <ShieldCheck size={17} className="themed-link"/>
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-wider text-muted">Backend API</p>
-            <p className="text-[11px] font-bold text-primary flex items-center gap-1.5">
-              <span className={`inline-block h-2 w-2 rounded-full ${serverConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+            <p className="text-xs font-medium text-muted">Backend API</p>
+            <p className="text-xs font-medium text-primary flex items-center gap-1.5">
+              <span className={`inline-block h-2 w-2 rounded-full ${serverConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               {serverConnected === true ? 'Connected' : (serverConnected === false ? 'Offline cache' : 'Checking...')}
             </p>
           </div>
@@ -392,8 +392,8 @@ export default function Admin() {
     <section className="workspace-static-banner" role="note">
       <Server size={15} className="mt-0.5 shrink-0 themed-link"/>
       <div className="min-w-0">
-        <p className="text-xs font-bold text-primary">Authorized Administrator Console</p>
-        <p className="mt-0.5 text-[11px] leading-5 text-muted">
+        <p className="text-xs font-medium text-primary">Authorized Administrator Console</p>
+        <p className="mt-0.5 text-xs leading-5 text-muted">
           Create, preview, and import drafts. Publish reviewed questions through the repository catalog.
         </p>
       </div>
@@ -578,10 +578,10 @@ export default function Admin() {
             <div className="space-y-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold text-primary">Examples *</p>
-                  <p className="text-[10px] text-muted">Each example requires an input and expected output (explanation is optional).</p>
+                  <p className="text-xs font-medium text-primary">Examples *</p>
+                  <p className="text-xs text-muted">Each example requires an input and expected output (explanation is optional).</p>
                 </div>
-                <button type="button" onClick={addExampleRow} className="btn-secondary py-1 text-[11px]">
+                <button type="button" onClick={addExampleRow} className="btn-secondary py-1 text-xs">
                   <Plus size={12}/> Add example
                 </button>
               </div>
@@ -590,12 +590,12 @@ export default function Admin() {
                 {draft.examples.map((example, index) => (
                   <div key={index} className="rounded-xl border p-3" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-primary">Example {index + 1}</span>
+                      <span className="text-xs font-medium text-primary">Example {index + 1}</span>
                       {draft.examples.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeExampleRow(index)}
-                          className="workspace-tc-delete-btn py-0.5 text-[10px]"
+                          className="workspace-tc-delete-btn py-0.5 text-xs"
                           aria-label={`Remove example ${index + 1}`}
                         >
                           <Trash2 size={11}/> Remove
@@ -604,7 +604,7 @@ export default function Admin() {
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       <label className="block">
-                        <span className="text-[10px] font-bold text-muted">Input *</span>
+                        <span className="text-xs font-medium text-muted">Input *</span>
                         <textarea
                           rows={2}
                           value={example.input}
@@ -614,7 +614,7 @@ export default function Admin() {
                         />
                       </label>
                       <label className="block">
-                        <span className="text-[10px] font-bold text-muted">Output *</span>
+                        <span className="text-xs font-medium text-muted">Output *</span>
                         <textarea
                           rows={2}
                           value={example.output}
@@ -625,13 +625,13 @@ export default function Admin() {
                       </label>
                     </div>
                     <label className="mt-2 block">
-                      <span className="text-[10px] font-bold text-muted">Explanation (optional)</span>
+                      <span className="text-xs font-medium text-muted">Explanation (optional)</span>
                       <input
                         type="text"
                         value={example.explanation}
                         onChange={(event) => updateExampleRow(index, 'explanation', event.target.value)}
                         placeholder="Explain why the output follows from the input..."
-                        className="form-input mt-1 py-2 text-[11px]"
+                        className="form-input mt-1 py-2 text-xs"
                       />
                     </label>
                   </div>
@@ -643,10 +643,10 @@ export default function Admin() {
             <div className="space-y-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold text-primary">Constraints</p>
-                  <p className="text-[10px] text-muted">Add input size bounds and edge-case guarantees.</p>
+                  <p className="text-xs font-medium text-primary">Constraints</p>
+                  <p className="text-xs text-muted">Add input size bounds and edge-case guarantees.</p>
                 </div>
-                <button type="button" onClick={addConstraintRow} className="btn-secondary py-1 text-[11px]">
+                <button type="button" onClick={addConstraintRow} className="btn-secondary py-1 text-xs">
                   <Plus size={12}/> Add constraint
                 </button>
               </div>
@@ -659,7 +659,7 @@ export default function Admin() {
                       onChange={(event) => updateConstraintRow(index, event.target.value)}
                       placeholder={`Constraint ${index + 1} (e.g. 1 <= nums.length <= 10⁴)`}
                       aria-label={`Constraint ${index + 1}`}
-                      className="form-input mt-0 py-2 font-mono text-[11px]"
+                      className="form-input mt-0 py-2 font-mono text-xs"
                     />
                     <button
                       type="button"
@@ -733,27 +733,27 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/5"
+            className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center transition-colors hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/5"
           >
-            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-xs dark:bg-slate-800 dark:text-indigo-300"><FileJson size={21}/></span>
-            <span className="text-sm font-bold text-primary">Choose a JSON or JSONL file</span>
-            <span className="mt-1 text-[11px] text-muted">Each row is validated individually for required fields, examples, and duplicate IDs.</span>
-            <span className="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white">Browse files</span>
+            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-indigo-600 dark:bg-slate-800 dark:text-indigo-300"><FileJson size={21}/></span>
+            <span className="text-sm font-medium text-primary">Choose a JSON or JSONL file</span>
+            <span className="mt-1 text-xs text-muted">Each row is validated individually for required fields, examples, and duplicate IDs.</span>
+            <span className="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white">Browse files</span>
           </button>
           <div className="mt-3 rounded-xl p-3" style={{ background: 'var(--ca-surface-muted)' }}>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Supported fields</p>
-            <p className="mt-1 font-mono text-[10px] leading-5 text-muted">
+            <p className="text-xs font-medium text-muted">Supported fields</p>
+            <p className="mt-1 font-mono text-xs leading-5 text-muted">
               id, title, difficulty (Easy|Medium|Hard), topics/tags, statement/description, examples ([&#123;input, output, explanation?&#125;]), constraints
             </p>
           </div>
         </div>
 
         {/* Row-by-row Import Report */}
-        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
+        <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-primary">Import report</p>
+            <p className="text-xs font-medium text-primary">Import report</p>
             {importReport && (
-              <button type="button" onClick={() => setImportReport(null)} className="text-[10px] font-bold themed-link">
+              <button type="button" onClick={() => setImportReport(null)} className="text-xs font-medium themed-link">
                 Clear report
               </button>
             )}
@@ -761,26 +761,26 @@ export default function Admin() {
 
           {importReport ? (
             <div className="mt-3 space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="font-mono text-[10px] text-muted">{importReport.fileName}</span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono text-xs text-muted">{importReport.fileName}</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 tabular-nums">
                   {importReport.accepted.length} accepted
                 </span>
-                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 tabular-nums">
                   {importReport.rejected.length} rejected
                 </span>
               </div>
 
               <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                 {importReport.accepted.map((entry) => (
-                  <div key={`ok-${entry.row}-${entry.problem.id}`} className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-[11px] dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-200">
+                  <div key={`ok-${entry.row}-${entry.problem.id}`} className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-xs dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <div className="flex items-center gap-1.5 font-medium text-emerald-800 dark:text-emerald-200">
                       <CheckCircle2 size={13}/>
                       <span>Row {entry.row}: {entry.problem.title}</span>
-                      <span className="ml-auto font-mono text-[10px] opacity-75">{entry.problem.id}</span>
+                      <span className="ml-auto font-mono text-xs opacity-75">{entry.problem.id}</span>
                     </div>
                     {entry.warnings.length > 0 && (
-                      <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-300">
+                      <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                         Note: {entry.warnings.join(' · ')}
                       </p>
                     )}
@@ -788,12 +788,12 @@ export default function Admin() {
                 ))}
 
                 {importReport.rejected.map((entry) => (
-                  <div key={`err-${entry.row}`} className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-[11px] dark:border-rose-500/20 dark:bg-rose-500/10">
-                    <div className="flex items-center gap-1.5 font-bold text-rose-800 dark:text-rose-200">
+                  <div key={`err-${entry.row}`} className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs dark:border-rose-500/20 dark:bg-rose-500/10">
+                    <div className="flex items-center gap-1.5 font-medium text-rose-800 dark:text-rose-200">
                       <XCircle size={13}/>
                       <span>Row {entry.row}: {entry.label}</span>
                     </div>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10px] text-rose-700 dark:text-rose-300">
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-rose-700 dark:text-rose-300">
                       {entry.reasons.map((reason) => <li key={reason}>{reason}</li>)}
                     </ul>
                   </div>
@@ -814,7 +814,7 @@ export default function Admin() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
           <h3 className="section-title">Question drafts ({problems.length})</h3>
-          <p className="mt-0.5 text-[11px] text-muted">Preview, edit, or delete any question stored in this browser’s demo library.</p>
+          <p className="mt-0.5 text-xs text-muted">Preview, edit, or delete any question stored in this browser’s demo library.</p>
         </div>
         <div className="search-field h-9 w-full sm:w-64">
           <Search size={14} className="text-slate-400"/>
@@ -834,22 +834,22 @@ export default function Admin() {
             return (
               <div
                 key={problem.id}
-                className={`flex flex-wrap items-center gap-3 px-5 py-3.5 transition ${isEditing ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'}`}
+                className={`flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors ${isEditing ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'}`}
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
                   <BookOpen size={15}/>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-xs font-bold text-primary">{problem.title}</p>
-                    <span className="font-mono text-[10px] text-muted">{problem.id}</span>
+                    <p className="truncate text-xs font-medium text-primary">{problem.title}</p>
+                    <span className="font-mono text-xs text-muted">{problem.id}</span>
                     {isEditing && (
-                      <span className="rounded-full px-2 py-0.5 text-[9px] font-bold" style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 15%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}>
+                      <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 15%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}>
                         Editing
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 truncate text-[10px] text-muted">
+                  <p className="mt-0.5 truncate text-xs text-muted">
                     {problem.topics.join(' · ') || 'No topics'} · {problem.examples.length} {problem.examples.length === 1 ? 'example' : 'examples'} · {problem.constraints.length} {problem.constraints.length === 1 ? 'constraint' : 'constraints'}
                   </p>
                 </div>
@@ -986,8 +986,8 @@ export default function Admin() {
                 <History size={16} />
               </div>
               <div>
-                <p className="text-xs font-bold text-primary">Administrative Audit Trail</p>
-                <p className="text-[10px] text-muted">Immutable log of server actions, timestamps, and authorized administrators</p>
+                <p className="text-xs font-medium text-primary">Administrative Audit Trail</p>
+                <p className="text-xs text-muted">Immutable log of server actions, timestamps, and authorized administrators</p>
               </div>
             </div>
             <button
@@ -1004,47 +1004,47 @@ export default function Admin() {
             {auditLogs.length === 0 ? (
               <div className="py-12 text-center text-muted">
                 <History size={28} className="mx-auto mb-2 opacity-40" />
-                <p className="text-xs font-semibold">No audit logs recorded yet</p>
-                <p className="text-[11px] mt-0.5">Admin operations (creates, updates, deletes, imports) will appear here in real-time.</p>
+                <p className="text-xs font-medium">No audit logs recorded yet</p>
+                <p className="text-xs mt-0.5">Admin operations (creates, updates, deletes, imports) will appear here.</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {auditLogs.map((log) => {
                   const actionLabels: Record<string, { label: string; tone: string }> = {
-                    create_problem: { label: 'CREATE', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-                    update_problem: { label: 'UPDATE', tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-                    delete_problem: { label: 'DELETE', tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
-                    import_problems: { label: 'IMPORT', tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+                    create_problem: { label: 'Create', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+                    update_problem: { label: 'Update', tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+                    delete_problem: { label: 'Delete', tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+                    import_problems: { label: 'Import', tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
                   };
-                  const cfg = actionLabels[log.action] || { label: log.action.toUpperCase(), tone: 'bg-slate-500/10 text-slate-600' };
+                  const cfg = actionLabels[log.action] || { label: log.action, tone: 'bg-slate-500/10 text-slate-600' };
 
                   return (
                     <div
                       key={log.id}
-                      className="rounded-xl border p-3.5 text-xs transition"
+                      className="rounded-xl border p-3.5 text-xs transition-colors"
                       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${cfg.tone}`}>
+                          <span className={`rounded-md border px-2 py-0.5 font-mono text-xs font-medium ${cfg.tone}`}>
                             {cfg.label}
                           </span>
-                          <span className="font-mono text-xs font-semibold text-primary">
+                          <span className="font-mono text-xs font-medium text-primary">
                             {log.targetId || 'bulk'}
                           </span>
                         </div>
-                        <span className="text-[11px] text-muted">
+                        <span className="text-xs text-muted tabular-nums">
                           {new Date(log.timestamp).toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-                        <span>Admin: <strong className="text-primary">{log.userEmail}</strong></span>
-                        {log.ipAddress && <span>IP: <code className="font-mono text-[10px]">{log.ipAddress}</code></span>}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                        <span>Admin: <strong className="font-medium text-primary">{log.userEmail}</strong></span>
+                        {log.ipAddress && <span>IP: <code className="font-mono text-xs">{log.ipAddress}</code></span>}
                       </div>
 
                       {log.details && Object.keys(log.details).length > 0 && (
-                        <div className="mt-2 rounded-lg p-2 font-mono text-[10px]" style={{ background: 'var(--ca-surface-muted)' }}>
+                        <div className="mt-2 rounded-lg p-2 font-mono text-xs" style={{ background: 'var(--ca-surface-muted)' }}>
                           {Object.entries(log.details).map(([k, v]) => (
                             <div key={k} className="truncate">
                               <span className="text-muted">{k}:</span> <span className="text-primary">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
@@ -1069,8 +1069,8 @@ function AdminStat({ icon, label, value }: { icon: ReactNode; label: string; val
     <div className="panel-card flex items-center gap-3 p-4">
       <div className="themed-icon themed-icon-primary h-10 w-10 rounded-xl">{icon}</div>
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p>
-        <p className="mt-0.5 text-sm font-bold text-primary">{value}</p>
+        <p className="text-xs font-medium text-muted">{label}</p>
+        <p className="mt-0.5 text-sm font-semibold text-primary tabular-nums">{value}</p>
       </div>
     </div>
   );

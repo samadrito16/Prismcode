@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
-import gsap from 'gsap';
 import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
 import { useAi } from '../context/AiContext';
@@ -29,7 +28,7 @@ const baseMobileItems = [
   ['/daily-challenges', 'Daily Challenges'],
   ['/review', 'Debugging Arena'],
   ['/role-specific', 'Role Specific'],
-  ['/projects', 'Projects (Soon)'],
+  ['/projects', 'Projects'],
   ['/interview', 'Mock Interview'],
   ['/placement', 'Placement Mocks'],
   ['/year', 'Year Planner'],
@@ -78,17 +77,7 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
 
-  useEffect(() => {
-    if (!isWorkspace && !isEditor && !isAuthRoute) {
-      gsap.fromTo(
-        '.page-enter',
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', clearProps: 'all' }
-      );
-    }
-  }, [location.pathname, isWorkspace, isEditor, isAuthRoute]);
-
-  // Proctored mock interview lockdown: If candidate navigates anywhere away from the interview studio, auto-submit immediately
+  // Proctored mock interview lockdown: auto-submit immediately when navigating away
   useEffect(() => {
     if (!isInterviewStudio) {
       const active = getStoredActiveRound();
@@ -113,10 +102,10 @@ export default function Layout() {
           Skip to main content
         </a>
 
-        {/* Minimal Top Navigation Bar (Hidden during proctored mock interview, placement studio & contest arena) */}
-        {!isInterviewStudio && !isContestArena && !isPlacementStudio && <TopNavbar onOpenMobileMenu={() => setMenuOpen(true)} />}
+        {!isInterviewStudio && !isContestArena && !isPlacementStudio && (
+          <TopNavbar onOpenMobileMenu={() => setMenuOpen(true)} />
+        )}
 
-        {/* Mobile Navigation Drawer */}
         {menuOpen && !isInterviewStudio && !isContestArena && !isPlacementStudio && (
           <div
             className="fixed inset-0 z-50 md:hidden"
@@ -126,22 +115,22 @@ export default function Layout() {
           >
             <button
               type="button"
-              className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+              className="absolute inset-0 bg-black/60"
               onClick={() => setMenuOpen(false)}
               aria-label="Close navigation overlay"
             />
-            <div className="mobile-drawer relative flex h-full w-[290px] flex-col justify-between shadow-2xl">
-              <div className="overflow-y-auto px-5 py-6">
+            <div className="mobile-drawer relative flex h-full w-72 flex-col justify-between">
+              <div className="overflow-y-auto px-4 py-6">
                 <button
                   type="button"
-                  className="absolute right-3 top-4 z-10 rounded-lg p-2 text-muted hover:bg-white/5"
+                  className="absolute right-3 top-4 z-10 rounded-lg p-2 text-muted hover:text-primary"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close menu"
                 >
-                  <X size={18} />
+                  <X size={16} strokeWidth={1.5} />
                 </button>
-                <div className="mb-7 flex items-center gap-2.5 font-display text-lg font-bold text-primary">
-                  <PrismMark size={28} />
+                <div className="mb-6 flex items-center gap-2.5 px-2 font-display text-base font-medium text-primary">
+                  <PrismMark size={24} />
                   <span>PrismCode</span>
                 </div>
                 <nav aria-label="Mobile primary navigation" className="space-y-1">
@@ -151,10 +140,10 @@ export default function Layout() {
                       to={to}
                       onClick={() => setMenuOpen(false)}
                       className={() =>
-                        `block rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                        `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                           location.pathname === to
                             ? 'nav-link-active'
-                            : 'text-muted hover:bg-white/5 hover:text-white'
+                            : 'text-secondary hover:text-primary'
                         }`
                       }
                     >
@@ -164,11 +153,11 @@ export default function Layout() {
                 </nav>
               </div>
               <div className="border-t p-4" style={{ borderColor: 'var(--ca-border)' }}>
-                <div className="mb-3 flex items-center justify-between text-[11px] text-muted px-1">
+                <div className="mb-3 flex items-center justify-between text-xs text-muted px-1">
                   <NavLink
                     to="/terms"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-primary transition"
+                    className="hover:text-primary transition-colors"
                   >
                     Terms
                   </NavLink>
@@ -176,7 +165,7 @@ export default function Layout() {
                   <NavLink
                     to="/privacy"
                     onClick={() => setMenuOpen(false)}
-                    className="hover:text-primary transition"
+                    className="hover:text-primary transition-colors"
                   >
                     Privacy
                   </NavLink>
@@ -187,17 +176,16 @@ export default function Layout() {
           </div>
         )}
 
-        {/* Main Content Area */}
         <div className={`flex flex-1 flex-col ${isWorkspaceLike ? 'workspace-app-main' : ''}`}>
           <main
             id="main-content"
             tabIndex={-1}
             className={
               isWorkspaceLike
-                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-52px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
+                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
                 : isFullWidthPage
                 ? 'w-full max-w-none flex-1 px-4 sm:px-6 lg:px-8 pb-12 pt-4'
-                : 'mx-auto w-full max-w-[1560px] flex-1 px-4 pb-12 pt-5 sm:px-6 lg:px-8'
+                : 'mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-8'
             }
           >
             {isWorkspaceLike ? (
@@ -211,7 +199,6 @@ export default function Layout() {
           {!isWorkspaceLike && <Footer />}
         </div>
 
-        {/* Command Palette (Disabled during proctored mock interview, placement studio & contest arena) */}
         {!isInterviewStudio && !isContestArena && !isPlacementStudio && <CommandPalette />}
         {!isAuthRoute && <GlobalAiControls />}
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">

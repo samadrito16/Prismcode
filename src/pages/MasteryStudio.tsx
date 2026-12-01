@@ -13,7 +13,6 @@ import {
   Layers,
   Lock,
   RotateCcw,
-  Sparkles,
   Terminal,
   Zap,
 } from 'lucide-react';
@@ -87,12 +86,12 @@ export default function MasteryStudio() {
   if (!problem || !progress) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Blueprint Not Found</h2>
+        <h2 className="text-2xl font-medium tracking-tight text-primary">Blueprint not found</h2>
         <p className="text-sm text-muted">
           The requested pattern blueprint &ldquo;{slug}&rdquo; does not exist in the Mastery catalog.
         </p>
         <Link to="/mastery" className="btn-primary inline-flex items-center gap-2 mt-4">
-          <ArrowLeft size={16} /> Return to Pattern Mastery Hub
+          <ArrowLeft size={16} strokeWidth={1.5} /> Return to Pattern Mastery Hub
         </Link>
       </div>
     );
@@ -115,17 +114,17 @@ export default function MasteryStudio() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 id="problem-statement-title" className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+            <h1 id="problem-statement-title" className="text-2xl sm:text-3xl font-medium tracking-tight text-primary">
               {problem.title}
             </h1>
-            <span className={`rounded-md px-2.5 py-0.5 text-xs font-bold border ${diffColors}`}>
+            <span className={`rounded-md px-2.5 py-0.5 text-xs font-medium border ${diffColors}`}>
               {problem.difficulty}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 mt-2 text-xs text-muted">
+          <div className="flex items-center gap-3 mt-2 text-xs text-muted tabular-nums">
             <span className="inline-flex items-center gap-1">
-              <Clock size={13} />
+              <Clock size={14} strokeWidth={1.5} />
               {problem.estimated_minutes} min study target
             </span>
             <span>&middot;</span>
@@ -140,7 +139,7 @@ export default function MasteryStudio() {
         {/* Pattern Badge (MASKED until diagnosed) */}
         <div className="shrink-0">
           {isDiagnosed ? (
-            <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-md border border-indigo-500/20 text-indigo-400 bg-indigo-500/5">
+            <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-md border border-indigo-500/20 text-indigo-400 bg-indigo-500/5">
               Pattern: {patternConfig.name}
             </span>
           ) : (
@@ -159,7 +158,7 @@ export default function MasteryStudio() {
       {/* Examples Section */}
       {problem.statement.examples.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Examples</h3>
+          <h3 className="text-xs font-medium text-muted">Examples</h3>
           <div className="space-y-3">
             {problem.statement.examples.map((ex, idx) => (
               <div
@@ -168,15 +167,15 @@ export default function MasteryStudio() {
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
               >
                 <div>
-                  <span className="text-muted font-bold font-sans">Input: </span>
+                  <span className="text-muted font-medium font-sans">Input: </span>
                   <span className="text-primary">{ex.input}</span>
                 </div>
                 <div>
-                  <span className="text-muted font-bold font-sans">Output: </span>
-                  <span className="text-emerald-500 font-bold">{ex.output}</span>
+                  <span className="text-muted font-medium font-sans">Output: </span>
+                  <span className="text-emerald-500 font-medium">{ex.output}</span>
                 </div>
                 {ex.explanation && (
-                  <div className="pt-1 text-muted text-[11px] font-sans italic border-t border-black/5 dark:border-white/5">
+                  <div className="pt-1 text-muted text-xs font-sans border-t border-black/5 dark:border-white/5">
                     <span>Explanation: </span>
                     <span>{ex.explanation}</span>
                   </div>
@@ -190,7 +189,7 @@ export default function MasteryStudio() {
       {/* Constraints */}
       {problem.statement.constraints.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Constraints</h3>
+          <h3 className="text-xs font-medium text-muted">Constraints</h3>
           <ul className="list-disc list-inside space-y-1 text-xs text-muted font-mono">
             {problem.statement.constraints.map((c, idx) => (
               <li key={idx}>{c}</li>
@@ -255,11 +254,11 @@ export default function MasteryStudio() {
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted block mb-1">
-                Curriculum Progression
+              <span className="text-xs font-medium text-muted block mb-1">
+                Curriculum progression
               </span>
-              <p className="text-xs text-primary font-semibold">
-                {isCompleted ? '✓ Blueprint Mastered' : 'Complete this blueprint to advance your track'}
+              <p className="text-xs text-primary font-medium">
+                {isCompleted ? 'Blueprint mastered' : 'Complete this blueprint to advance your track'}
               </p>
             </div>
 
@@ -267,9 +266,9 @@ export default function MasteryStudio() {
               {navNeighbors.prev && (
                 <Link
                   to={`/mastery/${navNeighbors.prev.slug}`}
-                  className="btn-secondary h-9 px-3.5 text-xs font-semibold gap-1.5"
+                  className="btn-secondary h-9 px-3.5 text-xs font-medium gap-1.5"
                 >
-                  <ArrowLeft size={14} />
+                  <ArrowLeft size={14} strokeWidth={1.5} />
                   <span>Previous ({navNeighbors.prev.title})</span>
                 </Link>
               )}
@@ -277,18 +276,18 @@ export default function MasteryStudio() {
               {navNeighbors.next ? (
                 <Link
                   to={`/mastery/${navNeighbors.next.slug}`}
-                  className="btn-primary h-9 px-4 text-xs font-semibold gap-1.5"
+                  className="btn-primary h-9 px-4 text-xs font-medium gap-1.5"
                 >
                   <span>Next Blueprint ({navNeighbors.next.title})</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={14} strokeWidth={1.5} />
                 </Link>
               ) : (
                 <Link
                   to="/mastery"
-                  className="btn-primary h-9 px-4 text-xs font-semibold gap-1.5"
+                  className="btn-primary h-9 px-4 text-xs font-medium gap-1.5"
                 >
                   <span>Track Finished &middot; Back to Hub</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={14} strokeWidth={1.5} />
                 </Link>
               )}
             </div>
@@ -296,10 +295,10 @@ export default function MasteryStudio() {
         </div>
       ) : (
         <div
-          className="p-8 rounded-2xl border border-dashed text-center space-y-2"
+          className="p-8 rounded-xl border border-dashed text-center space-y-2"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
-          <h4 className="text-sm font-semibold text-primary">Solution Analysis Gated</h4>
+          <h4 className="text-sm font-medium text-primary">Solution Analysis Gated</h4>
           <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
             Select the algorithmic pattern above to unlock the complexity analysis and solution blueprint.
           </p>
@@ -315,52 +314,52 @@ export default function MasteryStudio() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/mastery"
-            className="btn-secondary h-9 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary h-9 px-3 text-xs font-medium gap-1.5"
             aria-label="Back to Pattern Mastery Hub"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={14} strokeWidth={1.5} />
             <span>Mastery Hub</span>
           </Link>
           <span className="text-muted text-sm">/</span>
-          <span className="font-mono text-xs font-bold text-indigo-500 uppercase">
+          <span className="font-mono text-xs font-medium text-indigo-500">
             {problem.id}
           </span>
 
           {/* 3-Stage Mastery Studio Switcher Tabs */}
           <div
-            className="flex items-center p-1 rounded-xl border bg-black/[0.04] dark:bg-white/[0.04]"
+            className="flex items-center p-1 rounded-lg border bg-black/[0.04] dark:bg-white/[0.04]"
             style={{ borderColor: 'var(--ca-border)' }}
           >
             <button
               type="button"
               onClick={() => setStudioTab('study')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'study'
-                  ? 'bg-white dark:bg-slate-800 text-primary shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Layers size={13} />
+              <Layers size={14} strokeWidth={1.5} />
               <span>Blueprint Study</span>
             </button>
 
             <button
               type="button"
               onClick={() => setStudioTab('drill')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'drill'
-                  ? 'bg-white dark:bg-slate-800 text-amber-500 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-amber-500'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Zap size={13} className={studioTab === 'drill' ? 'text-amber-500' : 'text-amber-500/70'} />
+              <Zap size={14} strokeWidth={1.5} className={studioTab === 'drill' ? 'text-amber-500' : 'text-amber-500/70'} />
               <span>Active Drill</span>
               {progress.bestDrillScore ? (
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-500 font-bold">
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-500 font-medium tabular-nums">
                   {progress.bestDrillScore.recalled}/{progress.bestDrillScore.total}
                 </span>
               ) : highRiskCount > 0 ? (
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium">
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium tabular-nums">
                   {highRiskCount} blanks
                 </span>
               ) : null}
@@ -369,13 +368,13 @@ export default function MasteryStudio() {
             <button
               type="button"
               onClick={() => setStudioTab('code')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'code'
-                  ? 'bg-white dark:bg-slate-800 text-indigo-500 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-indigo-500'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Code2 size={13} />
+              <Code2 size={14} strokeWidth={1.5} />
               <span>Code Runner</span>
               {isCodeAccepted && (
                 <span className="w-2 h-2 rounded-full bg-emerald-500" title="Code verified accepted" />
@@ -393,14 +392,14 @@ export default function MasteryStudio() {
                 setStudioTab('study');
               }
             }}
-            className={`hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+            className={`hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
               isSplitView
                 ? 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30'
                 : 'text-muted hover:text-primary border-black/10 dark:border-white/10'
             }`}
             title="Toggle Split Workspace (Side-by-Side Blueprint + Code Runner)"
           >
-            <Columns size={13} />
+            <Columns size={14} strokeWidth={1.5} />
             <span>{isSplitView ? 'Exit Split' : 'Split Workspace'}</span>
           </button>
         </div>
@@ -408,21 +407,21 @@ export default function MasteryStudio() {
         {/* Verification Status & Pagination */}
         <div className="flex items-center gap-3">
           {isCodeAccepted && (
-            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-              <CheckCircle2 size={13} /> Code Verified
+            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              <CheckCircle2 size={14} strokeWidth={1.5} /> Code Verified
             </span>
           )}
 
           <button
             type="button"
             onClick={() => toggleCompleted(problem.id)}
-            className={`btn-secondary h-9 px-3.5 text-xs font-bold gap-1.5 transition ${
+            className={`btn-secondary h-9 px-3.5 text-xs font-medium gap-1.5 transition-colors ${
               isCompleted
                 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                 : ''
             }`}
           >
-            <CheckCircle2 size={15} className={isCompleted ? 'text-emerald-500' : 'text-muted'} />
+            <CheckCircle2 size={16} strokeWidth={1.5} className={isCompleted ? 'text-emerald-500' : 'text-muted'} />
             <span>{isCompleted ? 'Blueprint Studied' : 'Mark as Studied'}</span>
           </button>
 

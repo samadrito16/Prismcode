@@ -62,23 +62,22 @@ export default function EditorSettingsPopover({
         <div className="workspace-settings-popover" role="dialog" aria-label="Editor settings">
           <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--ca-border)' }}>
             <div>
-              <p className="text-xs font-bold text-primary">Editor settings</p>
-              <p className="text-[10px] text-muted">Saved automatically to this browser</p>
+              <p className="text-xs font-medium text-primary">Editor settings</p>
+              <p className="text-xs text-muted">Saved in this browser</p>
             </div>
             <button
               type="button"
               onClick={resetPreferences}
               disabled={isDefault}
-              className="text-[10px] font-bold themed-link disabled:cursor-default disabled:opacity-40"
+              className="text-xs font-medium themed-link disabled:cursor-default disabled:opacity-40"
             >
               Reset
             </button>
           </div>
 
           <div className="mt-3 space-y-3">
-            {/* Font size */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold text-primary">Font size</span>
+              <span className="text-xs font-medium text-primary">Font size</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -87,9 +86,9 @@ export default function EditorSettingsPopover({
                   aria-label="Decrease font size"
                   className="workspace-stepper-button"
                 >
-                  <Minus size={12}/>
+                  <Minus size={12} strokeWidth={1.5} />
                 </button>
-                <span className="w-10 text-center font-mono text-[11px] font-bold text-primary tabular-nums">
+                <span className="w-10 text-center font-mono text-xs font-medium text-primary tabular-nums">
                   {preferences.fontSize}px
                 </span>
                 <button
@@ -99,14 +98,13 @@ export default function EditorSettingsPopover({
                   aria-label="Increase font size"
                   className="workspace-stepper-button"
                 >
-                  <Plus size={12}/>
+                  <Plus size={12} strokeWidth={1.5} />
                 </button>
               </div>
             </div>
 
-            {/* Tab size */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold text-primary">Tab size</span>
+              <span className="text-xs font-medium text-primary">Tab size</span>
               <div className="workspace-segment-group" role="group" aria-label="Tab size">
                 {([2, 4] as EditorTabSize[]).map((size) => (
                   <button
@@ -122,9 +120,8 @@ export default function EditorSettingsPopover({
               </div>
             </div>
 
-            {/* Line numbers */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold text-primary">Line numbers</span>
+              <span className="text-xs font-medium text-primary">Line numbers</span>
               <div className="workspace-segment-group" role="group" aria-label="Line numbers">
                 {([
                   ['on', 'On'],
@@ -144,9 +141,8 @@ export default function EditorSettingsPopover({
               </div>
             </div>
 
-            {/* Word wrap */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold text-primary">Word wrap</span>
+              <span className="text-xs font-medium text-primary">Word wrap</span>
               <button
                 type="button"
                 role="switch"
@@ -159,9 +155,8 @@ export default function EditorSettingsPopover({
               </button>
             </div>
 
-            {/* Minimap */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold text-primary">Minimap</span>
+              <span className="text-xs font-medium text-primary">Minimap</span>
               <button
                 type="button"
                 role="switch"

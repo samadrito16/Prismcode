@@ -88,11 +88,11 @@ export default function ProblemNotesPanel({
     <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
       {!compact && (
         <div className="workspace-static-banner" role="note">
-          <HardDrive size={14} className="mt-0.5 shrink-0 themed-link"/>
+          <HardDrive size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-muted" />
           <div className="min-w-0">
-            <p className="text-[11px] font-bold text-primary">Private local note</p>
-            <p className="mt-0.5 text-[11px] leading-5 text-muted">
-              Notes, bookmarks, and collections are stored locally in this browser until account sync is added.
+            <p className="text-xs font-medium text-primary">Private local note</p>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              Notes, bookmarks, and collections are stored locally in this browser.
             </p>
           </div>
         </div>
@@ -101,13 +101,13 @@ export default function ProblemNotesPanel({
       <div className="workspace-note-box">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <StickyNote size={14} className="themed-link"/>
-            <span className="text-xs font-bold text-primary">
+            <StickyNote size={16} strokeWidth={1.5} className="text-muted" />
+            <span className="text-xs font-medium text-primary">
               {compact ? `Private note · ${problemTitle}` : 'Your private note'}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-semibold text-muted">
+            <span className="text-xs text-muted">
               {status === 'saving'
                 ? 'Saving…'
                 : hasSavedText
@@ -118,10 +118,10 @@ export default function ProblemNotesPanel({
               <button
                 type="button"
                 onClick={handleClear}
-                className="workspace-tc-delete-btn py-0.5 text-[10px]"
+                className="workspace-tc-delete-btn py-0.5 text-xs"
                 title="Clear note"
               >
-                <Trash2 size={11}/> Clear
+                <Trash2 size={12} strokeWidth={1.5} /> Clear
               </button>
             )}
           </div>
@@ -132,14 +132,14 @@ export default function ProblemNotesPanel({
           value={draft}
           onChange={(event) => handleChange(event.target.value)}
           onBlur={flush}
-          placeholder="Write a private note for this problem (e.g., Review the two-pointer invariant, remember the empty-input edge case)..."
+          placeholder="Write a private note for this problem"
           aria-label={`Private note for ${problemTitle}`}
           className="workspace-note-textarea"
         />
 
         {compact && (
-          <p className="mt-1.5 text-[10px] text-muted">
-            Stored locally in this browser until account sync is added.
+          <p className="mt-1.5 text-xs text-muted">
+            Stored locally in this browser.
           </p>
         )}
       </div>

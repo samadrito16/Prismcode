@@ -23,14 +23,14 @@ export default function TimeAllocationChart({
   const idealP2Minutes = totalDurationMinutes - idealP1Minutes;
 
   return (
-    <div className="rounded-2xl p-5 border space-y-4" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
+    <div className="rounded-xl p-5 border space-y-4" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Clock size={16} className="text-indigo-500" />
-          <h4 className="text-sm font-bold text-primary">Time Allocation & Pacing</h4>
+          <Clock size={16} strokeWidth={1.5} className="text-muted" />
+          <h4 className="text-sm font-medium text-primary">Time Allocation &amp; Pacing</h4>
         </div>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+          className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${
             pacingRating === 'Optimal Pacing'
               ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
               : pacingRating === 'Balanced'
@@ -44,28 +44,28 @@ export default function TimeAllocationChart({
 
       {/* Progress Bar Visualization */}
       <div className="space-y-1.5">
-        <div className="h-4 w-full rounded-full bg-black/20 overflow-hidden flex p-0.5 border" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="h-3.5 w-full rounded-full bg-black/20 overflow-hidden flex p-0.5 border" style={{ borderColor: 'var(--ca-border)' }}>
           <div
             style={{ width: `${p1Percent}%` }}
-            className="h-full rounded-l-full bg-linear-to-r from-amber-500 to-orange-500 transition-all duration-500"
+            className="h-full rounded-l-full bg-amber-500 transition-[width] duration-300"
             title={`Problem 1: ${p1Minutes}m (${p1Percent}%)`}
           />
           <div
             style={{ width: `${p2Percent}%` }}
-            className="h-full rounded-r-full bg-linear-to-r from-indigo-500 to-cyan-500 transition-all duration-500"
+            className="h-full rounded-r-full bg-indigo-500 transition-[width] duration-300"
             title={`Problem 2: ${p2Minutes}m (${p2Percent}%)`}
           />
         </div>
 
         {/* Legend */}
-        <div className="flex items-center justify-between text-xs text-muted pt-1">
+        <div className="flex items-center justify-between text-xs text-muted pt-1 tabular-nums">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span>Problem 1: <strong className="text-primary">{p1Minutes}m</strong> (Target ~{idealP1Minutes}m)</span>
+            <span>Problem 1: <span className="font-medium text-primary">{p1Minutes}m</span> (Target ~{idealP1Minutes}m)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
-            <span>Problem 2: <strong className="text-primary">{p2Minutes}m</strong> (Target ~{idealP2Minutes}m)</span>
+            <span>Problem 2: <span className="font-medium text-primary">{p2Minutes}m</span> (Target ~{idealP2Minutes}m)</span>
           </div>
         </div>
       </div>

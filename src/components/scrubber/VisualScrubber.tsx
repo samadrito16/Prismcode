@@ -78,34 +78,33 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
       {/* Top Row: Step Info & Event Badge & Speed Selector */}
       <div className="flex items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-primary">
+          <span className="font-mono font-medium text-primary tabular-nums">
             Step {currentIndex + 1} of {totalSteps}
           </span>
           {currentStep && (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase border ${eventBadgeColor()}`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium border ${eventBadgeColor()}`}
             >
               {currentStep.event === 'line' ? `Line ${currentStep.line}` : currentStep.event}
             </span>
           )}
           {currentStep?.funcName && (
-            <span className="text-muted text-[11px] font-mono hidden sm:inline">
-              in <span className="text-primary font-semibold">{currentStep.funcName}()</span>
+            <span className="text-muted text-xs font-mono hidden sm:inline">
+              in <span className="text-primary font-medium">{currentStep.funcName}()</span>
             </span>
           )}
         </div>
 
-        {/* Speed Controls */}
         <div className="flex items-center gap-1">
-          <Gauge size={12} className="text-muted mr-1 hidden sm:inline" />
+          <Gauge size={14} strokeWidth={1.5} className="text-muted mr-1 hidden sm:inline" />
           {([0.5, 1, 2] as PlaybackSpeed[]).map((spd) => (
             <button
               key={spd}
               type="button"
               onClick={() => onSetPlaybackSpeed(spd)}
-              className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold transition ${
+              className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium transition-colors ${
                 playbackSpeed === spd
-                  ? 'bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-indigo-600 text-white'
                   : 'text-muted hover:text-primary hover:bg-black/10 dark:hover:bg-white/10'
               }`}
             >
@@ -127,10 +126,10 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
             className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neutral-800 accent-indigo-500 focus:outline-hidden"
           />
         </div>
-        <div className="flex justify-between text-[10px] font-mono text-muted px-0.5">
-          <span>Start (Line 1)</span>
-          <span className="text-neutral-500 hidden sm:inline">← / → to step · Space to play</span>
-          <span>End (Step {totalSteps})</span>
+        <div className="flex justify-between text-xs font-mono text-muted px-0.5 tabular-nums">
+          <span>Start (line 1)</span>
+          <span className="text-muted hidden sm:inline">← / → to step · Space to play</span>
+          <span>End (step {totalSteps})</span>
         </div>
       </div>
 
@@ -162,10 +161,10 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
         <button
           type="button"
           onClick={onTogglePlay}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold text-white transition shadow-xs bg-linear-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700"
+          className="btn-primary text-xs"
           title={isPlaying ? 'Pause auto-play (Space)' : 'Play continuous execution (Space)'}
         >
-          {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+          {isPlaying ? <Pause size={16} strokeWidth={1.5} /> : <Play size={16} strokeWidth={1.5} />}
           <span>{isPlaying ? 'Pause' : 'Play'}</span>
         </button>
 

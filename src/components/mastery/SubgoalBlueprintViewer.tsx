@@ -12,9 +12,7 @@ import {
   Info,
   Layers,
   RotateCcw,
-  Sparkles,
   Target,
-  XCircle,
   Zap,
 } from 'lucide-react';
 import { CodeLine, MasteryProblem, RecallResult } from '../../types/mastery';
@@ -97,28 +95,28 @@ function TypedRecallItem({
   return (
     <div
       onClick={() => onSelectLine(line.line_number)}
-      className="p-3.5 my-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.04] space-y-2.5 transition-all"
+      className="p-3.5 my-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.04] space-y-2.5 transition-colors"
     >
       {/* Header Prompt & Clue */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-amber-500 flex items-center gap-1 text-[11px] bg-amber-500/15 px-2 py-0.5 rounded-sm">
-            <AlertTriangle size={11} /> Critical Line #{line.line_number}
+          <span className="font-mono font-medium text-amber-500 flex items-center gap-1 text-xs bg-amber-500/15 px-2 py-0.5 rounded-sm tabular-nums">
+            <AlertTriangle size={12} strokeWidth={1.5} /> Critical Line #{line.line_number}
           </span>
-          <span className="text-muted text-[11px] font-sans">
-            <strong>Clue:</strong> {line.why_this_line}
+          <span className="text-muted text-xs font-sans">
+            <span className="font-medium text-primary">Clue:</span> {line.why_this_line}
           </span>
         </div>
 
         {recallStatus && (
           <span
-            className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-sm ${
+            className={`font-mono text-xs font-medium px-2 py-0.5 rounded-sm ${
               recallStatus === 'got_it'
                 ? 'bg-emerald-500/20 text-emerald-500'
                 : 'bg-rose-500/20 text-rose-500'
             }`}
           >
-            {recallStatus === 'got_it' ? '✓ Recalled' : '✗ Missed'}
+            {recallStatus === 'got_it' ? 'Recalled' : 'Missed'}
           </span>
         )}
       </div>
@@ -138,17 +136,17 @@ function TypedRecallItem({
               <button
                 type="button"
                 onClick={handleReset}
-                className="text-[11px] text-muted hover:text-primary transition flex items-center gap-1"
+                className="text-xs text-muted hover:text-primary transition-colors flex items-center gap-1"
                 title="Practice typing again"
               >
-                <RotateCcw size={12} /> Re-drill
+                <RotateCcw size={12} strokeWidth={1.5} /> Re-drill
               </button>
             </div>
           </div>
 
           {line.risk_note && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300 font-sans leading-relaxed">
-              <strong>Boundary Rule:</strong> {line.risk_note}
+            <p className="text-xs text-amber-700 dark:text-amber-300 font-sans leading-relaxed">
+              <span className="font-medium">Boundary Rule:</span> {line.risk_note}
             </p>
           )}
         </div>
@@ -170,7 +168,7 @@ function TypedRecallItem({
                   }
                 }}
                 placeholder={`Type the boundary logic (e.g. ${cleanExpected.slice(0, 14)}…)`}
-                className={`w-full font-mono text-xs px-3 py-2 rounded-lg border bg-slate-950/80 text-primary placeholder:text-muted/40 focus:outline-hidden focus:ring-2 transition ${
+                className={`w-full font-mono text-xs px-3 py-2 rounded-lg border bg-slate-950/80 text-primary placeholder:text-muted/40 focus:outline-hidden focus:ring-2 transition-colors ${
                   attemptFeedback === 'incorrect'
                     ? 'border-rose-500 focus:ring-rose-500/30'
                     : attemptFeedback === 'correct'
@@ -187,9 +185,9 @@ function TypedRecallItem({
               type="button"
               onClick={handleCheck}
               disabled={!typedValue.trim()}
-              className="btn-primary py-2 px-3 text-xs font-semibold gap-1 shrink-0 disabled:opacity-40"
+              className="btn-primary py-2 px-3 text-xs font-medium gap-1 shrink-0 disabled:opacity-40"
             >
-              <Check size={13} /> Check
+              <Check size={14} strokeWidth={1.5} /> Check
             </button>
             <button
               type="button"
@@ -197,17 +195,17 @@ function TypedRecallItem({
               className="btn-secondary py-2 px-2.5 text-xs text-muted hover:text-primary shrink-0"
               title="Peek at the exact line"
             >
-              <Eye size={13} /> Peek
+              <Eye size={14} strokeWidth={1.5} /> Peek
             </button>
           </div>
 
           {attemptFeedback === 'incorrect' && (
-            <div className="flex items-center justify-between text-[11px] text-rose-500 font-sans">
+            <div className="flex items-center justify-between text-xs text-rose-500 font-sans">
               <span>Not quite matching the exact boundary logic. Check variable names or bounds.</span>
               <button
                 type="button"
                 onClick={handleReveal}
-                className="underline hover:text-rose-400 font-bold ml-2"
+                className="underline hover:text-rose-400 font-medium ml-2"
               >
                 Reveal solution
               </button>
@@ -236,13 +234,13 @@ export default function SubgoalBlueprintViewer({
 
   return (
     <div
-      className="panel-card overflow-hidden border transition-all"
+      className="panel-card overflow-hidden border transition-colors"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       {/* Top Header & Segmented Mode Switcher */}
       <div className="p-5 sm:p-6 border-b flex flex-wrap items-center justify-between gap-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
-          <h3 className="text-base font-semibold text-primary">
+          <h3 className="text-base font-medium text-primary">
             Solution Blueprint
           </h3>
           <p className="text-xs text-muted mt-0.5">
@@ -252,7 +250,7 @@ export default function SubgoalBlueprintViewer({
 
         {/* 3-Mode Segmented Control */}
         <div
-          className="flex items-center p-1 rounded-xl border bg-black/[0.03] dark:bg-white/[0.03]"
+          className="flex items-center p-1 rounded-lg border bg-black/[0.03] dark:bg-white/[0.03]"
           style={{ borderColor: 'var(--ca-border)' }}
           role="tablist"
           aria-label="Blueprint viewer view modes"
@@ -262,9 +260,9 @@ export default function SubgoalBlueprintViewer({
             role="tab"
             aria-selected={mode === 'blueprint'}
             onClick={() => setMode('blueprint')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
               mode === 'blueprint'
-                ? 'bg-white dark:bg-slate-800 text-primary shadow-xs font-semibold'
+                ? 'bg-white dark:bg-slate-800 text-primary'
                 : 'text-muted hover:text-primary'
             }`}
           >
@@ -275,9 +273,9 @@ export default function SubgoalBlueprintViewer({
             role="tab"
             aria-selected={mode === 'hardest_25'}
             onClick={() => setMode('hardest_25')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
               mode === 'hardest_25'
-                ? 'bg-white dark:bg-slate-800 text-amber-500 font-semibold shadow-xs'
+                ? 'bg-white dark:bg-slate-800 text-amber-500'
                 : 'text-muted hover:text-primary'
             }`}
           >
@@ -288,13 +286,13 @@ export default function SubgoalBlueprintViewer({
             role="tab"
             aria-selected={mode === 'recall'}
             onClick={() => setMode('recall')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
               mode === 'recall'
-                ? 'bg-white dark:bg-slate-800 text-indigo-400 font-semibold shadow-xs'
+                ? 'bg-white dark:bg-slate-800 text-indigo-400'
                 : 'text-muted hover:text-primary'
             }`}
           >
-            <Sparkles size={13} />
+            <Code2 size={14} strokeWidth={1.5} />
             Typed Recall
           </button>
         </div>
@@ -304,12 +302,12 @@ export default function SubgoalBlueprintViewer({
       {mode === 'hardest_25' && (
         <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={15} />
+            <AlertTriangle size={16} strokeWidth={1.5} />
             <span>
-              <strong>Hardest 25% Focus Mode:</strong> Highlighting {highRiskLines.length} of {optimal.code_lines.length} lines where candidates fail edge conditions.
+              <span className="font-medium">Hardest 25% Focus Mode:</span> Highlighting {highRiskLines.length} of {optimal.code_lines.length} lines where candidates fail edge conditions.
             </span>
           </div>
-          <span className="font-mono font-bold text-[11px] bg-amber-500/20 px-2 py-0.5 rounded-sm">
+          <span className="font-mono font-medium text-xs bg-amber-500/20 px-2 py-0.5 rounded-sm tabular-nums">
             {((highRiskLines.length / optimal.code_lines.length) * 100).toFixed(0)}% Line Coverage
           </span>
         </div>
@@ -319,12 +317,12 @@ export default function SubgoalBlueprintViewer({
       {mode === 'recall' && (
         <div className="bg-indigo-500/10 border-b border-indigo-500/20 px-6 py-3 text-xs text-indigo-700 dark:text-indigo-300 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Target size={15} />
+            <Target size={16} strokeWidth={1.5} />
             <span>
-              <strong>Active Typed Recall Drill:</strong> Test your algorithmic memory! Type each critical boundary line from memory and press Check.
+              <span className="font-medium">Active Typed Recall Drill:</span> Type each critical boundary line from memory and press Check.
             </span>
           </div>
-          <span className="font-mono text-[11px] font-bold bg-indigo-500/20 px-2 py-0.5 rounded-sm">
+          <span className="font-mono text-xs font-medium bg-indigo-500/20 px-2 py-0.5 rounded-sm tabular-nums">
             {Object.values(recallResults).filter((r) => r === 'got_it').length} / {highRiskLines.length} Lines Mastered
           </span>
         </div>
@@ -335,14 +333,14 @@ export default function SubgoalBlueprintViewer({
         {/* Code Canvas (8 columns) */}
         <div className="lg:col-span-7 xl:col-span-8 p-4 sm:p-6 overflow-x-auto space-y-6">
           {mode === 'recall' && onSwitchToDrill && (
-            <div className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+            <div className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Zap size={16} className="text-indigo-400 shrink-0" />
+                <Zap size={16} strokeWidth={1.5} className="text-indigo-400 shrink-0" />
                 <div>
-                  <span className="text-xs font-bold text-primary block">
+                  <span className="text-xs font-medium text-primary block">
                     Timed Speed Drill Mode Available
                   </span>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-xs text-muted">
                     Take the 3-minute timed recall test with in-context blanks and streak counters.
                   </span>
                 </div>
@@ -350,10 +348,10 @@ export default function SubgoalBlueprintViewer({
               <button
                 type="button"
                 onClick={onSwitchToDrill}
-                className="btn-primary h-8 px-3 text-xs font-semibold shrink-0 gap-1"
+                className="btn-primary h-8 px-3 text-xs font-medium shrink-0 gap-1"
               >
                 <span>Launch 3-Min Drill</span>
-                <ArrowRight size={13} />
+                <ArrowRight size={14} strokeWidth={1.5} />
               </button>
             </div>
           )}
@@ -375,14 +373,14 @@ export default function SubgoalBlueprintViewer({
                   style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-md bg-indigo-500/15 text-indigo-500 font-mono text-[11px] font-bold flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-md bg-indigo-500/15 text-indigo-500 font-mono text-xs font-medium flex items-center justify-center tabular-nums">
                       {sIdx + 1}
                     </span>
-                    <h4 className="text-xs font-bold text-primary">
+                    <h4 className="text-xs font-medium text-primary">
                       {subgoal.title}
                     </h4>
                   </div>
-                  <span className="text-[11px] text-muted font-sans italic">
+                  <span className="text-xs text-muted font-sans">
                     {subgoal.explanation}
                   </span>
                 </div>
@@ -413,13 +411,13 @@ export default function SubgoalBlueprintViewer({
                     let textStyle = 'text-slate-800 dark:text-slate-200';
 
                     if (isSelected && mode === 'blueprint') {
-                      rowBg = 'bg-indigo-500/10 text-indigo-500 font-semibold';
+                      rowBg = 'bg-indigo-500/10 text-indigo-500 font-medium';
                     }
 
                     if (mode === 'hardest_25') {
                       if (isHighRisk) {
                         rowBg = 'bg-amber-500/10 border-l-4 border-amber-500 pl-2';
-                        textStyle = 'text-amber-700 dark:text-amber-300 font-semibold';
+                        textStyle = 'text-amber-700 dark:text-amber-300 font-medium';
                       } else {
                         textStyle = 'text-slate-400 dark:text-slate-500 opacity-60';
                       }
@@ -429,11 +427,11 @@ export default function SubgoalBlueprintViewer({
                       <div
                         key={line.line_number}
                         onClick={() => setSelectedLineNumber(line.line_number)}
-                        className={`group cursor-pointer flex flex-col transition-all ${rowBg}`}
+                        className={`group cursor-pointer flex flex-col transition-colors ${rowBg}`}
                       >
                         <div className="flex items-center py-2 px-3">
                           {/* Line Number */}
-                          <span className="w-8 shrink-0 select-none text-[11px] text-muted/60 text-right pr-3 font-mono">
+                          <span className="w-8 shrink-0 select-none text-xs text-muted/60 text-right pr-3 font-mono tabular-nums">
                             {line.line_number}
                           </span>
 
@@ -444,8 +442,8 @@ export default function SubgoalBlueprintViewer({
 
                           {/* High risk badge indicator */}
                           {isHighRisk && (
-                            <span className="shrink-0 flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                              <AlertTriangle size={10} />
+                            <span className="shrink-0 flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                              <AlertTriangle size={12} strokeWidth={1.5} />
                               Critical
                             </span>
                           )}
@@ -453,8 +451,8 @@ export default function SubgoalBlueprintViewer({
 
                         {/* Inline risk note for Hardest 25% mode */}
                         {mode === 'hardest_25' && isHighRisk && line.risk_note && (
-                          <div className="ml-11 mr-4 mb-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-200 font-sans leading-relaxed">
-                            <strong>Why this line is tricky:</strong> {line.risk_note}
+                          <div className="ml-11 mr-4 mb-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-200 font-sans leading-relaxed">
+                            <span className="font-medium">Why this line is tricky:</span> {line.risk_note}
                           </div>
                         )}
                       </div>
@@ -469,8 +467,8 @@ export default function SubgoalBlueprintViewer({
         {/* Right-Hand Inspector Panel (4 columns) */}
         <div className="lg:col-span-5 xl:col-span-4 p-5 sm:p-6 space-y-6">
           <div className="flex items-center gap-2 border-b pb-3" style={{ borderColor: 'var(--ca-border)' }}>
-            <Info size={16} className="text-indigo-500" />
-            <h4 className="text-sm font-bold text-primary">
+            <Info size={16} strokeWidth={1.5} className="text-indigo-500" />
+            <h4 className="text-sm font-medium text-primary">
               Line-by-Line Inspector
             </h4>
           </div>
@@ -481,15 +479,15 @@ export default function SubgoalBlueprintViewer({
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-indigo-500">
+              <span className="font-mono text-xs font-medium text-indigo-500 tabular-nums">
                 Line #{selectedLine.line_number}
               </span>
               {selectedLine.is_high_risk ? (
-                <span className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                  <AlertTriangle size={11} /> High Risk Line
+                <span className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  <AlertTriangle size={12} strokeWidth={1.5} /> High Risk Line
                 </span>
               ) : (
-                <span className="text-[10px] font-semibold text-muted">Standard Blueprint Line</span>
+                <span className="text-xs font-medium text-muted">Standard Blueprint Line</span>
               )}
             </div>
 
@@ -498,8 +496,8 @@ export default function SubgoalBlueprintViewer({
             </div>
 
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                Why this line exists:
+              <p className="text-xs font-medium text-muted mb-1">
+                Why this line exists
               </p>
               <p className="text-xs text-primary leading-relaxed">
                 {selectedLine.why_this_line}
@@ -508,8 +506,8 @@ export default function SubgoalBlueprintViewer({
 
             {selectedLine.risk_note && (
               <div className="pt-2 border-t border-black/5 dark:border-white/5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">
-                  Risk & Boundary note:
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400 mb-1">
+                  Risk &amp; boundary note
                 </p>
                 <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
                   {selectedLine.risk_note}
@@ -521,17 +519,17 @@ export default function SubgoalBlueprintViewer({
           {/* Mode 2: Recommended Edge Tests Checklist */}
           {mode === 'hardest_25' && (
             <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-3">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-                <CheckCircle2 size={14} />
+              <h5 className="text-xs font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                <CheckCircle2 size={14} strokeWidth={1.5} />
                 Recommended Edge Tests Checklist
               </h5>
-              <p className="text-[11px] text-muted">
+              <p className="text-xs text-muted">
                 Always test your implementation against these critical scenarios to verify your high-risk boundaries:
               </p>
               <ul className="space-y-2 text-xs text-primary">
                 {problem.hardest_lines_to_test[0]?.recommended_tests.map((testStr, tIdx) => (
                   <li key={tIdx} className="flex items-start gap-2">
-                    <span className="text-amber-500 font-bold shrink-0">✓</span>
+                    <span className="text-amber-500 font-medium shrink-0">&bull;</span>
                     <span className="leading-relaxed">{testStr}</span>
                   </li>
                 ))}
@@ -540,8 +538,8 @@ export default function SubgoalBlueprintViewer({
           )}
 
           {/* Quick tips panel */}
-          <div className="p-3.5 rounded-xl border border-black/5 dark:border-white/5 text-[11px] text-muted space-y-1.5">
-            <span className="font-bold text-primary block">Blueprint Navigation Tip</span>
+          <div className="p-3.5 rounded-xl border border-black/5 dark:border-white/5 text-xs text-muted space-y-1.5">
+            <span className="font-medium text-primary block">Blueprint Navigation Tip</span>
             <p>
               Click any line in the code blocks on the left to inspect its explicit algorithmic responsibility and boundary considerations.
             </p>
@@ -555,7 +553,7 @@ export default function SubgoalBlueprintViewer({
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div className="max-w-2xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 block mb-1">
+          <span className="text-xs font-medium text-indigo-500 block mb-1">
             Why this blueprint is optimal
           </span>
           <p className="text-xs text-muted leading-relaxed">
@@ -563,14 +561,14 @@ export default function SubgoalBlueprintViewer({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 text-xs text-center">
-            <span className="text-[10px] text-muted uppercase tracking-wider block">Time</span>
-            <span className="font-mono font-bold text-indigo-500">{optimal.time_complexity}</span>
+        <div className="flex items-center gap-3 tabular-nums">
+          <div className="px-3 py-1.5 rounded-lg border border-indigo-500/20 bg-indigo-500/5 text-xs text-center">
+            <span className="text-xs text-muted block">Time</span>
+            <span className="font-mono font-medium text-indigo-500">{optimal.time_complexity}</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs text-center">
-            <span className="text-[10px] text-muted uppercase tracking-wider block">Space</span>
-            <span className="font-mono font-bold text-emerald-500">{optimal.space_complexity}</span>
+          <div className="px-3 py-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 text-xs text-center">
+            <span className="text-xs text-muted block">Space</span>
+            <span className="font-mono font-medium text-emerald-500">{optimal.space_complexity}</span>
           </div>
         </div>
       </div>

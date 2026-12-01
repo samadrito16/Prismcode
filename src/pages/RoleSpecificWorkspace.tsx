@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import {
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   Code2,
@@ -17,12 +18,12 @@ import {
   LayoutTemplate,
   Loader2,
   Maximize2,
+  MessageSquare,
   Play,
   RefreshCw,
   RotateCcw,
   Server,
   Smartphone,
-  Sparkles,
   Tablet,
   Terminal,
   Timer,
@@ -185,7 +186,7 @@ export default function RoleSpecificWorkspace() {
   if (!challenge) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-primary">Challenge Not Found</h2>
+        <h2 className="text-2xl font-medium text-primary">Challenge Not Found</h2>
         <p className="text-sm text-muted">
           The requested practical challenge "{challengeId}" does not exist in our catalog.
         </p>
@@ -205,7 +206,7 @@ export default function RoleSpecificWorkspace() {
   const allTestsPassed = testResults.length > 0 && passedTestsCount === totalTestsCount;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden bg-background">
+    <div className="flex flex-col h-[calc(100vh-56px)] overflow-hidden bg-background">
       {/* Top Action Bar */}
       <div
         className="flex items-center justify-between px-4 py-2.5 border-b shrink-0 text-xs gap-3"
@@ -216,26 +217,26 @@ export default function RoleSpecificWorkspace() {
             to="/role-specific"
             className="flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors shrink-0"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={14} strokeWidth={1.5} />
             <span className="hidden sm:inline">Role Specific</span>
           </Link>
 
           <span className="text-muted opacity-40">/</span>
 
-          <h1 className="font-bold text-sm text-primary truncate min-w-0">
+          <h1 className="font-medium text-sm text-primary truncate min-w-0">
             {challenge.title}
           </h1>
 
           <span
-            className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
+            className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border"
             style={{
               borderColor: 'var(--ca-border)',
-              background: 'rgba(255, 255, 255, 0.04)',
+              background: 'var(--ca-surface-muted)',
             }}
           >
-            {challenge.track === 'frontend_ui' && <LayoutTemplate size={11} className="text-primary" />}
-            {challenge.track === 'backend_api' && <Server size={11} className="text-emerald-400" />}
-            {challenge.track === 'sql_pipeline' && <Database size={11} className="text-amber-400" />}
+            {challenge.track === 'frontend_ui' && <LayoutTemplate size={12} strokeWidth={1.5} className="text-primary" />}
+            {challenge.track === 'backend_api' && <Server size={12} strokeWidth={1.5} className="text-emerald-400" />}
+            {challenge.track === 'sql_pipeline' && <Database size={12} strokeWidth={1.5} className="text-amber-400" />}
             <span className="text-muted">{challenge.roleTarget}</span>
           </span>
         </div>
@@ -245,10 +246,10 @@ export default function RoleSpecificWorkspace() {
             type="button"
             onClick={handleResetCode}
             title="Reset code to starter template"
-            className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border text-muted hover:text-primary hover:border-slate-600 transition-colors flex items-center gap-1.5"
+            className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border text-muted hover:text-primary hover:border-[var(--ca-border-strong)] transition-colors flex items-center gap-1.5"
             style={{ borderColor: 'var(--ca-border)' }}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={14} strokeWidth={1.5} />
             <span className="hidden sm:inline">Reset</span>
           </button>
 
@@ -256,19 +257,19 @@ export default function RoleSpecificWorkspace() {
             type="button"
             onClick={handleRunTests}
             disabled={isRunningTests}
-            className={`px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-md ${
+            className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
               allTestsPassed
-                ? 'bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/20'
+                ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
                 : 'btn-primary'
             }`}
           >
             {isRunningTests ? (
-              <Loader2 size={13} className="animate-spin" />
+              <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
             ) : (
-              <Play size={13} className="fill-current" />
+              <Play size={14} strokeWidth={1.5} className="fill-current" />
             )}
             <span>Run Tests</span>
-            <span className="hidden md:inline text-[10px] opacity-75 font-mono">^↵</span>
+            <span className="hidden md:inline text-xs opacity-75 font-mono">^↵</span>
           </button>
         </div>
       </div>
@@ -284,13 +285,13 @@ export default function RoleSpecificWorkspace() {
             {/* Header info */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-muted">
-                <span className="font-semibold text-primary">{challenge.roleTarget}</span>
-                <span className="flex items-center gap-1">
-                  <Timer size={13} />
+                <span className="font-medium text-primary">{challenge.roleTarget}</span>
+                <span className="flex items-center gap-1 tabular-nums">
+                  <Timer size={14} strokeWidth={1.5} />
                   <span>{challenge.estimatedMinutes} mins</span>
                 </span>
               </div>
-              <h2 className="text-xl font-extrabold text-primary tracking-tight">
+              <h2 className="text-xl font-medium text-primary tracking-tight">
                 {challenge.title}
               </h2>
               <p className="text-xs text-muted leading-relaxed">
@@ -300,15 +301,15 @@ export default function RoleSpecificWorkspace() {
 
             {/* Requirements Checklist */}
             <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--ca-border)' }}>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <Code2 size={14} className="text-primary" />
-                <span>Functional Requirements</span>
+              <h3 className="text-xs font-medium text-primary flex items-center gap-1.5">
+                <Code2 size={14} strokeWidth={1.5} className="text-muted" />
+                <span>Functional requirements</span>
               </h3>
               <ul className="space-y-2.5">
                 {challenge.requirements.map((req, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-xs text-muted leading-relaxed">
                     <span
-                      className="h-4 w-4 rounded-full border flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5 text-primary"
+                      className="h-5 w-5 rounded-md border flex items-center justify-center shrink-0 text-xs font-medium mt-0.5 text-primary tabular-nums"
                       style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
                     >
                       {idx + 1}
@@ -322,14 +323,14 @@ export default function RoleSpecificWorkspace() {
             {/* Design Specs (if any) */}
             {challenge.designSpecs && challenge.designSpecs.length > 0 && (
               <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                  <LayoutTemplate size={14} className="text-purple-400" />
-                  <span>Design & UX Specifications</span>
+                <h3 className="text-xs font-medium text-primary flex items-center gap-1.5">
+                  <LayoutTemplate size={14} strokeWidth={1.5} className="text-muted" />
+                  <span>Design &amp; UX specifications</span>
                 </h3>
                 <ul className="space-y-2">
                   {challenge.designSpecs.map((spec, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs text-muted leading-relaxed">
-                      <span className="text-purple-400 mt-0.5 font-bold">•</span>
+                      <span className="text-muted mt-0.5">&bull;</span>
                       <span>{spec}</span>
                     </li>
                   ))}
@@ -339,19 +340,19 @@ export default function RoleSpecificWorkspace() {
 
             {/* Test Case Criteria */}
             <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <FlaskConical size={14} className="text-emerald-400" />
-                <span>Test Rubric ({challenge.testCases.length} assertions)</span>
+              <h3 className="text-xs font-medium text-primary flex items-center gap-1.5">
+                <FlaskConical size={14} strokeWidth={1.5} className="text-muted" />
+                <span>Test rubric ({challenge.testCases.length} assertions)</span>
               </h3>
               <div className="space-y-2">
                 {challenge.testCases.map((tc) => (
                   <div
                     key={tc.id}
-                    className="p-2.5 rounded-xl border text-xs space-y-1 transition-all"
+                    className="p-2.5 rounded-lg border text-xs space-y-1 transition-colors"
                     style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                   >
-                    <div className="font-semibold text-primary">{tc.title}</div>
-                    <div className="text-[11px] text-muted">{tc.description}</div>
+                    <div className="font-medium text-primary">{tc.title}</div>
+                    <div className="text-xs text-muted">{tc.description}</div>
                   </div>
                 ))}
               </div>
@@ -374,9 +375,9 @@ export default function RoleSpecificWorkspace() {
                     key={file.name}
                     type="button"
                     onClick={() => setActiveFileName(file.name)}
-                    className={`relative px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium flex items-center gap-2 transition-all ${
+                    className={`relative px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium flex items-center gap-2 transition-colors ${
                       activeFileName === file.name
-                        ? 'border font-semibold shadow-xs'
+                        ? 'border'
                         : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
                     }`}
                     style={{
@@ -385,7 +386,7 @@ export default function RoleSpecificWorkspace() {
                       color: activeFileName === file.name ? 'var(--ca-text)' : undefined,
                     }}
                   >
-                    <FileCode size={13} className={activeFileName === file.name ? 'text-primary' : 'text-muted'} />
+                    <FileCode size={14} strokeWidth={1.5} className={activeFileName === file.name ? 'text-primary' : 'text-muted'} />
                     <span>{file.name}</span>
                     {activeFileName === file.name && (
                       <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full" style={{ background: 'var(--ca-accent-solid)' }} />
@@ -394,7 +395,7 @@ export default function RoleSpecificWorkspace() {
                 ))}
               </div>
 
-              <span className="text-[11px] font-mono text-muted uppercase">
+              <span className="text-xs font-mono text-muted">
                 {activeFile?.language}
               </span>
             </div>
@@ -435,9 +436,9 @@ export default function RoleSpecificWorkspace() {
                   <button
                     type="button"
                     onClick={() => setActiveDeckTab('preview')}
-                    className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-all ${
+                    className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
                       activeDeckTab === 'preview'
-                        ? 'shadow-xs'
+                        ? ''
                         : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
                     }`}
                     style={{
@@ -445,7 +446,7 @@ export default function RoleSpecificWorkspace() {
                       color: activeDeckTab === 'preview' ? 'var(--ca-accent-text)' : undefined,
                     }}
                   >
-                    <Eye size={13} />
+                    <Eye size={14} strokeWidth={1.5} />
                     <span>Live Preview</span>
                   </button>
                 )}
@@ -453,9 +454,9 @@ export default function RoleSpecificWorkspace() {
                 <button
                   type="button"
                   onClick={() => setActiveDeckTab('tests')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
                     activeDeckTab === 'tests'
-                      ? 'shadow-xs'
+                      ? ''
                       : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
                   }`}
                   style={{
@@ -463,11 +464,11 @@ export default function RoleSpecificWorkspace() {
                     color: activeDeckTab === 'tests' ? 'var(--ca-accent-text)' : undefined,
                   }}
                 >
-                  <FlaskConical size={13} />
+                  <FlaskConical size={14} strokeWidth={1.5} />
                   <span>Test Results</span>
                   {testResults.length > 0 && (
                     <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded-md text-xs font-medium tabular-nums ${
                         allTestsPassed ? 'bg-emerald-400 text-slate-900' : 'bg-rose-400 text-slate-900'
                       }`}
                     >
@@ -479,9 +480,9 @@ export default function RoleSpecificWorkspace() {
                 <button
                   type="button"
                   onClick={() => setActiveDeckTab('editorial')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
                     activeDeckTab === 'editorial'
-                      ? 'shadow-xs'
+                      ? ''
                       : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
                   }`}
                   style={{
@@ -489,75 +490,75 @@ export default function RoleSpecificWorkspace() {
                     color: activeDeckTab === 'editorial' ? 'var(--ca-accent-text)' : undefined,
                   }}
                 >
-                  <Sparkles size={13} />
+                  <BookOpen size={14} strokeWidth={1.5} />
                   <span>Architectural Solution</span>
                 </button>
                 <button type="button" onClick={() => { setMentorChallengeId(challenge.id); setActiveDeckTab('mentor'); }}
-                  className="px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 text-muted hover:text-primary"
+                  className="px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 text-muted hover:text-primary transition-colors"
                   aria-pressed={activeDeckTab === 'mentor'}
                   style={{
                     background: activeDeckTab === 'mentor' ? 'var(--ca-accent-solid)' : undefined,
                     color: activeDeckTab === 'mentor' ? 'var(--ca-accent-text)' : undefined,
                   }}>
-                  <Sparkles size={13} /> AI Mentor
+                  <MessageSquare size={14} strokeWidth={1.5} /> AI Mentor
                 </button>
               </div>
 
               {/* Viewport switchers when in Preview tab */}
               {activeDeckTab === 'preview' && challenge.track === 'frontend_ui' && (
-                <div className="flex items-center gap-1 border rounded-xl p-1" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+                <div className="flex items-center gap-1 border rounded-lg p-1" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                   <button
                     type="button"
                     onClick={() => setViewportMode('desktop')}
                     title="Desktop (100%)"
-                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                      viewportMode === 'desktop' ? 'shadow-xs' : 'text-muted hover:text-primary'
+                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                      viewportMode === 'desktop' ? '' : 'text-muted hover:text-primary'
                     }`}
                     style={{
                       background: viewportMode === 'desktop' ? 'var(--ca-accent-solid)' : undefined,
                       color: viewportMode === 'desktop' ? 'var(--ca-accent-text)' : undefined,
                     }}
                   >
-                    <Laptop size={13} />
+                    <Laptop size={14} strokeWidth={1.5} />
                     <span className="hidden sm:inline">Desktop</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewportMode('tablet')}
                     title="Tablet (768px)"
-                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                      viewportMode === 'tablet' ? 'shadow-xs' : 'text-muted hover:text-primary'
+                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                      viewportMode === 'tablet' ? '' : 'text-muted hover:text-primary'
                     }`}
                     style={{
                       background: viewportMode === 'tablet' ? 'var(--ca-accent-solid)' : undefined,
                       color: viewportMode === 'tablet' ? 'var(--ca-accent-text)' : undefined,
                     }}
                   >
-                    <Tablet size={13} />
+                    <Tablet size={14} strokeWidth={1.5} />
                     <span className="hidden sm:inline">Tablet</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewportMode('mobile')}
                     title="Mobile (375px)"
-                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                      viewportMode === 'mobile' ? 'shadow-xs' : 'text-muted hover:text-primary'
+                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                      viewportMode === 'mobile' ? '' : 'text-muted hover:text-primary'
                     }`}
                     style={{
                       background: viewportMode === 'mobile' ? 'var(--ca-accent-solid)' : undefined,
                       color: viewportMode === 'mobile' ? 'var(--ca-accent-text)' : undefined,
                     }}
                   >
-                    <Smartphone size={13} />
+                    <Smartphone size={14} strokeWidth={1.5} />
                     <span className="hidden sm:inline">Mobile</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIframeKey((k) => k + 1)}
                     title="Reload Preview"
-                    className="p-1 rounded-lg text-muted hover:text-primary transition-colors ml-0.5"
+                    className="p-1 rounded-md text-muted hover:text-primary transition-colors ml-0.5"
                   >
-                    <RefreshCw size={12} />
+                    <RefreshCw size={14} strokeWidth={1.5} />
                   </button>
                 </div>
               )}
@@ -579,7 +580,7 @@ export default function RoleSpecificWorkspace() {
                   )}
 
                   <div
-                    className="h-full border rounded-xl overflow-hidden shadow-2xl transition-all duration-300"
+                    className="h-full border rounded-xl overflow-hidden transition-[width] duration-200"
                     style={{
                       borderColor: 'var(--ca-border)',
                       background: 'var(--ca-surface)',
@@ -609,20 +610,20 @@ export default function RoleSpecificWorkspace() {
                   {testError && <p role="alert" className="text-xs text-rose-500">{testError}</p>}
                   {testResults.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                      <FlaskConical size={28} className="text-muted opacity-50" />
+                      <FlaskConical size={28} strokeWidth={1.5} className="text-muted opacity-50" />
                       <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-primary">No Tests Executed Yet</h4>
+                        <h4 className="font-medium text-sm text-primary">No tests executed yet</h4>
                         <p className="text-xs text-muted max-w-sm">
-                          Click "Run Tests" or press <kbd className="px-1.5 py-0.5 rounded-sm border text-muted font-mono text-[11px]" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>Ctrl+Enter</kbd> to evaluate your implementation against the automated test suite.
+                          Click "Run Tests" or press <kbd className="px-1.5 py-0.5 rounded-sm border text-muted font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>Ctrl+Enter</kbd> to evaluate your implementation against the automated test suite.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={handleRunTests}
                         disabled={isRunningTests}
-                        className="btn-primary px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
+                        className="btn-primary px-4 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
                       >
-                        <Play size={12} className="fill-current" />
+                        <Play size={14} strokeWidth={1.5} className="fill-current" />
                         <span>Run Test Suite</span>
                       </button>
                     </div>
@@ -631,17 +632,17 @@ export default function RoleSpecificWorkspace() {
                       <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--ca-border)' }}>
                         <div className="flex items-center gap-2">
                           {allTestsPassed ? (
-                            <CheckCircle2 size={16} className="text-emerald-400" />
+                            <CheckCircle2 size={16} strokeWidth={1.5} className="text-emerald-400" />
                           ) : (
-                            <XCircle size={16} className="text-rose-400" />
+                            <XCircle size={16} strokeWidth={1.5} className="text-rose-400" />
                           )}
-                          <span className="font-bold text-sm text-primary">
+                          <span className="font-medium text-sm text-primary">
                             {allTestsPassed
-                              ? 'All assertions passed! Exceptional work.'
-                              : `${totalTestsCount - passedTestsCount} assertion(s) need attention`}
+                              ? 'All assertions passed'
+                              : `${totalTestsCount - passedTestsCount} assertion(s) failed`}
                           </span>
                         </div>
-                        <span className="text-xs font-mono text-muted">
+                        <span className="text-xs font-mono text-muted tabular-nums">
                           {passedTestsCount} / {totalTestsCount} passed
                         </span>
                       </div>
@@ -650,48 +651,48 @@ export default function RoleSpecificWorkspace() {
                         {testResults.map((result) => (
                           <div
                             key={result.testId}
-                            className={`p-3 rounded-xl border text-xs space-y-1.5 transition-all ${
+                            className={`p-3 rounded-lg border text-xs space-y-1.5 transition-colors ${
                               result.passed
                                 ? 'bg-emerald-500/10 border-emerald-500/30'
                                 : 'bg-rose-500/10 border-rose-500/30'
                             }`}
                           >
                             <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2 font-semibold">
+                              <div className="flex items-center gap-2 font-medium">
                                 {result.passed ? (
-                                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                                  <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-400 shrink-0" />
                                 ) : (
-                                  <XCircle size={14} className="text-rose-400 shrink-0" />
+                                  <XCircle size={14} strokeWidth={1.5} className="text-rose-400 shrink-0" />
                                 )}
-                                <span className={result.passed ? 'text-emerald-400 dark:text-emerald-300 font-bold' : 'text-rose-400 dark:text-rose-300 font-bold'}>
+                                <span className={result.passed ? 'text-emerald-400 dark:text-emerald-300 font-medium' : 'text-rose-400 dark:text-rose-300 font-medium'}>
                                   {result.title}
                                 </span>
                               </div>
                               {result.durationMs !== undefined && (
-                                <span className="text-[10px] text-muted font-mono">
+                                <span className="text-xs text-muted font-mono tabular-nums">
                                   {result.durationMs}ms
                                 </span>
                               )}
                             </div>
 
                             {result.error && (
-                              <div className="mt-1 p-2 rounded-sm bg-rose-500/10 border border-rose-500/20 text-[11px] font-mono text-rose-400">
+                              <div className="mt-1 p-2 rounded-sm bg-rose-500/10 border border-rose-500/20 text-xs font-mono text-rose-400">
                                 {result.error}
                               </div>
                             )}
 
                             {(result.expected || result.actual) && (
-                              <div className="grid grid-cols-2 gap-2 text-[10px] font-mono pt-1">
+                              <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
                                 {result.expected && (
                                   <div className="p-2 rounded-lg border" style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
-                                    <span className="text-muted block font-sans text-[10px]">Expected:</span>
-                                    <span className="text-emerald-400 font-semibold">{result.expected}</span>
+                                    <span className="text-muted block font-sans text-xs">Expected:</span>
+                                    <span className="text-emerald-400 font-medium">{result.expected}</span>
                                   </div>
                                 )}
                                 {result.actual && (
                                   <div className="p-2 rounded-lg border" style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
-                                    <span className="text-muted block font-sans text-[10px]">Actual:</span>
-                                    <span className="text-rose-400 font-semibold">{result.actual}</span>
+                                    <span className="text-muted block font-sans text-xs">Actual:</span>
+                                    <span className="text-rose-400 font-medium">{result.actual}</span>
                                   </div>
                                 )}
                               </div>
@@ -731,8 +732,8 @@ export default function RoleSpecificWorkspace() {
                 <div className="h-full overflow-y-auto space-y-5 text-xs text-muted leading-relaxed">
                   <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--ca-border)' }}>
                     <div>
-                      <h4 className="font-bold text-sm text-primary">Architectural Guide & Reference Implementation</h4>
-                      <p className="text-[11px] text-muted">Examine the canonical approach and industry patterns used in senior engineering interviews.</p>
+                      <h4 className="font-medium text-sm text-primary">Architectural Guide &amp; Reference Implementation</h4>
+                      <p className="text-xs text-muted">Examine the canonical approach and production patterns for this problem.</p>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -742,14 +743,14 @@ export default function RoleSpecificWorkspace() {
                         className="px-2.5 py-1 rounded-lg border text-muted hover:text-primary flex items-center gap-1.5 transition-colors"
                         style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                       >
-                        <Copy size={12} />
-                        <span>{copiedSolution ? 'Copied!' : 'Copy Code'}</span>
+                        <Copy size={14} strokeWidth={1.5} />
+                        <span>{copiedSolution ? 'Copied' : 'Copy Code'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleApplySolution}
-                        className="btn-primary px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                        className="btn-primary px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors"
                       >
                         <span>Apply to Editor</span>
                       </button>
@@ -762,17 +763,17 @@ export default function RoleSpecificWorkspace() {
                     </div>
 
                     <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
-                      <h5 className="font-bold text-xs text-primary">Canonical Solution:</h5>
+                      <h5 className="font-medium text-xs text-primary">Canonical Solution</h5>
                       {challenge.solutionFiles.map((sf) => (
-                        <div key={sf.name} className="rounded-xl border overflow-hidden shadow-xs" style={{ borderColor: 'var(--ca-border)' }}>
-                          <div className="px-3.5 py-1.5 border-b font-mono text-[11px] font-semibold text-primary flex items-center justify-between" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+                        <div key={sf.name} className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--ca-border)' }}>
+                          <div className="px-3.5 py-1.5 border-b font-mono text-xs font-medium text-primary flex items-center justify-between" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                             <span className="flex items-center gap-1.5">
-                              <FileCode size={13} className="text-primary" />
+                              <FileCode size={14} strokeWidth={1.5} className="text-primary" />
                               {sf.name}
                             </span>
-                            <span className="text-[10px] text-muted uppercase">{sf.language}</span>
+                            <span className="text-xs text-muted">{sf.language}</span>
                           </div>
-                          <pre className="p-3.5 font-mono text-[11px] overflow-x-auto m-0" style={{ background: 'var(--ca-surface-muted)', color: 'var(--ca-text)' }}>
+                          <pre className="p-3.5 font-mono text-xs overflow-x-auto m-0" style={{ background: 'var(--ca-surface-muted)', color: 'var(--ca-text)' }}>
                             <code>{sf.content}</code>
                           </pre>
                         </div>

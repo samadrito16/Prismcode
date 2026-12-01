@@ -32,7 +32,7 @@ export default function QuestionPalette({
 
   return (
     <div
-      className="flex flex-col h-full rounded-2xl border p-4 shadow-xs"
+      className="flex flex-col h-full rounded-xl border p-4"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
@@ -40,44 +40,44 @@ export default function QuestionPalette({
     >
       {/* Palette Title */}
       <div className="border-b pb-3" style={{ borderColor: 'var(--ca-border)' }}>
-        <h4 className="font-display text-xs font-bold uppercase tracking-wider text-muted">
+        <h4 className="font-display text-xs font-medium text-muted">
           Question Palette
         </h4>
-        <div className="mt-1 text-xs font-semibold text-primary truncate">
+        <div className="mt-1 text-xs font-medium text-primary truncate">
           {section.title}
         </div>
       </div>
 
       {/* TCS iON Status Legend */}
-      <div className="my-3 grid grid-cols-2 gap-2 text-[11px] font-medium text-muted">
+      <div className="my-3 grid grid-cols-2 gap-2 text-xs font-medium text-muted tabular-nums">
         <div className="flex items-center gap-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-600 text-xs font-medium text-white">
             {answeredCount}
           </span>
           <span className="truncate">Answered</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-rose-500 text-[10px] font-bold text-white shadow-xs">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-rose-500 text-xs font-medium text-white">
             {notAnsweredCount}
           </span>
           <span className="truncate">Not Answered</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-[10px] font-bold text-white shadow-xs">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-xs font-medium text-white">
             {markedCount}
           </span>
           <span className="truncate">Marked Review</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-[10px] font-bold text-white ring-2 ring-emerald-400 shadow-xs">
+          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-xs font-medium text-white ring-2 ring-emerald-400">
             {markedAnsweredCount}
             <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-white" />
           </span>
-          <span className="truncate">Ans & Marked</span>
+          <span className="truncate">Ans &amp; Marked</span>
         </div>
         <div className="col-span-2 flex items-center gap-1.5">
           <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[10px] font-bold shadow-xs"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-medium"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface-muted)',
@@ -92,10 +92,10 @@ export default function QuestionPalette({
 
       {/* Matrix of Questions */}
       <div className="mt-2 flex-1 overflow-y-auto pr-1">
-        <div className="text-[11px] font-semibold text-primary mb-2">
-          Choose a Question:
+        <div className="text-xs font-medium text-primary mb-2">
+          Choose a Question
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-5 gap-2 tabular-nums">
           {section.questions.map((q, idx) => {
             const status = getQuestionStatus(q.id);
             const isCurrent = idx === currentQuestionIndex;
@@ -108,16 +108,16 @@ export default function QuestionPalette({
             };
 
             if (status === 'answered') {
-              statusClasses = 'bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-xs border-emerald-500';
+              statusClasses = 'bg-emerald-600 text-white font-medium hover:bg-emerald-700 border-emerald-500';
               inlineStyle = {};
             } else if (status === 'not_answered') {
-              statusClasses = 'bg-rose-500 text-white font-bold hover:bg-rose-600 shadow-xs border-rose-500';
+              statusClasses = 'bg-rose-500 text-white font-medium hover:bg-rose-600 border-rose-500';
               inlineStyle = {};
             } else if (status === 'marked_for_review') {
-              statusClasses = 'bg-purple-600 text-white font-bold hover:bg-purple-700 shadow-xs border-purple-500';
+              statusClasses = 'bg-purple-600 text-white font-medium hover:bg-purple-700 border-purple-500';
               inlineStyle = {};
             } else if (status === 'answered_and_marked') {
-              statusClasses = 'bg-purple-600 text-white font-bold hover:bg-purple-700 ring-2 ring-emerald-400 shadow-xs border-purple-500';
+              statusClasses = 'bg-purple-600 text-white font-medium hover:bg-purple-700 ring-2 ring-emerald-400 border-purple-500';
               inlineStyle = {};
             }
 
@@ -127,8 +127,8 @@ export default function QuestionPalette({
                 type="button"
                 onClick={() => onSelectQuestion(idx)}
                 style={inlineStyle}
-                className={`relative flex h-9 w-full items-center justify-center rounded-lg text-xs font-semibold transition-all ${statusClasses} ${
-                  isCurrent ? 'ring-2 ring-offset-2 ring-indigo-500 scale-105 z-10' : ''
+                className={`relative flex h-9 w-full items-center justify-center rounded-lg text-xs font-medium transition-colors ${statusClasses} ${
+                  isCurrent ? 'ring-2 ring-offset-2 ring-indigo-500 z-10' : ''
                 }`}
                 title={`Question ${idx + 1} (${status.replace(/_/g, ' ')})`}
               >

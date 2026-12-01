@@ -28,7 +28,6 @@ import {
   Share2,
   Shield,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Trophy,
   UserRound,
@@ -409,16 +408,16 @@ export default function Profile() {
 
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">
                 {profileDisplayName}
               </h1>
               {profile.pronouns && (
-                <span className="rounded-md border px-2 py-0.5 text-[11px] font-semibold text-muted" style={{ borderColor: 'var(--ca-border)' }}>
+                <span className="rounded-md border px-2 py-0.5 text-xs font-medium text-muted" style={{ borderColor: 'var(--ca-border)' }}>
                   {profile.pronouns}
                 </span>
               )}
               {privacySettings.profileVisibility === 'private' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
                   <Lock size={11} /> Private Mode
                 </span>
               )}
@@ -428,13 +427,13 @@ export default function Profile() {
               <span>{user?.email ? `${user.email} · ${user.role === 'admin' ? 'Administrator' : 'Member'}` : 'Signed-in developer account'}</span>
               {user && (
                 user.email_verified ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                     <CheckCircle2 size={11} /> Verified
                   </span>
                 ) : (
                   <Link
                     to="/verify-email"
-                    className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 hover:bg-amber-500/20 transition"
+                    className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 hover:bg-amber-500/20 transition-colors"
                     title="Click to verify your email"
                   >
                     <Clock size={11} /> Unverified (Verify)
@@ -468,7 +467,7 @@ export default function Profile() {
                   <MapPin size={14} className="text-muted shrink-0" />
                   <span>{profile.location}</span>
                   {profile.displayLocalTime && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted ml-0.5">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted ml-0.5">
                       <Clock size={12} />
                       {new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} local
                     </span>
@@ -537,18 +536,18 @@ export default function Profile() {
           <button
             type="button"
             onClick={copyPublicLink}
-            className="btn-secondary py-2 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary py-2 px-3 text-xs font-medium gap-1.5"
             title="Copy link to public profile"
           >
             {copiedPublicLink ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-            {copiedPublicLink ? 'Link copied!' : 'Public Profile'}
+            {copiedPublicLink ? 'Link copied' : 'Public Profile'}
           </button>
 
           <Link
             to={`/u/${userHandle}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-secondary py-2 px-2.5 text-xs font-semibold gap-1"
+            className="btn-secondary py-2 px-2.5 text-xs font-medium gap-1"
             title="Preview public profile in new tab"
           >
             <ExternalLink size={13} />
@@ -557,8 +556,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => setIsClaimModalOpen(true)}
-            className="btn-primary py-2 px-3 text-xs font-semibold gap-1.5"
-            style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)' }}
+            className="btn-primary py-2 px-3 text-xs font-medium gap-1.5"
           >
             <Award size={13} /> Claim Certificate
           </button>
@@ -566,7 +564,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={openEditModal}
-            className="btn-secondary py-2 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary py-2 px-3 text-xs font-medium gap-1.5"
           >
             <Pencil size={13} /> Edit profile
           </button>
@@ -579,11 +577,11 @@ export default function Profile() {
         <section aria-labelledby="profile-stats-title" className="group/track space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
             <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-semibold text-muted/60 select-none tracking-wider tabular-nums">
+              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
                 01
               </span>
               <div>
-                <h2 id="profile-stats-title" className="text-lg font-bold text-primary tracking-tight">
+                <h2 id="profile-stats-title" className="text-lg font-semibold text-primary tracking-tight">
                   Overview & Milestones
                 </h2>
                 <p className="text-xs text-muted mt-0.5 leading-relaxed">
@@ -595,36 +593,36 @@ export default function Profile() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 pl-1 sm:pl-7">
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-              <p className="text-xs font-semibold text-muted">Marked solved</p>
-              <p className="mt-2 text-2xl font-extrabold text-primary tabular-nums">
+              <p className="text-xs font-medium text-muted">Marked solved</p>
+              <p className="mt-2 text-2xl font-semibold text-primary tabular-nums">
                 {difficultyStats.totalSolved}
                 <span className="text-xs font-medium text-muted">/{difficultyStats.totalProblems}</span>
               </p>
-              <p className="mt-1 text-[11px] text-muted">Local library problems</p>
+              <p className="mt-1 text-xs text-muted">Local library problems</p>
             </div>
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-              <p className="text-xs font-semibold text-muted">Active streak</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-extrabold text-orange-500 tabular-nums">
+              <p className="text-xs font-medium text-muted">Active streak</p>
+              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-orange-500 tabular-nums">
                 <Flame size={20} /> {currentStreak}d
               </p>
-              <p className="mt-1 text-[11px] text-muted">Personal best: {bestStreak}d</p>
+              <p className="mt-1 text-xs text-muted">Personal best: {bestStreak}d</p>
             </div>
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-              <p className="text-xs font-semibold text-muted">Practice time</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-extrabold text-primary tabular-nums">
+              <p className="text-xs font-medium text-muted">Practice time</p>
+              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-primary tabular-nums">
                 <Clock3 size={18} className="text-muted" /> {formatDuration(practiceSeconds)}
               </p>
-              <p className="mt-1 text-[11px] text-muted">{completedDailyCount} daily {completedDailyCount === 1 ? 'challenge' : 'challenges'}</p>
+              <p className="mt-1 text-xs text-muted">{completedDailyCount} daily {completedDailyCount === 1 ? 'challenge' : 'challenges'}</p>
             </div>
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-              <p className="text-xs font-semibold text-muted">Achievements</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-extrabold text-primary tabular-nums">
+              <p className="text-xs font-medium text-muted">Achievements</p>
+              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-primary tabular-nums">
                 <Trophy size={18} className="text-amber-500" /> {unlockedAchievements}/{achievements.length}
               </p>
-              <p className="mt-1 text-[11px] text-muted">Badges unlocked</p>
+              <p className="mt-1 text-xs text-muted">Badges unlocked</p>
             </div>
           </div>
         </section>
@@ -633,11 +631,11 @@ export default function Profile() {
         <section aria-labelledby="profile-difficulty-title" className="group/track space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
             <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-semibold text-muted/60 select-none tracking-wider tabular-nums">
+              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
                 02
               </span>
               <div>
-                <h2 id="profile-difficulty-title" className="text-lg font-bold text-primary tracking-tight">
+                <h2 id="profile-difficulty-title" className="text-lg font-semibold text-primary tracking-tight">
                   Difficulty Distribution
                 </h2>
                 <p className="text-xs text-muted mt-0.5 leading-relaxed">
@@ -645,7 +643,7 @@ export default function Profile() {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-semibold text-primary tabular-nums pl-7 sm:pl-0">
+            <span className="text-xs font-medium text-primary tabular-nums pl-7 sm:pl-0">
               {difficultyStats.overallPct}% complete
             </span>
           </div>
@@ -661,15 +659,15 @@ export default function Profile() {
 
                 return (
                   <div key={tier.difficulty} className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-                    <p className={`text-xs font-bold ${colors}`}>
+                    <p className={`text-xs font-medium ${colors}`}>
                       {tier.difficulty}
                     </p>
-                    <p className="mt-1.5 text-xl font-extrabold text-primary tabular-nums">
+                    <p className="mt-1.5 text-xl font-semibold text-primary tabular-nums">
                       {tier.solved} <span className="text-xs font-medium text-muted">/ {tier.total}</span>
                     </p>
                     <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-300"
+                        className="h-full rounded-full transition-[width] duration-300"
                         style={{
                           width: `${tier.total ? Math.round((tier.solved / tier.total) * 100) : 0}%`,
                           background: 'var(--ca-accent-solid, #6366f1)',
@@ -687,11 +685,11 @@ export default function Profile() {
         <section aria-labelledby="profile-activity-title" className="group/track space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
             <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-semibold text-muted/60 select-none tracking-wider tabular-nums">
+              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
                 03
               </span>
               <div>
-                <h2 id="profile-activity-title" className="text-lg font-bold text-primary tracking-tight">
+                <h2 id="profile-activity-title" className="text-lg font-semibold text-primary tracking-tight">
                   Recent Practice Activity
                 </h2>
                 <p className="text-xs text-muted mt-0.5 leading-relaxed">
@@ -700,7 +698,7 @@ export default function Profile() {
               </div>
             </div>
 
-            <Link to="/progress" className="text-xs font-semibold themed-link hover:underline pl-7 sm:pl-0 inline-flex items-center gap-1">
+            <Link to="/progress" className="text-xs font-medium themed-link hover:underline pl-7 sm:pl-0 inline-flex items-center gap-1">
               <span>View full analytics</span> <ArrowRight size={13} />
             </Link>
           </div>
@@ -712,7 +710,7 @@ export default function Profile() {
                 return (
                   <div
                     key={event.id}
-                    className="group flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
+                    className="group flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-colors hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
@@ -720,10 +718,10 @@ export default function Profile() {
                       }`}>
                         {solved ? <CheckCircle2 size={14} /> : <Code2 size={14} />}
                       </span>
-                      <span className="truncate font-semibold text-sm text-primary">
+                      <span className="truncate font-medium text-sm text-primary">
                         {event.title}
                       </span>
-                      <span className="text-[11px] text-muted hidden sm:inline">
+                      <span className="text-xs text-muted hidden sm:inline">
                         ({solved ? 'Solved' : 'Practiced'})
                       </span>
                     </div>
@@ -747,15 +745,15 @@ export default function Profile() {
         <section aria-labelledby="profile-credentials-title" className="group/track space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
             <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-semibold text-muted/60 select-none tracking-wider tabular-nums">
+              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
                 04
               </span>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 id="profile-credentials-title" className="text-lg font-bold text-primary tracking-tight">
+                  <h2 id="profile-credentials-title" className="text-lg font-semibold text-primary tracking-tight">
                     Verified Badges & Official Certificates
                   </h2>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                     <ShieldCheck size={11} /> Verifiable Credential
                   </span>
                 </div>
@@ -768,7 +766,7 @@ export default function Profile() {
             <button
               type="button"
               onClick={() => setIsClaimModalOpen(true)}
-              className="btn-secondary text-xs font-semibold py-1.5 px-3 self-start sm:self-auto gap-1.5"
+              className="btn-secondary text-xs font-medium py-1.5 px-3 self-start sm:self-auto gap-1.5"
             >
               <Award size={13} className="text-indigo-500" />
               <span>Claim Certificate</span>
@@ -779,10 +777,10 @@ export default function Profile() {
             {/* Subsection 1: Issued Certificates */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                <h3 className="text-xs font-medium text-muted flex items-center gap-1.5">
                   <Award size={14} className="text-amber-500" /> Official Certificates ({certificates.length})
                 </h3>
-                <span className="text-[11px] text-muted">
+                <span className="text-xs text-muted">
                   Issuing Authority: PrismCode
                 </span>
               </div>
@@ -798,7 +796,7 @@ export default function Profile() {
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
                     <Award size={22} />
                   </div>
-                  <h4 className="mt-3 text-sm font-bold text-primary">No certificates claimed yet</h4>
+                  <h4 className="mt-3 text-sm font-medium text-primary">No certificates claimed yet</h4>
                   <p className="mt-1 text-xs text-muted max-w-md mx-auto">
                     Complete milestone challenges to earn official PrismCode certifications and share your verifiable credentials with a unique ID on LinkedIn.
                   </p>
@@ -807,7 +805,7 @@ export default function Profile() {
                     onClick={() => setIsClaimModalOpen(true)}
                     className="mt-3.5 inline-flex items-center gap-1.5 btn-primary text-xs py-1.5 px-3.5"
                   >
-                    <Sparkles size={13} /> View Available Tracks &amp; Claim
+                    <Award size={13} /> View Available Tracks &amp; Claim
                   </button>
                 </div>
               )}
@@ -816,10 +814,10 @@ export default function Profile() {
             {/* Subsection 2: Verifiable Badges */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                <h3 className="text-xs font-medium text-muted flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-indigo-500" /> Verifiable Milestone Badges ({verifiedBadges.filter((b) => b.unlocked).length}/{verifiedBadges.length})
                 </h3>
-                <span className="text-[11px] text-muted">
+                <span className="text-xs text-muted">
                   Each badge carries a verifiable credential with a unique ID
                 </span>
               </div>
@@ -842,7 +840,7 @@ export default function Profile() {
       {/* Profile Customization Window (Modal Dialog) */}
       {isEditModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px] ca-modal-backdrop animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 ca-modal-backdrop animate-in fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-profile-modal-title"
@@ -852,7 +850,7 @@ export default function Profile() {
             }
           }}
         >
-          <div className="panel-card ca-modal-panel w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col rounded-2xl shadow-2xl">
+          <div className="panel-card ca-modal-panel w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col rounded-2xl">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b p-5 sm:px-6" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-3">
@@ -865,7 +863,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={handleDiscard}
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800 transition"
+                className="rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800 transition-colors"
                 aria-label="Close modal"
               >
                 <X size={18} />
@@ -877,7 +875,7 @@ export default function Profile() {
               {/* Avatar Editor + Live Avatar Preview */}
               <div>
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-primary">Avatar</p>
+                  <p className="text-xs font-medium text-primary">Avatar</p>
                   <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     {([
                       ['initials', 'Initials badge'],
@@ -890,7 +888,7 @@ export default function Profile() {
                           setDraft((prev) => ({ ...prev, avatarMode: mode }));
                           setSavedNotice(null);
                         }}
-                        className={`rounded-lg px-2.5 py-1 text-[10px] font-bold transition ${draft.avatarMode === mode ? 'bg-indigo-600 text-white shadow-xs' : 'text-muted hover:text-primary'}`}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${draft.avatarMode === mode ? 'bg-indigo-600 text-white' : 'text-muted hover:text-primary'}`}
                       >
                         {label}
                       </button>
@@ -898,7 +896,7 @@ export default function Profile() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                   <ProfileAvatar
                     displayName={draft.displayName.trim() || 'PrismCode Learner'}
                     avatarMode={draft.avatarMode}
@@ -910,8 +908,8 @@ export default function Profile() {
 
                   {draft.avatarMode === 'initials' ? (
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold text-primary">Badge accent color</p>
-                      <p className="mt-0.5 text-[10px] text-muted">Automatically uses your display name initials.</p>
+                      <p className="text-xs font-medium text-primary">Badge accent color</p>
+                      <p className="mt-0.5 text-xs text-muted">Automatically uses your display name initials.</p>
                       <div className="mt-2.5 flex flex-wrap gap-2">
                         {AVATAR_COLOR_PRESETS.map((preset) => {
                           const active = draft.avatarColor === preset.id;
@@ -938,7 +936,7 @@ export default function Profile() {
                   ) : (
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <label className="block">
-                        <span className="text-[10px] font-bold text-muted">Image URL (https://) or upload a local photo</span>
+                        <span className="text-xs font-medium text-muted">Image URL (https://) or upload a local photo</span>
                         <input
                           type="url"
                           value={draft.avatarImage.startsWith('data:image/') ? '' : draft.avatarImage}
@@ -962,7 +960,7 @@ export default function Profile() {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="btn-secondary py-1.5 text-[11px]"
+                          className="btn-secondary py-1.5 text-xs"
                         >
                           <ImagePlus size={13} /> Upload photo
                         </button>
@@ -974,19 +972,19 @@ export default function Profile() {
                               setUploadError(null);
                               setSavedNotice(null);
                             }}
-                            className="btn-secondary py-1.5 text-[11px] text-rose-600 dark:text-rose-400"
+                            className="btn-secondary py-1.5 text-xs text-rose-600 dark:text-rose-400"
                           >
                             <Trash2 size={13} /> Remove photo
                           </button>
                         )}
                       </div>
                       {hasInvalidImageUrl && (
-                        <p className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-300">
+                        <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-300">
                           <AlertCircle size={13} /> Enter a valid http(s) image URL.
                         </p>
                       )}
                       {!hasInvalidImageUrl && imageLoadError && draft.avatarImage && (
-                        <p className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-300">
+                        <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-300">
                           <AlertCircle size={13} /> That image URL could not be loaded. Showing initials fallback.
                         </p>
                       )}
@@ -1007,10 +1005,10 @@ export default function Profile() {
               {/* Display Name */}
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="modal-profile-display-name" className="text-xs font-bold text-primary">
+                  <label htmlFor="modal-profile-display-name" className="text-xs font-medium text-primary">
                     Display name
                   </label>
-                  <span className="text-[10px] text-muted tabular-nums">
+                  <span className="text-xs text-muted tabular-nums">
                     {draft.displayName.length} / {MAX_DISPLAY_NAME_LENGTH}
                   </span>
                 </div>
@@ -1032,10 +1030,10 @@ export default function Profile() {
               {/* Short Bio */}
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="modal-profile-bio" className="text-xs font-bold text-primary">
+                  <label htmlFor="modal-profile-bio" className="text-xs font-medium text-primary">
                     Short bio
                   </label>
-                  <span className="text-[10px] text-muted tabular-nums">
+                  <span className="text-xs text-muted tabular-nums">
                     {draft.bio.length} / {MAX_BIO_LENGTH}
                   </span>
                 </div>
@@ -1051,14 +1049,14 @@ export default function Profile() {
                   placeholder="Describe your coding journey, favorite topics, or interview prep goals."
                   className="form-input resize-none leading-6"
                 />
-                <p className="mt-1 text-[11px] text-muted">
+                <p className="mt-1 text-xs text-muted">
                   You can @mention other users and organizations to link to them.
                 </p>
               </div>
 
               {/* Pronouns */}
               <div>
-                <label htmlFor="modal-profile-pronouns" className="text-xs font-bold text-primary">
+                <label htmlFor="modal-profile-pronouns" className="text-xs font-medium text-primary">
                   Pronouns
                 </label>
                 <div className="mt-1.5 space-y-2">
@@ -1106,7 +1104,7 @@ export default function Profile() {
               {/* Affiliation: Company AND University / College */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="modal-profile-company" className="text-xs font-bold text-primary flex items-center gap-1.5">
+                  <label htmlFor="modal-profile-company" className="text-xs font-medium text-primary flex items-center gap-1.5">
                     <Building size={14} className="text-muted" /> Company / Organization
                   </label>
                   <input
@@ -1122,7 +1120,7 @@ export default function Profile() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="modal-profile-university" className="text-xs font-bold text-primary flex items-center gap-1.5">
+                  <label htmlFor="modal-profile-university" className="text-xs font-medium text-primary flex items-center gap-1.5">
                     <GraduationCap size={15} className="text-muted" /> University / College name
                   </label>
                   <input
@@ -1141,7 +1139,7 @@ export default function Profile() {
 
               {/* Location & Local Time */}
               <div className="space-y-2">
-                <label htmlFor="modal-profile-location" className="text-xs font-bold text-primary flex items-center gap-1.5">
+                <label htmlFor="modal-profile-location" className="text-xs font-medium text-primary flex items-center gap-1.5">
                   <MapPin size={14} className="text-muted" /> Location
                 </label>
                 <input
@@ -1172,7 +1170,7 @@ export default function Profile() {
 
               {/* Public Email */}
               <div>
-                <label htmlFor="modal-profile-email" className="text-xs font-bold text-primary flex items-center gap-1.5">
+                <label htmlFor="modal-profile-email" className="text-xs font-medium text-primary flex items-center gap-1.5">
                   <Mail size={14} className="text-muted" /> Public email
                 </label>
                 <input
@@ -1190,7 +1188,7 @@ export default function Profile() {
 
               {/* Website */}
               <div>
-                <label htmlFor="modal-profile-website" className="text-xs font-bold text-primary flex items-center gap-1.5">
+                <label htmlFor="modal-profile-website" className="text-xs font-medium text-primary flex items-center gap-1.5">
                   <Link2 size={14} className="text-muted" /> Website
                 </label>
                 <input
@@ -1209,10 +1207,10 @@ export default function Profile() {
               {/* Social Accounts (up to 4) */}
               <div>
                 <div className="mb-1.5">
-                  <p className="text-xs font-bold text-primary flex items-center gap-1.5">
+                  <p className="text-xs font-medium text-primary flex items-center gap-1.5">
                     <Link2 size={14} className="text-muted" /> Social accounts
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted">
+                  <p className="mt-0.5 text-xs text-muted">
                     Add up to 4 links to your social profiles (e.g. GitHub, LinkedIn, Twitter/X).
                   </p>
                 </div>
@@ -1242,7 +1240,7 @@ export default function Profile() {
               {/* Display Preference */}
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-primary">Display preference</p>
+                  <p className="text-xs font-medium text-primary">Display preference</p>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Profile display preference">
                   {([
@@ -1271,17 +1269,17 @@ export default function Profile() {
                           setDraft((prev) => ({ ...prev, visibility: option.value }));
                           setSavedNotice(null);
                         }}
-                        className={`rounded-xl border p-3.5 text-left transition ${active ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-500/10' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
+                        className={`rounded-xl border p-3.5 text-left transition-colors ${active ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-500/10' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
                         style={active ? undefined : { borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                             <Icon size={14} className={active ? 'themed-link' : 'text-muted'} />
                             {option.title}
                           </span>
                           {active && <Check size={14} className="themed-link" />}
                         </div>
-                        <p className="mt-1.5 text-[11px] leading-4 text-muted">{option.desc}</p>
+                        <p className="mt-1.5 text-xs leading-4 text-muted">{option.desc}</p>
                       </button>
                     );
                   })}

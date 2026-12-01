@@ -36,13 +36,13 @@ export default function ExpiredSessionModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="session-expired-title"
     >
       <div
-        className="relative w-full max-w-md rounded-2xl border p-6 text-center shadow-2xl animate-in zoom-in-95"
+        className="relative w-full max-w-md rounded-2xl border p-6 text-center animate-in zoom-in-95"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -51,19 +51,19 @@ export default function ExpiredSessionModal() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="absolute top-4 right-4 text-muted hover:text-primary transition"
+          className="absolute top-4 right-4 text-muted hover:text-primary transition-colors"
           aria-label="Dismiss session expired alert"
         >
           <X size={18} />
         </button>
 
         <div className="flex justify-center mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+          <div className="p-3 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
             <Clock size={28} />
           </div>
         </div>
 
-        <h3 id="session-expired-title" className="text-lg font-bold font-display text-primary mb-2">
+        <h3 id="session-expired-title" className="text-lg font-semibold font-display text-primary mb-2">
           Session Expired
         </h3>
 

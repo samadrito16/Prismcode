@@ -10,7 +10,6 @@ import {
   Layers,
   Search,
   Shield,
-  Sparkles,
   Trophy,
   Zap,
 } from 'lucide-react';
@@ -60,53 +59,53 @@ export default function ReviewHub() {
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div className="max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border border-indigo-500/20 bg-indigo-500/10 text-indigo-500">
-            <Sparkles size={13} />
-            <span>AI-Era Engineering Benchmark</span>
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary">
+            <Shield size={14} strokeWidth={1.5} className="text-muted" />
+            <span>Engineering Benchmark</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-primary">
+          <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-primary">
             End-to-End Debugging &amp; Bug Fixing Arena
           </h1>
           <p className="text-sm text-muted leading-relaxed">
-            Reproduce real failing test suites in multi-file JavaScript, TypeScript, and Python repos, patch concurrency race conditions and flawed AI-generated PRs directly in the editor, and verify 100% pass rates.
+            Reproduce real failing test suites in multi-file JavaScript, TypeScript, and Python repos, patch concurrency race conditions and flawed PRs directly in the editor, and verify passing test suites.
           </p>
         </div>
 
         {/* Telemetry Badge Strip */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 text-xs font-mono shrink-0">
-          <div className="flex items-center gap-2 rounded-2xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-              <Trophy size={16} />
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 text-xs font-mono shrink-0 tabular-nums">
+          <div className="flex items-center gap-2.5 rounded-xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+              <Trophy size={16} strokeWidth={1.5} />
             </div>
             <div>
-              <div className="text-[10px] uppercase font-sans font-bold text-muted">Repos Fixed</div>
-              <div className="text-sm font-bold text-primary">
+              <div className="text-xs font-sans font-medium text-muted">Repos fixed</div>
+              <div className="text-sm font-medium text-primary">
                 {stats.fixedScenarios} / {stats.totalScenarios}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-2xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-              <CheckCircle2 size={16} />
+          <div className="flex items-center gap-2.5 rounded-xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+              <CheckCircle2 size={16} strokeWidth={1.5} />
             </div>
             <div>
-              <div className="text-[10px] uppercase font-sans font-bold text-muted">Tests Passing</div>
-              <div className="text-sm font-bold text-emerald-500">
+              <div className="text-xs font-sans font-medium text-muted">Tests passing</div>
+              <div className="text-sm font-medium text-emerald-500">
                 {stats.totalTestsPassing}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-2xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              <Zap size={16} />
+          <div className="flex items-center gap-2.5 rounded-xl p-3 border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+              <Zap size={16} strokeWidth={1.5} />
             </div>
             <div>
-              <div className="text-[10px] uppercase font-sans font-bold text-muted">Score Earned</div>
-              <div className="text-sm font-bold text-amber-500">
-                {stats.totalPointsEarned} <span className="text-[10px] text-muted">pts</span>
+              <div className="text-xs font-sans font-medium text-muted">Score earned</div>
+              <div className="text-sm font-medium text-amber-500">
+                {stats.totalPointsEarned} <span className="text-xs text-muted">pts</span>
               </div>
             </div>
           </div>
@@ -117,13 +116,13 @@ export default function ReviewHub() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl border bg-black/[0.03] dark:bg-white/[0.03]" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border bg-black/[0.03] dark:bg-white/[0.03]" style={{ borderColor: 'var(--ca-border)' }}>
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 selectedCategory === 'all'
-                  ? 'bg-white dark:bg-slate-800 text-primary shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
@@ -136,15 +135,15 @@ export default function ReviewHub() {
                   key={catKey}
                   type="button"
                   onClick={() => setSelectedCategory(catKey)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     selectedCategory === catKey
-                      ? 'bg-white dark:bg-slate-800 text-indigo-500 shadow-xs'
+                      ? 'bg-white dark:bg-slate-800 text-indigo-500'
                       : 'text-muted hover:text-primary'
                   }`}
                 >
-                  {catKey === 'async_concurrency' && <Zap size={13} className="text-amber-500" />}
-                  {catKey === 'ai_gen_audit' && <Bot size={13} className="text-purple-400" />}
-                  {catKey === 'multi_file_logic' && <Layers size={13} className="text-teal-400" />}
+                  {catKey === 'async_concurrency' && <Zap size={14} strokeWidth={1.5} className="text-amber-500" />}
+                  {catKey === 'ai_gen_audit' && <Bot size={14} strokeWidth={1.5} className="text-purple-400" />}
+                  {catKey === 'multi_file_logic' && <Layers size={14} strokeWidth={1.5} className="text-teal-400" />}
                   <span>{cat.name}</span>
                 </button>
               );
@@ -156,7 +155,7 @@ export default function ReviewHub() {
             <select
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value as any)}
-              className="h-9 px-3 rounded-xl border text-xs font-semibold bg-transparent text-primary outline-hidden focus:ring-1 focus:ring-indigo-500"
+              className="h-9 px-3 rounded-lg border text-xs font-medium bg-transparent text-primary outline-hidden focus:ring-1 focus:ring-indigo-500"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <option value="all">All Difficulties</option>
@@ -166,13 +165,13 @@ export default function ReviewHub() {
             </select>
 
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 placeholder="Search bugs, companies..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 pl-8 pr-3 rounded-xl border text-xs bg-transparent text-primary placeholder:text-muted/60 outline-hidden focus:ring-1 focus:ring-indigo-500 w-44 sm:w-56"
+                className="h-9 pl-8 pr-3 rounded-lg border text-xs bg-transparent text-primary placeholder:text-muted/60 outline-hidden focus:ring-1 focus:ring-indigo-500 w-44 sm:w-56"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
               />
             </div>
@@ -193,13 +192,13 @@ export default function ReviewHub() {
         </div>
       ) : (
         <div
-          className="rounded-2xl border border-dashed p-12 text-center space-y-3"
+          className="rounded-xl border border-dashed p-12 text-center space-y-3"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-muted">
-            <Filter size={20} />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-black/5 dark:bg-white/5 text-muted">
+            <Filter size={20} strokeWidth={1.5} />
           </div>
-          <h3 className="text-base font-bold text-primary">No review scenarios match your filter</h3>
+          <h3 className="text-base font-medium text-primary">No review scenarios match your filter</h3>
           <p className="text-xs text-muted max-w-sm mx-auto">
             Try resetting the category or difficulty dropdowns to see all available broken PR scenarios.
           </p>
@@ -210,7 +209,7 @@ export default function ReviewHub() {
               setSelectedDifficulty('all');
               setSearchQuery('');
             }}
-            className="btn-secondary h-8 px-3 text-xs font-semibold mt-2"
+            className="btn-secondary h-8 px-3 text-xs font-medium mt-2"
           >
             Clear Filters
           </button>

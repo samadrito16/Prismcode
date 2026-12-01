@@ -18,13 +18,13 @@ export default function ProblemBrief({
       {/* Problem Header (Clean: No redundant Problem 1 Warmup, no difficulty tags) */}
       <div className="space-y-1.5 pb-4 border-b" style={{ borderColor: 'var(--ca-border)' }}>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-primary">
+          <h2 className="text-xl font-medium tracking-tight text-primary">
             {problem.title}
           </h2>
           <div className="flex items-center gap-2 shrink-0">
             {isSolved && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-500 border border-emerald-500/20">
-                <CheckCircle size={13} />
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
+                <CheckCircle size={14} strokeWidth={1.5} />
                 Passed
               </span>
             )}
@@ -32,10 +32,10 @@ export default function ProblemBrief({
               <button
                 type="button"
                 onClick={onCollapse}
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold text-muted hover:text-primary hover:bg-white/10 transition border border-transparent hover:border-white/10"
+                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-muted hover:text-primary hover:bg-white/10 transition-colors border border-transparent hover:border-white/10"
                 title="Collapse problem statement for full-width code editor"
               >
-                <PanelLeftClose size={14} />
+                <PanelLeftClose size={14} strokeWidth={1.5} />
                 <span className="hidden sm:inline">Collapse</span>
               </button>
             )}
@@ -44,14 +44,14 @@ export default function ProblemBrief({
       </div>
 
       {/* Problem Description */}
-      <div className="space-y-3 leading-relaxed text-muted whitespace-pre-line text-[13.5px]">
+      <div className="space-y-3 leading-relaxed text-muted whitespace-pre-line text-sm">
         {problem.description}
       </div>
 
       {/* Examples */}
       {problem.examples && problem.examples.length > 0 && (
         <div className="space-y-3 pt-2">
-          <h3 className="text-xs uppercase font-bold tracking-wider text-muted">
+          <h3 className="text-xs font-medium text-muted">
             Examples
           </h3>
           <div className="space-y-3">
@@ -61,8 +61,8 @@ export default function ProblemBrief({
                 className="rounded-xl p-3.5 space-y-2 border text-xs font-mono"
                 style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
-                <div className="text-[11px] font-sans font-bold text-primary">
-                  Example {idx + 1}:
+                <div className="text-xs font-sans font-medium text-primary">
+                  Example {idx + 1}
                 </div>
                 <div>
                   <span className="text-muted">Input: </span>
@@ -70,14 +70,14 @@ export default function ProblemBrief({
                 </div>
                 <div>
                   <span className="text-muted">Output: </span>
-                  <span className="text-emerald-500 font-bold">{ex.output}</span>
+                  <span className="text-emerald-500 font-medium">{ex.output}</span>
                 </div>
                 {ex.explanation && (
                   <div
-                    className="pt-1 text-[11px] font-sans text-muted border-t"
+                    className="pt-1 text-xs font-sans text-muted border-t"
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
-                    <span className="font-semibold text-primary">Explanation: </span>
+                    <span className="font-medium text-primary">Explanation: </span>
                     {ex.explanation}
                   </div>
                 )}
@@ -90,7 +90,7 @@ export default function ProblemBrief({
       {/* Constraints: Essential for candidates to determine Big-O bounds */}
       {problem.constraints && problem.constraints.length > 0 && (
         <div className="space-y-2 pt-2">
-          <h3 className="text-xs uppercase font-bold tracking-wider text-muted">
+          <h3 className="text-xs font-medium text-muted">
             Constraints
           </h3>
           <ul className="list-disc list-inside space-y-1 text-xs font-mono text-muted pl-1">

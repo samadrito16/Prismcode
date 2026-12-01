@@ -9,7 +9,6 @@ import {
   Play,
   Send,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { usePlacementAssessments } from '../data/placement/assessments';
 import { PLACEMENT_COMPANIES } from '../data/placement/companies';
@@ -140,7 +139,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
           {/* Briefing Card */}
           <div
-            className="rounded-3xl border p-6 sm:p-8 shadow-xs space-y-6"
+            className="rounded-2xl border p-6 sm:p-8 space-y-6"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -148,16 +147,16 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
           >
             <div className="flex items-center gap-3">
               <div
-                className="flex h-12 w-12 items-center justify-center rounded-2xl text-lg font-bold text-white shadow-xs shrink-0"
+                className="flex h-12 w-12 items-center justify-center rounded-xl text-lg font-medium text-white shrink-0"
                 style={{ backgroundColor: company?.brandColor || '#3b82f6' }}
               >
                 {assessment.companyName.charAt(0)}
               </div>
               <div>
-                <span className="text-xs font-semibold text-muted">
-                  {company?.shortName || assessment.companyName} • Assessment Briefing
+                <span className="text-xs font-medium text-muted">
+                  {company?.shortName || assessment.companyName} &middot; Assessment Briefing
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-primary">
+                <h1 className="font-display text-xl sm:text-2xl font-medium text-primary">
                   {assessment.title}
                 </h1>
               </div>
@@ -169,16 +168,16 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
             {/* Section Blueprint Table */}
             <div className="space-y-2">
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted">
-                Assessment Structure & Timings
+              <h3 className="font-display text-xs font-medium text-muted">
+                Assessment structure &amp; timings
               </h3>
               <div
-                className="overflow-hidden rounded-2xl border"
+                className="overflow-hidden rounded-xl border"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-xs tabular-nums">
                   <thead
-                    className="font-semibold border-b"
+                    className="font-medium border-b"
                     style={{
                       backgroundColor: 'var(--ca-surface-muted)',
                       borderColor: 'var(--ca-border)',
@@ -207,7 +206,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                         <td className="p-3">{sec.durationMinutes} Minutes</td>
                         <td className="p-3">
                           {sec.allowCalculator ? (
-                            <span className="text-emerald-500 font-semibold">
+                            <span className="text-emerald-500 font-medium">
                               Allowed (On-screen)
                             </span>
                           ) : (
@@ -223,31 +222,31 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
             {/* Guidelines & Rules */}
             <div
-              className="rounded-2xl border p-4 text-xs space-y-2"
+              className="rounded-xl border p-4 text-xs space-y-2"
               style={{
                 borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, var(--ca-border))',
                 backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface))',
               }}
             >
-              <div className="font-bold flex items-center gap-1.5 text-primary">
-                <Sparkles size={14} className="text-indigo-400" />
-                <span>Assessment Rules & Evaluation Protocol:</span>
+              <div className="font-medium flex items-center gap-1.5 text-primary">
+                <ShieldAlert size={14} strokeWidth={1.5} className="text-muted" />
+                <span>Assessment rules &amp; evaluation protocol</span>
               </div>
               <ul className="list-disc pl-4 space-y-1 text-muted">
                 <li>
                   {assessment.enforceSectionLock ? (
-                    <strong className="text-primary">
+                    <span className="font-medium text-primary">
                       Section Navigation Lock: Once you advance past a section, you cannot return to modify answers in that section.
-                    </strong>
+                    </span>
                   ) : (
                     'You may switch freely between questions within sections.'
                   )}
                 </li>
                 <li>
-                  Progress is saved automatically on every click. Refreshing or browser navigation will safely resume your test with remaining time.
+                  Progress is saved automatically on every click. Refreshing or browser navigation will resume your test with remaining time.
                 </li>
                 <li>
-                  Switching tabs or minimizing the browser triggers anti-cheat activity logs.
+                  Switching tabs or minimizing the browser triggers proctoring activity logs.
                 </li>
               </ul>
             </div>
@@ -259,9 +258,9 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                 type="button"
                 onClick={startAssessment}
                 disabled={starting}
-                className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:scale-[1.02]"
+                className="btn-primary inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-medium"
               >
-                <Play size={16} />
+                <Play size={16} strokeWidth={1.5} />
                 <span>Start Mock Assessment</span>
               </button>
             </div>
@@ -281,15 +280,15 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
     >
       {/* Tab Switch Anti-Cheat Warning */}
       {tabWarning && (
-        <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-bold text-white flex items-center justify-center gap-2 shrink-0">
-          <ShieldAlert size={14} />
+        <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-medium text-white flex items-center justify-center gap-2 shrink-0">
+          <ShieldAlert size={14} strokeWidth={1.5} />
           <span>
             Notice: Tab focus change detected ({session.tabSwitchCount} times). Please stay on the assessment window.
           </span>
           <button
             type="button"
             onClick={() => setTabWarning(false)}
-            className="ml-2 rounded-sm bg-black/20 px-1.5 py-0.5 text-[10px] hover:bg-black/30"
+            className="ml-2 rounded-sm bg-black/20 px-1.5 py-0.5 text-xs hover:bg-black/30"
           >
             Dismiss
           </button>
@@ -298,7 +297,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
       {/* Top Studio Header */}
       <header
-        className="flex h-14 shrink-0 items-center justify-between border-b px-4 sm:px-6 shadow-xs z-20"
+        className="flex h-14 shrink-0 items-center justify-between border-b px-4 sm:px-6 z-20"
         style={{
           backgroundColor: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -309,28 +308,28 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
           <button
             type="button"
             onClick={() => navigate('/placement')}
-            className="flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold text-muted hover:text-primary transition-colors"
+            className="flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium text-muted hover:text-primary transition-colors"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface-muted)',
             }}
             title="Return to Placement Hub (Progress is saved)"
           >
-            <ArrowLeft size={13} />
+            <ArrowLeft size={14} strokeWidth={1.5} />
             <span className="hidden sm:inline">Hub</span>
           </button>
 
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white shadow-xs"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-medium text-white"
             style={{ backgroundColor: company?.brandColor || '#3b82f6' }}
           >
             {assessment.companyName.charAt(0)}
           </div>
           <div>
-            <h2 className="font-display text-xs sm:text-sm font-bold text-primary truncate max-w-[180px] sm:max-w-md">
+            <h2 className="font-display text-xs sm:text-sm font-medium text-primary truncate max-w-[180px] sm:max-w-md">
               {assessment.title}
             </h2>
-            <div className="text-[10px] text-muted font-medium">
+            <div className="text-xs text-muted font-medium">
               {assessment.track}
             </div>
           </div>
@@ -349,9 +348,9 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                 type="button"
                 disabled={isLocked}
                 onClick={() => goToSection(idx)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                   isCurrent
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'btn-primary'
                     : isLocked
                     ? 'opacity-40 cursor-not-allowed text-muted'
                     : 'border text-muted hover:text-primary'
@@ -361,7 +360,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                   borderColor: isCurrent ? undefined : 'var(--ca-border)',
                 }}
               >
-                {isLocked && <Lock size={11} />}
+                {isLocked && <Lock size={12} strokeWidth={1.5} />}
                 <span>{sec.title.split(':')[0]}</span>
               </button>
             );
@@ -375,7 +374,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
             <button
               type="button"
               onClick={() => setIsCalculatorOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isCalculatorOpen
                   ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/40'
                   : 'text-muted hover:text-primary'
@@ -385,7 +384,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                 backgroundColor: isCalculatorOpen ? undefined : 'var(--ca-surface-muted)',
               }}
             >
-              <Calculator size={13} className="text-indigo-400" />
+              <Calculator size={14} strokeWidth={1.5} className="text-muted" />
               <span className="hidden sm:inline">Calculator</span>
             </button>
           )}
@@ -401,10 +400,10 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
           <button
             type="button"
             onClick={() => setIsSubmitModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium"
           >
             <span>Finish</span>
-            <Send size={12} />
+            <Send size={12} strokeWidth={1.5} />
           </button>
         </div>
       </header>
@@ -465,20 +464,20 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
       {/* Submit Confirmation Modal */}
       {isSubmitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
           <div
-            className="w-full max-w-md rounded-3xl border p-6 shadow-2xl space-y-5"
+            className="w-full max-w-md rounded-2xl border p-6 space-y-5"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                <CheckCircle2 size={20} />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+                <CheckCircle2 size={18} strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-primary">
+                <h3 className="font-display text-base font-medium text-primary">
                   Submit Assessment?
                 </h3>
                 <p className="text-xs text-muted">
@@ -489,42 +488,41 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
             {/* Status Breakdown Grid */}
             <div
-              className="grid grid-cols-3 gap-2 rounded-2xl border p-3 text-center"
+              className="grid grid-cols-3 gap-2 rounded-xl border p-3 text-center tabular-nums"
               style={{
                 borderColor: 'var(--ca-border)',
                 backgroundColor: 'var(--ca-surface-muted)',
               }}
             >
               <div>
-                <div className="text-[10px] text-muted">Answered</div>
-                <div className="mt-0.5 font-bold text-emerald-500 text-base">
+                <div className="text-xs text-muted">Answered</div>
+                <div className="mt-0.5 font-medium text-emerald-500 text-base">
                   {submitCounts.answered}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-muted">Marked Review</div>
-                <div className="mt-0.5 font-bold text-purple-400 text-base">
+                <div className="text-xs text-muted">Marked Review</div>
+                <div className="mt-0.5 font-medium text-purple-400 text-base">
                   {submitCounts.marked}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-muted">Unanswered</div>
-                <div className="mt-0.5 font-bold text-rose-500 text-base">
+                <div className="text-xs text-muted">Unanswered</div>
+                <div className="mt-0.5 font-medium text-rose-500 text-base">
                   {submitCounts.notAnswered}
                 </div>
               </div>
             </div>
 
             <p className="text-xs text-muted leading-relaxed">
-              Are you sure you want to finish this mock exam? You will immediately receive your sectional performance report and national percentile rank.
+              Are you sure you want to finish this mock exam? You will receive your sectional performance report.
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setIsSubmitModalOpen(false)}
-                className="rounded-xl border px-4 py-2 text-xs font-semibold text-muted hover:text-primary transition-colors"
-                style={{ borderColor: 'var(--ca-border)' }}
+                className="btn-secondary rounded-lg px-4 py-2 text-xs font-medium"
               >
                 Continue Assessment
               </button>
@@ -534,7 +532,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
                   setIsSubmitModalOpen(false);
                   submitAssessment(false);
                 }}
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                className="btn-primary rounded-lg px-4 py-2 text-xs font-medium"
               >
                 Yes, Submit Now
               </button>

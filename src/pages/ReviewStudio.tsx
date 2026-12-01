@@ -171,7 +171,7 @@ export default function ReviewStudio() {
   if (!scenario || !attempt) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Scenario Not Found</h2>
+        <h2 className="text-2xl font-medium tracking-tight text-primary">Scenario Not Found</h2>
         <p className="text-sm text-muted">
           The requested debugging scenario &ldquo;{slug}&rdquo; does not exist in the active catalog.
         </p>
@@ -202,10 +202,10 @@ export default function ReviewStudio() {
             <span>Debugging Arena</span>
           </Link>
           <span className="text-muted text-sm">/</span>
-          <span className="font-mono text-xs font-bold text-indigo-500 uppercase">
+          <span className="font-mono text-xs font-medium text-indigo-500">
             {scenario.id}
           </span>
-          <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${cat.badgeBg}`}>
+          <span className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${cat.badgeBg}`}>
             {cat.name}
           </span>
         </div>
@@ -213,8 +213,8 @@ export default function ReviewStudio() {
         {/* Status, Reset & Pagination */}
         <div className="flex items-center gap-2.5">
           {isFixed && (
-            <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-              <CheckCircle2 size={13} />
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 tabular-nums">
+              <CheckCircle2 size={14} strokeWidth={1.5} />
               Fixed &middot; {attempt.bestScore ?? scenario.review_rubric.max_score} pts
             </span>
           )}
@@ -222,10 +222,10 @@ export default function ReviewStudio() {
           <button
             type="button"
             onClick={handleResetAll}
-            className="btn-secondary h-9 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary h-9 px-3 text-xs font-medium gap-1.5"
             title="Reset all files to buggy starter"
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={14} strokeWidth={1.5} />
             <span className="hidden sm:inline">Reset Buggy Code</span>
           </button>
 
@@ -257,20 +257,20 @@ export default function ReviewStudio() {
         <div className="lg:col-span-5 space-y-6">
           {/* Brief Card */}
           <section
-            className="panel-card p-5 sm:p-6 border space-y-4 rounded-2xl"
+            className="panel-card p-5 sm:p-6 border space-y-4 rounded-xl"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-2">
-                <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold border border-black/10 dark:border-white/10 font-mono text-muted">
+                <span className="px-2 py-0.5 rounded-sm text-xs font-medium border border-black/10 dark:border-white/10 font-mono text-muted">
                   {scenario.difficulty}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted font-mono">
-                  <Clock size={12} />
+                <span className="inline-flex items-center gap-1 text-xs text-muted font-mono tabular-nums">
+                  <Clock size={14} strokeWidth={1.5} />
                   {scenario.estimated_minutes} min fix
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
+              <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-primary">
                 {scenario.title}
               </h1>
             </div>
@@ -281,11 +281,11 @@ export default function ReviewStudio() {
 
             {scenario.ai_generation_context && (
               <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-3.5 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-purple-400">
-                  <Bot size={13} />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-purple-400">
+                  <Bot size={14} strokeWidth={1.5} />
                   <span>AI Generation Context</span>
                 </div>
-                <p className="text-[11px] text-muted leading-relaxed">
+                <p className="text-xs text-muted leading-relaxed">
                   {scenario.ai_generation_context}
                 </p>
               </div>
@@ -293,16 +293,16 @@ export default function ReviewStudio() {
 
             {scenario.company_tags.length > 0 && (
               <div
-                className="flex flex-wrap items-center gap-1.5 pt-2 border-t text-[11px]"
+                className="flex flex-wrap items-center gap-1.5 pt-2 border-t text-xs"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
-                <span className="text-[10px] uppercase font-bold text-muted mr-1">
-                  Interview Context:
+                <span className="text-xs font-medium text-muted mr-1">
+                  Interview context:
                 </span>
                 {scenario.company_tags.map((tag) => (
                   <span
                     key={tag}
-                    className="px-2 py-0.5 rounded-sm font-mono text-[10px] font-semibold bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
+                    className="px-2 py-0.5 rounded-sm font-mono text-xs font-medium bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
                   >
                     {tag}
                   </span>

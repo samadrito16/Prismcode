@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean; message: string };
@@ -17,13 +17,13 @@ export default class AppErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#0b1020', color: '#f8fafc', fontFamily: "'Manrope', ui-sans-serif, system-ui, sans-serif" }}>
-          <section style={{ width: 'min(100%, 680px)', border: '1px solid #334155', borderRadius: 18, padding: 24, background: '#111827' }}>
-            <p style={{ margin: 0, color: '#fb7185', fontSize: 12, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase' }}>PrismCode encountered an error</p>
-            <h1 style={{ margin: '10px 0', fontSize: 24 }}>The page could not be rendered.</h1>
-            <p style={{ color: '#cbd5e1', lineHeight: 1.6 }}>Copy this message when reporting the issue. The full details are also available in the browser console (F12 → Console).</p>
-            <pre style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', padding: 14, borderRadius: 10, background: '#020617', color: '#fda4af', fontSize: 12 }}>{this.state.message}</pre>
-            <button onClick={() => window.location.reload()} style={{ marginTop: 8, border: 0, borderRadius: 10, padding: '10px 14px', background: '#6366f1', color: 'white', fontWeight: 700, cursor: 'pointer' }}>Reload PrismCode</button>
+        <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#141415', color: '#ededed', fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}>
+          <section style={{ width: 'min(100%, 640px)', border: '1px solid rgba(237, 237, 237, 0.08)', borderRadius: 16, padding: 24, background: '#19191b' }}>
+            <p style={{ margin: 0, color: '#e5484d', fontSize: 12, fontWeight: 500 }}>PrismCode encountered an error</p>
+            <h1 style={{ margin: '8px 0', fontSize: 24, fontWeight: 500 }}>The page could not be rendered</h1>
+            <p style={{ color: '#a1a1a6', lineHeight: 1.6, fontSize: 14 }}>Copy this message when reporting the issue. Full details are also available in the browser console.</p>
+            <pre style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', padding: 12, borderRadius: 8, background: '#121214', border: '1px solid rgba(237, 237, 237, 0.08)', color: '#e5484d', fontSize: 12 }}>{this.state.message}</pre>
+            <button onClick={() => window.location.reload()} style={{ marginTop: 12, border: 0, borderRadius: 8, padding: '8px 16px', background: '#ededed', color: '#141415', fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Reload PrismCode</button>
           </section>
         </main>
       );

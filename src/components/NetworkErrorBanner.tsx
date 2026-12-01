@@ -62,24 +62,22 @@ export default function NetworkErrorBanner() {
     };
   }, [checkConnection]);
 
-  // Only display the banner to authenticated users who actively have ongoing sync / cloud save sessions,
-  // preventing false-alarm network warnings for unauthenticated visitors browsing public pages.
   if (!user || !hasError || isDismissed) return null;
 
   return (
     <div
       role="alert"
-      className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-2.5 text-xs border-b transition-all duration-300"
+      className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-2 text-xs border-b transition-colors"
       style={{
-        background: 'rgba(239, 68, 68, 0.12)',
-        borderColor: 'rgba(239, 68, 68, 0.3)',
+        background: 'rgba(229, 72, 77, 0.1)',
+        borderColor: 'rgba(229, 72, 77, 0.28)',
         color: 'var(--ca-text)',
       }}
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <WifiOff size={15} className="text-rose-500 shrink-0 animate-pulse" />
+        <WifiOff size={16} strokeWidth={1.5} className="text-rose-500 shrink-0" />
         <span className="truncate">
-          <strong className="font-semibold text-rose-600 dark:text-rose-400">Connection Interrupted:</strong> Unable to reach the PrismCode server. Real-time submissions and cloud saves are paused.
+          <span className="font-medium text-rose-600 dark:text-rose-400">Connection interrupted:</span> Unable to reach the PrismCode server. Submissions and cloud saves are paused.
         </span>
       </div>
 
@@ -88,19 +86,19 @@ export default function NetworkErrorBanner() {
           type="button"
           onClick={checkConnection}
           disabled={isRetrying}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-medium transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-medium transition-colors disabled:opacity-50"
         >
-          <RefreshCw size={12} className={isRetrying ? 'animate-spin' : ''} />
+          <RefreshCw size={14} strokeWidth={1.5} className={isRetrying ? 'animate-spin' : ''} />
           <span>{isRetrying ? 'Checking…' : 'Retry'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setIsDismissed(true)}
-          className="p-1 rounded-md text-muted hover:text-primary transition"
+          className="p-1 rounded-lg text-muted hover:text-primary transition-colors"
           aria-label="Dismiss connection warning"
         >
-          <X size={14} />
+          <X size={16} strokeWidth={1.5} />
         </button>
       </div>
     </div>

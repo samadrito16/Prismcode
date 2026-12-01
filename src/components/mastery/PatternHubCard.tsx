@@ -27,19 +27,19 @@ export default function PatternHubCard({
       {/* Refined Track Header - Clean, open, modern typography */}
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-bold text-muted/60 select-none tracking-wider tabular-nums">
+          <span className="text-sm font-medium text-muted/60 select-none tabular-nums">
             0{index + 1}
           </span>
           <div className="flex items-center gap-2.5">
             <h2
               id={`pattern-title-${patternId}`}
-              className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight"
+              className="text-xl sm:text-2xl font-medium text-primary tracking-tight"
             >
               {config.name}
             </h2>
             {isComplete && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">
-                <Check size={11} strokeWidth={2.5} />
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+                <Check size={12} strokeWidth={2} />
                 Mastered
               </span>
             )}
@@ -53,7 +53,7 @@ export default function PatternHubCard({
           </span>
           <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800/80 overflow-hidden">
             <div
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full transition-[width] duration-300"
               style={{
                 width: `${percent}%`,
                 background: isComplete
@@ -83,14 +83,14 @@ export default function PatternHubCard({
             <Link
               key={problem.id}
               to={`/mastery/${problem.slug}`}
-              className="group/row flex items-center justify-between gap-4 px-3.5 py-3 sm:px-4 sm:py-3 rounded-xl transition-all duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
+              className="group/row flex items-center justify-between gap-4 px-3.5 py-3 sm:px-4 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
             >
               {/* Left: Index + Title */}
               <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                 <span className="text-xs font-medium text-muted/40 w-5 shrink-0 text-right select-none tabular-nums">
                   {pIdx + 1}
                 </span>
-                <span className="font-semibold text-sm text-primary group-hover/row:text-indigo-500 dark:group-hover/row:text-indigo-400 transition-colors truncate">
+                <span className="font-medium text-sm text-primary group-hover/row:text-indigo-500 dark:group-hover/row:text-indigo-400 transition-colors truncate">
                   {problem.title}
                 </span>
               </div>
@@ -98,7 +98,7 @@ export default function PatternHubCard({
               {/* Right: Metadata + Status */}
               <div className="flex items-center gap-5 sm:gap-6 shrink-0 text-xs">
                 {/* Difficulty */}
-                <span className={`text-xs font-semibold ${diffColors} w-16 text-right`}>
+                <span className={`text-xs font-medium ${diffColors} w-16 text-right`}>
                   {problem.difficulty}
                 </span>
 
@@ -116,16 +116,16 @@ export default function PatternHubCard({
                 <div className="w-36 text-right flex items-center justify-end gap-2 shrink-0">
                   {prog?.codeAccepted && (
                     <span
-                      className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 text-[10px] font-semibold border border-emerald-500/20"
+                      className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 text-xs font-medium border border-emerald-500/20"
                       title="Code Runner: Verified against container test fixtures"
                     >
-                      <Code2 size={11} strokeWidth={2.5} />
+                      <Code2 size={12} strokeWidth={1.5} />
                       Verified
                     </span>
                   )}
                   {isDone ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-500">
-                      <Check size={12} strokeWidth={2.5} />
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-500">
+                      <Check size={12} strokeWidth={2} />
                       Done
                     </span>
                   ) : isStarted ? (
@@ -142,8 +142,9 @@ export default function PatternHubCard({
 
                 {/* Subtle right chevron */}
                 <ChevronRight
-                  size={15}
-                  className="text-muted/30 group-hover/row:text-primary group-hover/row:translate-x-0.5 transition-all shrink-0"
+                  size={16}
+                  strokeWidth={1.5}
+                  className="text-muted/30 group-hover/row:text-primary group-hover/row:translate-x-0.5 transition-[color,transform] shrink-0"
                 />
               </div>
             </Link>

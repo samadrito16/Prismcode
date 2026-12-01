@@ -6,7 +6,6 @@ import {
   Eye,
   Loader2,
   Play,
-  Sparkles,
   Terminal,
   Trophy,
   Wrench,
@@ -52,7 +51,7 @@ export default function ReviewTestPanel({
 
   return (
     <div
-      className="panel-card p-5 border space-y-5 rounded-2xl"
+      className="panel-card p-5 border space-y-5 rounded-xl"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       {/* Header + Run Button */}
@@ -62,17 +61,17 @@ export default function ReviewTestPanel({
       >
         <div className="flex items-center gap-2.5">
           <div
-            className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
               allPassed
                 ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                 : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
             }`}
           >
-            {allPassed ? <Trophy size={16} /> : <Terminal size={16} />}
+            {allPassed ? <Trophy size={16} strokeWidth={1.5} /> : <Terminal size={16} strokeWidth={1.5} />}
           </div>
           <div>
-            <h4 className="text-sm font-bold text-primary">End-to-End Verification Suite</h4>
-            <p className="text-[11px] text-muted">{execModeLabel} &middot; {totalCount} test cases</p>
+            <h4 className="text-sm font-medium text-primary">End-to-End Verification Suite</h4>
+            <p className="text-xs text-muted">{execModeLabel} &middot; {totalCount} test cases</p>
           </div>
         </div>
 
@@ -80,20 +79,20 @@ export default function ReviewTestPanel({
           type="button"
           onClick={onRunTests}
           disabled={isRunning}
-          className={`h-9 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-md transition disabled:opacity-60 ${
+          className={`h-9 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
             allPassed
-              ? 'bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/20'
+              ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
               : 'btn-primary'
           }`}
         >
           {isRunning ? (
             <>
-              <Loader2 size={13} className="animate-spin" />
+              <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
               <span>Running Suite...</span>
             </>
           ) : (
             <>
-              <Play size={13} className="fill-current" />
+              <Play size={14} strokeWidth={1.5} className="fill-current" />
               <span>{hasRun ? 'Re-Run Tests' : 'Run Failing Tests'}</span>
             </>
           )}
@@ -103,11 +102,11 @@ export default function ReviewTestPanel({
       {/* Status Summary Banner */}
       {runError && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-400 space-y-1">
-          <div className="font-bold flex items-center gap-1.5">
-            <AlertTriangle size={14} />
+          <div className="font-medium flex items-center gap-1.5">
+            <AlertTriangle size={14} strokeWidth={1.5} />
             <span>Execution Error</span>
           </div>
-          <pre className="font-mono text-[11px] whitespace-pre-wrap break-words opacity-90">
+          <pre className="font-mono text-xs whitespace-pre-wrap break-words opacity-90">
             {runError}
           </pre>
         </div>
@@ -115,7 +114,7 @@ export default function ReviewTestPanel({
 
       {hasRun && (
         <div
-          className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+          className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
             allPassed
               ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
               : 'border-rose-500/25 bg-rose-500/[0.04]'
@@ -123,26 +122,26 @@ export default function ReviewTestPanel({
         >
           <div className="flex items-center gap-3">
             {allPassed ? (
-              <CheckCircle2 size={22} className="text-emerald-500 shrink-0" />
+              <CheckCircle2 size={20} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
             ) : (
-              <XCircle size={22} className="text-rose-500 shrink-0" />
+              <XCircle size={20} strokeWidth={1.5} className="text-rose-500 shrink-0" />
             )}
             <div>
-              <div className="text-xs font-bold text-primary">
+              <div className="text-xs font-medium text-primary">
                 {allPassed
-                  ? `Bug Fixed Verified — ${scenario.review_rubric.max_score} pts Earned`
-                  : `${totalCount - passedCount} of ${totalCount} Tests Failing`}
+                  ? `Bug fix verified — ${scenario.review_rubric.max_score} pts earned`
+                  : `${totalCount - passedCount} of ${totalCount} tests failing`}
               </div>
-              <div className="text-[11px] text-muted">
+              <div className="text-xs text-muted">
                 {allPassed
                   ? 'All regression checks and bug assertions passed against your patched code.'
-                  : 'Patch the repository files on the right and re-run until every test turns green.'}
+                  : 'Patch the repository files on the right and re-run until every test passes.'}
               </div>
             </div>
           </div>
 
           <span
-            className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg border ${
+            className={`font-mono text-xs font-medium px-2.5 py-1 rounded-lg border tabular-nums ${
               allPassed
                 ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
                 : 'bg-rose-500/15 text-rose-500 border-rose-500/30'
@@ -181,16 +180,16 @@ export default function ReviewTestPanel({
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-muted">
+                    <span className="font-mono text-xs font-medium text-muted tabular-nums">
                       #{idx + 1}
                     </span>
-                    <span className="font-bold text-primary leading-snug">{tc.title}</span>
+                    <span className="font-medium text-primary leading-snug">{tc.title}</span>
                   </div>
-                  <p className="text-[11px] text-muted leading-relaxed">{tc.description}</p>
+                  <p className="text-xs text-muted leading-relaxed">{tc.description}</p>
                 </div>
 
                 <span
-                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-sm border shrink-0 ${
+                  className={`font-mono text-xs font-medium px-2 py-0.5 rounded-sm border shrink-0 ${
                     status === 'passed'
                       ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                       : status === 'failed'
@@ -203,20 +202,20 @@ export default function ReviewTestPanel({
               </div>
 
               {res && !res.passed && (
-                <div className="mt-2 pt-2 border-t border-rose-500/20 font-mono text-[11px] space-y-1">
+                <div className="mt-2 pt-2 border-t border-rose-500/20 font-mono text-xs space-y-1">
                   {res.error && (
                     <div className="text-rose-400 break-words">
-                      <span className="font-bold">Error:</span> {res.error}
+                      <span className="font-medium">Error:</span> {res.error}
                     </div>
                   )}
                   {res.expected && (
                     <div className="text-emerald-500/90 break-words">
-                      <span className="font-bold">Expected:</span> {res.expected}
+                      <span className="font-medium">Expected:</span> {res.expected}
                     </div>
                   )}
                   {res.actual && (
                     <div className="text-rose-400 break-words">
-                      <span className="font-bold">Actual:</span> {res.actual}
+                      <span className="font-medium">Actual:</span> {res.actual}
                     </div>
                   )}
                 </div>
@@ -230,17 +229,17 @@ export default function ReviewTestPanel({
       {!isReferenceRevealed ? (
         <div className="p-4 rounded-xl border border-dashed border-indigo-500/30 bg-indigo-500/5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
-            <div className="font-bold text-primary">Stuck or Done? Inspect Staff Reference Fix</div>
-            <div className="text-[11px] text-muted">
+            <div className="font-medium text-primary">Inspect reference fix</div>
+            <div className="text-xs text-muted">
               Reveal the root cause explanation and canonical multi-file patch.
             </div>
           </div>
           <button
             type="button"
             onClick={onRevealReference}
-            className="btn-secondary h-8 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
           >
-            <Eye size={13} />
+            <Eye size={14} strokeWidth={1.5} />
             <span>Reveal Reference Fix</span>
           </button>
         </div>
@@ -251,9 +250,9 @@ export default function ReviewTestPanel({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Award size={15} className="text-indigo-500" />
-              <h5 className="text-xs font-bold uppercase tracking-wider text-primary">
-                Staff Engineer Reference Fix
+              <Award size={16} strokeWidth={1.5} className="text-indigo-500" />
+              <h5 className="text-xs font-medium text-primary">
+                Staff Engineer reference fix
               </h5>
             </div>
 
@@ -261,9 +260,9 @@ export default function ReviewTestPanel({
               <button
                 type="button"
                 onClick={onApplyReferenceFix}
-                className="btn-secondary h-7 px-2.5 text-[11px] font-semibold gap-1 text-indigo-500 border-indigo-500/30"
+                className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-indigo-500 border-indigo-500/30"
               >
-                <Wrench size={11} />
+                <Wrench size={12} strokeWidth={1.5} />
                 <span>Apply Patch to Editor</span>
               </button>
             )}
@@ -277,8 +276,8 @@ export default function ReviewTestPanel({
           </div>
 
           <div className="space-y-2">
-            <h6 className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              Root Causes Addressed
+            <h6 className="text-xs font-medium text-muted">
+              Root causes addressed
             </h6>
             {scenario.planted_bugs.map((bug) => (
               <div
@@ -290,12 +289,12 @@ export default function ReviewTestPanel({
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-primary">{bug.title}</span>
-                  <span className="font-mono text-[10px] text-muted shrink-0">
+                  <span className="font-medium text-primary">{bug.title}</span>
+                  <span className="font-mono text-xs text-muted shrink-0 tabular-nums">
                     {bug.file}:L{bug.line_range[0]}-L{bug.line_range[1]}
                   </span>
                 </div>
-                <p className="text-[11px] text-muted leading-relaxed">{bug.explanation}</p>
+                <p className="text-xs text-muted leading-relaxed">{bug.explanation}</p>
               </div>
             ))}
           </div>

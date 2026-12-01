@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Sparkles, X } from 'lucide-react';
+import { MessageSquare, Send, X } from 'lucide-react';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
 import { streamCoach, type CoachResult } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
@@ -96,8 +96,8 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
       <div className="flex h-full flex-col">
         <header className="space-y-3 border-b border-[var(--ca-border)] p-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="global-ai-title" className="flex items-center gap-2 font-bold"><Sparkles size={17} /> Ask PrismCode AI</h2>
-            <button type="button" className="btn-secondary" aria-label="Close AI drawer" onClick={close}><X size={15} /></button>
+            <h2 id="global-ai-title" className="flex items-center gap-2 font-medium text-primary"><MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> Ask PrismCode AI</h2>
+            <button type="button" className="btn-secondary" aria-label="Close AI drawer" onClick={close}><X size={16} strokeWidth={1.5} /></button>
           </div>
           <div className="flex flex-wrap items-center gap-2" aria-label="Coaching mode" role="group">
             <button type="button" aria-pressed={mode === 'concept'} className={mode === 'concept' ? 'btn-primary text-xs' : 'btn-secondary text-xs'}

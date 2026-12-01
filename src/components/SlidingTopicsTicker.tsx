@@ -20,8 +20,8 @@ import {
   Search,
   Share2,
   Sliders,
-  Sparkles,
   Split,
+  TrendingUp,
   Trophy,
   Workflow,
   Zap,
@@ -34,7 +34,6 @@ interface TopicItem {
   link: string;
 }
 
-// Upper line: slides LEFT (16 distinct topics)
 const row1Topics: TopicItem[] = [
   { id: 'two-pointers', name: 'Two pointers', icon: GitFork, link: '/mastery' },
   { id: 'sliding-window', name: 'Sliding window', icon: Split, link: '/mastery' },
@@ -48,13 +47,12 @@ const row1Topics: TopicItem[] = [
   { id: 'in-place-linked-list', name: 'In-place linked lists', icon: Workflow, link: '/mastery' },
   { id: 'greedy', name: 'Greedy heuristics', icon: Flame, link: '/problems' },
   { id: 'math-modular', name: 'Modular arithmetic', icon: Hash, link: '/problems' },
-  { id: 'kadanes-algorithm', name: "Kadane's algorithm", icon: Sparkles, link: '/problems' },
+  { id: 'kadanes-algorithm', name: "Kadane's algorithm", icon: TrendingUp, link: '/problems' },
   { id: 'interval-merge', name: 'Interval scheduling', icon: Sliders, link: '/mastery' },
   { id: 'string-hashing', name: 'String pattern matching', icon: Code2, link: '/problems' },
   { id: 'recursion-trees', name: 'Recursion state trees', icon: GitBranch, link: '/problems' },
 ];
 
-// Lower line: slides RIGHT (16 distinct topics)
 const row2Topics: TopicItem[] = [
   { id: 'bfs', name: 'Breadth-first search (BFS)', icon: Share2, link: '/mastery' },
   { id: 'dfs', name: 'Depth-first search (DFS)', icon: GitCommit, link: '/mastery' },
@@ -79,11 +77,13 @@ function PillItem({ item }: { item: TopicItem }) {
   return (
     <Link
       to={item.link}
-      className="group inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium border border-slate-200/90 bg-white/70 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:bg-white dark:border-neutral-800/90 dark:bg-neutral-900/60 dark:text-neutral-400 dark:hover:text-white dark:hover:border-neutral-700 dark:hover:bg-neutral-800/80 transition-all select-none shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
+      className="group inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium border text-secondary hover:text-primary transition-colors select-none shrink-0 whitespace-nowrap"
+      style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
     >
       <Icon
-        size={13}
-        className="text-slate-500 group-hover:text-amber-600 dark:text-neutral-400 dark:group-hover:text-amber-400 transition-colors shrink-0"
+        size={14}
+        strokeWidth={1.5}
+        className="text-muted group-hover:text-primary transition-colors shrink-0"
       />
       <span>{item.name}</span>
     </Link>
@@ -94,13 +94,10 @@ export default function SlidingTopicsTicker() {
   return (
     <section
       aria-label="Popular topics and algorithmic patterns"
-      className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] w-screen max-w-[100vw] overflow-hidden py-3 space-y-3"
+      className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] w-screen max-w-[100vw] overflow-hidden py-2 space-y-2.5"
     >
-      {/* Edge Fade Mask Container */}
       <div className="marquee-fade-mask w-full overflow-hidden">
-        {/* Row 1: Sliding LEFT */}
-        <div className="flex w-max animate-marquee-left gap-3 py-1">
-          {/* Double items for continuous seamless loop */}
+        <div className="flex w-max animate-marquee-left gap-2.5 py-1">
           {row1Topics.map((item, idx) => (
             <PillItem key={`r1-a-${item.id}-${idx}`} item={item} />
           ))}
@@ -109,9 +106,7 @@ export default function SlidingTopicsTicker() {
           ))}
         </div>
 
-        {/* Row 2: Sliding RIGHT */}
-        <div className="flex w-max animate-marquee-right gap-3 py-1">
-          {/* Double items for continuous seamless loop */}
+        <div className="flex w-max animate-marquee-right gap-2.5 py-1">
           {row2Topics.map((item, idx) => (
             <PillItem key={`r2-a-${item.id}-${idx}`} item={item} />
           ))}

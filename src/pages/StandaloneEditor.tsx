@@ -11,11 +11,11 @@ import {
   FileCode2,
   Keyboard,
   LoaderCircle,
+  MessageSquare,
   Play,
   RotateCcw,
   Rows,
   Server,
-  Sparkles,
   Terminal,
   Trash2,
   X,
@@ -660,28 +660,18 @@ export default function StandaloneEditor() {
     saveStatus === 'saved' ? 'Saved locally' : saveStatus === 'saving' ? 'Saving…' : 'Unsaved';
 
   return (
-    <section className="workspace-editor-pane h-[calc(100vh-52px)] w-full overflow-hidden flex flex-col select-none">
-      {/* ─────────────────────────────────────────────────────────────
-          1. TOP EDITOR HEADER (Identical 1:1 replica of problem solver header)
-      ────────────────────────────────────────────────────────────── */}
+    <section className="workspace-editor-pane h-[calc(100vh-56px)] w-full overflow-hidden flex flex-col select-none">
       <div className="workspace-editor-header">
-        {/* Left: Window Dots, File Icon, File Name, Save Status */}
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="workspace-window-dots">
-            <i />
-            <i />
-            <i />
-          </div>
-
           <span className="workspace-file-icon">
-            <FileCode2 size={14} />
+            <FileCode2 size={16} strokeWidth={1.5} />
           </span>
 
           <input
             type="text"
             value={fileName}
             onChange={(e) => setFileName(e.target.value)}
-            className="bg-transparent border-none outline-hidden text-xs font-semibold text-primary truncate hover:bg-black/5 dark:hover:bg-white/5 rounded-sm px-1 -mx-1 font-mono transition-colors"
+            className="bg-transparent border-none outline-hidden text-xs font-medium text-primary truncate hover:bg-black/5 dark:hover:bg-white/5 rounded px-1 -mx-1 font-mono transition-colors"
             title="Click to rename active file"
           />
 
@@ -696,22 +686,20 @@ export default function StandaloneEditor() {
           </span>
         </div>
 
-        {/* Right: Language Selector, Reset, Copy, Download, Shortcuts, Settings */}
         <div className="flex shrink-0 items-center gap-2">
-          {/* Execution Engine Indicator Pill */}
           <div
-            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium border transition-colors ${currentEngineDetails.badgeColor}`}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium border transition-colors ${currentEngineDetails.badgeColor}`}
             title={currentEngineDetails.description}
           >
             {currentEngineDetails.isClientSide ? (
-              <Zap size={11} className="fill-current text-amber-400 shrink-0" />
+              <Zap size={12} strokeWidth={1.5} className="text-amber-500 shrink-0" />
             ) : (
-              <Server size={11} className="text-violet-400 shrink-0" />
+              <Server size={12} strokeWidth={1.5} className="text-muted shrink-0" />
             )}
-            <span className="truncate max-w-[105px]">{currentEngineDetails.badgeLabel}</span>
+            <span className="truncate max-w-28">{currentEngineDetails.badgeLabel}</span>
             {engineStatus && language === 'python' && (
-              <span className="text-[10px] text-sky-400 opacity-90 truncate max-w-[120px]">
-                • {engineStatus}
+              <span className="text-xs text-muted truncate max-w-32">
+                · {engineStatus}
               </span>
             )}
           </div>
@@ -774,7 +762,7 @@ export default function StandaloneEditor() {
 
           <button type="button" className="workspace-icon-button" aria-label="AI Assistant" aria-expanded={assistantOpen}
             aria-controls="editor-ai-drawer" title="AI Assistant" onClick={() => setAssistantOpen(open => !open)}>
-            <Sparkles size={14} />
+            <MessageSquare size={14} strokeWidth={1.5} />
           </button>
 
           {/* Keyboard Shortcuts */}
@@ -823,7 +811,7 @@ export default function StandaloneEditor() {
               ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
               minimap: { enabled: editorPrefs.minimap },
               fontSize: editorPrefs.fontSize,
-              fontFamily: "'Geist Mono', ui-monospace, SFMono-Regular, monospace",
+              fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
               fontLigatures: true,
               padding: { top: 22, bottom: 18 },
               scrollBeyondLastLine: false,
@@ -857,56 +845,50 @@ export default function StandaloneEditor() {
           style={{ borderColor: 'var(--ca-border)' }}
         >
           {consoleCollapsed ? (
-            /* Collapsed console bar with quick Run button */
-            <div
-              className="flex items-center justify-between px-4 py-2 text-xs text-muted transition"
-              style={{ background: 'var(--ca-surface)' }}
+          <div
+            className={`flex items-center justify-between px-4 py-2 text-xs text-muted`}
+            style={{ background: 'var(--ca-surface)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setConsoleCollapsed(false)}
+              className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-primary transition-colors py-0.5"
+              aria-expanded={false}
+              title="Expand console (Alt+J)"
             >
+              <span className="flex h-5 w-5 items-center justify-center rounded border text-muted" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                <ChevronUp size={12} strokeWidth={1.5} />
+              </span>
+              <span>Console &amp; terminal</span>
+              {executionTime !== null && (
+                <span className="workspace-console-count tabular-nums inline-flex items-center gap-1">
+                  {executionTime}ms
+                </span>
+              )}
+            </button>
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setConsoleCollapsed(false)}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-primary transition py-0.5 group"
-                aria-expanded={false}
-                title="Expand console (Alt+J)"
+                onClick={handleRunCode}
+                disabled={isRunning}
+                className="btn-primary h-7 px-3 text-xs font-medium gap-1.5 flex items-center"
+                title="Run code (Ctrl+Enter)"
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-muted group-hover:text-primary group-hover:border-indigo-500/40 transition">
-                  <ChevronUp size={12} />
-                </span>
-                <span>Console & Terminal</span>
-                {executionTime !== null && (
-                  <span className="workspace-console-count tabular-nums inline-flex items-center gap-1">
-                    {activeEngine !== 'server' ? (
-                      <Zap size={10} className="text-amber-400 fill-current" />
-                    ) : (
-                      <Server size={10} className="text-violet-400" />
-                    )}
-                    {executionTime}ms
-                  </span>
+                {isRunning ? (
+                  <>
+                    <LoaderCircle size={12} strokeWidth={1.5} className="animate-spin" />
+                    <span>Running…</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={12} strokeWidth={1.5} />
+                    <span>Run</span>
+                  </>
                 )}
               </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleRunCode}
-                  disabled={isRunning}
-                  className="btn-primary h-7 px-3 text-[11px] font-semibold gap-1.5 flex items-center"
-                  title="Run code (Ctrl+Enter)"
-                >
-                  {isRunning ? (
-                    <>
-                      <LoaderCircle size={11} className="animate-spin" />
-                      <span>Running…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play size={11} className="fill-current" />
-                      <span>Run</span>
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
+          </div>
           ) : (
             /* Expanded console with tabs and action buttons */
             <>

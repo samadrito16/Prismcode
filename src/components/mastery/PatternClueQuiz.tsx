@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { CheckCircle2, XCircle, Sparkles, HelpCircle, ArrowRight, Eye, ShieldCheck, Zap } from 'lucide-react';
+import { CheckCircle2, XCircle, Eye } from 'lucide-react';
 import { MasteryProblem, PatternId } from '../../types/mastery';
 import { PATTERN_CONFIG } from '../../lib/mastery/catalog';
 
@@ -44,12 +44,12 @@ export default function PatternClueQuiz({
 
   return (
     <div
-      className="panel-card p-6 border transition-all"
+      className="panel-card p-6 border transition-colors"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
-          <h3 className="text-sm font-semibold text-primary">
+          <h3 className="text-sm font-medium text-primary">
             Pattern Diagnosis
           </h3>
           <p className="text-xs text-muted mt-0.5">
@@ -61,9 +61,9 @@ export default function PatternClueQuiz({
           <button
             type="button"
             onClick={onReveal}
-            className="text-xs text-muted hover:text-primary transition underline underline-offset-4 flex items-center gap-1 font-medium"
+            className="text-xs text-muted hover:text-primary transition-colors underline underline-offset-4 flex items-center gap-1 font-medium"
           >
-            <Eye size={13} />
+            <Eye size={14} strokeWidth={1.5} />
             Reveal pattern
           </button>
         )}
@@ -71,8 +71,8 @@ export default function PatternClueQuiz({
 
       {/* Interactive Multiple Choice Question */}
       <div className="mt-5">
-        <p className="text-sm font-semibold text-primary mb-3">
-          Which core pattern do the problem constraints & requirements point to?
+        <p className="text-sm font-medium text-primary mb-3">
+          Which core pattern do the problem constraints &amp; requirements point to?
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -83,9 +83,9 @@ export default function PatternClueQuiz({
 
             let btnStyle = 'border-slate-200 dark:border-slate-800 bg-black/[0.02] dark:bg-white/[0.02] text-primary hover:border-indigo-400';
             if (isUnlocked && isCorrect) {
-              btnStyle = 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold ring-2 ring-emerald-500/20';
+              btnStyle = 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium ring-1 ring-emerald-500/30';
             } else if (isChosen && feedback === 'incorrect') {
-              btnStyle = 'border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold';
+              btnStyle = 'border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-medium';
             }
 
             return (
@@ -94,16 +94,16 @@ export default function PatternClueQuiz({
                 type="button"
                 onClick={() => handleSelect(opt)}
                 disabled={isUnlocked}
-                className={`flex items-center justify-between p-3.5 rounded-xl border text-left text-sm transition-all ${btnStyle}`}
+                className={`flex items-center justify-between p-3.5 rounded-xl border text-left text-sm transition-colors ${btnStyle}`}
               >
                 <div>
-                  <div className="font-semibold">{config.name}</div>
-                  <div className="text-[11px] text-muted opacity-80 mt-0.5">{config.tagline}</div>
+                  <div className="font-medium">{config.name}</div>
+                  <div className="text-xs text-muted opacity-80 mt-0.5">{config.tagline}</div>
                 </div>
                 {isUnlocked && isCorrect ? (
-                  <CheckCircle2 size={18} className="text-emerald-500 shrink-0 ml-2" />
+                  <CheckCircle2 size={18} strokeWidth={1.5} className="text-emerald-500 shrink-0 ml-2" />
                 ) : isChosen && feedback === 'incorrect' ? (
-                  <XCircle size={18} className="text-rose-500 shrink-0 ml-2" />
+                  <XCircle size={18} strokeWidth={1.5} className="text-rose-500 shrink-0 ml-2" />
                 ) : null}
               </button>
             );
@@ -114,7 +114,7 @@ export default function PatternClueQuiz({
         {feedback === 'incorrect' && !isUnlocked && (
           <div className="mt-3.5 p-3 rounded-xl border border-rose-500/20 bg-rose-500/10 text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between">
             <span>
-              Not quite. Review the problem constraints—look closely at whether the structure is contiguous, sorted, or requires optimal substructure. Try another pattern!
+              Not quite. Review the problem constraints—look closely at whether the structure is contiguous, sorted, or requires optimal substructure. Try another pattern.
             </span>
             <button
               type="button"
@@ -122,7 +122,7 @@ export default function PatternClueQuiz({
                 setSelected(null);
                 setFeedback(null);
               }}
-              className="font-bold underline ml-3 shrink-0"
+              className="font-medium underline ml-3 shrink-0"
             >
               Reset
             </button>
@@ -131,7 +131,7 @@ export default function PatternClueQuiz({
 
         {isUnlocked && (
           <div className="mt-4 p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs">
-            <div className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">
+            <div className="font-medium text-emerald-600 dark:text-emerald-400 mb-1">
               Pattern: {PATTERN_CONFIG[problem.pattern].name}
             </div>
             <p className="text-muted leading-relaxed">
@@ -146,8 +146,8 @@ export default function PatternClueQuiz({
         <div className="mt-6 pt-5 border-t space-y-4" style={{ borderColor: 'var(--ca-border)' }}>
           {/* Trigger Words */}
           <div>
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">
-              Trigger Clues in Problem Statement
+            <h4 className="text-xs font-medium text-muted mb-2">
+              Trigger clues in problem statement
             </h4>
             <div className="flex flex-wrap gap-2">
               {problem.trigger_words.map((tw, idx) => (
@@ -164,8 +164,8 @@ export default function PatternClueQuiz({
 
           {/* Pattern Clues */}
           <div>
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">
-              Invariant Reasoning
+            <h4 className="text-xs font-medium text-muted mb-2">
+              Invariant reasoning
             </h4>
             <ul className="space-y-1.5 text-xs text-muted">
               {problem.pattern_clues.map((clue, idx) => (

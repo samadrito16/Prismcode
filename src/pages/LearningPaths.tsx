@@ -11,7 +11,6 @@ import {
   Compass,
   Lock,
   Play,
-  Sparkles,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import EmptyState from '../components/ui/EmptyState';
@@ -113,18 +112,18 @@ export default function LearningPaths() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg px-2 py-0.5 font-mono text-[10px] font-bold" style={{ background: 'var(--ca-surface)', color: 'var(--ca-accent-solid)' }}>
-                  PATH {String(focusedPath.path.order).padStart(2, '0')}
+                <span className="tag-pill tabular-nums">
+                  Path {String(focusedPath.path.order).padStart(2, '0')}
                 </span>
-                <PathStatusBadge status={focusedPath.status}/>
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted">
-                  <Clock3 size={12}/> {focusedPath.path.estimatedHours}
+                <PathStatusBadge status={focusedPath.status} />
+                <span className="inline-flex items-center gap-1 text-xs text-muted">
+                  <Clock3 size={14} strokeWidth={1.5} /> {focusedPath.path.estimatedHours}
                 </span>
               </div>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-primary sm:text-[28px]">
+              <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-primary sm:text-3xl">
                 {focusedPath.path.title}
               </h2>
-              <p className="mt-1.5 max-w-2xl text-xs leading-6 text-muted">{focusedPath.path.description}</p>
+              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary">{focusedPath.path.description}</p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {focusedPath.path.topics.map((topic) => (
                   <span key={topic} className="tag-pill">{topic}</span>
@@ -140,19 +139,19 @@ export default function LearningPaths() {
                 }} />
               {focusedPath.nextProblem ? (
                 <Link to={`/workspace/${focusedPath.nextProblem.id}`} className="btn-primary">
-                  Continue learning <ArrowRight size={15}/>
+                  Continue learning <ArrowRight size={16} strokeWidth={1.5} />
                 </Link>
               ) : focusedPath.totalProblems > 0 ? (
                 <Link to={`/workspace/${focusedPath.modules[0]?.problems[0]?.id ?? 'two-sum'}`} className="btn-secondary">
-                  Review path <ArrowUpRight size={14}/>
+                  Review path <ArrowUpRight size={14} strokeWidth={1.5} />
                 </Link>
               ) : (
                 <Link to="/admin" className="btn-secondary">
-                  Add problems in Admin <ArrowUpRight size={14}/>
+                  Add problems in Admin <ArrowUpRight size={14} strokeWidth={1.5} />
                 </Link>
               )}
-              <span className="text-[11px] font-semibold text-muted tabular-nums">
-                {focusedPath.solvedCount}/{focusedPath.totalProblems} local problems solved · {focusedPath.completedModules}/{focusedPath.availableModules} active modules complete
+              <span className="text-xs font-medium text-muted tabular-nums font-mono">
+                {focusedPath.solvedCount}/{focusedPath.totalProblems} solved · {focusedPath.completedModules}/{focusedPath.availableModules} modules complete
               </span>
             </div>
           </div>
@@ -199,32 +198,26 @@ export default function LearningPaths() {
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                    <span
-                      className="track-icon font-mono text-xs font-extrabold"
-                      style={{
-                        color: 'var(--ca-accent-solid)',
-                        background: 'color-mix(in srgb, var(--ca-accent-solid) 14%, var(--ca-surface-muted))',
-                      }}
-                    >
+                    <span className="track-icon font-mono text-xs font-medium tabular-nums">
                       {String(item.path.order).padStart(2, '0')}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/learning-paths/${item.path.id}`}
-                          className="font-display text-base font-bold text-primary hover:underline sm:text-lg"
+                          className="font-display text-base font-medium text-primary hover:underline sm:text-lg"
                         >
                           {item.path.title}
                         </Link>
-                        <PathStatusBadge status={item.status}/>
+                        <PathStatusBadge status={item.status} />
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-muted">{item.path.description}</p>
+                      <p className="mt-1 text-xs leading-5 text-secondary">{item.path.description}</p>
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         {item.path.topics.map((topic) => (
                           <span key={topic} className="tag-pill">{topic}</span>
                         ))}
-                        <span className="ml-1 inline-flex items-center gap-1 text-[10px] text-muted">
-                          <Clock3 size={11}/> {item.path.estimatedHours}
+                        <span className="ml-1 inline-flex items-center gap-1 text-xs text-muted">
+                          <Clock3 size={12} strokeWidth={1.5} /> {item.path.estimatedHours}
                         </span>
                       </div>
                     </div>
@@ -232,30 +225,29 @@ export default function LearningPaths() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {item.nextProblem && (
-                      <Link to={`/workspace/${item.nextProblem.id}`} className="btn-primary py-2 text-[11px]">
-                        <Play size={12}/> Continue learning
+                      <Link to={`/workspace/${item.nextProblem.id}`} className="btn-primary py-1.5 text-xs">
+                        <Play size={14} strokeWidth={1.5} /> Continue learning
                       </Link>
                     )}
-                    <Link to={`/learning-paths/${item.path.id}`} className="btn-secondary py-2 text-[11px]">
-                      Details <ArrowUpRight size={13}/>
+                    <Link to={`/learning-paths/${item.path.id}`} className="btn-secondary py-1.5 text-xs">
+                      Details <ArrowUpRight size={14} strokeWidth={1.5} />
                     </Link>
                     <button
                       type="button"
                       onClick={() => toggleExpanded(item.path.id)}
                       aria-expanded={isExpanded}
-                      className="btn-secondary py-2 text-[11px]"
+                      className="btn-secondary py-1.5 text-xs"
                     >
-                      {isExpanded ? <><ChevronUp size={13}/> Hide modules</> : <><ChevronDown size={13}/> Modules ({item.modules.length})</>}
+                      {isExpanded ? <><ChevronUp size={14} strokeWidth={1.5} /> Hide modules</> : <><ChevronDown size={14} strokeWidth={1.5} /> Modules ({item.modules.length})</>}
                     </button>
                   </div>
                 </div>
 
-                {/* Progress bar */}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <div className="h-2 min-w-[160px] flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className="progress-fill" style={{ width: `${item.progressPct}%` }}/>
+                  <div className="h-1.5 min-w-40 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="progress-fill" style={{ width: `${item.progressPct}%` }} />
                   </div>
-                  <span className="text-[11px] font-bold text-primary tabular-nums">
+                  <span className="text-xs font-mono font-medium text-secondary tabular-nums">
                     {item.totalProblems > 0
                       ? `${item.solvedCount}/${item.totalProblems} solved (${item.progressPct}%)`
                       : 'Curriculum preview · 0 local problems'}
@@ -303,30 +295,28 @@ function ModuleCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] font-bold text-muted">MODULE {mod.order}</span>
+            <span className="font-mono text-xs font-medium text-muted">Module {mod.order}</span>
             {isCompleted && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                <CheckCircle2 size={10}/> Completed
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 size={12} strokeWidth={1.5} /> Completed
               </span>
             )}
             {status === 'active' && (
-              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold" style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 14%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}>
-                <Sparkles size={10}/> Active
-              </span>
+              <span className="tag-pill">Active</span>
             )}
             {isLocked && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                <Lock size={10}/> Locked · Complete previous module
+              <span className="inline-flex items-center gap-1 tag-pill">
+                <Lock size={12} strokeWidth={1.5} /> Locked
               </span>
             )}
             {isUpcoming && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                <BookOpen size={10}/> Upcoming curriculum
+              <span className="inline-flex items-center gap-1 tag-pill">
+                <BookOpen size={12} strokeWidth={1.5} /> Upcoming
               </span>
             )}
           </div>
-          <h4 className="mt-1 text-sm font-bold text-primary">{mod.title}</h4>
-          <p className="mt-1 text-xs leading-5 text-muted">{mod.summary}</p>
+          <h4 className="mt-1 text-sm font-medium text-primary">{mod.title}</h4>
+          <p className="mt-1 text-xs leading-5 text-secondary">{mod.summary}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {mod.concepts.map((concept) => (
               <span key={concept} className="tag-pill">{concept}</span>
@@ -334,8 +324,8 @@ function ModuleCard({
           </div>
         </div>
 
-        <span className="shrink-0 text-[11px] font-bold text-muted tabular-nums">
-          {totalCount > 0 ? `${solvedCount}/${totalCount} solved` : 'No local problems yet'}
+        <span className="shrink-0 font-mono text-xs font-medium text-muted tabular-nums">
+          {totalCount > 0 ? `${solvedCount}/${totalCount} solved` : 'No local problems'}
         </span>
       </div>
 
@@ -346,25 +336,25 @@ function ModuleCard({
             return (
               <div
                 key={problem.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5"
-                style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   {solved ? (
-                    <CheckCircle2 size={15} className="shrink-0 text-emerald-500"/>
+                    <CheckCircle2 size={16} strokeWidth={1.5} className="shrink-0 text-emerald-500" />
                   ) : isLocked ? (
-                    <Lock size={14} className="shrink-0 text-muted"/>
+                    <Lock size={16} strokeWidth={1.5} className="shrink-0 text-muted" />
                   ) : (
-                    <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: 'var(--ca-accent-solid)' }}/>
+                    <span className="h-3.5 w-3.5 shrink-0 rounded-full border" style={{ borderColor: 'var(--ca-accent-solid)' }} />
                   )}
-                  <span className="truncate text-xs font-bold text-primary">{problem.title}</span>
-                  <DifficultyBadge difficulty={problem.difficulty}/>
+                  <span className="truncate text-xs font-medium text-primary">{problem.title}</span>
+                  <DifficultyBadge difficulty={problem.difficulty} />
                 </div>
                 {isLocked ? (
-                  <span className="text-[10px] font-semibold text-muted">Finish Module {mod.order - 1} to unlock</span>
+                  <span className="text-xs text-muted">Finish Module {mod.order - 1} to unlock</span>
                 ) : (
-                  <Link to={`/workspace/${problem.id}`} className="inline-flex items-center gap-1 text-[11px] font-bold themed-link">
-                    {solved ? 'Review' : 'Start'} <ArrowUpRight size={12}/>
+                  <Link to={`/workspace/${problem.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                    {solved ? 'Review' : 'Start'} <ArrowUpRight size={14} strokeWidth={1.5} />
                   </Link>
                 )}
               </div>
@@ -372,9 +362,9 @@ function ModuleCard({
           })}
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed px-3 py-2.5 text-[11px] text-muted" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
           <span>No matching problems in your local library yet for {mod.topicTags.join(', ')}.</span>
-          <Link to="/admin" className="font-bold themed-link">Add via Admin <ArrowUpRight size={11} className="inline"/></Link>
+          <Link to="/admin" className="font-medium themed-link hover:underline">Add via Admin <ArrowUpRight size={12} strokeWidth={1.5} className="inline" /></Link>
         </div>
       )}
     </div>
@@ -385,30 +375,30 @@ function PathStatusBadge({ status }: { status: EvaluatedLearningPath['status'] }
   const styles: Record<EvaluatedLearningPath['status'], { label: string; cls: string }> = {
     completed: {
       label: 'Completed',
-      cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+      cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     },
     in_progress: {
       label: 'In progress',
-      cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
+      cls: 'bg-indigo-500/10 text-primary',
     },
     ready: {
       label: 'Ready',
-      cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+      cls: 'bg-slate-500/10 text-secondary',
     },
     upcoming: {
       label: 'Upcoming',
-      cls: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+      cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
     },
   };
   const meta = styles[status];
-  return <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${meta.cls}`}>{meta.label}</span>;
+  return <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${meta.cls}`}>{meta.label}</span>;
 }
 
 function GuidedSequenceToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
   return (
-    <div className="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-      <Lock size={12} className="themed-link"/>
-      <span className="text-[11px] font-semibold text-primary">Guided lock sequence</span>
+    <div className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+      <Lock size={14} strokeWidth={1.5} className="text-muted" />
+      <span className="text-xs font-medium text-primary">Guided lock sequence</span>
       <button
         type="button"
         role="switch"
@@ -417,7 +407,7 @@ function GuidedSequenceToggle({ enabled, onToggle }: { enabled: boolean; onToggl
         onClick={onToggle}
         className={`workspace-switch ${enabled ? 'workspace-switch-on' : ''}`}
       >
-        <span className="workspace-switch-thumb"/>
+        <span className="workspace-switch-thumb" />
       </button>
     </div>
   );

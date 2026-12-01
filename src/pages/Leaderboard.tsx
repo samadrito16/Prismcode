@@ -71,13 +71,13 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
           style={{ borderColor: 'var(--ca-border)' }}
         >
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-primary">
               Leaderboard
             </h1>
             <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
               Celebrate consistency, problem-solving velocity, and pattern mastery.
               {!user && (
-                <span className="block mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <span className="block mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
                   Login to earn points.
                 </span>
               )}
@@ -110,16 +110,16 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
         >
           <div className="flex items-center gap-3">
             <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-medium border border-[var(--ca-border)]"
               style={{
-                background: 'color-mix(in srgb, var(--ca-accent-solid) 16%, var(--ca-surface))',
-                color: 'var(--ca-accent-solid)',
+                background: 'var(--ca-surface-muted)',
+                color: 'var(--ca-text-secondary)',
               }}
             >
-              <Trophy size={18} />
+              <Trophy size={16} strokeWidth={1.5} />
             </span>
             <div>
-              <p className="text-sm font-bold text-primary">Login to earn points.</p>
+              <p className="text-sm font-medium text-primary">Sign in to earn points</p>
               <p className="text-xs text-muted mt-0.5">Solve daily challenges and algorithm problems to climb the global rankings.</p>
             </div>
           </div>
@@ -314,18 +314,18 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-mono font-extrabold ${badgeBg}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-mono font-medium tabular-nums ${badgeBg}`}
                         >
                           {icon}
                           <span>0{rankNum}</span>
                         </span>
                         {isCurrentUser && (
-                          <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-400">
+                          <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-400">
                             You
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-mono font-bold text-primary tabular-nums">
+                      <span className="text-xs font-mono font-medium text-primary tabular-nums">
                         {person.score.toLocaleString()} pts
                       </span>
                     </div>
@@ -333,30 +333,30 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                     {/* Middle: User Identity */}
                     <div className="mt-4 flex items-center gap-3">
                       <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${person.color} text-sm font-extrabold text-white shadow-xs`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-xs font-medium text-primary"
                       >
                         {person.initials}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-primary">{person.name}</p>
+                        <p className="truncate text-sm font-medium text-primary">{person.name}</p>
                         <p className="truncate text-xs text-muted">{person.handle}</p>
                       </div>
                     </div>
 
                     {/* Footer: Metrics */}
                     <div
-                      className="mt-4 flex items-center justify-between border-t pt-3 text-xs"
+                      className="mt-4 flex items-center justify-between border-t pt-3 text-xs tabular-nums"
                       style={{ borderColor: 'var(--ca-border)' }}
                     >
                       <div className="flex items-center gap-1.5 text-muted">
-                        <span className="text-[11px]">Solved</span>
-                        <span className="font-bold text-primary tabular-nums">
+                        <span className="text-xs">Solved</span>
+                        <span className="font-medium text-primary">
                           {person.solved}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 text-muted">
-                        <Flame size={12} className="text-orange-500 shrink-0" />
-                        <span className="font-bold text-primary tabular-nums">
+                        <Flame size={14} strokeWidth={1.5} className="text-orange-500 shrink-0" />
+                        <span className="font-medium text-primary">
                           {person.streak}d streak
                         </span>
                       </div>
@@ -370,11 +370,11 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
           {/* Remaining Rankings List (Rank 4+) */}
           {remaining.length > 0 && (
             <div
-              className="rounded-2xl border overflow-hidden"
+              className="rounded-xl border overflow-hidden"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div
-                className="flex items-center justify-between px-5 py-3 border-b text-[10px] font-bold uppercase tracking-wider text-muted"
+                className="flex items-center justify-between px-5 py-3 border-b text-xs font-medium text-muted"
                 style={{ borderColor: 'var(--ca-border)' }}
               >
                 <div className="flex items-center gap-6">
@@ -396,49 +396,48 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                   return (
                     <div
                       key={person.handle}
-                      className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition"
+                      className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
                     >
                       {/* Left: Rank & Coder Identity */}
                       <div className="flex items-center gap-6 min-w-0">
-                        <span className="w-8 font-mono text-xs font-bold text-muted tabular-nums">
+                        <span className="w-8 font-mono text-xs font-medium text-muted tabular-nums">
                           {String(rank).padStart(2, '0')}
                         </span>
                         <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br ${person.color} text-xs font-bold text-white`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-xs font-medium text-primary"
                           >
                             {person.initials}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="truncate text-xs font-bold text-primary">
+                              <p className="truncate text-xs font-medium text-primary">
                                 {person.name}
                               </p>
                               {isCurrentUser && (
-                                <span className="rounded-full bg-indigo-500/15 px-1.5 py-0.2 text-[9px] font-bold text-indigo-400">
+                                <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-xs font-medium text-indigo-400">
                                   You
                                 </span>
                               )}
                             </div>
-                            <p className="truncate text-[10px] text-muted">{person.handle}</p>
+                            <p className="truncate text-xs text-muted">{person.handle}</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Right: Metrics & Score Pill */}
-                      <div className="flex items-center gap-6 sm:gap-12 shrink-0">
-                        <span className="hidden sm:inline text-xs font-medium text-muted tabular-nums">
+                      <div className="flex items-center gap-6 sm:gap-12 shrink-0 tabular-nums">
+                        <span className="hidden sm:inline text-xs font-medium text-muted">
                           {person.solved}
                         </span>
-                        <span className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-muted tabular-nums">
-                          <Flame size={11} className="text-orange-500" />
+                        <span className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-muted">
+                          <Flame size={12} strokeWidth={1.5} className="text-orange-500" />
                           <span>{person.streak}d</span>
                         </span>
                         <span
-                          className="w-20 text-right font-mono text-xs font-extrabold text-primary tabular-nums px-2.5 py-1 rounded-lg"
+                          className="w-20 text-right font-mono text-xs font-medium text-primary px-2.5 py-1 rounded-md"
                           style={{
-                            background:
-                              'color-mix(in srgb, var(--ca-accent-solid) 10%, var(--ca-surface-muted))',
+                            background: 'var(--ca-surface-muted)',
                             color: 'var(--ca-accent-solid)',
                           }}
                         >

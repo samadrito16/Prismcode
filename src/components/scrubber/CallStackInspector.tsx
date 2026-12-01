@@ -1,5 +1,5 @@
 import React from 'react';
-import { GitCommit, ArrowRight, CornerDownRight } from 'lucide-react';
+import { GitCommit, CornerDownRight } from 'lucide-react';
 import type { StackFrame } from '../../types/scrubber';
 
 interface CallStackInspectorProps {
@@ -18,9 +18,9 @@ export const CallStackInspector: React.FC<CallStackInspectorProps> = ({
   return (
     <div className="space-y-2 text-xs">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-          <GitCommit size={13} className="text-indigo-400" />
-          <span>Call Stack (Depth: {callStack.length})</span>
+        <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+          <GitCommit size={16} strokeWidth={1.5} className="text-muted" />
+          <span>Call stack (depth: {callStack.length})</span>
         </div>
       </div>
 
@@ -32,36 +32,33 @@ export const CallStackInspector: React.FC<CallStackInspectorProps> = ({
           return (
             <div
               key={`${frame.frameId}_${idx}`}
-              className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 transition shadow-xs ${
-                isTopFrame
-                  ? 'bg-indigo-500/15 border-indigo-500/40 text-primary'
-                  : 'text-muted border-neutral-800'
+              className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                isTopFrame ? 'text-primary' : 'text-muted'
               }`}
               style={{
-                backgroundColor: isTopFrame
-                  ? 'color-mix(in srgb, #6366f1 15%, var(--ca-surface) 85%)'
-                  : 'color-mix(in srgb, var(--ca-surface) 95%, black 5%)',
+                borderColor: isTopFrame ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
+                backgroundColor: isTopFrame ? 'var(--ca-surface-muted)' : 'var(--ca-surface)',
               }}
             >
               <div className="flex items-center gap-2">
                 {isTopFrame ? (
-                  <span className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--ca-accent-solid)' }} />
                 ) : (
-                  <CornerDownRight size={13} className="text-muted ml-1" />
+                  <CornerDownRight size={14} strokeWidth={1.5} className="text-muted ml-1" />
                 )}
-                <span className="font-bold">
+                <span className="font-medium">
                   {frame.funcName}()
                 </span>
                 {isTopFrame && (
-                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm bg-indigo-500/20 text-indigo-300">
-                    Active Frame
+                  <span className="tag-pill">
+                    Active
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 text-[11px]">
+              <div className="flex items-center gap-1 text-xs tabular-nums">
                 <span className="text-muted">line:</span>
-                <span className="font-bold text-primary">{lineToShow}</span>
+                <span className="font-medium text-primary">{lineToShow}</span>
               </div>
             </div>
           );
