@@ -68,7 +68,10 @@ try {
           assert.equal(request.tier, 'small');
           assert.match(request.dynamicMessages[0].content, /UNTRUSTED/);
           judgeCalls++;
-        } else regularCalls++;
+        } else {
+          assert.equal(request.onToken, undefined, 'Concept answers must finish before any provider tokens are sent');
+          regularCalls++;
+        }
         return { text: request.jsonSchema ? JSON.stringify(verdict) : answer,
           provider: 'gemini', model: 'fixture', tier: request.tier,
           inputTokens: 50, outputTokens: 12, cachedInputTokens: 0, reasoningTokens: 0, costMicroUsd: 5 };
@@ -132,13 +135,18 @@ try {
   await concept('What is the best topping for a cake?');
   assert.equal(asked.length, beforePrivate);
   answer = Array.from({ length: 270 }, (_, index) => 'item-' + index).join(' ');
-  const bounded = await concept('Explain the shape of an example tree.', 'Local study summary.');
+  const deltas: string[] = [];
+  const bounded = await executeAiRequest({ ...base, mode: 'concept', prompt: 'Explain the shape of an example tree.',
+    logs: 'Local study summary.', onDelta: chunk => deltas.push(chunk) }, { repo, router });
   assert.ok(bounded.text.split(/\s+/).length <= 250);
+  assert.ok(deltas.length > 0);
+  assert.equal(deltas.join(''), bounded.text);
   const telemetry = await repo.getTelemetrySummary();
   assert.equal(telemetry.cacheHits.semantic_hit, 1);
 
   for (const [question, path] of [
     ['Where can I find my daily challenge?', '/daily-challenges'],
+    ['where can i find dialy challange', '/daily-challenges'],
     ['What are the compiler limits?', '/editor'],
     ['Where is the privacy policy?', '/privacy'],
     ['What is PrismCode?', '/dashboard'],
@@ -150,7 +158,9 @@ try {
   assert.match(executionLimits ?? '', new RegExp(config.dailyExecutionLimitGuest + ' for guests'));
   assert.match(executionLimits ?? '', /midnight UTC/);
   for (const question of ['Who won the world cup?', 'Daily weather forecast?', 'What is the tax rate for stock profits?',
-    'How do I find daily challenges and cook pasta?']) assert.equal(findSiteHelp(question), undefined, question);
+    'How do I find daily challenges and cook pasta?', 'Where are dialy challanges and cooking recipes?']) {
+    assert.equal(findSiteHelp(question), undefined, question);
+  }
   const app = express();
   app.use(express.json(), cookieParser());
   app.use('/api/ai', aiRoutes);
@@ -163,7 +173,7 @@ try {
   const siteHelp = (prompt: string) => fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ prompt }),
   });
-  const guest = await siteHelp('Where can I find my daily challenge?');
+  const guest = await siteHelp('where can i find dialy challange');
   assert.equal(guest.status, 200);
   assert.match(await guest.text(), /event: done.*daily-challenges/s);
   const status = await fetch(url.replace(/site_help$/, 'status')).then(response => response.json());

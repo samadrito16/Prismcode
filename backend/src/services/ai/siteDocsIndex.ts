@@ -16,7 +16,7 @@ const docs: Document[] = [
     queries: ['coding workspace', 'visual scrubber', 'call stack inspector', 'memory heap', 'python trace', 'custom test cases', 'problem notes', 'solutions tab'] },
   { title: 'Learning Paths', path: '/learning-paths', answer: 'Learning Paths arrange practice problems into structured modules with guided ordering and completion progress tracking.',
     queries: ['learning paths', 'start a study path', 'guided curriculum', 'next module', 'dsa roadmap'] },
-  { title: 'Daily Challenges', path: '/daily-challenges', answer: 'Daily Challenges shows today’s assigned coding problem, your active solving streak, and your past daily challenge history.',
+  { title: 'Daily Challenges', path: '/daily-challenges', answer: 'Select Daily Challenges from the Practice menu or the Dashboard to find today’s coding problem, your solving streak, and past daily challenges.',
     queries: ['daily challenge', 'today coding problem', 'daily history', 'daily streak', 'problem of the day'] },
   { title: 'My Progress & Spaced Repetition', path: '/progress', answer: 'Open Progress for topic mastery breakdowns, practice analytics, achievement badges, and spaced repetition. Review intervals grow from 3 to 7 to 21 days after successful reviews.',
     queries: ['my progress', 'progress tracking', 'activity history', 'spaced repetition', 'spaced review', 'topic mastery', 'review intervals', 'analytics', 'leitner box'] },
@@ -69,6 +69,31 @@ function cosine(a: Set<string>, b: Set<string>) {
   for (const word of a) if (b.has(word)) shared++;
   return shared / Math.sqrt(a.size * b.size || 1);
 }
+
+function isOneEditAway(word: string, candidate: string): boolean {
+  if (Math.min(word.length, candidate.length) < 4 || Math.abs(word.length - candidate.length) > 1) return false;
+  const first = [...word].findIndex((letter, index) => letter !== candidate[index]);
+  if (first === -1) return candidate.length === word.length + 1;
+  if (word.length < candidate.length) return word.slice(first) === candidate.slice(first + 1);
+  if (word.length > candidate.length) return word.slice(first + 1) === candidate.slice(first);
+  return word.slice(first + 1) === candidate.slice(first + 1)
+    || (word[first] === candidate[first + 1] && word[first + 1] === candidate[first]
+      && word.slice(first + 2) === candidate.slice(first + 2));
+}
+
+function isTypoMatch(input: Set<string>, alias: Set<string>): boolean {
+  if (input.size !== alias.size) return false;
+  const unmatched = [...input].filter(word => !alias.has(word));
+  const candidates = [...alias].filter(word => !input.has(word));
+  if (!unmatched.length || (input.size === 1 && unmatched[0].length < 6)) return false;
+  // Each misspelled word must map to a distinct word in the alias.
+  return unmatched.every(word => {
+    const matches = candidates.filter(candidate => isOneEditAway(word, candidate));
+    if (matches.length !== 1) return false;
+    candidates.splice(candidates.indexOf(matches[0]), 1);
+    return true;
+  });
+}
 const index = docs.map(doc => ({
   doc,
   queries: doc.queries.map(query => ({ exact: phraseWords(query).join(' '), vector: embed(query) })),
@@ -85,6 +110,7 @@ export function findSiteHelp(question: string): Pick<Document, 'title' | 'path' 
   const matches = index.map(entry => {
     const queryScore = Math.max(...entry.queries.map(alias => {
       if (exact === alias.exact) return 2;
+      if (isTypoMatch(input, alias.vector)) return 0.8;
       if (!input.size || ![...alias.vector].some(word => input.has(word))) return 0;
       const overlap = [...input].filter(word => alias.vector.has(word)).length / input.size;
       return overlap >= 0.52 ? cosine(input, alias.vector) + 0.04 * cosine(input, entry.related) : 0;

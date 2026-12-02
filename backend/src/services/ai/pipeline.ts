@@ -655,7 +655,9 @@ export async function executeAiRequest(
             credits: { limit: reservation.limit, used: reservation.used, remaining: reservation.remaining } };
         }
       }
-      const canStreamLive = Boolean(input.onDelta) && !workspaceFix && !editorPatch && !proposesEdits && !gatedHint;
+      // Let provider failover retry an entire concept answer before exposing any of it.
+      const canStreamLive = Boolean(input.onDelta) && facts.mode !== 'concept'
+        && !workspaceFix && !editorPatch && !proposesEdits && !gatedHint;
       let streamedLive = false;
       async function generate(nextTier: typeof tier, retry?: string) {
         const allowTokenStream = canStreamLive && !retry;

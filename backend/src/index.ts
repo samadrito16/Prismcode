@@ -121,7 +121,9 @@ if (config.isProduction) {
   // The start command runs from backend/, while Vite writes the UI build to
   // the repository-root dist/ directory. Resolve from this module so the path
   // is stable regardless of the process working directory.
-  const frontendDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
+  const frontendDist = process.env.FRONTEND_DIST
+    ? path.resolve(process.env.FRONTEND_DIST)
+    : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
   app.use(express.static(frontendDist));
   app.get('*', (req, res, next) => {
     if (req.path === '/api' || req.path.startsWith('/api/')) return next();

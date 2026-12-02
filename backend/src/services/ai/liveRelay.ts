@@ -385,7 +385,11 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
           (request.sharePage !== false || request.debriefScope) ? buildSanitizedProblemBrief(request.problemId) ?? '' : '',
         ].join('\n'),
       },
-      callbacks: { onmessage: onProviderMessage, onerror: liveUnavailable, onclose: liveUnavailable },
+      callbacks: {
+        onmessage: onProviderMessage,
+        onerror: () => providerDisconnected('socket error'),
+        onclose: event => providerDisconnected(`close code ${event.code}`),
+      },
     });
     if (ended) provider.close();
     else await startWhenReady();
@@ -396,5 +400,13 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
     } else {
       finish(1011, 'LIVE_UNAVAILABLE', 'The Live Coach connection could not be started.');
     }
+  }
+
+  function providerDisconnected(detail: string) {
+    if (ended) return;
+    console.warn(`[Live Coach] Gemini ${model} disconnected ${ready ? 'during the call' : 'during setup'} (${detail}).`);
+    finish(1011, 'LIVE_UNAVAILABLE', ready
+      ? 'The Live Coach connection ended.'
+      : 'Live Coach could not connect to Gemini. Try again in a moment.');
   }
 }
