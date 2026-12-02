@@ -38,6 +38,7 @@ import { requestExecutionTrace } from '../services';
 import type { ExecutionTraceResult } from '../types/scrubber';
 import { TracePanel } from '../components/scrubber/TracePanel';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { useLivePageContext } from '../hooks/useLivePageContext';
 import { useAi } from '../context/AiContext';
 import CollectionPicker from '../components/CollectionPicker';
 import EditorSettingsPopover from '../components/EditorSettingsPopover';
@@ -199,7 +200,7 @@ function WorkspaceSession({
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId') || searchParams.get('contest');
   const isContestMode = Boolean(contestId);
-  const { isProctoredRoute } = useAi();
+  const { isProctoredRoute, liveCoach } = useAi();
   const hasAiCoach = !isProctoredRoute && (problem.owner === 'practice' || problem.owner === 'daily');
   const [isFullscreenActive, setIsFullscreenActive] = useState<boolean>(() => isAppFullscreen());
   const [fullscreenExits, setFullscreenExits] = useState<number>(() => {
@@ -282,6 +283,11 @@ function WorkspaceSession({
   const [runnerState, setRunnerState] = useState<RunnerState>('idle');
   const [runnerAction, setRunnerAction] = useState<RunnerAction>('run');
   const [executionResult, setExecutionResult] = useState<ExecutionResponse | null>(null);
+  useLivePageContext({
+    problemId: problem.id, title: problem.title, language, code,
+    result: executionResult && runnerState === 'completed'
+      ? `${executionResult.verdict} · ${executionResult.totalPassed}/${executionResult.totalTests} cases passed` : undefined,
+  });
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
   const [traceResult, setTraceResult] = useState<ExecutionTraceResult | null>(null);
@@ -956,6 +962,8 @@ function WorkspaceSession({
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            {hasAiCoach && <button type="button" className="btn-secondary whitespace-nowrap text-xs"
+              aria-haspopup="dialog" onClick={() => liveCoach.show({ problemId: problem.id })}>Talk Live</button>}
             {problemPager}
             <button
               type="button"

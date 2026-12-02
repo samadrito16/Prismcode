@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { LoaderCircle, MessageSquare } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import { streamCoach, type CoachRequest, type CoachResult } from '../../services/aiService';
 import ConfirmDialog from '../ui/ConfirmDialog';
@@ -97,9 +97,29 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
           disabled={busy || !canUseMode(mode, scorecard)} onClick={() => void ask(action)}>{action.label}</button>)}
         {busy && <button type="button" className="btn-secondary text-xs" onClick={() => request.current?.abort()}>Stop</button>}
       </div>
-      {busy && !draft && <p role="status" className="text-xs text-muted">Preparing a response…</p>}
+      {busy && !draft && (
+        <p role="status" className="inline-flex items-center gap-2 text-xs text-muted">
+          <LoaderCircle size={14} className="animate-spin shrink-0" />
+          <span>Thinking</span>
+          <span className="inline-flex items-center gap-1" aria-hidden="true">
+            <span className="h-1 w-1 rounded-full bg-current animate-pulse" />
+            <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:150ms]" />
+            <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:300ms]" />
+          </span>
+        </p>
+      )}
       {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
-      {(response?.text || draft) && <AiMarkdown text={response?.text ?? draft} />}
+      {(response?.text || draft) && (
+        <div className="space-y-1.5">
+          <AiMarkdown text={response?.text ?? draft} />
+          {busy && draft && !response && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+              <span className="inline-block h-3 w-1.5 rounded-xs bg-current animate-pulse" aria-hidden="true" />
+              <span>Generating…</span>
+            </span>
+          )}
+        </div>
+      )}
       {Boolean(response?.maskedSecrets.length) && <p className="text-xs text-muted">Sensitive data was masked.</p>}
       {edit && <button type="button" className="btn-secondary text-xs" onClick={() => setPreview(true)}>Preview suggested diff</button>}
       <ConfirmDialog open={preview} title="Review suggested edit" confirmLabel={canApply ? 'Apply edit' : 'Close'}

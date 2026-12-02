@@ -15,6 +15,7 @@ import { db } from '../db/database.js';
 import { AI_MODES, type AiMode, type HintLevel } from '../services/ai/types.js';
 import { config } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { createLiveTicket, liveAvailability, liveRequestSchema } from '../services/ai/liveAccess.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -92,12 +93,14 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
     const periodStart = currentBillingPeriodStart();
     const quota = await repo.getQuota(facts.userId, periodStart, creditLimit);
     const flags = await repo.getRuntimeFlags();
+    const spend = await repo.getTodaySpendMicroUsd();
 
     res.json({
       constitutionVersion: CONSTITUTION_VERSION,
       globalEnabled: config.ai.enabled && flags.globalEnabled,
       liveAvailable: config.ai.enabled && flags.globalEnabled && defaultModelRouter.hasAnyConfiguredProvider()
-        && (await repo.getTodaySpendMicroUsd()) < flags.dailySpendCapMicroUsd,
+        && spend < flags.dailySpendCapMicroUsd,
+      liveCoach: liveAvailability(flags, spend),
       disabledModes: flags.disabledModes,
       plan: facts.userPlan,
       isAuthenticated: facts.isAuthenticated,
@@ -112,6 +115,14 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
     });
   } catch (err) {
     next(err);
+  }
+});
+
+router.post('/live/session', aiMinuteLimiter, async (req, res, next) => {
+  try {
+    res.status(201).json(await createLiveTicket(req.user, liveRequestSchema.parse(req.body), req.sessionRecord?.id));
+  } catch (error) {
+    next(error);
   }
 });
 
@@ -215,7 +226,7 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const modeParam = req.params.mode as AiMode;
-      if (!VALID_MODES.has(modeParam)) {
+      if (!VALID_MODES.has(modeParam) || modeParam === 'live_coach') {
         res.status(404).json({
           error: { code: 'UNKNOWN_AI_MODE', message: `Unsupported AI mode '${req.params.mode}'.` },
         });
@@ -290,6 +301,14 @@ router.post(
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         if (!res.writableEnded) res.end();
+        return;
+      }
+      if (res.headersSent) {
+        if (!res.writableEnded) {
+          const message = err instanceof Error && err.message ? err.message : 'AI coaching is temporarily unavailable.';
+          res.write(`event: error\ndata: ${JSON.stringify({ message })}\n\n`);
+          res.end();
+        }
         return;
       }
       if (err instanceof z.ZodError) {

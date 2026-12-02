@@ -20,6 +20,7 @@ import { editorialsService } from '../../services/editorialsService';
 import type { ProblemEditorial } from '../../types';
 import TimeAllocationChart from './TimeAllocationChart';
 import { FocusedAiCoach } from '../ai/FocusedAiCoach';
+import { LiveDebriefButton } from '../ai/LiveDebriefButton';
 import { apiRequest } from '../../lib/api';
 
 interface InterviewScorecardViewProps {
@@ -107,6 +108,13 @@ export default function InterviewScorecardView({
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-8 animate-in fade-in duration-300">
       {confirmedRound === round.id && <div className="panel-card p-4">
+        <LiveDebriefButton scope={{ roundId: round.id }} page={{
+          title: 'Interview scorecard',
+          result: JSON.stringify({
+            problems: [round.problem1.title, round.problem2.title], allocation: scorecard.timeAllocation,
+            correctness: scorecard.correctness, efficiency: scorecard.efficiency,
+          }),
+        }} />
         <FocusedAiCoach mode="debrief" title="AI Performance Debrief" scope={{ roundId: round.id }}
           code={[round.problem1State, round.problem2State].flatMap((state, index) => state.latestSubmission
             ? ['Problem ' + (index + 1) + ' (' + state.latestSubmission.language + ')\n' + state.latestSubmission.code.slice(0, 4500)]

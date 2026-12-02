@@ -63,6 +63,8 @@ Explain missed edge cases, time-allocation bottlenecks, complexity improvements,
 Answer general computer science, DSA, language, or system design concept questions clearly in 250 words or fewer with one concrete, self-contained example.
 Stay strictly within programming and technical learning; end with one practical next step.`,
 
+  live_coach: `MODE MODULE [live_coach]:
+Provide concise spoken coaching using the Live Coach rules.`,
   site_help: `MODE MODULE [site_help]:
 Answer questions about how PrismCode works (workspaces, execution engines, credits, spaced repetition, proctored rules, learning paths) using ONLY the provided retrieved PrismCode documentation.
 If the retrieved docs do not cover a question, say "I'm not sure based on PrismCode's documentation" rather than guessing.`,

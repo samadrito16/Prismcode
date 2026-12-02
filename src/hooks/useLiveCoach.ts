@@ -1,0 +1,305 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { apiRequest } from '../lib/api';
+import { LiveMediaClient } from '../lib/ai/liveMediaClient';
+import type { LiveCoachVoice } from '../types';
+
+export type LiveDebriefScope = { roundId: string } | { assessmentId: string; completionReceipt: string } | { contestId: string };
+export interface LivePageContext {
+  problemId?: string;
+  title?: string;
+  language?: string;
+  code?: string;
+  result?: string;
+}
+interface LaunchOptions {
+  problemId?: string;
+  debriefScope?: LiveDebriefScope;
+  page?: LivePageContext;
+}
+interface Launch extends LaunchOptions {
+  route: string;
+  userId?: string;
+}
+interface Billing {
+  creditsUsedInSession: number;
+  creditsRemaining: number;
+  currentRatePerMin: number;
+}
+interface Caption {
+  role: 'user' | 'assistant';
+  text: string;
+  finished: boolean;
+  timestamp: number;
+}
+type ServerEvent =
+  | { type: 'ready'; voice: LiveCoachVoice; maxSessionSeconds: number }
+  | ({ type: 'billing_tick' } & Billing)
+  | { type: 'error'; message: string }
+  | { type: 'audio'; data: string }
+  | { type: 'caption'; role: Caption['role']; text: string; finished?: boolean }
+  | { type: 'interrupted' | 'turn_complete' };
+interface Connection {
+  abort: AbortController;
+  media: LiveMediaClient;
+  socket?: WebSocket;
+  ready: boolean;
+  screenPaid: boolean;
+  screenPending: boolean;
+  closeMessage?: string;
+}
+
+const pageTitles: Record<string, string> = {
+  dashboard: 'Dashboard', problems: 'Problem catalog', mastery: 'Pattern Mastery', review: 'Code Review',
+  progress: 'Progress', 'learning-paths': 'Learning Paths', 'daily-challenges': 'Daily Challenges',
+  year: 'Year Planner', editor: 'Code editor', 'role-specific': 'Role-specific practice',
+  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub', placement: 'Placement hub',
+};
+
+export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, onEnd }: {
+  route: string;
+  routeLocked: boolean;
+  accountLocked: boolean;
+  userId?: string;
+  voice: LiveCoachVoice;
+  onEnd: () => void;
+}) {
+  const connection = useRef<Connection>();
+  const endCallback = useRef(onEnd);
+  endCallback.current = onEnd;
+  const [launch, setLaunch] = useState<Launch>();
+  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'connecting' | 'ready'>('idle');
+  const [message, setMessage] = useState('');
+  const [billing, setBilling] = useState<Billing>();
+  const [currentVoice, setCurrentVoice] = useState<LiveCoachVoice>();
+  const [expiresAt, setExpiresAt] = useState<number>();
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const [screen, setScreen] = useState<MediaStream>();
+  const [screenPending, setScreenPending] = useState(false);
+  const [sharePage, setSharePage] = useState(true);
+  const [pageContext, setPageContext] = useState<{ route: string; data: LivePageContext }>();
+  const lastPageSend = useRef<{ payload: string; time: number }>();
+
+  const disposeConnection = useCallback(() => {
+    const active = connection.current;
+    if (!active) return false;
+    connection.current = undefined;
+    active.abort.abort();
+    active.media.dispose();
+    active.socket?.close();
+    return active.ready;
+  }, []);
+
+  const stop = useCallback((reason = '') => {
+    const wasReady = disposeConnection();
+    lastPageSend.current = undefined;
+    setPhase('idle');
+    setMessage(reason);
+    setBilling(undefined);
+    setCurrentVoice(undefined);
+    setExpiresAt(undefined);
+    setCaptions([]);
+    setPageContext(undefined);
+    setLaunch(previous => previous?.page ? { ...previous, page: undefined } : previous);
+    setMuted(false);
+    setMicLevel(0);
+    setScreen(undefined);
+    setScreenPending(false);
+    if (wasReady) endCallback.current();
+  }, [disposeConnection]);
+
+  // The same route can host a completed scorecard or an active attempt. Only an explicit
+  // debrief launch can open on the former, and its scope is verified again on the server.
+  const hasDebriefScope = Boolean(launch?.debriefScope && launch.route === route);
+  const locked = (accountLocked || routeLocked) && !hasDebriefScope;
+  useLayoutEffect(() => {
+    if (launch && (locked || launch.userId !== userId || (launch.debriefScope && launch.route !== route))) {
+      stop();
+      setOpen(false);
+      setLaunch(undefined);
+    }
+  }, [launch, locked, route, stop, userId]);
+  useEffect(() => () => { disposeConnection(); }, [disposeConnection]);
+
+  const show = (options: LaunchOptions = {}) => {
+    if ((routeLocked || accountLocked) && !options.debriefScope) return;
+    if (connection.current && (options.debriefScope || launch?.debriefScope)
+        && (options.problemId !== launch?.problemId
+          || JSON.stringify(options.debriefScope) !== JSON.stringify(launch?.debriefScope))) stop();
+    if (!connection.current) {
+      setLaunch({ ...options, route, userId });
+      setMessage('');
+    }
+    setOpen(true);
+  };
+
+  function send(payload: object): boolean {
+    const active = connection.current;
+    if (!active?.ready || active.socket?.readyState !== WebSocket.OPEN || active.socket.bufferedAmount > 512 * 1024) {
+      return false;
+    }
+    active.socket.send(JSON.stringify(payload));
+    return true;
+  }
+
+  async function start() {
+    if (connection.current || !launch || locked || !userId) return;
+    setMessage('');
+    let media: LiveMediaClient;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+        throw new Error('Live Coach needs microphone support over a secure connection.');
+      }
+      media = new LiveMediaClient();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The microphone could not be initialized.');
+      return;
+    }
+    const active: Connection = { abort: new AbortController(), media, ready: false, screenPaid: false, screenPending: false };
+    connection.current = active;
+    setPhase('connecting');
+    try {
+      await media.startMic((data, rms) => {
+        if (connection.current === active && send({ type: 'audio', data })) setMicLevel(rms);
+      });
+      if (connection.current !== active) return;
+      const problemId = launch.route === route ? launch.problemId
+        ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
+      const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
+        method: 'POST', body: JSON.stringify({ voice, problemId, sharePage, debriefScope: launch.debriefScope }),
+        signal: active.abort.signal, silent: true,
+      });
+      if (connection.current !== active) return;
+      const base = import.meta.env.VITE_API_BASE_URL || '/api';
+      const url = new URL(base.replace(/\/$/, '') + '/ai/live', window.location.href);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(url, ['prismcode-live', 'ticket.' + token]);
+      active.socket = socket;
+      socket.onmessage = event => {
+        if (connection.current !== active || typeof event.data !== 'string') return;
+        const data = JSON.parse(event.data) as ServerEvent;
+        switch (data.type) {
+          case 'billing_tick':
+            active.screenPaid = data.currentRatePerMin === 2;
+            setBilling(data);
+            break;
+          case 'ready':
+            active.ready = true;
+            setPhase('ready');
+            setCurrentVoice(data.voice);
+            setExpiresAt(Date.now() + data.maxSessionSeconds * 1000);
+            break;
+          case 'audio':
+            media.play(data.data);
+            break;
+          case 'interrupted':
+            media.interrupt();
+            setCaptions(previous => previous.map(turn => turn.finished ? turn : { ...turn, finished: true }));
+            break;
+          case 'turn_complete':
+            setCaptions(previous => previous.map(turn => turn.finished ? turn : { ...turn, finished: true }));
+            break;
+          case 'caption':
+            if (data.text) setCaptions(previous => {
+              const openIndex = previous.findIndex(turn => !turn.finished && turn.role === data.role);
+              if (openIndex < 0) {
+                return [...previous.slice(-119), {
+                  role: data.role, text: data.text, timestamp: Date.now(), finished: Boolean(data.finished),
+                }];
+              }
+              const turn = previous[openIndex];
+              return previous.map((item, index) => index === openIndex
+                ? { ...turn, text: (turn.text + data.text).slice(-8192), finished: Boolean(data.finished) } : item);
+            });
+            break;
+          case 'error':
+            active.closeMessage = data.message;
+            media.interrupt();
+            break;
+        }
+      };
+      socket.onclose = () => {
+        if (connection.current === active) {
+          stop(active.closeMessage || 'Live Coach disconnected.');
+          setOpen(true);
+        }
+      };
+    } catch (error) {
+      if (connection.current !== active) return;
+      stop(error instanceof DOMException && error.name === 'NotAllowedError'
+        ? 'Microphone permission was denied.'
+        : error instanceof Error ? error.message : 'Live Coach could not start.');
+    }
+  }
+
+  useEffect(() => {
+    if (phase !== 'ready' || locked) return;
+    const data = launch?.debriefScope
+      ? { problemId: launch.problemId, ...launch.page }
+      : pageContext?.route === route ? pageContext.data : { title: pageTitles[route.split(/[/?]/)[1]] ?? 'PrismCode' };
+    const payload = JSON.stringify({
+      type: 'context_update', problemId: data.problemId,
+      ...(sharePage || launch?.debriefScope ? data : {}),
+    });
+    if (payload === lastPageSend.current?.payload) return;
+    const timer = window.setTimeout(() => {
+      if (send(JSON.parse(payload))) lastPageSend.current = { payload, time: Date.now() };
+    }, Math.max(0, 1050 - (Date.now() - (lastPageSend.current?.time ?? 0))));
+    return () => window.clearTimeout(timer);
+  }, [phase, locked, launch, pageContext, route, sharePage]);
+
+  const setPage = useCallback((pageRoute: string, data: LivePageContext) => {
+    setPageContext({ route: pageRoute, data });
+  }, []);
+
+  function toggleMute() {
+    if (!connection.current?.ready) return;
+    connection.current.media.setMuted(!muted);
+    if (!muted) send({ type: 'audio_end' });
+    setMuted(!muted);
+    setMicLevel(0);
+  }
+
+  async function toggleScreen() {
+    const active = connection.current;
+    if (!active?.ready || active.screenPending) return;
+    const endScreen = () => {
+      if (connection.current !== active) return;
+      active.media.stopScreen();
+      active.screenPaid = false;
+      if (!send({ type: 'screen_state', active: false })) stop('The screen-share state could not be updated.');
+      setScreen(undefined);
+    };
+    if (screen) return endScreen();
+    try {
+      if (!navigator.mediaDevices.getDisplayMedia) throw new Error('Screen sharing is unavailable in this browser.');
+      active.screenPending = true;
+      setScreenPending(true);
+      setMessage('');
+      const stream = await active.media.startScreen(data => active.screenPaid && send({ type: 'video', data }), endScreen);
+      if (connection.current !== active || !stream) return;
+      if (!send({ type: 'screen_state', active: true })) return endScreen();
+      setScreen(stream);
+    } catch (error) {
+      if (connection.current !== active) return;
+      setMessage(error instanceof DOMException && error.name === 'NotAllowedError'
+        ? 'Screen sharing was cancelled or denied.'
+        : error instanceof Error ? error.message : 'Screen sharing could not start.');
+    } finally {
+      if (connection.current === active) {
+        active.screenPending = false;
+        setScreenPending(false);
+      }
+    }
+  }
+
+  return {
+    open, show, collapse: () => setOpen(false), reopen: () => setOpen(true), start, stop,
+    phase, message, billing, voice: currentVoice ?? voice, expiresAt, captions, muted, micLevel,
+    screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage,
+    locked, debrief: Boolean(launch?.debriefScope),
+    sendText: (text: string) => send({ type: 'text', text }),
+  };
+}

@@ -1,0 +1,17 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAi } from '../context/AiContext';
+import type { LivePageContext } from './useLiveCoach';
+
+export function useLivePageContext({ problemId, title, language, code, result }: LivePageContext) {
+  const { pathname, search } = useLocation();
+  const { liveCoach: { setPage, phase, open }, isProctoredRoute } = useAi();
+  useEffect(() => {
+    if (isProctoredRoute || (!open && phase === 'idle')) return;
+    setPage(pathname + search, {
+      problemId, title: title?.slice(0, 180), language: language?.slice(0, 40),
+      code: phase === 'idle' ? undefined : code?.slice(0, 16_000),
+      result: phase === 'idle' ? undefined : result?.slice(0, 4096),
+    });
+  }, [setPage, pathname, search, isProctoredRoute, open, phase, problemId, title, language, code, result]);
+}

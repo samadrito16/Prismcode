@@ -69,9 +69,10 @@ export const config = {
     anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
     models: {
       gemini: {
-        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.1-flash-lite',
-        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.6-flash',
-        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.6-flash',
+        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.5-flash-lite',
+        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
+        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
+        live: process.env.AI_GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-preview-12-2025',
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },
       anthropic: {
@@ -79,6 +80,12 @@ export const config = {
         mid: process.env.AI_ANTHROPIC_MID_MODEL || 'claude-sonnet-4-5',
         frontier: process.env.AI_ANTHROPIC_FRONTIER_MODEL || 'claude-opus-4-5',
       },
+    },
+    live: {
+      enabled: process.env.AI_LIVE_ENABLED !== 'false',
+      defaultVoice: 'Aoede' as const,
+      allowedVoices: ['Aoede', 'Puck', 'Charon', 'Kore', 'Fenrir'] as const,
+      maxSessionSeconds: Math.min(1800, Math.max(1, Number(process.env.AI_LIVE_MAX_SESSION_SECONDS) || 1800)),
     },
     dailySpendCapMicroUsd: parseInt(process.env.AI_DAILY_SPEND_CAP_MICRO_USD || '25000000', 10),
     monthlyCredits: {

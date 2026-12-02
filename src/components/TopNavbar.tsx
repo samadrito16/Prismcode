@@ -38,7 +38,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const location = useLocation();
   const { openCommandPalette } = useUi();
   const { user } = useAuth();
-  const { drawerAvailable, openDrawer } = useAi();
+  const { drawerAvailable, openDrawer, liveCoach } = useAi();
   const { theme, setTheme } = useApp();
 
   const [openMenu, setOpenMenu] = useState<NavDropdown>(null);
@@ -478,6 +478,8 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
 
         {/* Right Side: AI Drawer, Search, Theme, Settings & Account */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {drawerAvailable && <button type="button" className="btn-secondary hidden text-xs sm:inline-flex"
+            aria-haspopup="dialog" onClick={() => liveCoach.show()}>Live Coach</button>}
           {drawerAvailable && (
             <button
               type="button"

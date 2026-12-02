@@ -20,6 +20,7 @@ import FileDiffViewer from '../components/review/FileDiffViewer';
 import ReviewTestPanel from '../components/review/ReviewTestPanel';
 import HintLadder from '../components/review/HintLadder';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { useLivePageContext } from '../hooks/useLivePageContext';
 
 export default function ReviewStudio() {
   const { slug } = useParams<{ slug: string }>();
@@ -56,6 +57,11 @@ export default function ReviewStudio() {
   const [coachProgressVersion, setCoachProgressVersion] = useState(0);
   const [runError, setRunError] = useState<string | null>(null);
   const autoRanSlugRef = useRef<string | null>(null);
+  useLivePageContext({
+    problemId: scenario?.id, title: scenario?.title, language: scenario?.testSuite?.runtimeLanguage,
+    code: editedFiles[activeFilename],
+    result: testResults.length ? `${testResults.filter(test => test.passed).length}/${testResults.length} checks passed` : undefined,
+  });
 
   // Sync local editor buffers when navigating between scenarios
   useEffect(() => {

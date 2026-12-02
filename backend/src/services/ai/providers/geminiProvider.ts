@@ -36,8 +36,12 @@ export class GeminiProvider implements AiProvider {
     return this.client;
   }
 
-  private resolveModel(tier: ModelTier): string {
-    return config.ai.models.gemini[tier];
+  private resolveModels(tier: ModelTier): string[] {
+    const primary = config.ai.models.gemini[tier];
+    const fallbacks = tier === 'frontier'
+      ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+      : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+    return [...new Set([primary, ...fallbacks].filter(Boolean))];
   }
 
   private cachedPrefix(client: GoogleGenAI, model: string, instruction: string): PrefixCacheEntry | undefined {
@@ -80,7 +84,7 @@ export class GeminiProvider implements AiProvider {
 
   public async generate(params: GenerateParams): Promise<GenerateResult> {
     const client = this.getClient();
-    const model = this.resolveModel(params.tier);
+    const candidates = this.resolveModels(params.tier);
 
     const systemParts = [params.systemStaticPrefix];
     if (params.problemStaticContext) {
@@ -96,93 +100,121 @@ export class GeminiProvider implements AiProvider {
       params.reasoningEffort === 'high' ? 2048 : params.reasoningEffort === 'medium' ? 512 : 0;
 
     const systemInstruction = systemParts.join('\n\n');
-    const generationConfig: GenerateContentConfig = {
-      systemInstruction,
-      maxOutputTokens: params.maxOutputTokens,
-      temperature: params.temperature ?? 0.2,
-      abortSignal: params.signal,
-    };
 
-    if (/^(?:models\/)?gemini-3[.-]/.test(model)) {
-      const thinkingLevel = params.reasoningEffort === 'high' ? ThinkingLevel.HIGH
-        : params.reasoningEffort === 'medium' && !model.includes('3.1-pro') ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
-      generationConfig.thinkingConfig = { thinkingLevel };
-      if (params.jsonSchema) {
-        // Gemini draws its internal reasoning and its patch JSON from the same output budget.
-        const reasoningAllowance = thinkingLevel === ThinkingLevel.HIGH ? 3072
-          : thinkingLevel === ThinkingLevel.MEDIUM ? 1536 : 512;
-        generationConfig.maxOutputTokens = params.maxOutputTokens + reasoningAllowance;
-      }
-    } else if (!model.includes('lite')) {
-      generationConfig.thinkingConfig = { thinkingBudget };
-    }
-    if (params.jsonSchema) {
-      generationConfig.responseMimeType = 'application/json';
-      generationConfig.responseJsonSchema = params.jsonSchema;
-    }
-
-    const prefix = params.cacheSystemPrefix && !params.signal?.aborted
-      ? this.cachedPrefix(client, model, systemInstruction) : undefined;
-    const cachedContent = await prefix?.name;
-    const generate = async (generationOptions: GenerateContentConfig) => {
-      const request = { model, contents, config: generationOptions };
-      return params.onToken
-        ? await client.models.generateContentStream(request)
-        : [await client.models.generateContent(request)];
-    };
-    let responses;
-    try {
-      responses = await generate(cachedContent
-        ? { ...generationConfig, systemInstruction: undefined, cachedContent, httpOptions: { apiVersion: 'v1beta' } }
-        : generationConfig);
-    } catch (error) {
-      if (!prefix || !cachedContent || params.signal?.aborted
-        || !(error instanceof ApiError) || ![400, 403, 404].includes(error.status)) throw error;
-      prefix.name = Promise.resolve(undefined);
-      responses = await generate(generationConfig);
-    }
-
-    let fullText = '';
-    let inputTokens = 0;
-    let cachedInputTokens = 0;
-    let outputTokens = 0;
-    let reasoningTokens = 0;
-
-    for await (const chunk of responses) {
+    let lastErr: unknown;
+    for (let idx = 0; idx < candidates.length; idx++) {
+      const model = candidates[idx];
       if (params.signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError');
       }
-      const delta = chunk.text || '';
-      if (delta) {
-        fullText += delta;
-        params.onToken?.(delta);
+
+      const generationConfig: GenerateContentConfig = {
+        systemInstruction,
+        maxOutputTokens: params.maxOutputTokens,
+        temperature: params.temperature ?? 0.2,
+        abortSignal: params.signal,
+      };
+
+      if (/^(?:models\/)?gemini-3[.-]/.test(model)) {
+        const thinkingLevel = params.reasoningEffort === 'high' ? ThinkingLevel.HIGH
+          : params.reasoningEffort === 'medium' && !model.includes('3.1-pro') ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
+        generationConfig.thinkingConfig = { thinkingLevel };
+        // Gemini 3 draws reasoning tokens and visible output from the same output budget.
+        const reasoningAllowance = thinkingLevel === ThinkingLevel.HIGH ? 3072
+          : thinkingLevel === ThinkingLevel.MEDIUM ? 1536 : 512;
+        generationConfig.maxOutputTokens = params.maxOutputTokens + reasoningAllowance;
+      } else if (!model.includes('lite')) {
+        generationConfig.thinkingConfig = { thinkingBudget };
       }
-      const usage = chunk.usageMetadata;
-      if (usage) {
-        inputTokens = usage.promptTokenCount ?? inputTokens;
-        cachedInputTokens = usage.cachedContentTokenCount ?? cachedInputTokens;
-        outputTokens = usage.candidatesTokenCount ?? outputTokens;
-        reasoningTokens = usage.thoughtsTokenCount ?? reasoningTokens;
+      if (params.jsonSchema) {
+        generationConfig.responseMimeType = 'application/json';
+        generationConfig.responseJsonSchema = params.jsonSchema;
+      }
+
+      let emittedAnyToken = false;
+      try {
+        const prefix = params.cacheSystemPrefix && !params.signal?.aborted
+          ? this.cachedPrefix(client, model, systemInstruction) : undefined;
+        const cachedContent = await prefix?.name;
+        const runRequest = async (generationOptions: GenerateContentConfig) => {
+          const request = { model, contents, config: generationOptions };
+          return params.onToken
+            ? await client.models.generateContentStream(request)
+            : [await client.models.generateContent(request)];
+        };
+        let responses;
+        try {
+          responses = await runRequest(cachedContent
+            ? { ...generationConfig, systemInstruction: undefined, cachedContent, httpOptions: { apiVersion: 'v1beta' } }
+            : generationConfig);
+        } catch (error) {
+          if (!prefix || !cachedContent || params.signal?.aborted
+            || !(error instanceof ApiError) || ![400, 403, 404].includes(error.status)) throw error;
+          prefix.name = Promise.resolve(undefined);
+          responses = await runRequest(generationConfig);
+        }
+
+        let fullText = '';
+        let inputTokens = 0;
+        let cachedInputTokens = 0;
+        let outputTokens = 0;
+        let reasoningTokens = 0;
+
+        for await (const chunk of responses) {
+          if (params.signal?.aborted) {
+            throw new DOMException('Aborted', 'AbortError');
+          }
+          const delta = chunk.text || '';
+          if (delta) {
+            emittedAnyToken = true;
+            fullText += delta;
+            params.onToken?.(delta);
+          }
+          const usage = chunk.usageMetadata;
+          if (usage) {
+            inputTokens = usage.promptTokenCount ?? inputTokens;
+            cachedInputTokens = usage.cachedContentTokenCount ?? cachedInputTokens;
+            outputTokens = usage.candidatesTokenCount ?? outputTokens;
+            reasoningTokens = usage.thoughtsTokenCount ?? reasoningTokens;
+          }
+        }
+
+        if (!fullText.trim()) {
+          throw new Error(`Gemini model '${model}' returned an empty response`);
+        }
+
+        return {
+          text: fullText,
+          provider: 'gemini',
+          model,
+          tier: params.tier,
+          inputTokens,
+          cachedInputTokens,
+          outputTokens,
+          reasoningTokens,
+          costMicroUsd: calculateCostMicroUsd(
+            model,
+            inputTokens,
+            cachedInputTokens,
+            outputTokens,
+            reasoningTokens,
+          ),
+        };
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || params.signal?.aborted || emittedAnyToken) {
+          throw err;
+        }
+        lastErr = err;
+        const status = err instanceof ApiError ? err.status : undefined;
+        const retryable = status === undefined || [404, 429, 500, 502, 503, 504].includes(status);
+        if (!retryable || idx === candidates.length - 1) {
+          throw err;
+        }
+        console.warn(`[GeminiProvider] Model '${model}' failed (${status ?? 'error'}), falling back to next candidate.`);
       }
     }
 
-    return {
-      text: fullText,
-      provider: 'gemini',
-      model,
-      tier: params.tier,
-      inputTokens,
-      cachedInputTokens,
-      outputTokens,
-      reasoningTokens,
-      costMicroUsd: calculateCostMicroUsd(
-        model,
-        inputTokens,
-        cachedInputTokens,
-        outputTokens,
-        reasoningTokens,
-      ),
-    };
+    throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
   }
 
   public async embed(text: string, signal?: AbortSignal): Promise<number[]> {

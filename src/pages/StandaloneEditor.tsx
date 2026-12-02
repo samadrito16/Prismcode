@@ -38,6 +38,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EditorLoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
+import { useLivePageContext } from '../hooks/useLivePageContext';
 import { restrictPreviewHtml } from '../lib/isolatedPreview';
 import { attachLocalAutocomplete, LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 
@@ -371,6 +372,7 @@ export default function StandaloneEditor() {
   const [outputSource, setOutputSource] = useState<{ code: string; language: EditorLanguage }>();
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  useLivePageContext({ title: 'Code editor', language, code, result: isRunning ? undefined : output });
   const [activeConsoleTab, setActiveConsoleTab] = useState<'output' | 'input' | 'preview'>('output');
 
   // Client execution engine state

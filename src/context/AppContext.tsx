@@ -13,6 +13,7 @@ import {
 } from '../lib/profileStorage';
 import { getLocalDateKey } from '../lib/progress';
 import { readStorage, writeStorage } from '../lib/storage';
+import { LIVE_COACH_VOICES, type LiveCoachVoice } from '../types';
 import { problemsService, type ResourceStatus } from '../services';
 import {
   applyReviewOutcome,
@@ -48,6 +49,8 @@ export const DEFAULT_ADAPTIVE_MASTERY_PLAN: AdaptiveMasteryPlan = {
 };
 
 interface AppContextValue {
+  liveCoachVoice: LiveCoachVoice;
+  setLiveCoachVoice: (voice: LiveCoachVoice) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   palette: PaletteId;
@@ -148,6 +151,11 @@ function loadStringRecord(key: string): Record<string, string> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [liveCoachVoice, setLiveCoachVoice] = useState<LiveCoachVoice>(() => {
+    const stored = readStorage<unknown>('prismcode-live-voice', 'Aoede');
+    return LIVE_COACH_VOICES.find(voice => voice === stored) ?? 'Aoede';
+  });
+  useEffect(() => writeStorage('prismcode-live-voice', liveCoachVoice), [liveCoachVoice]);
   const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('prismcode-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [palette, setPalette] = useState<PaletteId>(() => {
     const stored = readStorage<unknown>('prismcode-palette', defaultPalette);
@@ -451,6 +459,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     fontFamily,
     setFontFamily,
     fontSize,
+    liveCoachVoice,
+    setLiveCoachVoice,
     setFontSize,
     profile,
     updateProfile,
@@ -475,7 +485,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordSpacedReviewOutcome,
     snoozeSpacedReview,
     dismissSpacedReview,
-  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
+  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

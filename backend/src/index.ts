@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { db } from './db/database.js';
@@ -29,6 +30,7 @@ import { catalogRouter } from './routes/catalogRoutes.js';
 import { adminLearningPathRouter, learningPathRouter } from './routes/learningPathRoutes.js';
 import { CONSTITUTION_VERSION, computeConstitutionSha256 } from './ai/constitution.js';
 import { getAiRepository } from './services/ai/repository.js';
+import { attachLiveAiWebSocketServer } from './services/ai/liveRelay.js';
 
 const app = express();
 
@@ -60,9 +62,9 @@ if (config.behindProxy || config.isProduction) {
 const allowedOrigins = [
   config.frontendUrl,
   process.env.RENDER_EXTERNAL_URL,
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
 ];
+const isAllowedOrigin = (origin: string) => allowedOrigins.includes(origin)
+  || (!config.isProduction && /^http:\/\/(localhost|127\.0\.0\.1):517[3-9]$/.test(origin));
 
 app.use(
   cors({
@@ -72,7 +74,7 @@ app.use(
         // CORS only governs cross-origin browser reads; protected routes still
         // enforce their own session and role checks.
         callback(null, true);
-      } else if (allowedOrigins.includes(origin)) {
+      } else if (isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`Origin '${origin}' not allowed by CORS.`));
@@ -157,7 +159,9 @@ async function bootstrap() {
     const aiRepo = getAiRepository();
     await aiRepo.init();
     await aiRepo.upsertPolicyVersion(CONSTITUTION_VERSION, computeConstitutionSha256());
-    app.listen(config.port, () => {
+    const server = createServer(app);
+    attachLiveAiWebSocketServer(server, isAllowedOrigin);
+    server.listen(config.port, () => {
       console.log(`[PrismCode Backend] Server listening on http://localhost:${config.port}`);
       console.log(`[PrismCode Backend] CORS origin allowed: ${config.frontendUrl}`);
       console.log(`[PrismCode Backend] Execution sandbox: OnlineCompiler.io isolated container`);

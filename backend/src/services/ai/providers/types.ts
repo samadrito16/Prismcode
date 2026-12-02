@@ -55,7 +55,9 @@ const MODEL_RATES: Record<string, TokenRatesUsdPerMillion> = {
   'gemini-2.5-flash': { input: 0.3, cachedRead: 0.075, output: 2.5 },
   'gemini-2.5-pro': { input: 1.25, cachedRead: 0.31, output: 10.0 },
   'gemini-3.1-flash-lite': { input: 0.25, cachedRead: 0.025, output: 1.5 },
+  'gemini-3.5-flash-lite': { input: 0.25, cachedRead: 0.025, output: 1.5 },
   'gemini-3.6-flash': { input: 1.5, cachedRead: 0.15, output: 7.5 },
+  'gemini-3.7-flash': { input: 1.5, cachedRead: 0.15, output: 7.5 },
   'gemini-3.8-flash': { input: 1.5, cachedRead: 0.15, output: 7.5 },
   // Anthropic family
   'claude-haiku-4-5': { input: 0.8, cachedRead: 0.08, output: 4.0 },

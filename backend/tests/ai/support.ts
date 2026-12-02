@@ -32,8 +32,9 @@ Object.assign(process.env, {
 });
 let networkAttempts = 0;
 const blocked = () => { networkAttempts++; throw new Error('AI CI forbids network/provider/compiler requests'); };
+const originalHttpRequest = http.request;
 mock.method(globalThis, 'fetch', blocked);
-mock.method(http, 'request', blocked);
+const httpRequestMock = mock.method(http, 'request', blocked as typeof http.request);
 mock.method(http, 'get', blocked);
 mock.method(https, 'request', blocked);
 mock.method(https, 'get', blocked);
@@ -41,6 +42,14 @@ after(async () => {
   await rm(tempDir, { recursive: true, force: true });
   assert.equal(networkAttempts, 0, 'Even a caught external request fails the offline gate');
 });
+
+export function allowTestLoopbackHttp(port: number) {
+  httpRequestMock.mock.mockImplementation(((options: http.RequestOptions | URL, callback?: (response: http.IncomingMessage) => void) => {
+    const hostname = options?.hostname ?? options?.host;
+    if (hostname !== '127.0.0.1' || Number(options.port) !== port) return blocked();
+    return originalHttpRequest(options, callback);
+  }) as typeof http.request);
+}
 
 export function facts(patch: Partial<ServerFacts> = {}): ServerFacts {
   return {

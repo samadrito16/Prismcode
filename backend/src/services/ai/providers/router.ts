@@ -65,7 +65,7 @@ export class ModelRouter {
           throw err;
         }
         lastErr = err;
-        console.warn(`[ModelRouter] Provider '${provider.name}' failed.`);
+        console.warn(`[ModelRouter] Provider '${provider.name}' failed:`, err?.message || err);
       }
     }
 

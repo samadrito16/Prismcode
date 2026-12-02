@@ -97,6 +97,23 @@ export interface PipelineDeps {
 
 const inFlightRequests = new Map<string, Promise<AiPipelineResult>>();
 
+async function emitTextStream(
+  text: string,
+  onDelta?: (chunk: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!onDelta || !text) return;
+  const tokens = text.match(/\S+\s*|\s+/g) ?? [text];
+  const groupSize = Math.max(1, Math.ceil(tokens.length / 22));
+  for (let i = 0; i < tokens.length; i += groupSize) {
+    if (signal?.aborted) return;
+    onDelta(tokens.slice(i, i + groupSize).join(''));
+    if (i + groupSize < tokens.length) {
+      await new Promise((resolve) => setTimeout(resolve, 12));
+    }
+  }
+}
+
 export function getCreditLimitForFacts(facts: ServerFacts): number {
   if (!facts.isAuthenticated) return config.ai.monthlyCredits.guest;
   return config.ai.monthlyCredits[facts.userPlan] ?? config.ai.monthlyCredits.free;
@@ -309,7 +326,7 @@ export async function executeAiRequest(
     });
     const lockedAfterLookup = activeSessionRefusal();
     if (lockedAfterLookup) return lockedAfterLookup;
-    input.onDelta?.(text);
+    await emitTextStream(text, input.onDelta, input.signal);
     return { ...declineStudio(200, text), ok: true, cacheStatus, maskedSecrets, usageId: usage.id,
       ruleIds: article ? [] : ['N8'], sources: article ? [{ title: article.title, path: article.path }] : undefined };
   }
@@ -494,7 +511,7 @@ export async function executeAiRequest(
       await repo.refundCredits(facts.userId, periodStart, creditCost);
       return lockedAfterLedger;
     }
-    input.onDelta?.(cachedText);
+    await emitTextStream(cachedText, input.onDelta, input.signal);
     return {
       status: 200,
       ok: true,
@@ -526,7 +543,7 @@ export async function executeAiRequest(
     const shared = await existingFlight;
     const locked = activeSessionRefusal();
     if (locked) return locked;
-    if (shared.text) input.onDelta?.(shared.text);
+    if (shared.text) await emitTextStream(shared.text, input.onDelta, input.signal);
     return shared;
   }
 
@@ -594,7 +611,10 @@ export async function executeAiRequest(
       if (semanticEligible) {
         let match: Awaited<ReturnType<typeof verifyConceptMatch>> | undefined;
         try {
-          const vector = await router.embed(conceptQuestion, input.signal);
+          const embedSignal = input.signal
+            ? AbortSignal.any([input.signal, AbortSignal.timeout(1800)])
+            : AbortSignal.timeout(1800);
+          const vector = await router.embed(conceptQuestion, embedSignal);
           if (vector?.length === 1024 && vector.every(Number.isFinite) && vector.some(value => value !== 0)) {
             embedding = vector;
             const candidate = await repo.searchSemanticConceptCache(vector, facts.locale, semanticVersion, CONCEPT_SIMILARITY_THRESHOLD);
@@ -630,12 +650,15 @@ export async function executeAiRequest(
             return lockedAfterCacheHit;
           }
           input.signal?.throwIfAborted();
-          input.onDelta?.(match.answer);
+          await emitTextStream(match.answer, input.onDelta, input.signal);
           return { ...declineStudio(200, match.answer), ok: true, cacheStatus: 'semantic_hit', usageId: usage.id,
             credits: { limit: reservation.limit, used: reservation.used, remaining: reservation.remaining } };
         }
       }
+      const canStreamLive = Boolean(input.onDelta) && !workspaceFix && !editorPatch && !proposesEdits && !gatedHint;
+      let streamedLive = false;
       async function generate(nextTier: typeof tier, retry?: string) {
+        const allowTokenStream = canStreamLive && !retry;
         const generation = await router.generateWithFailover({
           tier: nextTier,
           systemStaticPrefix: built.systemStaticPrefix,
@@ -646,6 +669,15 @@ export async function executeAiRequest(
           reasoningEffort: selectReasoningEffort(facts.mode, nextTier),
           jsonSchema: workspaceFix || editorPatch ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
           signal: input.signal,
+          onToken: allowTokenStream
+            ? (chunk) => {
+                const safe = maskSecretsAndPii(chunk).maskedText;
+                if (safe) {
+                  streamedLive = true;
+                  input.onDelta?.(safe);
+                }
+              }
+            : undefined,
         });
         for (const metric of Object.keys(totals) as Array<keyof typeof totals>) totals[metric] += generation[metric];
         lastGeneration = generation;
@@ -805,8 +837,10 @@ export async function executeAiRequest(
         return lockedBeforeDelivery;
       }
 
-      // Emit only gated text.
-      for (const chunk of finalText.match(/[^\n]{1,180}\n?|\n/g) ?? []) input.onDelta?.(chunk);
+      // Emit only gated text when not already streamed live.
+      if (!streamedLive) {
+        await emitTextStream(finalText, input.onDelta, input.signal);
+      }
       return {
         status: 200,
         ok: true,

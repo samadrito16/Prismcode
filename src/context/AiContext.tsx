@@ -2,8 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { matchPath, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { getCoachStatus, type AiMode, type CoachStatus } from '../services/aiService';
+import { useLiveCoach } from '../hooks/useLiveCoach';
+import { useApp } from './AppContext';
 
 interface AiContextValue {
+  liveCoach: ReturnType<typeof useLiveCoach>;
   status?: CoachStatus;
   statusError: string;
   refreshStatus: (scorecard?: true) => Promise<void>;
@@ -36,6 +39,7 @@ export function isAiProctoredRoute(pathname: string, search: string): boolean {
 export function AiProvider({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { user, status: authStatus } = useAuth();
+  const { liveCoachVoice } = useApp();
   const isProctoredRoute = isAiProctoredRoute(pathname, search);
   const account = authStatus === 'loading' ? undefined : user ? 'user:' + user.id : 'guest';
   const [snapshot, setSnapshot] = useState<{ account: string; status?: CoachStatus; error: string }>();
@@ -81,6 +85,14 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const current = account && snapshot?.account === account ? snapshot : undefined;
   const status = current?.status;
+  const liveCoach = useLiveCoach({
+    route: pathname + search,
+    routeLocked: isProctoredRoute,
+    accountLocked: status?.isProctoredSession === true,
+    userId: user?.id,
+    voice: liveCoachVoice,
+    onEnd: () => void refreshStatus(true),
+  });
   const drawerLocked = isProctoredRoute || status?.isProctoredSession === true;
   const drawerAvailable = Boolean(account) && !drawerLocked;
   useEffect(() => {
@@ -101,7 +113,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const closeDrawer = useCallback(() => setDrawerRequested(false), []);
 
   return <AiContext.Provider value={{
-    status, statusError: current?.error ?? '', refreshStatus, canUseMode, isProctoredRoute,
+    status, statusError: current?.error ?? '', refreshStatus, canUseMode, isProctoredRoute, liveCoach,
     drawerAvailable, drawerOpen: drawerAvailable && drawerRequested, drawerLaunch, openDrawer, closeDrawer,
     toggleDrawer: () => { if (drawerRequested) closeDrawer(); else openDrawer(); },
   }}>{children}</AiContext.Provider>;

@@ -316,8 +316,18 @@ function CoachPanel({
               </> : <span className="text-xs text-muted">Feedback sent.</span>}
             </div>
           </> : turn.error ? <p className="text-sm text-rose-500" role="status">{turn.error}</p> :
-            turn.draft ? <AiMarkdown text={turn.draft} /> :
-            <p className="flex items-center gap-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin" /> {turn.mode === 'fix' ? 'Checking a patch…' : 'Preparing a response…'}</p>}
+            turn.draft ? (
+              <div className="space-y-1.5">
+                <AiMarkdown text={turn.draft} />
+                {busy && (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+                    <span className="inline-block h-3 w-1.5 rounded-xs bg-current animate-pulse" aria-hidden="true" />
+                    <span>Generating…</span>
+                  </span>
+                )}
+              </div>
+            ) :
+            <p className="flex items-center gap-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin" /> <span>{turn.mode === 'fix' ? 'Checking a patch' : 'Thinking'}</span><span className="inline-flex items-center gap-1" aria-hidden="true"><span className="h-1 w-1 rounded-full bg-current animate-pulse" /><span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:150ms]" /><span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:300ms]" /></span></p>}
         </article>
       ))}
       <div ref={endOfChat} />
@@ -330,10 +340,21 @@ function CoachPanel({
       }}>
         <textarea className="w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 text-sm text-primary"
           aria-label="Ask the AI Coach" placeholder="Ask about this problem…" rows={2} maxLength={4096}
-          value={draft} onChange={event => setDraft(event.target.value)} />
-        <div className="flex gap-2">
-          <button className="btn-primary text-xs" type="submit" disabled={busy || disabled(coachMode) || !draft.trim()}><Send size={13} /> Send</button>
-          {busy && <button className="btn-secondary text-xs" type="button" onClick={() => request.current?.abort()}>Stop</button>}
+          value={draft} onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              if (busy || disabled(coachMode) || !draft.trim()) return;
+              void ask(coachMode, draft.trim(), currentLevel);
+              setDraft('');
+            }
+          }} />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex gap-2">
+            <button className="btn-primary text-xs" type="submit" disabled={busy || disabled(coachMode) || !draft.trim()}><Send size={13} /> Send</button>
+            {busy && <button className="btn-secondary text-xs" type="button" onClick={() => request.current?.abort()}>Stop</button>}
+          </div>
+          <span className="text-xs text-muted">Enter to send · Shift+Enter for new line</span>
         </div>
       </form>
       {feedbackError && !flagTurn && <p role="alert" className="text-xs text-rose-500">{feedbackError}</p>}

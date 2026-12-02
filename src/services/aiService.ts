@@ -1,7 +1,8 @@
 import { apiFetch, apiRequest } from '../lib/api';
+import type { LiveCoachVoice } from '../types';
 
 export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific';
-export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help';
+export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach';
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type FeedbackRating = 'up' | 'down' | 'flag';
 export type StudioTask = 'clue' | 'hint' | 'drill' | 'benchmark' | 'patch';
@@ -52,6 +53,7 @@ export interface CoachStatus {
   globalEnabled: boolean;
   isProctoredSession?: boolean;
   liveAvailable: boolean;
+  liveCoach?: { enabled: boolean; voiceCreditPerMinute: number; screenCreditPerMinute: number; allowedVoices: LiveCoachVoice[]; maxSessionSeconds: number };
   disabledModes: Partial<Record<AiMode, boolean>>;
   creditCosts: Record<AiMode, number>;
   credits: { limit: number; used: number; remaining: number };
@@ -95,7 +97,16 @@ export async function streamCoach(
     signal,
     silent: true,
   });
-  if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    const payload = await response.json().catch(() => null) as (CoachResult & { error?: { message?: string } }) | null;
+    if (response.ok && payload && typeof payload.text === 'string') {
+      if (payload.text) onDelta(payload.text);
+      return payload;
+    }
+    throw new Error(payload?.error?.message || payload?.text || 'AI coaching is temporarily unavailable.');
+  }
+  if (!response.body || !contentType.includes('text/event-stream')) {
     throw new Error('The server did not return a coaching stream.');
   }
 
@@ -114,6 +125,10 @@ export async function streamCoach(
         const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim();
         const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
         if (event === 'delta') onDelta((JSON.parse(data) as { text: string }).text);
+        if (event === 'error') {
+          const parsed = JSON.parse(data) as { message?: string };
+          throw new Error(parsed.message || 'AI coaching failed mid-stream. Please try again.');
+        }
         if (event === 'done') return JSON.parse(data) as CoachResult;
         boundary = /\r?\n\r?\n/.exec(buffer);
       }

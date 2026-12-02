@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 import FocusGuardBanner from '../components/interview/FocusGuardBanner';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
+import { LiveDebriefButton } from '../components/ai/LiveDebriefButton';
 import {
   isAppFullscreen,
   requestAppFullscreen,
@@ -602,6 +603,10 @@ export default function ContestArena() {
                     </div>
 
                     {contest.status === 'completed' && <div className="mt-4">
+                      <LiveDebriefButton scope={{ contestId: contest.id }} page={{
+                        problemId: prob.problemId, title: prob.title,
+                        result: userSolve ? `Solved in ${userSolve.elapsedMinutes} minutes.` : 'No solve recorded.',
+                      }} />
                       <FocusedAiCoach mode="debrief" title="Contest Upsolving"
                         scope={{ contestId: contest.id, problemId: prob.problemId }}
                         logs={JSON.stringify({ title: prob.title, difficulty: prob.difficulty, result: userSolve })}

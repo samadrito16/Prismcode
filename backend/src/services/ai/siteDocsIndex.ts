@@ -9,50 +9,56 @@ interface Document {
 }
 
 const docs: Document[] = [
-  { title: 'Overview', path: '/dashboard', answer: snapshot.overview, queries: ['what is prismcode', 'prismcode overview', 'what can i do on prismcode'] },
-  { title: 'Problem Library', path: '/problems', answer: 'Use Problems to search for coding exercises and filter them by topic, difficulty, and completion.',
-    queries: ['find practice problems', 'problem library', 'search coding questions', 'filter exercises'] },
-  { title: 'Learning Paths', path: '/learning-paths', answer: 'Learning Paths arrange practice problems into modules with guided ordering and completion progress.',
-    queries: ['learning paths', 'start a study path', 'guided curriculum', 'next module'] },
-  { title: 'Daily Challenges', path: '/daily-challenges', answer: 'Daily Challenges shows today’s assigned coding problem and your challenge history.',
-    queries: ['daily challenge', 'today coding problem', 'daily history', 'daily streak'] },
-  { title: 'My Progress', path: '/progress', answer: 'Open Progress for topic mastery, recent activity, and spaced review. Review intervals grow from 3 to 7 to 21 days after successful reviews.',
-    queries: ['my progress', 'progress tracking', 'activity history', 'spaced repetition', 'spaced review', 'topic mastery', 'review intervals'] },
-  { title: 'Year Planner', path: '/year', answer: 'Use Year Planner to schedule study habits and practice, view due reviews, and track pattern mastery over time.',
-    queries: ['year planner', 'plan my studies', 'study calendar', 'practice habits', 'weekly focus'] },
-  { title: 'Pattern Mastery', path: '/mastery', answer: 'Pattern Mastery has clue diagnosis, progressive hints, fill-in drills, and coding practice for algorithm patterns.',
-    queries: ['pattern mastery', 'pattern drills', 'fill in drills', 'pattern diagnosis'] },
-  { title: 'Code Editor', path: '/editor', answer: 'Use the standalone Code Editor to write and run your own code. JavaScript and TypeScript use browser workers, Python uses Pyodide, and several compiled languages run on the backend.',
-    queries: ['standalone code editor', 'code editor', 'run my code', 'execution engines', 'python runtime', 'pyodide'] },
+  { title: 'Overview', path: '/dashboard', answer: snapshot.overview, queries: ['what is prismcode', 'prismcode overview', 'what can i do on prismcode', 'dashboard overview', 'platform features'] },
+  { title: 'Problem Library', path: '/problems', answer: 'Use Problems to browse algorithmic coding exercises, filter by topic, difficulty, or spaced-review due status, and open any challenge in the workspace.',
+    queries: ['find practice problems', 'problem library', 'search coding questions', 'filter exercises', 'problems list', 'review due problems'] },
+  { title: 'Coding Workspace & Visual Scrubber', path: '/workspace', answer: 'The Coding Workspace includes a Monaco editor, custom test cases, problem notes, community solutions, AI Coach hints, and the Visual Scrubber for stepping through Python call stacks and memory heap traces.',
+    queries: ['coding workspace', 'visual scrubber', 'call stack inspector', 'memory heap', 'python trace', 'custom test cases', 'problem notes', 'solutions tab'] },
+  { title: 'Learning Paths', path: '/learning-paths', answer: 'Learning Paths arrange practice problems into structured modules with guided ordering and completion progress tracking.',
+    queries: ['learning paths', 'start a study path', 'guided curriculum', 'next module', 'dsa roadmap'] },
+  { title: 'Daily Challenges', path: '/daily-challenges', answer: 'Daily Challenges shows today’s assigned coding problem, your active solving streak, and your past daily challenge history.',
+    queries: ['daily challenge', 'today coding problem', 'daily history', 'daily streak', 'problem of the day'] },
+  { title: 'My Progress & Spaced Repetition', path: '/progress', answer: 'Open Progress for topic mastery breakdowns, practice analytics, achievement badges, and spaced repetition. Review intervals grow from 3 to 7 to 21 days after successful reviews.',
+    queries: ['my progress', 'progress tracking', 'activity history', 'spaced repetition', 'spaced review', 'topic mastery', 'review intervals', 'analytics', 'leitner box'] },
+  { title: 'Year Planner', path: '/year', answer: 'Use Year Planner to map weekly and daily habits, set Q1–Q4 goals, and enable the Adaptive Placement Plan synced with Pattern Mastery.',
+    queries: ['year planner', 'plan my studies', 'study calendar', 'practice habits', 'weekly focus', 'quarter goals', 'adaptive placement plan'] },
+  { title: 'Pattern Mastery', path: '/mastery', answer: 'Pattern Mastery offers clue diagnosis quizzes, progressive locked hints, fill-in-the-blank drills, brute-force comparisons, and coding practice across 25 algorithmic blueprints.',
+    queries: ['pattern mastery', 'pattern drills', 'fill in drills', 'pattern diagnosis', 'algorithmic blueprints', 'clue quiz'] },
+  { title: 'Code Editor', path: '/editor', answer: 'Use the standalone Code Editor to write and run custom code in JavaScript, TypeScript, Python, Java, or C++. JavaScript/TypeScript run in browser workers, Python runs via Pyodide, and compiled languages run in isolated backend sandboxes.',
+    queries: ['standalone code editor', 'code editor', 'run my code', 'execution engines', 'python runtime', 'pyodide', 'supported languages', 'sandbox'] },
   { title: 'Execution Limits', path: '/editor',
     answer: `The daily server execution caps are ${config.dailyExecutionLimitGuest} for guests, ${config.dailyExecutionLimitFree} for Free, ${config.dailyExecutionLimitPro} for Pro, and ${config.dailyExecutionLimitPremium} for Premium. The quota resets at midnight UTC.`,
-    queries: ['execution quota', 'compiler limits', 'code run limit', 'daily runs', 'execution reset'] },
-  { title: 'AI Credits', path: '/dashboard', answer: 'The AI drawer shows your remaining monthly credits. Site Help and reviewed hints are free, and a live Concept Q&A request uses one credit.',
-    queries: ['ai credits', 'ai quota', 'coach credits', 'ai credit reset', 'concept question cost'] },
-  { title: 'Debugging Arena', path: '/review', answer: 'Debugging Arena contains multi-file exercises. Open a scenario to inspect files, get hints, and run its tests.',
-    queries: ['debugging arena', 'review studio', 'find a bug exercise', 'multi file review'] },
-  { title: 'Role-Specific Workspaces', path: '/role-specific', answer: 'Role-Specific Workspaces contain frontend, backend, and SQL projects with task-specific tests.',
-    queries: ['role specific workspace', 'frontend projects', 'backend projects', 'sql pipeline'] },
-  { title: 'Mock Interviews', path: '/interview', answer: 'Start a timed practice interview from the Interview hub. AI coaching is locked during the live round and the debrief becomes available on the submitted scorecard.',
-    queries: ['mock interview', 'interview hub', 'interview debrief', 'interview scorecard'] },
-  { title: 'Placement Mocks', path: '/placement', answer: 'The Placement hub has aptitude, CS, SQL, and résumé practice and timed mock assessments. The mock scorecard unlocks after grading.',
-    queries: ['placement mocks', 'placement practice', 'placement assessment', 'placement scorecard'] },
-  { title: 'Contests', path: '/contests', answer: 'Open Contests to see the schedule and standings. AI coaching is locked during the contest and upsolving is available when the contest ends.',
-    queries: ['contest schedule', 'contest rules', 'contest arena', 'contest upsolve', 'weekly contest', 'proctored rules', 'fair play'] },
-  { title: 'Leaderboard', path: '/leaderboard', answer: 'Open Leaderboard to browse the community rankings.',
-    queries: ['leaderboard', 'community ranking', 'campus cup'] },
-  { title: 'Settings', path: '/settings', answer: 'Open Settings to manage your experience, including theme, profile, and privacy preferences.',
-    queries: ['account settings', 'change theme', 'dark mode', 'profile settings', 'privacy settings'] },
-  { title: 'Privacy Policy', path: '/privacy', answer: 'The Privacy Policy explains information collection and use, cookies and local storage, privacy controls, and data retention.',
+    queries: ['execution quota', 'compiler limits', 'code run limit', 'daily runs', 'execution reset', 'server runs'] },
+  { title: 'AI Coach, Credits & Modes', path: '/dashboard', answer: 'Ask PrismCode AI offers Concept Q&A (uses 1 credit), Site Help (always free), Live Voice Coach for interactive debugging, and problem-scoped AI Coach hints. Your remaining monthly credits appear at the top right of the drawer.',
+    queries: ['ai credits', 'ai quota', 'coach credits', 'ai credit reset', 'concept question cost', 'live coach', 'voice coach', 'concept qa', 'site help', 'ai drawer'] },
+  { title: 'Debugging Arena', path: '/review', answer: 'Debugging Arena contains multi-file buggy repositories. Open a scenario to inspect file diffs, unlock progressive hints, and run the scenario test suite.',
+    queries: ['debugging arena', 'review studio', 'find a bug exercise', 'multi file review', 'file diff viewer'] },
+  { title: 'Role-Specific Workspaces', path: '/role-specific', answer: 'Role-Specific Workspaces provide realistic frontend, backend, and SQL multi-file tasks with automated role-specific test verification.',
+    queries: ['role specific workspace', 'frontend projects', 'backend projects', 'sql pipeline', 'role specific tasks'] },
+  { title: 'Mock Interviews', path: '/interview', answer: 'Start a timed practice interview from the Interview hub. Focus Guard monitors tab switches and AI coaching stays locked during the live round until the scorecard debrief unlocks.',
+    queries: ['mock interview', 'interview hub', 'interview debrief', 'interview scorecard', 'focus guard', 'timed interview'] },
+  { title: 'Placement Mocks', path: '/placement', answer: 'The Placement hub has company-style aptitude, CS fundamentals, SQL, résumé prep, and timed mock assessments with a virtual calculator and post-submission scorecards.',
+    queries: ['placement mocks', 'placement practice', 'placement assessment', 'placement scorecard', 'aptitude', 'cs fundamentals', 'sql practice', 'resume prep', 'virtual calculator'] },
+  { title: 'Contests & Campus Arena', path: '/contests', answer: 'Open Contests for weekend proctored rounds and Campus Arena college standings. AI coaching is locked during live contests and unlocks for upsolving after the round ends.',
+    queries: ['contest schedule', 'contest rules', 'contest arena', 'contest upsolve', 'weekly contest', 'proctored rules', 'fair play', 'campus arena', 'campus cup'] },
+  { title: 'Leaderboard', path: '/leaderboard', answer: 'Open Leaderboard to browse community rankings, top problem solvers, and active streaks.',
+    queries: ['leaderboard', 'community ranking', 'global rankings', 'top coders'] },
+  { title: 'Profile, Certificates & Verification', path: '/profile', answer: 'Open Profile to edit your bio and avatar, unlock verifiable skill badges, claim official certificates from eligible tracks, share credentials to LinkedIn, or preview your public profile link.',
+    queries: ['profile', 'claim certificate', 'certificates', 'verified badge', 'public profile', 'verify certificate', 'linkedin share', 'edit profile', 'avatar'] },
+  { title: 'Account, Sign In & Password Reset', path: '/settings', answer: 'Sign in with email/password or Google and GitHub SSO. If you forgot your password, use Forgot Password on the sign-in screen, or verify your email from Profile and Settings.',
+    queries: ['sign in', 'login', 'google login', 'github login', 'forgot password', 'reset password', 'verify email', 'account login', 'logout'] },
+  { title: 'Settings & Appearance', path: '/settings', answer: 'Open Settings to switch dark/light mode, pick a color palette (Onyx, Frost, Copper, Crimson, Dune), adjust font size and typeface, configure privacy visibility, or link Year Planner.',
+    queries: ['account settings', 'change theme', 'dark mode', 'light mode', 'profile settings', 'privacy settings', 'color palette', 'font size', 'typography'] },
+  { title: 'Privacy Policy', path: '/privacy', answer: 'The Privacy Policy explains information collection and use, cookies and local storage, privacy controls, third-party subprocessors, and data retention.',
     queries: ['privacy policy', 'what data do you collect', 'information collection', 'data retention', 'cookies local storage', 'delete my account', 'privacy rights',
       ...snapshot.policies.privacy] },
-  { title: 'Terms of Service', path: '/terms', answer: 'The Terms of Service covers account rules, fair play, compiler use, and how to contact PrismCode about the terms.',
+  { title: 'Terms of Service', path: '/terms', answer: 'The Terms of Service covers account rules, fair play, compiler use, warranty disclaimers, and how to contact PrismCode about the terms.',
     queries: ['terms of service', 'platform terms', 'account rules', 'legal terms', 'acceptable use', ...snapshot.policies.terms] },
 ];
 
 // Public roadmap descriptions augment the search vocabulary. Reviewed route help supplies the answer.
 const roadmapText = new Map(snapshot.roadmap.map(entry => [entry.path, entry.title + ' ' + entry.description]));
-const stopWords = new Set('a an and are as at can could do does for from how i in is it me my of on or please show that the to use want was what when where which who with would you your prismcode open find about get see view check access explain'.split(' '));
+const stopWords = new Set('a an and are as at can could do does for from how i in is it me my of on or please show that the to use using want was what when where which who with would you your prismcode open find about get see view check access explain tell help page section feature'.split(' '));
 const phraseWords = (text: string) => text.toLowerCase().normalize('NFKC').match(/[a-z0-9]+/g) ?? [];
 function embed(text: string): Set<string> {
   return new Set(phraseWords(text).filter(word => !stopWords.has(word)).map(word =>
@@ -66,6 +72,7 @@ function cosine(a: Set<string>, b: Set<string>) {
 const index = docs.map(doc => ({
   doc,
   queries: doc.queries.map(query => ({ exact: phraseWords(query).join(' '), vector: embed(query) })),
+  keywords: embed(`${doc.title} ${doc.answer}`),
   related: embed(doc.path === '/dashboard' ? snapshot.features.join(' ') : roadmapText.get(doc.path) ?? ''),
 }));
 export const SITE_HELP_REFUSAL = 'I can only help with questions covered by PrismCode’s documentation.';
@@ -76,15 +83,20 @@ export function findSiteHelp(question: string): Pick<Document, 'title' | 'path' 
   const input = embed(question);
   if (!words.length || words.length > 35) return undefined;
   const matches = index.map(entry => {
-    const score = Math.max(...entry.queries.map(alias => {
+    const queryScore = Math.max(...entry.queries.map(alias => {
       if (exact === alias.exact) return 2;
       if (!input.size || ![...alias.vector].some(word => input.has(word))) return 0;
       const overlap = [...input].filter(word => alias.vector.has(word)).length / input.size;
-      return overlap >= 0.66 ? cosine(input, alias.vector) + 0.04 * cosine(input, entry.related) : 0;
+      return overlap >= 0.52 ? cosine(input, alias.vector) + 0.04 * cosine(input, entry.related) : 0;
     }));
-    return { doc: entry.doc, score };
+    const bodyOverlap = input.size ? [...input].filter(word => entry.keywords.has(word)).length / input.size : 0;
+    const keywordScore = bodyOverlap >= 0.55 ? 0.85 * cosine(input, entry.keywords) + 0.04 * cosine(input, entry.related) : 0;
+    return { doc: entry.doc, score: Math.max(queryScore, keywordScore) };
   }).sort((a, b) => b.score - a.score);
-  if (matches[0].score < 0.76 || matches[0].score - matches[1].score < 0.05) return undefined;
+  if (matches[0].score < 0.45) return undefined;
+  if (matches[1] && matches[0].doc.path !== matches[1].doc.path && matches[0].score - matches[1].score < 0.03) {
+    return undefined;
+  }
   const { title, path, answer } = matches[0].doc;
   return { title, path, answer };
 }

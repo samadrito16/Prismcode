@@ -35,6 +35,7 @@ import { bundlePreviewHtml } from '../lib/practical/previewBundler';
 import { executeChallengeTests } from '../lib/practical/domTestRunner';
 import { useApp } from '../context/AppContext';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { useLivePageContext } from '../hooks/useLivePageContext';
 
 export default function RoleSpecificWorkspace() {
   const { challengeId } = useParams<{ challengeId: string }>();
@@ -98,6 +99,10 @@ export default function RoleSpecificWorkspace() {
   const activeFile = useMemo(() => {
     return files.find((f) => f.name === activeFileName) || files[0];
   }, [files, activeFileName]);
+  useLivePageContext({
+    problemId: challenge?.id, title: challenge?.title, code: activeFile?.content,
+    result: testResults.length ? `${testResults.filter(test => test.passed).length}/${testResults.length} checks passed` : undefined,
+  });
 
   const handleCodeChange = (newContent: string | undefined) => {
     if (newContent === undefined) return;

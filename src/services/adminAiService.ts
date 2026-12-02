@@ -2,6 +2,7 @@ import { apiRequest } from '../lib/api';
 import type { AiMode } from './aiService';
 
 export const modeLabels: Record<AiMode, string> = {
+  live_coach: 'Live Coach',
   learn: 'Practice Coach', fix: 'Code Fix', explain_trace: 'Trace Explanation', find_bug: 'Bug Finder',
   repo_fix: 'Repository Fix', mastery: 'Pattern Mastery', role_specific: 'Role-Specific Mentor',
   editor: 'Editor Assistant', placement_practice: 'Placement Practice', debrief: 'Post-Round Debrief',

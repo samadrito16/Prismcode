@@ -5,6 +5,8 @@ import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
 import { useAi } from '../context/AiContext';
 import { GlobalAiDrawer } from './ai/GlobalAiDrawer';
+import { LiveCoachPanel } from './ai/LiveCoachPanel';
+import { LiveCoachFloatingBar } from './ai/LiveCoachFloatingBar';
 import TopNavbar from './TopNavbar';
 import AccountMenu from './AccountMenu';
 import CommandPalette from './CommandPalette';
@@ -210,10 +212,10 @@ export default function Layout() {
 }
 
 function GlobalAiControls() {
-  const { drawerAvailable, drawerOpen, openDrawer } = useAi();
+  const { drawerAvailable, drawerOpen, openDrawer, liveCoach } = useAi();
   const { commandPaletteOpen, closeCommandPalette } = useUi();
   useEffect(() => {
-    if (!drawerAvailable || drawerOpen) return;
+    if (!drawerAvailable || drawerOpen || liveCoach.open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || event.isComposing || !(event.ctrlKey || event.metaKey)
         || !event.shiftKey || event.altKey || event.code !== 'KeyA') return;
@@ -223,7 +225,10 @@ function GlobalAiControls() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerAvailable, drawerOpen, commandPaletteOpen, closeCommandPalette, openDrawer]);
-  if (!drawerAvailable) return null;
-  return <GlobalAiDrawer />;
+  }, [drawerAvailable, drawerOpen, commandPaletteOpen, closeCommandPalette, openDrawer, liveCoach.open]);
+  return <>
+    {drawerAvailable && !liveCoach.open && <GlobalAiDrawer />}
+    <LiveCoachPanel />
+    <LiveCoachFloatingBar />
+  </>;
 }

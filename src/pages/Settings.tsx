@@ -29,6 +29,12 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { fontOptions } from '../data/fonts';
 import { themePalettes } from '../data/themes';
+import { LIVE_COACH_VOICES, type LiveCoachVoice } from '../types';
+
+const voiceDescriptions: Record<LiveCoachVoice, string> = {
+  Aoede: 'Warm and conversational', Puck: 'Energetic and upbeat', Charon: 'Calm and analytical',
+  Kore: 'Clear and crisp', Fenrir: 'Deep and steady',
+};
 
 function PrivacyToggle({
   label,
@@ -85,6 +91,8 @@ export default function Settings() {
     setFontFamily,
     fontSize,
     setFontSize,
+    liveCoachVoice,
+    setLiveCoachVoice,
     privacySettings,
     updatePrivacySettings,
     adaptiveMasteryPlan,
@@ -111,6 +119,15 @@ export default function Settings() {
       </div>
 
       <div className="space-y-16 sm:space-y-20">
+        <section aria-labelledby="live-voice-title" className="space-y-3">
+          <h2 id="live-voice-title" className="text-xl font-semibold text-primary">Live AI Coach Voice</h2>
+          <label className="block text-sm text-muted" htmlFor="live-coach-voice">Voice for new sessions</label>
+          <select id="live-coach-voice" value={liveCoachVoice}
+            className="rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 text-sm"
+            onChange={event => setLiveCoachVoice(event.target.value as LiveCoachVoice)}>
+            {LIVE_COACH_VOICES.map(voice => <option value={voice} key={voice}>{voice} · {voiceDescriptions[voice]}</option>)}
+          </select>
+        </section>
         {/* Topic: Appearance */}
         <section aria-labelledby="settings-appearance-title">
           <h2

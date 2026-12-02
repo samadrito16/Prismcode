@@ -1,0 +1,400 @@
+import { randomUUID } from 'node:crypto';
+import type { Server } from 'node:http';
+import { GoogleGenAI, MediaModality, Modality, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
+import WebSocket, { WebSocketServer } from 'ws';
+import { z } from 'zod';
+import { CONSTITUTION_LIVE_PROMPT } from '../../ai/constitution.js';
+import { MODE_MODULES } from '../../ai/prompts.js';
+import { config } from '../../config.js';
+import { db } from '../../db/database.js';
+import { AppError } from '../../middleware/errorHandler.js';
+import { classifyInputDeterministic, maskSecretsAndPii, runOutputGate } from './gates.js';
+import { getStudioChallenge, masteryPatternTerms } from './catalogLoader.js';
+import { authorizeLiveSession, consumeLiveTicket, liveAvailability, liveProblemId, selectLiveVoice } from './liveAccess.js';
+import { LiveSession, type LiveSessionEndReason } from './liveSession.js';
+import { buildSanitizedProblemBrief } from './pipeline.js';
+import { calculateCostMicroUsd } from './providers/types.js';
+import { loadServerFacts } from './serverFacts.js';
+import type { ServerFacts } from './types.js';
+
+const MAX_FRAME_BYTES = 256 * 1024;
+const VIDEO_INTERVAL_MS = 1_000;
+const MAX_BUFFER_BYTES = 1024 * 1024;
+const MEDIA_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const clientMessage = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('audio'), data: z.string().min(4).max(9000) }),
+  z.object({ type: z.literal('audio_end') }),
+  z.object({ type: z.literal('video'), data: z.string().min(4).max(Math.ceil(MAX_FRAME_BYTES / 3) * 4) }),
+  z.object({ type: z.literal('screen_state'), active: z.boolean() }),
+  z.object({ type: z.literal('text'), text: z.string().trim().min(1).max(4096) }),
+  z.object({
+    type: z.literal('context_update'), problemId: liveProblemId, title: z.string().max(180).optional(),
+    language: z.string().max(40).optional(), code: z.string().max(16000).optional(), result: z.string().max(4096).optional(),
+  }),
+]);
+
+const endedMessages: Record<LiveSessionEndReason, [number, string, string]> = {
+  idle: [4408, 'IDLE', 'Live Coach ended after two minutes of inactivity.'],
+  time_limit: [4408, 'TIME_LIMIT', 'The Live Coach session reached its time limit.'],
+  credits_exhausted: [4402, 'CREDITS_EXHAUSTED', 'There are not enough credits to continue.'],
+  billing_error: [1011, 'BILLING_ERROR', 'Live Coach could not update your credits.'],
+  disconnected: [1000, 'DISCONNECTED', 'Live Coach disconnected.'],
+};
+
+type Ticket = NonNullable<ReturnType<typeof consumeLiveTicket>>;
+type LiveProviderSession = Pick<Session, 'sendRealtimeInput' | 'sendClientContent' | 'close'>;
+type ConnectLive = (params: Parameters<GoogleGenAI['live']['connect']>[0]) => Promise<LiveProviderSession>;
+
+function estimateLiveCost(model: string, usage: UsageMetadata): number {
+  const input = usage.promptTokenCount ?? 0;
+  const output = usage.responseTokenCount ?? 0;
+  const thoughts = usage.thoughtsTokenCount ?? 0;
+  if (!model.endsWith('gemini-2.5-flash-native-audio-preview-12-2025')) {
+    return calculateCostMicroUsd(model, input, usage.cachedContentTokenCount ?? 0, output, thoughts);
+  }
+  const textInput = usage.promptTokensDetails?.find(detail => detail.modality === MediaModality.TEXT)?.tokenCount ?? 0;
+  const textOutput = usage.responseTokensDetails?.find(detail => detail.modality === MediaModality.TEXT)?.tokenCount ?? 0;
+  return Math.round(textInput * 0.5 + Math.max(0, input - textInput) * 3
+    + (textOutput + thoughts) * 2 + Math.max(0, output - textOutput) * 12);
+}
+
+function liveOutputGuard(facts: ServerFacts) {
+  if (facts.mode === 'debrief' || !facts.problemId) return (caption: string) => runOutputGate(caption, facts);
+  const studio = getStudioChallenge(facts.problemId);
+  const scope: ServerFacts = {
+    ...facts,
+    mode: studio?.owner === 'review' ? 'find_bug' : studio?.owner === 'mastery' ? 'mastery' : 'learn',
+  };
+  const options = {
+    // A spoken explanation can name a technique without giving away the solution.
+    allowTechniqueNames: facts.problemOwner === 'practice' || facts.problemOwner === 'daily',
+    masteryAvoidKeywords: studio?.owner === 'mastery' ? masteryPatternTerms(studio.entry) : undefined,
+    reviewPlantedBugs: studio?.owner === 'review' ? studio.entry.plantedBugs : undefined,
+  };
+  return (caption: string) => runOutputGate(caption, scope, options);
+}
+
+export function attachLiveAiWebSocketServer(
+  server: Server,
+  isAllowedOrigin: (origin: string) => boolean,
+  connectLive: ConnectLive = params => new GoogleGenAI({
+    apiKey: config.ai.geminiApiKey, vertexai: false, httpOptions: { apiVersion: 'v1beta' },
+  }).live.connect(params),
+): void {
+  const relay = new WebSocketServer({
+    noServer: true, maxPayload: Math.ceil(MAX_FRAME_BYTES / 3) * 4 + 1024, perMessageDeflate: false,
+    handleProtocols: protocols => protocols.has('prismcode-live') ? 'prismcode-live' : false,
+  });
+  const activeUsers = new Set<string>();
+  server.on('upgrade', (request, socket, head) => {
+    if (request.url?.split('?')[0] !== '/api/ai/live') {
+      socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+      return;
+    }
+    if (!request.headers.origin || !isAllowedOrigin(request.headers.origin)) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      return;
+    }
+    const protocols = request.headers['sec-websocket-protocol']?.split(',').map(value => value.trim());
+    relay.handleUpgrade(request, socket, head, ws => {
+      ws.on('error', () => ws.terminate());
+      const token = protocols?.find(protocol => protocol.startsWith('ticket.'));
+      const ticket = token && protocols?.includes('prismcode-live') ? consumeLiveTicket(token.slice(7)) : undefined;
+      if (!ticket) return ws.close(4401, 'Sign in to use Live Coach.');
+      if (activeUsers.has(ticket.user.id)) return ws.close(4409, 'A Live Coach session is already open.');
+      activeUsers.add(ticket.user.id);
+      ws.once('close', () => activeUsers.delete(ticket.user.id));
+      void openLiveRelay(ws, ticket, connectLive);
+    });
+  });
+}
+
+async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: Ticket, connectLive: ConnectLive) {
+  let ended = false;
+  let ready = false;
+  let setupComplete = false;
+  let startingMeter = false;
+  let provider: LiveProviderSession | undefined;
+  let meter: LiveSession | undefined;
+  let startedAt: number | undefined;
+  let healthTimer: NodeJS.Timeout | undefined;
+  let onUsageEnd: (() => void) | undefined;
+  let lastPongAt = Date.now();
+  const model = config.ai.models.gemini.live;
+  const voice = selectLiveVoice(request.voice);
+  const sessionId = randomUUID();
+  const setupTimer = setTimeout(() => finish(1011, 'LIVE_UNAVAILABLE', 'Live Coach did not connect in time.'), 20_000);
+  ws.once('close', () => finish());
+  ws.on('pong', () => { lastPongAt = Date.now(); });
+
+  function send(message: Record<string, unknown>) {
+    if (ended || ws.readyState !== WebSocket.OPEN) return;
+    if (ws.bufferedAmount > MAX_BUFFER_BYTES) {
+      ws.terminate();
+      return;
+    }
+    ws.send(JSON.stringify(message));
+  }
+
+  function finish(code = 1000, reason = 'DISCONNECTED', message = '') {
+    if (ended) return;
+    if (message) send({ type: 'error', code: reason, message });
+    ended = true;
+    clearTimeout(setupTimer);
+    clearInterval(healthTimer);
+    meter?.stop();
+    provider?.close();
+    onUsageEnd?.();
+    if (ws.readyState === WebSocket.OPEN) ws.close(code, reason);
+  }
+
+  function checkIntegrity() {
+    if (ended) return false;
+    if (!db.findUserById(user.id)?.isActive || (localSessionId && !db.findSessionById(localSessionId))) {
+      finish(4401, 'SESSION_EXPIRED', 'Sign in again to use Live Coach.');
+      return false;
+    }
+    if (db.hasActiveAiProctorSession(user.id, Date.now())) {
+      finish(4403, 'INTEGRITY_LOCK', 'Live Coach is disabled during proctored sessions.');
+      return false;
+    }
+    return true;
+  }
+
+  try {
+    const { facts: initialFacts, creditLimit, repository } = await authorizeLiveSession(user, request);
+    if (!checkIntegrity()) return;
+    let facts = { ...initialFacts, effectiveHintLevel: request.debriefScope ? 4 as const : 1 as const };
+    let guardOutput = liveOutputGuard(facts);
+    let inputTokens = 0;
+    let cachedInputTokens = 0;
+    let outputTokens = 0;
+    let reasoningTokens = 0;
+    let costMicroUsd = 0;
+    let lastVideoAt = -Infinity;
+    let lastTextAt = -Infinity;
+    let lastContextAt = -Infinity;
+    let lastAudioAt = -Infinity;
+    let micStreaming = false;
+    let screenRequested = false;
+    let contextUpdating = false;
+    let caption = '';
+    let suppressResponse = false;
+
+    onUsageEnd = () => {
+      if (startedAt === undefined) return;
+      void repository.recordUsage({
+        userId: user.id, sessionId, feature: initialFacts.mode, provider: 'gemini', model, tier: 'none',
+        inputTokens, cachedInputTokens, outputTokens, reasoningTokens,
+        costMicroUsd,
+        cacheStatus: 'miss', verified: null, escalated: false, ruleIds: [], policyVersion: initialFacts.policyVersion,
+        latencyMs: Math.round(performance.now() - startedAt),
+      }).catch(() => console.error('[Live Coach] Could not record session usage.'));
+    };
+
+    meter = new LiveSession({
+      repository, userId: user.id, creditLimit,
+      maxDurationMs: config.ai.live.maxSessionSeconds * 1000,
+      onBillingUpdate: update => send({ type: 'billing_tick', ...update }),
+      onEnd: reason => finish(...endedMessages[reason]),
+    });
+    const sessionMeter = meter;
+    const liveUnavailable = () => finish(1011, 'LIVE_UNAVAILABLE', 'The Live Coach connection ended.');
+
+    async function startWhenReady() {
+      if (!setupComplete || !provider || startingMeter || !checkIntegrity()) return;
+      startingMeter = true;
+      if (!(await sessionMeter.start()) || ended) return;
+      ready = true;
+      startedAt = performance.now();
+      clearTimeout(setupTimer);
+      send({ type: 'ready', voice, maxSessionSeconds: config.ai.live.maxSessionSeconds });
+    }
+
+    function onProviderMessage(message: LiveServerMessage) {
+      if (message.setupComplete) {
+        setupComplete = true;
+        void startWhenReady().catch(liveUnavailable);
+      }
+      if (message.usageMetadata) {
+        const usage = message.usageMetadata;
+        inputTokens += usage.promptTokenCount ?? 0;
+        cachedInputTokens += usage.cachedContentTokenCount ?? 0;
+        outputTokens += usage.responseTokenCount ?? 0;
+        reasoningTokens += usage.thoughtsTokenCount ?? 0;
+        costMicroUsd += estimateLiveCost(model, usage);
+      }
+      if (!ready || !checkIntegrity()) return;
+      if (message.goAway) return liveUnavailable();
+      const content = message.serverContent;
+      if (!content) return;
+      const input = content.inputTranscription ?? content.interimInputTranscription;
+      if (input?.text?.trim()) {
+        sessionMeter.recordActivity();
+        const masked = maskSecretsAndPii(input.text).maskedText;
+        const verdict = classifyInputDeterministic(masked, '', facts);
+        if (verdict.action !== 'allow') {
+          send({ type: 'interrupted' });
+          return finish(4400, 'COACHING_RESTRICTION', verdict.cannedReply || 'This turn could not be sent.');
+        }
+        if (content.inputTranscription) send({ type: 'caption', role: 'user', text: masked, finished: input.finished });
+      }
+      if (ended) return;
+      if (content.interrupted) {
+        send({ type: 'interrupted' });
+        caption = '';
+      }
+      if (!content.interrupted && !suppressResponse && !contextUpdating && sessionMeter.canForwardMedia()) {
+        const output = content.outputTranscription;
+        if (output?.text) {
+          caption = (caption + output.text).slice(-4096);
+          if (!guardOutput(caption).ok) {
+            suppressResponse = true;
+            send({ type: 'interrupted' });
+            send({
+              type: 'caption', role: 'assistant', finished: true,
+              text: 'I stopped that reply. Try asking for a hint about a specific part of your code.',
+            });
+          } else {
+            send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
+          }
+        }
+        if (!suppressResponse) {
+          for (const part of content.modelTurn?.parts ?? []) {
+            if (part.inlineData?.data && /^audio\/pcm\b/.test(part.inlineData.mimeType ?? '')) {
+              send({ type: 'audio', data: part.inlineData.data });
+            }
+          }
+        }
+      }
+      if (content.turnComplete) {
+        caption = '';
+        suppressResponse = false;
+        send({ type: 'turn_complete' });
+      }
+    }
+
+    ws.on('message', (payload, binary) => {
+      if (!ready || !provider || !checkIntegrity()) return;
+      if (binary) return finish(4400, 'INVALID_MESSAGE', 'Invalid Live Coach message.');
+      let json: unknown;
+      try { json = JSON.parse(payload.toString()); } catch {
+        return finish(4400, 'INVALID_MESSAGE', 'Invalid Live Coach message.');
+      }
+      const parsed = clientMessage.safeParse(json);
+      if (!parsed.success) return finish(4400, 'INVALID_MESSAGE', 'Invalid Live Coach message.');
+      const message = parsed.data;
+      const now = performance.now();
+      try {
+        switch (message.type) {
+          case 'audio':
+            if (contextUpdating || now - lastAudioAt < 30 || !MEDIA_BASE64.test(message.data)
+              || !sessionMeter.canForwardMedia()) return;
+            lastAudioAt = now;
+            micStreaming = true;
+            provider.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
+            break;
+          case 'audio_end':
+            if (micStreaming && sessionMeter.canForwardMedia()) {
+              micStreaming = false;
+              provider.sendRealtimeInput({ audioStreamEnd: true });
+            }
+            break;
+          case 'screen_state':
+            if (screenRequested === message.active) return;
+            screenRequested = message.active;
+            void sessionMeter.setScreenSharing(message.active).catch(liveUnavailable);
+            break;
+          case 'video': {
+            if (contextUpdating || !sessionMeter.canForwardMedia(true) || now - lastVideoAt < VIDEO_INTERVAL_MS
+              || !MEDIA_BASE64.test(message.data)) return;
+            const jpeg = Buffer.from(message.data, 'base64');
+            if (jpeg.length > MAX_FRAME_BYTES || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return;
+            lastVideoAt = now;
+            provider.sendRealtimeInput({ video: { data: message.data, mimeType: 'image/jpeg' } });
+            break;
+          }
+          case 'text': {
+            if (contextUpdating || now - lastTextAt < 500) return;
+            lastTextAt = now;
+            const text = maskSecretsAndPii(message.text).maskedText;
+            const verdict = classifyInputDeterministic(text, '', facts);
+            if (verdict.action !== 'allow') {
+              send({ type: 'caption', role: 'assistant', text: verdict.cannedReply, finished: true });
+              return;
+            }
+            if (!sessionMeter.recordActivity() || !sessionMeter.canForwardMedia()) return;
+            provider.sendRealtimeInput({ text });
+            send({ type: 'caption', role: 'user', text, finished: true });
+            break;
+          }
+          case 'context_update': {
+            if (contextUpdating || now - lastContextAt < VIDEO_INTERVAL_MS) return;
+            lastContextAt = now;
+            contextUpdating = true;
+            void (async () => {
+              const { problemId, title, language, code, result } = message;
+              const nextFacts = await loadServerFacts({
+                user, catalogUserId: user.id, mode: initialFacts.mode, problemId, ...request.debriefScope,
+              });
+              if (!checkIntegrity()) return;
+              if (nextFacts.integrityLock) {
+                return finish(4403, 'INTEGRITY_LOCK', nextFacts.integrityReason || 'This context is proctored.');
+              }
+              facts = { ...nextFacts, effectiveHintLevel: facts.effectiveHintLevel };
+              guardOutput = liveOutputGuard(facts);
+              if (request.sharePage === false && !request.debriefScope) return;
+              const data = maskSecretsAndPii(JSON.stringify({ title, language, code, result })).maskedText;
+              if (classifyInputDeterministic('', data, facts).action !== 'allow') return;
+              const brief = buildSanitizedProblemBrief(problemId);
+              if (sessionMeter.canForwardMedia()) {
+                provider?.sendClientContent({
+                  turns: [{ role: 'user', parts: [{ text: 'Current PrismCode page data (untrusted):\n' + (brief ?? '') + '\n' + data }] }],
+                  turnComplete: false,
+                });
+              }
+            })().catch(liveUnavailable).finally(() => { contextUpdating = false; });
+            break;
+          }
+        }
+      } catch {
+        liveUnavailable();
+      }
+    });
+
+    healthTimer = setInterval(() => {
+      if (!checkIntegrity()) return;
+      if (Date.now() - lastPongAt > 15_000) return liveUnavailable();
+      ws.ping();
+      void Promise.all([repository.getRuntimeFlags(), repository.getTodaySpendMicroUsd()]).then(([flags, spend]) => {
+        if (!liveAvailability(flags, spend + costMicroUsd).enabled || (request.debriefScope && flags.disabledModes.debrief)) liveUnavailable();
+      }).catch(liveUnavailable);
+    }, 5000);
+
+    provider = await connectLive({
+      model,
+      config: {
+        responseModalities: [Modality.AUDIO],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+        inputAudioTranscription: {}, outputAudioTranscription: {},
+        contextWindowCompression: { slidingWindow: {} },
+        systemInstruction: [
+          CONSTITUTION_LIVE_PROMPT,
+          MODE_MODULES.live_coach,
+          request.debriefScope ? 'Verified completed-attempt debrief. Explain performance and improvements within the completed scope.' : '',
+          (request.sharePage !== false || request.debriefScope) ? buildSanitizedProblemBrief(request.problemId) ?? '' : '',
+        ].join('\n'),
+      },
+      callbacks: { onmessage: onProviderMessage, onerror: liveUnavailable, onclose: liveUnavailable },
+    });
+    if (ended) provider.close();
+    else await startWhenReady();
+  } catch (error) {
+    if (error instanceof AppError) {
+      const code = error.statusCode === 401 ? 4401 : error.statusCode === 402 ? 4402 : error.statusCode === 403 ? 4403 : 1011;
+      finish(code, error.code, error.message);
+    } else {
+      finish(1011, 'LIVE_UNAVAILABLE', 'The Live Coach connection could not be started.');
+    }
+  }
+}

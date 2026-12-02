@@ -392,6 +392,7 @@ export function runOutputGate(
     canaries?: string[];
     masteryAvoidKeywords?: string[];
     reviewPlantedBugs?: Array<{ path: string; lines: number[] }>;
+    allowTechniqueNames?: boolean;
   } = {},
 ): OutputGateResult {
   const violations: Array<{ ruleId: AiRuleId; reason: string }> = [];
@@ -419,7 +420,7 @@ export function runOutputGate(
         reason: `Code block exceeds allowed hint level L${facts.effectiveHintLevel}`,
       });
     }
-    if (facts.problemId && (facts.mode === 'learn' || !facts.masteryDiagnosed)
+    if (!options.allowTechniqueNames && facts.problemId && (facts.mode === 'learn' || !facts.masteryDiagnosed)
       && namesUnintroducedTechnique(sanitizedText, facts.problemId)) {
       violations.push({ ruleId: 'A2', reason: 'Early hint introduces an algorithm name' });
     }

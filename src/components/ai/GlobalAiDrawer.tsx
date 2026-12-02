@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Send, X } from 'lucide-react';
+import { LoaderCircle, MessageSquare, Send, X } from 'lucide-react';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
 import { streamCoach, type CoachResult } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
@@ -16,7 +16,7 @@ export function GlobalAiDrawer() {
 }
 
 function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void }) {
-  const { status, statusError, canUseMode, refreshStatus } = useAi();
+  const { status, statusError, canUseMode, refreshStatus, liveCoach } = useAi();
   const [mode, setMode] = useState<Mode>(launch?.mode ?? 'concept');
   const [question, setQuestion] = useState(launch?.question ?? '');
   const [study, setStudy] = useState(launch?.study);
@@ -40,8 +40,10 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
     };
   }, []);
   useEffect(() => {
-    if (turns.length || pending?.question) lastTurn.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [turns.length, pending?.question]);
+    if (turns.length || pending?.question || pending?.answer) {
+      lastTurn.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [turns.length, pending?.question, pending?.answer]);
 
   function switchMode(next: Mode) {
     if (mode === next) return;
@@ -104,6 +106,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
               onClick={() => switchMode('concept')}>Concept Q&amp;A</button>
             <button type="button" aria-pressed={mode === 'site_help'} className={mode === 'site_help' ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
               onClick={() => switchMode('site_help')}>Site Help</button>
+            <button type="button" className="btn-secondary text-xs" onClick={() => { close(); liveCoach.show(); }}>Live Coach</button>
             <span className="ml-auto text-xs text-muted">{mode === 'site_help' ? 'Free' : status && `${status.credits.remaining} credits`}</span>
           </div>
           {study && <p className="text-xs text-muted">Using your {study.title} summary. <button type="button" className="themed-link underline"
@@ -113,17 +116,40 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
           {turns.length === 0 && !pending && <p className="text-sm text-muted">{mode === 'concept'
             ? 'Ask about a programming concept, data structure, or algorithm.'
             : 'Find a PrismCode feature or learn how it works.'}</p>}
-          {[...turns, ...(pending ? [pending] : [])].map((turn, index) => (
-            <article key={index} className="space-y-2 rounded-lg border border-[var(--ca-border)] p-3">
-              <h3 className="break-words text-sm font-semibold">{turn.question}</h3>
-              {turn.error ? <p role="alert" className="text-sm text-rose-500">{turn.answer}</p>
-                : turn.answer ? <AiMarkdown text={turn.answer} /> : <p className="text-sm text-muted" role="status">Preparing a response…</p>}
-              {turn.redacted && <p className="text-xs text-muted">Sensitive data was masked.</p>}
-              {turn.sources?.filter(source => localSource.test(source.path)).map(source => (
-                <Link key={source.path} to={source.path} onClick={close} className="themed-link block text-sm underline">{source.title}</Link>
-              ))}
-            </article>
-          ))}
+          {[...turns, ...(pending ? [pending] : [])].map((turn, index) => {
+            const isStreaming = Boolean(pending && turn === pending);
+            return (
+              <article key={index} className="space-y-2 rounded-lg border border-[var(--ca-border)] p-3">
+                <h3 className="break-words text-sm font-semibold">{turn.question}</h3>
+                {turn.error ? <p role="alert" className="text-sm text-rose-500">{turn.answer}</p>
+                  : turn.answer ? (
+                    <div className="space-y-1.5">
+                      <AiMarkdown text={turn.answer} />
+                      {isStreaming && (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+                          <span className="inline-block h-3 w-1.5 rounded-xs bg-current animate-pulse" aria-hidden="true" />
+                          <span>Generating…</span>
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="inline-flex items-center gap-2 text-xs text-muted" role="status">
+                      <LoaderCircle size={14} className="animate-spin shrink-0" />
+                      <span>{mode === 'site_help' ? 'Searching PrismCode docs' : 'Thinking'}</span>
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="h-1 w-1 rounded-full bg-current animate-pulse" />
+                        <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:150ms]" />
+                        <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:300ms]" />
+                      </span>
+                    </p>
+                  )}
+                {turn.redacted && <p className="text-xs text-muted">Sensitive data was masked.</p>}
+                {turn.sources?.filter(source => localSource.test(source.path)).map(source => (
+                  <Link key={source.path} to={source.path} onClick={close} className="themed-link block text-sm underline">{source.title}</Link>
+                ))}
+              </article>
+            );
+          })}
           <div ref={lastTurn} />
         </div>
         <form className="space-y-2 border-t border-[var(--ca-border)] p-4" onSubmit={submit}>
@@ -133,17 +159,27 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
           {mode === 'site_help' && !allowed && <p className="text-xs text-muted">Site Help is temporarily paused.</p>}
           <label htmlFor="global-ai-question" className="sr-only">Your question</label>
           <textarea id="global-ai-question" ref={input} rows={3} maxLength={1000} value={question}
-            onChange={event => setQuestion(event.target.value)} placeholder={mode === 'concept' ? 'How does binary search work?' : 'Where can I find my daily challenge?'}
+            onChange={event => setQuestion(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                void submit(event);
+              }
+            }}
+            placeholder={mode === 'concept' ? 'How does binary search work?' : 'Where can I find my daily challenge?'}
             className="w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-canvas)] p-2 text-sm" />
-          {pending
-            ? <button className="btn-secondary text-xs" type="button" onClick={() => {
-              request.current?.abort();
-              request.current = undefined;
-              setQuestion(pending.question);
-              setPending(undefined);
-              if (mode === 'concept') void refreshStatus();
-            }}>Stop</button>
-            : <button className="btn-primary text-xs" type="submit" disabled={!allowed || !question.trim()}><Send size={14} /> Send</button>}
+          <div className="flex items-center justify-between gap-2">
+            {pending
+              ? <button className="btn-secondary text-xs" type="button" onClick={() => {
+                request.current?.abort();
+                request.current = undefined;
+                setQuestion(pending.question);
+                setPending(undefined);
+                if (mode === 'concept') void refreshStatus();
+              }}>Stop</button>
+              : <button className="btn-primary text-xs" type="submit" disabled={!allowed || !question.trim()}><Send size={14} /> Send</button>}
+            <span className="text-xs text-muted">Enter to send · Shift+Enter for new line</span>
+          </div>
         </form>
       </div>
     </dialog>

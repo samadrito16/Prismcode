@@ -26,6 +26,7 @@ import MistakeNoteBox from '../components/mastery/MistakeNoteBox';
 import MasteryCodeRunner from '../components/mastery/MasteryCodeRunner';
 import ActiveFillInDrill from '../components/mastery/ActiveFillInDrill';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { useLivePageContext } from '../hooks/useLivePageContext';
 import { recordMasteryCoachDiagnosis } from '../services/aiService';
 
 type StudioViewTab = 'study' | 'drill' | 'code';
@@ -64,6 +65,7 @@ export default function MasteryStudio() {
   const isCodeAccepted = Boolean(progress?.codeAccepted);
   const diagnosedProblemId = isDiagnosed && progress?.selectedPattern === problem?.pattern ? problem?.id : undefined;
   const selectedPattern = progress?.selectedPattern;
+  useLivePageContext({ problemId: problem?.id, title: problem?.title, language: 'python' });
 
   useEffect(() => {
     if (!diagnosedProblemId || !selectedPattern) return;

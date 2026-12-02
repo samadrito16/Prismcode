@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AssessmentReport, CompanyAssessment, type CodingSubmissionResult } from '../../types/placement';
 import { FocusedAiCoach } from '../ai/FocusedAiCoach';
+import { LiveDebriefButton } from '../ai/LiveDebriefButton';
 import { PLACEMENT_COMPANIES } from '../../data/placement/companies';
 
 interface ScorecardViewProps {
@@ -54,6 +55,12 @@ export default function ScorecardView({
     <div className="mx-auto max-w-5xl space-y-6 pb-12 pt-4 animate-in fade-in duration-300">
       {retakeError && <p role="alert" className="text-sm text-rose-500">{retakeError}</p>}
       {completionReceipt && <div className="panel-card p-4">
+        <LiveDebriefButton scope={{ assessmentId: assessment.id, completionReceipt }} page={{
+          title: report.assessmentTitle,
+          result: JSON.stringify({
+            score: report.totalScore, maximum: report.maxScore, durationSeconds: report.durationSeconds,
+          }),
+        }} />
         <FocusedAiCoach mode="debrief" title="AI Performance Debrief"
           scope={{ assessmentId: assessment.id, completionReceipt }}
           code={Object.entries(codingSubmissions).map(([id, result]) =>
