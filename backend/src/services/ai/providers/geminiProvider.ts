@@ -22,6 +22,7 @@ export class GeminiProvider implements AiProvider {
   public readonly name = 'gemini' as const;
   private client: GoogleGenAI | null = null;
   private readonly promptPrefixes = new Map<string, PrefixCacheEntry>();
+  private readonly failedModels = new Map<string, number>();
   private cacheCreationBlockedUntil = 0;
 
   public isConfigured(): boolean {
@@ -41,7 +42,10 @@ export class GeminiProvider implements AiProvider {
     const fallbacks = tier === 'frontier'
       ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
       : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
-    return [...new Set([primary, ...fallbacks].filter(Boolean))];
+    const now = Date.now();
+    const candidates = [...new Set([primary, ...fallbacks].filter(Boolean))];
+    const active = candidates.filter((model) => (this.failedModels.get(model) ?? 0) <= now);
+    return active.length > 0 ? active : candidates;
   }
 
   private cachedPrefix(client: GoogleGenAI, model: string, instruction: string): PrefixCacheEntry | undefined {
@@ -113,17 +117,19 @@ export class GeminiProvider implements AiProvider {
         maxOutputTokens: params.maxOutputTokens,
         temperature: params.temperature ?? 0.2,
         abortSignal: params.signal,
+        stopSequences: params.stopSequences,
       };
 
       if (/^(?:models\/)?gemini-3[.-]/.test(model)) {
-        const thinkingLevel = params.reasoningEffort === 'high' ? ThinkingLevel.HIGH
+        const thinkingLevel = params.reasoningEffort === 'minimal' && !model.includes('pro') ? ThinkingLevel.MINIMAL
+          : params.reasoningEffort === 'high' ? ThinkingLevel.HIGH
           : params.reasoningEffort === 'medium' && !model.includes('3.1-pro') ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
         generationConfig.thinkingConfig = { thinkingLevel };
         // Gemini 3 draws reasoning tokens and visible output from the same output budget.
         const reasoningAllowance = thinkingLevel === ThinkingLevel.HIGH ? 3072
-          : thinkingLevel === ThinkingLevel.MEDIUM ? 1536 : 512;
+          : thinkingLevel === ThinkingLevel.MEDIUM ? 1536 : thinkingLevel === ThinkingLevel.MINIMAL ? 0 : 512;
         generationConfig.maxOutputTokens = params.maxOutputTokens + reasoningAllowance;
-      } else if (!model.includes('lite')) {
+      } else if (!model.includes('lite') || params.reasoningEffort === 'minimal') {
         generationConfig.thinkingConfig = { thinkingBudget };
       }
       if (params.jsonSchema) {
@@ -206,6 +212,11 @@ export class GeminiProvider implements AiProvider {
         }
         lastErr = err;
         const status = err instanceof ApiError ? err.status : undefined;
+        if (status === 404) {
+          this.failedModels.set(model, Date.now() + 600_000);
+        } else if (status === 429) {
+          this.failedModels.set(model, Date.now() + 60_000);
+        }
         const retryable = status === undefined || [404, 429, 500, 502, 503, 504].includes(status);
         if (!retryable || idx === candidates.length - 1) {
           throw err;

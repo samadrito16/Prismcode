@@ -60,7 +60,7 @@ export default function InterviewCodeRunner({
     preferences: editorPrefs,
     updatePreference: updateEditorPref,
     resetPreferences: resetEditorPrefs,
-    isDefault: isDefaultEditorPrefs,
+    isDefaultWithoutAiAutocomplete: isDefaultEditorPrefs,
   } = useEditorPreferences();
 
   const [currentLang, setCurrentLang] = useState<CodeLanguage>(() =>
@@ -296,6 +296,7 @@ export default function InterviewCodeRunner({
             updatePreference={updateEditorPref}
             resetPreferences={resetEditorPrefs}
             isDefault={isDefaultEditorPrefs}
+            hideAiAutocomplete
           />
 
           {/* Run & Submit Execution Buttons */}
@@ -340,6 +341,7 @@ export default function InterviewCodeRunner({
           beforeMount={registerEditorTheme}
           theme={editorThemeName}
           options={{
+            inlineSuggest: { enabled: false },
             minimap: { enabled: editorPrefs.minimap },
             fontSize: editorPrefs.fontSize,
             fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",

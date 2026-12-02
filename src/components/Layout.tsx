@@ -47,13 +47,14 @@ export default function Layout() {
   const isWorkspace = location.pathname.startsWith('/workspace');
   const isYearPlanner = location.pathname.startsWith('/year');
   const isEditor = location.pathname.startsWith('/editor');
+  const isMasteryStudio = location.pathname.startsWith('/mastery/') && location.pathname !== '/mastery';
   const isInterviewStudio = location.pathname.startsWith('/interview/') && location.pathname !== '/interview';
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
   const isInterviewHub = location.pathname === '/interview';
   const isPlacementStudio = location.pathname.startsWith('/placement/') && location.pathname !== '/placement';
   const isPlacementHub = location.pathname === '/placement';
   const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena || isPlacementHub || isPlacementStudio;
-  const isWorkspaceLike = isWorkspace || isEditor || isInterviewStudio || isContestArena || isPlacementStudio;
+  const isWorkspaceLike = isWorkspace || isEditor || isMasteryStudio || isInterviewStudio || isContestArena || isPlacementStudio;
 
   const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/')
@@ -184,7 +185,7 @@ export default function Layout() {
             tabIndex={-1}
             className={
               isWorkspaceLike
-                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
+                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : isMasteryStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
                 : isFullWidthPage
                 ? 'w-full max-w-none flex-1 px-4 sm:px-6 lg:px-8 pb-12 pt-4'
                 : 'mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-8'

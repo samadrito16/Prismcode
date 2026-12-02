@@ -87,6 +87,12 @@ export const config = {
       allowedVoices: ['Aoede', 'Puck', 'Charon', 'Kore', 'Fenrir'] as const,
       maxSessionSeconds: Math.min(1800, Math.max(1, Number(process.env.AI_LIVE_MAX_SESSION_SECONDS) || 1800)),
     },
+    dailyAutocompleteLimits: {
+      guest: parseInt(process.env.AI_AUTOCOMPLETE_DAILY_GUEST || '25', 10),
+      free: parseInt(process.env.AI_AUTOCOMPLETE_DAILY_FREE || '150', 10),
+      pro: parseInt(process.env.AI_AUTOCOMPLETE_DAILY_PRO || '1000', 10),
+      premium: parseInt(process.env.AI_AUTOCOMPLETE_DAILY_PREMIUM || '3000', 10),
+    },
     dailySpendCapMicroUsd: parseInt(process.env.AI_DAILY_SPEND_CAP_MICRO_USD || '25000000', 10),
     monthlyCredits: {
       guest: 0,

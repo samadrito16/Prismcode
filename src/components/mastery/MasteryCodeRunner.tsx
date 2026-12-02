@@ -17,6 +17,7 @@ import {
   Lightbulb,
   Loader2,
   Maximize2,
+  MessageSquare,
   Minimize2,
   Play,
   RotateCcw,
@@ -27,8 +28,17 @@ import {
 } from 'lucide-react';
 import { MasteryProblem } from '../../types/mastery';
 import { useApp } from '../../context/AppContext';
+import { useEditorPreferences } from '../../hooks/useEditorPreferences';
+import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
 import { runCode, submitCode, type ExecutionResponse } from '../../services/executionService';
-import { AiCoachPanel } from '../ai/AiCoachPanel';
+
+export interface MasteryCodeCoachContext {
+  language: string;
+  code: string;
+  failure?: string;
+  progressVersion: number;
+  onApplyCode: (code: string) => void;
+}
 
 interface MasteryCodeRunnerProps {
   problem: MasteryProblem;
@@ -39,9 +49,12 @@ interface MasteryCodeRunnerProps {
   onSaveDraft?: (language: string, code: string) => void;
   isSplitView?: boolean;
   onToggleSplitView?: () => void;
+  onOpenCoach?: (context: MasteryCodeCoachContext) => void;
+  onCoachContextChange?: (context: MasteryCodeCoachContext) => void;
 }
 
 type SupportedLanguage = 'python' | 'javascript' | 'typescript' | 'cpp' | 'java';
+const AUTOCOMPLETE_LANGUAGES: readonly SupportedLanguage[] = ['python', 'javascript', 'typescript', 'cpp', 'java'];
 
 const LANGUAGE_LABELS: Record<SupportedLanguage, { label: string; monacoLang: string; compilerHint: string }> = {
   python: { label: 'Python 3', monacoLang: 'python', compilerHint: 'python-3.14' },
@@ -88,9 +101,17 @@ export default function MasteryCodeRunner({
   onSaveDraft,
   isSplitView = false,
   onToggleSplitView,
+  onOpenCoach,
+  onCoachContextChange,
 }: MasteryCodeRunnerProps) {
   const { theme } = useApp();
   const [language, setLanguage] = useState<SupportedLanguage>('python');
+  const { preferences } = useEditorPreferences();
+  const aiAutocomplete = useAiInlineAutocomplete(AUTOCOMPLETE_LANGUAGES, {
+    enabled: preferences.aiAutocomplete,
+    completionStyle: 'single_line',
+    language,
+  });
   const [code, setCode] = useState<string>(() => {
     return savedDraft || getLanguageStarterTemplate(problem, 'python');
   });
@@ -108,6 +129,9 @@ export default function MasteryCodeRunner({
   const [dockedReferenceTab, setDockedReferenceTab] = useState<'none' | 'subgoals' | 'hints' | 'clues' | 'solution'>('none');
   const [revealedHintsCount, setRevealedHintsCount] = useState<number>(1);
 
+  const currentCoachFailure = execError || (execResult && !execResult.success ? 'Most recent verdict: ' + execResult.verdict : undefined);
+  const currentCoachVersion = coachProgressVersion + (execResult ? 1 : 0) + (isAccepted ? 1 : 0);
+
   // Sync draft when language changes
   function handleLanguageChange(nextLang: SupportedLanguage) {
     setLanguage(nextLang);
@@ -121,6 +145,16 @@ export default function MasteryCodeRunner({
     setCode(updated);
     if (onSaveDraft) onSaveDraft(language, updated);
   }
+
+  useEffect(() => {
+    onCoachContextChange?.({
+      language,
+      code,
+      failure: currentCoachFailure,
+      progressVersion: currentCoachVersion,
+      onApplyCode: handleCodeChange,
+    });
+  }, [language, code, currentCoachFailure, currentCoachVersion]);
 
   function handleResetStarter() {
     const template = getLanguageStarterTemplate(problem, language);
@@ -208,26 +242,15 @@ export default function MasteryCodeRunner({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Verification Milestone Ribbon if already accepted */}
+    <div className="space-y-4">
+      {/* Compact verification status strip */}
       {isAccepted && (
-        <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-              <CheckCircle2 size={18} strokeWidth={1.5} />
-            </div>
-            <div>
-              <h4 className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                Pattern Blueprint Code Verified
-              </h4>
-              <p className="text-xs text-muted">
-                Your implementation passed all test fixtures in the isolated OnlineCompiler container.
-              </p>
-            </div>
-          </div>
-          <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-500">
-            Accepted
+        <div className="px-4 py-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] flex items-center justify-between gap-3 text-xs">
+          <span className="inline-flex items-center gap-2 font-medium text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 size={14} strokeWidth={1.5} />
+            Solution verified against container tests
           </span>
+          <span className="font-mono text-emerald-500">Accepted</span>
         </div>
       )}
 
@@ -238,41 +261,33 @@ export default function MasteryCodeRunner({
       >
         {/* Editor Top Control Bar */}
         <div
-          className="p-3.5 sm:p-4 border-b flex flex-wrap items-center justify-between gap-3"
+          className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
-          {/* Left: Language Selector & Status */}
+          {/* Left: Language Selector & Reference Tabs */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Code2 size={16} strokeWidth={1.5} className="text-indigo-500" />
-              <select
-                value={language}
-                onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
-                className="font-sans text-xs font-medium px-2.5 py-1.5 rounded-lg border bg-white dark:bg-slate-900 text-primary border-black/10 dark:border-white/10 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-              >
-                {Object.entries(LANGUAGE_LABELS).map(([key, item]) => (
-                  <option key={key} value={key}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={language}
+              onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
+              className="font-sans text-xs font-medium px-2.5 py-1.5 rounded-lg border text-primary focus:outline-hidden focus:ring-2 focus:ring-black/15 dark:focus:ring-white/15"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+            >
+              {Object.entries(LANGUAGE_LABELS).map(([key, item]) => (
+                <option key={key} value={key}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
 
-            <span className="text-xs text-muted hidden sm:inline font-mono">
-              OnlineCompiler Sandbox Active
-            </span>
-
-            {/* In-Studio Docked Reference Pills */}
-            <div className="hidden md:flex items-center gap-1 border-l pl-2.5 ml-1 border-black/10 dark:border-white/10">
+            <div className="hidden md:flex items-center gap-1 border-l pl-3" style={{ borderColor: 'var(--ca-border)' }}>
               <button
                 type="button"
                 onClick={() => setDockedReferenceTab((prev) => (prev === 'subgoals' ? 'none' : 'subgoals'))}
                 className={`h-7 px-2.5 text-xs rounded-md font-medium transition-colors ${
                   dockedReferenceTab === 'subgoals'
-                    ? 'bg-indigo-500/15 text-indigo-500'
-                    : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-[var(--ca-surface)] text-primary'
+                    : 'text-muted hover:text-primary'
                 }`}
-                title="Toggle inline subgoals guide"
               >
                 Subgoals
               </button>
@@ -281,10 +296,9 @@ export default function MasteryCodeRunner({
                 onClick={() => setDockedReferenceTab((prev) => (prev === 'hints' ? 'none' : 'hints'))}
                 className={`h-7 px-2.5 text-xs rounded-md font-medium transition-colors ${
                   dockedReferenceTab === 'hints'
-                    ? 'bg-amber-500/15 text-amber-500'
-                    : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-[var(--ca-surface)] text-primary'
+                    : 'text-muted hover:text-primary'
                 }`}
-                title="Toggle inline hint ladder"
               >
                 Hints
               </button>
@@ -293,41 +307,56 @@ export default function MasteryCodeRunner({
                 onClick={() => setDockedReferenceTab((prev) => (prev === 'solution' ? 'none' : 'solution'))}
                 className={`h-7 px-2.5 text-xs rounded-md font-medium transition-colors ${
                   dockedReferenceTab === 'solution'
-                    ? 'bg-emerald-500/15 text-emerald-500'
-                    : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-[var(--ca-surface)] text-primary'
+                    : 'text-muted hover:text-primary'
                 }`}
-                title="Toggle reference solution"
               >
                 Solution
               </button>
             </div>
           </div>
 
-          {/* Right: Split view, Peek Drawer, Reset & Run Buttons */}
+          {/* Right: Reference Drawer, Reset, Run & Submit */}
           <div className="flex items-center gap-2">
             {onToggleSplitView && (
               <button
                 type="button"
                 onClick={onToggleSplitView}
-                className={`btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 ${
-                  isSplitView ? 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30' : 'text-muted hover:text-primary'
-                }`}
-                title={isSplitView ? 'Expand to Full View' : 'Split Screen with Problem Statement'}
+                className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-muted hover:text-primary"
+                title={isSplitView ? 'Hide problem pane' : 'Show problem pane'}
               >
-                {isSplitView ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-                <span className="hidden sm:inline">{isSplitView ? 'Full' : 'Split'}</span>
+                {isSplitView ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
+                <span className="hidden sm:inline">{isSplitView ? 'Expand' : 'Split'}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-indigo-500 hover:text-indigo-400"
-              title="Peek at blueprint subgoals and hints while coding"
+              className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-muted hover:text-primary"
+              title="Open blueprint reference guide"
             >
-              <BookOpen size={14} />
-              <span className="hidden lg:inline">Blueprint Hints</span>
+              <BookOpen size={14} strokeWidth={1.5} />
+              <span className="hidden lg:inline">Reference</span>
             </button>
+
+            {onOpenCoach && (
+              <button
+                type="button"
+                onClick={() => onOpenCoach({
+                  language,
+                  code,
+                  failure: currentCoachFailure,
+                  progressVersion: currentCoachVersion,
+                  onApplyCode: handleCodeChange,
+                })}
+                className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-muted hover:text-primary"
+                title="Ask AI Coach about your code"
+              >
+                <MessageSquare size={14} strokeWidth={1.5} />
+                <span className="hidden xl:inline">Coach</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -342,21 +371,21 @@ export default function MasteryCodeRunner({
               type="button"
               onClick={handleRunCode}
               disabled={isExecuting}
-              className="btn-secondary h-8 px-3.5 text-xs font-medium gap-1.5 text-primary disabled:opacity-50"
+              className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5 text-primary disabled:opacity-50"
             >
               {isExecuting ? (
                 <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
               ) : (
-                <Play size={14} strokeWidth={1.5} className="text-emerald-500 fill-emerald-500" />
+                <Play size={14} strokeWidth={1.5} className="text-emerald-500" />
               )}
-              <span>{isExecuting ? 'Running…' : 'Run Tests'}</span>
+              <span>{isExecuting ? 'Running…' : 'Run'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleSubmitSolution}
               disabled={isExecuting}
-              className="btn-primary h-8 px-4 text-xs font-medium gap-1.5 disabled:opacity-50"
+              className="btn-primary h-8 px-3.5 text-xs font-medium gap-1.5 disabled:opacity-50"
             >
               <CheckCircle2 size={14} strokeWidth={1.5} />
               <span>Submit</span>
@@ -370,8 +399,11 @@ export default function MasteryCodeRunner({
             language={LANGUAGE_LABELS[language].monacoLang}
             value={code}
             onChange={handleCodeChange}
+            onMount={aiAutocomplete.onMount}
             theme={theme === 'dark' ? 'vs-dark' : 'light'}
             options={{
+              inlineSuggest: aiAutocomplete.inlineSuggest,
+              suggest: aiAutocomplete.suggest,
               fontSize: 13,
               fontFamily: "'JetBrains Mono', monospace",
               minimap: { enabled: false },
@@ -740,13 +772,6 @@ export default function MasteryCodeRunner({
             </div>
           )}
         </div>
-      </div>
-
-      <div className="p-4">
-        <AiCoachPanel problemId={problem.id} language={language} code={code} variant="masteryCode"
-          progressVersion={coachProgressVersion + (execResult ? 1 : 0) + (isAccepted ? 1 : 0)}
-          failure={execError || (execResult && !execResult.success ? 'Most recent verdict: ' + execResult.verdict : undefined)}
-          showBenchmark={Boolean(problem.scale_benchmark)} onApplyCode={handleCodeChange} />
       </div>
 
       {/* Blueprint Quick-Peek Drawer */}

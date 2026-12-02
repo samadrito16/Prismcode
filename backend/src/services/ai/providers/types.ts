@@ -5,7 +5,7 @@ export interface AiMessage {
   content: string;
 }
 
-export type ReasoningEffort = 'low' | 'medium' | 'high';
+export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
 
 export interface GenerateParams {
   tier: ModelTier;
@@ -17,6 +17,7 @@ export interface GenerateParams {
   reasoningEffort?: ReasoningEffort;
   jsonSchema?: Record<string, unknown>;
   temperature?: number;
+  stopSequences?: string[];
   signal?: AbortSignal;
   onToken?: (chunk: string) => void;
 }

@@ -37,6 +37,8 @@ import Tooltip from '../components/ui/Tooltip';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EditorLoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
+import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
+import type { AutocompleteStatus } from '../lib/aiAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { restrictPreviewHtml } from '../lib/isolatedPreview';
@@ -336,6 +338,10 @@ ORDER BY solved_count DESC;
 ];
 
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
+const AUTOCOMPLETE_STATUS: Record<AutocompleteStatus, string> = {
+  idle: 'On', loading: 'Loading', ready: 'Ready', disabled: 'Unavailable',
+  rate_limited: 'Limit reached', unavailable: 'Unavailable',
+};
 
 export default function StandaloneEditor() {
   const { palette, theme } = useApp();
@@ -411,6 +417,16 @@ export default function StandaloneEditor() {
 
   // File naming
   const [fileName, setFileName] = useState<string>(currentLangConfig.defaultFile);
+  const [autocompleteStatus, setAutocompleteStatus] = useState<AutocompleteStatus>('idle');
+  const aiAutocomplete = useAiInlineAutocomplete(STANDALONE_AUTOCOMPLETE_LANGUAGES, {
+    enabled: editorPrefs.aiAutocomplete,
+    completionStyle: 'smart',
+    language,
+    fileName,
+    onStatus: setAutocompleteStatus,
+  }, true);
+  const aiTabStatus = !editorPrefs.aiAutocomplete ? 'Off' : !aiAutocomplete.inlineSuggest.enabled
+    ? 'Unavailable' : AUTOCOMPLETE_STATUS[autocompleteStatus];
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -649,6 +665,7 @@ export default function StandaloneEditor() {
       monaco,
       STANDALONE_AUTOCOMPLETE_LANGUAGES,
     );
+    aiAutocomplete.onMount(editor, monaco);
   };
 
   const saveStatusTitle =
@@ -767,6 +784,17 @@ export default function StandaloneEditor() {
             <MessageSquare size={14} strokeWidth={1.5} />
           </button>
 
+          <button
+            type="button"
+            className="btn-secondary h-7 gap-1.5 px-2 text-xs whitespace-nowrap"
+            aria-pressed={editorPrefs.aiAutocomplete}
+            aria-label="AI Tab Autocomplete"
+            title={'AI Tab Autocomplete · ' + aiTabStatus}
+            onClick={() => updateEditorPref('aiAutocomplete', !editorPrefs.aiAutocomplete)}
+          >
+            AI Tab <span className="hidden sm:inline text-muted" aria-live="polite">{aiTabStatus}</span>
+          </button>
+
           {/* Keyboard Shortcuts */}
           <Tooltip content="Keyboard shortcuts" shortcut="?" align="end">
             <button
@@ -811,6 +839,8 @@ export default function StandaloneEditor() {
             theme={editorThemeName}
             options={{
               ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
+              inlineSuggest: aiAutocomplete.inlineSuggest,
+              suggest: aiAutocomplete.suggest,
               minimap: { enabled: editorPrefs.minimap },
               fontSize: editorPrefs.fontSize,
               fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
@@ -1175,6 +1205,10 @@ export default function StandaloneEditor() {
                 ['Ctrl / Cmd + Enter', 'Run code or view live preview'],
                 ['Ctrl / Cmd + S', 'Save draft locally right now'],
                 ['Alt + J', 'Toggle terminal & console drawer'],
+                ['Tab', 'Accept the AI suggestion'],
+                ['Ctrl / Cmd + →', 'Accept the next word'],
+                ['Alt + \\', 'Trigger an AI suggestion'],
+                ['Esc', 'Dismiss the AI suggestion'],
                 ['?', 'Toggle this shortcuts reference'],
               ].map(([keys, desc]) => (
                 <div key={keys} className="flex items-center justify-between gap-3">

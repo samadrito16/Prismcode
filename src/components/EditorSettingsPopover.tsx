@@ -12,8 +12,9 @@ import {
 interface EditorSettingsPopoverProps {
   preferences: EditorPreferences;
   updatePreference: <K extends keyof EditorPreferences>(key: K, value: EditorPreferences[K]) => void;
-  resetPreferences: () => void;
+  resetPreferences: (preserveAiAutocomplete?: boolean) => void;
   isDefault: boolean;
+  hideAiAutocomplete?: boolean;
 }
 
 export default function EditorSettingsPopover({
@@ -21,6 +22,7 @@ export default function EditorSettingsPopover({
   updatePreference,
   resetPreferences,
   isDefault,
+  hideAiAutocomplete = false,
 }: EditorSettingsPopoverProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export default function EditorSettingsPopover({
             </div>
             <button
               type="button"
-              onClick={resetPreferences}
+              onClick={() => resetPreferences(hideAiAutocomplete)}
               disabled={isDefault}
               className="text-xs font-medium themed-link disabled:cursor-default disabled:opacity-40"
             >
@@ -76,6 +78,21 @@ export default function EditorSettingsPopover({
           </div>
 
           <div className="mt-3 space-y-3">
+            {!hideAiAutocomplete && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-primary">AI Tab Autocomplete</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={preferences.aiAutocomplete}
+                  aria-label="AI Tab Autocomplete"
+                  onClick={() => updatePreference('aiAutocomplete', !preferences.aiAutocomplete)}
+                  className={`workspace-switch ${preferences.aiAutocomplete ? 'workspace-switch-on' : ''}`}
+                >
+                  <span className="workspace-switch-thumb" />
+                </button>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-primary">Font size</span>
               <div className="flex items-center gap-1.5">

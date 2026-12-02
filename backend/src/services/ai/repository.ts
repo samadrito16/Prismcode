@@ -31,6 +31,7 @@ export interface AiRepository {
     creditsLimit: number,
     cost: number,
   ): Promise<CreditReservationResult>;
+  reserveAutocompleteQuotaAtomic(userId: string, utcDay: string, dailyLimit: number): Promise<CreditReservationResult>;
   refundCredits(userId: string, periodStart: string, cost: number): Promise<void>;
   getExactCache(key: string): Promise<AiCacheEntry | null>;
   setExactCache(
@@ -218,6 +219,10 @@ export class JsonAiRepository implements AiRepository {
       await this.persist();
       return { ...created };
     });
+  }
+
+  public reserveAutocompleteQuotaAtomic(userId: string, utcDay: string, dailyLimit: number) {
+    return this.reserveCreditsAtomic(`autocomplete:${userId}`, `day:${utcDay}`, dailyLimit, 1);
   }
 
   public async reserveCreditsAtomic(
@@ -604,6 +609,11 @@ export class PostgresAiRepository implements AiRepository {
       creditsLimit: row.creditsLimit,
       creditsUsed: row.creditsUsed,
     };
+  }
+
+  public reserveAutocompleteQuotaAtomic(userId: string, utcDay: string, dailyLimit: number) {
+    // Postgres stores the period in a DATE column. The namespaced user ID isolates daily quotas.
+    return this.reserveCreditsAtomic(`autocomplete:${userId}`, utcDay, dailyLimit, 1);
   }
 
   public async reserveCreditsAtomic(

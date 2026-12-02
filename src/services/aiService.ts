@@ -2,7 +2,25 @@ import { apiFetch, apiRequest } from '../lib/api';
 import type { LiveCoachVoice } from '../types';
 
 export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific';
-export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach';
+export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete';
+export interface InlineCompletionRequest {
+  language: string;
+  fileName?: string;
+  prefix: string;
+  suffix: string;
+  completionStyle: 'smart' | 'single_line';
+  triggerKind: 'automatic' | 'explicit';
+}
+
+export function requestInlineCompletion(payload: InlineCompletionRequest, signal: AbortSignal) {
+  return apiRequest<{ completion: string; cached: boolean }>('/ai/complete', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal,
+    silent: true,
+  });
+}
+
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type FeedbackRating = 'up' | 'down' | 'flag';
 export type StudioTask = 'clue' | 'hint' | 'drill' | 'benchmark' | 'patch';

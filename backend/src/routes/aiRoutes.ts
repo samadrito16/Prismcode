@@ -1,7 +1,8 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { CONSTITUTION_VERSION, MODE_CREDIT_COSTS } from '../ai/constitution.js';
-import { aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
+import { aiAutocompleteLimiter, aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
+import { autocompleteRequestSchema, executeAutocompleteRequest } from '../services/ai/autocomplete.js';
 import { getCatalogUser } from './catalogRoutes.js';
 import { executeAiRequest, getCreditLimitForFacts } from '../services/ai/pipeline.js';
 import { defaultModelRouter } from '../services/ai/providers/router.js';
@@ -24,6 +25,33 @@ router.use((_req, res, next) => {
 });
 
 const VALID_MODES = new Set<AiMode>(AI_MODES);
+
+router.post('/complete', aiAutocompleteLimiter, async (req, res, next) => {
+  const disconnect = new AbortController();
+  const timeout = AbortSignal.timeout(8_000);
+  res.once('close', () => {
+    if (!res.writableEnded) disconnect.abort();
+  });
+  try {
+    const body = autocompleteRequestSchema.parse(req.body);
+    const result = await executeAutocompleteRequest({
+      ...body,
+      user: req.user,
+      catalogUserId: getCatalogUser(req, res),
+      signal: AbortSignal.any([disconnect.signal, timeout]),
+    });
+    if (disconnect.signal.aborted) return;
+    if (timeout.aborted) throw new AppError('AI autocomplete timed out.', 503, 'AUTOCOMPLETE_UNAVAILABLE');
+    res.json(result);
+  } catch (error) {
+    if (disconnect.signal.aborted) return;
+    if (timeout.aborted && !(error instanceof AppError && error.code === 'INTEGRITY_LOCK')) {
+      next(new AppError('AI autocomplete timed out.', 503, 'AUTOCOMPLETE_UNAVAILABLE'));
+    } else {
+      next(error);
+    }
+  }
+});
 
 const aiRequestSchema = z.object({
   prompt: z.string().min(1, 'Prompt cannot be empty').max(4096, 'Prompt exceeds 4KB limit'),
@@ -226,7 +254,7 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const modeParam = req.params.mode as AiMode;
-      if (!VALID_MODES.has(modeParam) || modeParam === 'live_coach') {
+      if (!VALID_MODES.has(modeParam) || modeParam === 'live_coach' || modeParam === 'autocomplete') {
         res.status(404).json({
           error: { code: 'UNKNOWN_AI_MODE', message: `Unsupported AI mode '${req.params.mode}'.` },
         });

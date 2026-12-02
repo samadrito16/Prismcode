@@ -223,7 +223,13 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             const errObj = clerkErr as { errors?: Array<{ message: string; code?: string }> };
             const firstErr = errObj?.errors?.[0];
             if (firstErr?.code === 'form_identifier_not_found') {
-              throw new ApiError('No account found with this email. Please check the email or create an account.', 401, 'INVALID_CREDENTIALS');
+              // Demo and local accounts live in the PrismCode backend, not Clerk.
+              // If Clerk has no matching identity, try the backend session login.
+              if (signIn) {
+                await signIn({ email: trimmedEmail, password });
+              } else {
+                await authService.signIn({ email: trimmedEmail, password });
+              }
             } else if (firstErr?.code === 'form_password_incorrect') {
               throw new ApiError('Incorrect password. Please verify and try again.', 401, 'INVALID_CREDENTIALS');
             }

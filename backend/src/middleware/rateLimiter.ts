@@ -67,6 +67,7 @@ export function dailyExecutionQuotaLimiter(req: Request, res: Response, next: Ne
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
+  skip: req => req.method === 'POST' && /^\/ai\/complete\/?$/i.test(req.path),
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => {
@@ -90,6 +91,18 @@ export const aiMinuteLimiter = rateLimit({
         code: 'AI_RATE_LIMITED',
         message: 'Too many AI requests. Please wait a minute before asking again.',
       },
+    });
+  },
+});
+
+export const aiAutocompleteLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 90,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: { code: 'AI_RATE_LIMITED', message: 'Too many autocomplete requests. Try again in a minute.' },
     });
   },
 });

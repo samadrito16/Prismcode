@@ -1,5 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import Editor, { DiffEditor } from '@monaco-editor/react';
+import { useEditorPreferences } from '../../hooks/useEditorPreferences';
+import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
 import {
   FileCode2,
   GitCompare,
@@ -8,6 +10,8 @@ import {
 } from 'lucide-react';
 import { PlantedBug, ReviewFile } from '../../types/review';
 import { useApp } from '../../context/AppContext';
+
+const REVIEW_AUTOCOMPLETE_LANGUAGES = ['python', 'javascript', 'typescript'] as const;
 
 interface FileDiffViewerProps {
   files: ReviewFile[];
@@ -38,10 +42,17 @@ export default function FileDiffViewer({
   const activeFile = files.find((f) => f.filename === activeFilename) || files[0];
   const currentContent = editedFiles[activeFile.filename] ?? activeFile.content;
   const isModified = currentContent !== activeFile.content;
+  const { preferences } = useEditorPreferences();
+  const aiAutocomplete = useAiInlineAutocomplete(REVIEW_AUTOCOMPLETE_LANGUAGES, {
+    enabled: preferences.aiAutocomplete && viewMode === 'edit',
+    completionStyle: 'single_line',
+    fileName: activeFile.filename,
+  });
 
   function handleEditorDidMount(editor: any, monaco: any) {
     editorRef.current = editor;
     updateDecorations(editor, monaco);
+    aiAutocomplete.onMount(editor, monaco);
   }
 
   function updateDecorations(editor: any, monaco: any) {
@@ -181,6 +192,8 @@ export default function FileDiffViewer({
             theme={theme === 'dark' ? 'vs-dark' : 'light'}
             onChange={(val) => onUpdateFile(activeFile.filename, val ?? '')}
             options={{
+              inlineSuggest: aiAutocomplete.inlineSuggest,
+              suggest: aiAutocomplete.suggest,
               readOnly: false,
               domReadOnly: false,
               fontSize: 13,
@@ -209,6 +222,7 @@ export default function FileDiffViewer({
             theme={theme === 'dark' ? 'vs-dark' : 'light'}
             options={{
               readOnly: true,
+              inlineSuggest: { enabled: false },
               renderSideBySide: true,
               fontSize: 12,
               lineHeight: 20,

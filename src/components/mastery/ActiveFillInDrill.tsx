@@ -5,20 +5,15 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Code2,
   Eye,
-  Flame,
-  HelpCircle,
-  Layers,
   Lightbulb,
+  MessageSquare,
   Pause,
   Play,
   RotateCcw,
   Trophy,
-  Zap,
 } from 'lucide-react';
 import { CodeLine, MasteryProblem, RecallResult } from '../../types/mastery';
-import { AiCoachPanel } from '../ai/AiCoachPanel';
 
 export interface DrillScore {
   recalled: number;
@@ -37,6 +32,7 @@ export interface ActiveFillInDrillProps {
   onRecordDrillScore?: (score: DrillScore) => void;
   onSaveScore?: (score: DrillScore) => void;
   onLaunchCodeRunner?: () => void;
+  onOpenCoach?: (context?: { code: string; drillLine?: number }) => void;
 }
 
 function normalizeCode(str: string): string {
@@ -54,12 +50,12 @@ export default function ActiveFillInDrill({
   recallResults = {},
   typedDrafts = {},
   bestScore,
-  coachProgressVersion,
   onRecordRecall = () => {},
   onSaveTypedDraft = () => {},
   onRecordDrillScore,
   onSaveScore,
   onLaunchCodeRunner,
+  onOpenCoach,
 }: ActiveFillInDrillProps) {
   const codeLines = problem.optimal_solution.code_lines;
   const criticalLines = useMemo(() => codeLines.filter((l) => l.is_high_risk), [codeLines]);
@@ -230,53 +226,38 @@ export default function ActiveFillInDrill({
         className="p-4 sm:p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4"
         style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--ca-surface-muted)] border border-[var(--ca-border)] text-muted flex items-center justify-center">
-            <Zap size={18} strokeWidth={1.5} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-medium text-primary">
-                Active Fill-in Recall Drill
-              </h3>
-              <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 tabular-nums">
-                {totalCritical} Critical Boundaries
-              </span>
-            </div>
-            <p className="text-xs text-muted mt-0.5">
-              Fill in the critical 20–25% boundary lines from active memory.
-            </p>
-          </div>
+        <div>
+          <h3 className="text-sm font-medium text-primary">
+            Active fill-in drill
+          </h3>
+          <p className="text-xs text-muted mt-1 tabular-nums">
+            Complete the {totalCritical} critical boundary lines from memory.
+          </p>
         </div>
 
         {/* HUD Counters & Actions */}
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4 tabular-nums">
-          {/* Streak Badge */}
+        <div className="flex flex-wrap items-center gap-3 tabular-nums">
           {streak > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-xs font-medium">
-              <Flame size={14} strokeWidth={1.5} className="fill-amber-500" />
-              <span>{streak}x Streak</span>
-            </div>
+            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              {streak} streak
+            </span>
           )}
 
-          {/* Completion Progress */}
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-muted">Recalled:</span>
-            <span className="font-medium text-primary">
-              <span className="text-emerald-500">{correctCount}</span> / {totalCritical}
-            </span>
+          <div className="flex items-center gap-1.5 font-mono text-xs text-muted">
+            <span className="font-medium text-primary">{correctCount}</span>
+            <span>/ {totalCritical}</span>
           </div>
 
-          {/* Timer Display */}
           {!isUntimedMode ? (
             <div
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs font-medium transition-colors ${
                 timeLeft <= 30
-                  ? 'bg-rose-500/15 text-rose-500 border-rose-500/30'
-                  : 'bg-black/5 dark:bg-white/5 text-primary border-black/10 dark:border-white/10'
+                  ? 'bg-rose-500/10 text-rose-500 border-rose-500/30'
+                  : 'text-primary border-[var(--ca-border)]'
               }`}
+              style={timeLeft > 30 ? { background: 'var(--ca-surface-muted)' } : undefined}
             >
-              <Clock size={14} strokeWidth={1.5} />
+              <Clock size={14} strokeWidth={1.5} className="text-muted" />
               <span>{timeFormatted}</span>
               <button
                 type="button"
@@ -288,26 +269,24 @@ export default function ActiveFillInDrill({
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 text-muted text-xs font-mono">
-              <span>Untimed Practice</span>
-            </div>
+            <span className="text-xs font-mono text-muted">
+              Untimed
+            </span>
           )}
 
-          {/* Untimed Toggle */}
           <button
             type="button"
             onClick={() => setIsUntimedMode((prev) => !prev)}
-            className="text-xs text-muted hover:text-primary underline transition-colors"
+            className="text-xs text-muted hover:text-primary transition-colors"
           >
-            {isUntimedMode ? 'Enable Timer' : 'Untimed'}
+            {isUntimedMode ? 'Timer' : 'Untimed'}
           </button>
 
-          {/* Re-drill Button */}
           <button
             type="button"
             onClick={handleResetDrill}
             className="btn-secondary h-8 px-2.5 text-xs text-muted hover:text-primary gap-1"
-            title="Reset and start fresh drill"
+            title="Reset drill"
           >
             <RotateCcw size={12} strokeWidth={1.5} />
             <span className="hidden sm:inline">Reset</span>
@@ -321,16 +300,15 @@ export default function ActiveFillInDrill({
         style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
       >
         <div
-          className="p-3.5 sm:p-4 border-b flex items-center justify-between gap-3 text-xs"
+          className="px-4 py-3 border-b flex items-center justify-between gap-3 text-xs"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
-          <div className="flex items-center gap-2 font-mono text-muted">
-            <Code2 size={16} strokeWidth={1.5} className="text-indigo-500" />
-            <span>Optimal Blueprint Canvas &middot; Python 3</span>
-          </div>
-          <div className="text-xs text-muted flex items-center gap-2">
-            <span>Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-black/30 font-mono text-xs">Enter</kbd> to submit blank</span>
-          </div>
+          <span className="font-mono text-muted">
+            Python 3
+          </span>
+          <span className="text-xs text-muted">
+            Press <kbd className="px-1.5 py-0.5 rounded-sm border font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>Enter</kbd> to check
+          </span>
         </div>
 
         <div className="p-4 sm:p-6 overflow-x-auto font-mono text-xs leading-relaxed space-y-1">
@@ -453,7 +431,8 @@ export default function ActiveFillInDrill({
                           }
                         }}
                         placeholder={`Type boundary logic (e.g. ${line.code.trim().slice(0, 10)}…)`}
-                        className="w-full font-mono text-xs px-3.5 py-2 rounded-lg border bg-slate-950/80 text-primary placeholder:text-muted/40 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 transition-colors"
+                        className="w-full font-mono text-xs px-3 py-2 rounded-lg border text-primary placeholder:text-muted/50 focus:outline-hidden focus:ring-2 focus:ring-black/15 dark:focus:ring-white/15 transition-colors"
+                        style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-editor-bg)' }}
                         autoCapitalize="off"
                         autoComplete="off"
                         spellCheck="false"
@@ -483,15 +462,29 @@ export default function ActiveFillInDrill({
             );
           })}
         </div>
-      </div>
 
-      {!isDrillCompleted && <div className="panel-card p-4">
-        <AiCoachPanel problemId={problem.id} language="python" variant="masteryDrill"
-          progressVersion={coachProgressVersion}
-          code={activeBlank !== undefined && lineStatus[activeBlank] !== 'correct' && lineStatus[activeBlank] !== 'revealed'
-            ? userInputs[activeBlank] ?? '' : ''}
-          drillLine={activeBlank} />
-      </div>}
+        {!isDrillCompleted && onOpenCoach && (
+          <div
+            className="px-4 py-3 border-t flex items-center justify-between gap-3 text-xs"
+            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+          >
+            <span className="text-muted">
+              {activeBlank !== undefined ? `Focused on line #${activeBlank}` : 'Select a blank line if you want AI feedback'}
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenCoach({
+                code: activeBlank !== undefined && lineStatus[activeBlank] !== 'correct' && lineStatus[activeBlank] !== 'revealed'
+                  ? userInputs[activeBlank] ?? '' : '',
+                drillLine: activeBlank,
+              })}
+              className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
+            >
+              <MessageSquare size={14} strokeWidth={1.5} /> Ask AI Coach
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* 3. DRILL COMPLETION MODAL / SUMMARY CARD */}
       {isDrillCompleted && (

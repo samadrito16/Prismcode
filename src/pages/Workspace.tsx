@@ -62,6 +62,7 @@ import { useActivePracticeTimer } from '../hooks/useActivePracticeTimer';
 import { useCodeDrafts } from '../hooks/useCodeDrafts';
 import { useEditorial, useProblems } from '../hooks/useDataServices';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
+import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 import { useProblemStudyData } from '../hooks/useProblemStudyData';
 import { useProblemTestCases } from '../hooks/useProblemTestCases';
 import { MAX_SPLIT_PERCENT, MIN_SPLIT_PERCENT, useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
@@ -247,7 +248,13 @@ function WorkspaceSession({
     updatePreference: updateEditorPref,
     resetPreferences: resetEditorPrefs,
     isDefault: isDefaultEditorPrefs,
+    isDefaultWithoutAiAutocomplete,
   } = useEditorPreferences();
+  const hideAiAutocomplete = isProctoredRoute || isContestMode;
+  const aiAutocomplete = useAiInlineAutocomplete(WORKSPACE_AUTOCOMPLETE_LANGUAGES, {
+    enabled: editorPrefs.aiAutocomplete && !hideAiAutocomplete,
+    completionStyle: 'single_line',
+  });
   const {
     splitPercent,
     descriptionCollapsed,
@@ -1206,7 +1213,8 @@ function WorkspaceSession({
               preferences={editorPrefs}
               updatePreference={updateEditorPref}
               resetPreferences={resetEditorPrefs}
-              isDefault={isDefaultEditorPrefs}
+              isDefault={hideAiAutocomplete ? isDefaultWithoutAiAutocomplete : isDefaultEditorPrefs}
+              hideAiAutocomplete={hideAiAutocomplete}
             />
           </div>
         </div>
@@ -1244,10 +1252,13 @@ function WorkspaceSession({
                 monaco,
                 WORKSPACE_AUTOCOMPLETE_LANGUAGES,
               );
+              aiAutocomplete.onMount(editor, monaco);
             }}
             theme={editorThemeName}
             options={{
               ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
+              inlineSuggest: aiAutocomplete.inlineSuggest,
+              suggest: aiAutocomplete.suggest,
               minimap: { enabled: editorPrefs.minimap },
               glyphMargin: true,
               fontSize: editorPrefs.fontSize,

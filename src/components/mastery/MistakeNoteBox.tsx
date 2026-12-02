@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bookmark, Check, Edit3, Save } from 'lucide-react';
+import { Check, Save } from 'lucide-react';
 
 interface MistakeNoteBoxProps {
   initialNote: string;
@@ -46,49 +46,47 @@ export default function MistakeNoteBox({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
           <h3 className="text-sm font-medium text-primary">
-            Implementation Notes
+            Notes
           </h3>
-          <p className="text-xs text-muted mt-0.5">
-            Key invariants, edge condition notes, and personal observations.
+          <p className="text-xs text-muted mt-1">
+            Boundary conditions and edge cases to remember.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {isSaved ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-500">
-              <Check size={14} strokeWidth={1.5} />
-              Saved to local store
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+              <Check size={14} strokeWidth={1.5} className="text-emerald-500" />
+              Saved
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+            <span className="text-xs text-muted">
               Saving…
             </span>
           )}
           <button
             type="button"
             onClick={handleManualSave}
-            className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1"
+            className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
           >
-            <Save size={12} strokeWidth={1.5} />
+            <Save size={14} strokeWidth={1.5} />
             Save
           </button>
         </div>
       </div>
 
-      <div>
-        <textarea
-          rows={3}
-          value={note}
-          onChange={(e) => handleChange(e.target.value)}
-          placeholder="What tripped you up or what boundary condition should you remember 48 hours from now? (e.g. 'Watch out for left < right vs left <= right; remember to advance left past all duplicates')."
-          className="w-full rounded-xl border p-3.5 text-xs leading-relaxed outline-hidden transition-colors resize-y"
-          style={{
-            borderColor: 'var(--ca-border)',
-            background: 'var(--ca-surface-muted)',
-            color: 'var(--ca-text)',
-          }}
-        />
-      </div>
+      <textarea
+        rows={6}
+        value={note}
+        onChange={(e) => handleChange(e.target.value)}
+        placeholder="Note boundary invariants, pitfalls, or pointer update rules…"
+        className="w-full rounded-lg border p-3 text-xs leading-relaxed outline-hidden focus:ring-2 focus:ring-black/15 dark:focus:ring-white/15 transition-colors resize-y"
+        style={{
+          borderColor: 'var(--ca-border)',
+          background: 'var(--ca-surface-muted)',
+          color: 'var(--ca-text)',
+        }}
+      />
     </div>
   );
 }

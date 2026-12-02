@@ -1,20 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
-  Code2,
-  Columns,
-  ExternalLink,
-  Flame,
-  HelpCircle,
-  Layers,
-  Lock,
-  RotateCcw,
-  Terminal,
-  Zap,
+  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import { getMasteryProblemBySlug, getNextAndPrevProblem, PATTERN_CONFIG } from '../lib/mastery/catalog';
 import { useMasteryProgress } from '../lib/mastery/progress';
@@ -23,20 +19,26 @@ import BruteForceCompare from '../components/mastery/BruteForceCompare';
 import LockedHintLadder from '../components/mastery/LockedHintLadder';
 import SubgoalBlueprintViewer from '../components/mastery/SubgoalBlueprintViewer';
 import MistakeNoteBox from '../components/mastery/MistakeNoteBox';
-import MasteryCodeRunner from '../components/mastery/MasteryCodeRunner';
+import MasteryCodeRunner, { type MasteryCodeCoachContext } from '../components/mastery/MasteryCodeRunner';
 import ActiveFillInDrill from '../components/mastery/ActiveFillInDrill';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { recordMasteryCoachDiagnosis } from '../services/aiService';
 
 type StudioViewTab = 'study' | 'drill' | 'code';
+type StudySectionTab = 'blueprint' | 'complexity' | 'hints' | 'notes';
 
 export default function MasteryStudio() {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const [studioTab, setStudioTab] = useState<StudioViewTab>('study');
-  const [isSplitView, setIsSplitView] = useState<boolean>(false);
+  const [studySection, setStudySection] = useState<StudySectionTab>('blueprint');
+  const [showProblemPane, setShowProblemPane] = useState<boolean>(true);
+  const [mobileProblemOpen, setMobileProblemOpen] = useState<boolean>(false);
+  const [showCluesExpanded, setShowCluesExpanded] = useState<boolean>(false);
+  const [isCoachOpen, setIsCoachOpen] = useState<boolean>(false);
   const [coachProgressVersion, setCoachProgressVersion] = useState(0);
+  const [drillCoachContext, setDrillCoachContext] = useState<{ code: string; drillLine?: number }>({ code: '' });
+  const [codeCoachContext, setCodeCoachContext] = useState<MasteryCodeCoachContext | null>(null);
 
   const problem = useMemo(() => {
     return slug ? getMasteryProblemBySlug(slug) : undefined;
@@ -65,6 +67,7 @@ export default function MasteryStudio() {
   const isCodeAccepted = Boolean(progress?.codeAccepted);
   const diagnosedProblemId = isDiagnosed && progress?.selectedPattern === problem?.pattern ? problem?.id : undefined;
   const selectedPattern = progress?.selectedPattern;
+
   useLivePageContext({ problemId: problem?.id, title: problem?.title, language: 'python' });
 
   useEffect(() => {
@@ -80,10 +83,32 @@ export default function MasteryStudio() {
     return problem?.optimal_solution.code_lines.filter((l) => l.is_high_risk).length || 0;
   }, [problem]);
 
-  // Scroll to top on slug change
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setShowCluesExpanded(false);
+    setStudySection('blueprint');
+    setMobileProblemOpen(false);
+    setCodeCoachContext(null);
+    setDrillCoachContext({ code: '' });
   }, [slug]);
+
+  useEffect(() => {
+    if (!isCoachOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCoachOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isCoachOpen]);
+
+  const handleOpenDrillCoach = useCallback((ctx?: { code: string; drillLine?: number }) => {
+    if (ctx) setDrillCoachContext(ctx);
+    setIsCoachOpen(true);
+  }, []);
+
+  const handleOpenCodeCoach = useCallback((ctx: MasteryCodeCoachContext) => {
+    setCodeCoachContext(ctx);
+    setIsCoachOpen(true);
+  }, []);
 
   if (!problem || !progress) {
     return (
@@ -93,93 +118,74 @@ export default function MasteryStudio() {
           The requested pattern blueprint &ldquo;{slug}&rdquo; does not exist in the Mastery catalog.
         </p>
         <Link to="/mastery" className="btn-primary inline-flex items-center gap-2 mt-4">
-          <ArrowLeft size={16} strokeWidth={1.5} /> Return to Pattern Mastery Hub
+          <ArrowLeft size={16} strokeWidth={1.5} /> Return to Mastery Hub
         </Link>
       </div>
     );
   }
 
   const patternConfig = PATTERN_CONFIG[problem.pattern];
-  const diffColors = {
-    Easy: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
-    Medium: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
-    Hard: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
+  const diffColor = {
+    Easy: 'text-emerald-600 dark:text-emerald-400',
+    Medium: 'text-amber-600 dark:text-amber-400',
+    Hard: 'text-rose-600 dark:text-rose-400',
   }[problem.difficulty];
 
-  const renderProblemCard = () => (
-    <section
-      className="panel-card p-6 sm:p-8 border space-y-6"
-      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-      aria-labelledby="problem-statement-title"
-    >
-      {/* Header Metadata (Pattern is masked if not diagnosed) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5" style={{ borderColor: 'var(--ca-border)' }}>
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 id="problem-statement-title" className="text-2xl sm:text-3xl font-medium tracking-tight text-primary">
-              {problem.title}
-            </h1>
-            <span className={`rounded-md px-2.5 py-0.5 text-xs font-medium border ${diffColors}`}>
-              {problem.difficulty}
-            </span>
-          </div>
+  const formattedDescription = problem.statement.description.replace(/\\n/g, '\n');
 
-          <div className="flex items-center gap-3 mt-2 text-xs text-muted tabular-nums">
-            <span className="inline-flex items-center gap-1">
-              <Clock size={14} strokeWidth={1.5} />
-              {problem.estimated_minutes} min study target
-            </span>
-            <span>&middot;</span>
-            <span>{problem.optimal_solution.code_lines.length} solution lines</span>
-            <span>&middot;</span>
-            <span className="font-medium text-amber-600 dark:text-amber-400">
-              {highRiskCount} high-risk lines
-            </span>
-          </div>
+  const renderProblemBody = () => (
+    <div className="space-y-5">
+      <div className="space-y-2 border-b pb-4" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 id="problem-statement-title" className="text-xl font-medium tracking-tight text-primary">
+            {problem.title}
+          </h1>
+          <span className={`text-xs font-medium shrink-0 ${diffColor}`}>
+            {problem.difficulty}
+          </span>
         </div>
 
-        {/* Pattern Badge (MASKED until diagnosed) */}
-        <div className="shrink-0">
-          {isDiagnosed ? (
-            <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-md border border-indigo-500/20 text-indigo-400 bg-indigo-500/5">
-              Pattern: {patternConfig.name}
-            </span>
-          ) : (
-            <span className="font-mono text-xs text-muted/60 px-2.5 py-1 rounded-md border border-black/10 dark:border-white/10 select-none">
-              Pattern: Hidden until diagnosed
-            </span>
-          )}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            <Clock size={13} strokeWidth={1.5} />
+            {problem.estimated_minutes}m
+          </span>
+          <span>&middot;</span>
+          <span>{problem.optimal_solution.code_lines.length} lines</span>
+          <span>&middot;</span>
+          <span>{highRiskCount} critical</span>
+          <span>&middot;</span>
+          <span className="font-mono">
+            {isDiagnosed ? patternConfig.name : 'Pattern hidden'}
+          </span>
         </div>
       </div>
 
-      {/* Description */}
-      <div className="space-y-4 text-sm text-primary leading-relaxed">
-        <p className="whitespace-pre-line">{problem.statement.description}</p>
+      <div className="text-sm text-secondary leading-relaxed">
+        <p className="whitespace-pre-line">{formattedDescription}</p>
       </div>
 
-      {/* Examples Section */}
       {problem.statement.examples.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <h3 className="text-xs font-medium text-muted">Examples</h3>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {problem.statement.examples.map((ex, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border p-4 font-mono text-xs space-y-1.5"
+                className="rounded-lg border p-3.5 font-mono text-xs space-y-1"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
               >
                 <div>
-                  <span className="text-muted font-medium font-sans">Input: </span>
+                  <span className="text-muted font-sans">Input: </span>
                   <span className="text-primary">{ex.input}</span>
                 </div>
                 <div>
-                  <span className="text-muted font-medium font-sans">Output: </span>
-                  <span className="text-emerald-500 font-medium">{ex.output}</span>
+                  <span className="text-muted font-sans">Output: </span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">{ex.output}</span>
                 </div>
                 {ex.explanation && (
-                  <div className="pt-1 text-muted text-xs font-sans border-t border-black/5 dark:border-white/5">
-                    <span>Explanation: </span>
-                    <span>{ex.explanation}</span>
+                  <div className="pt-1.5 text-muted text-xs font-sans border-t" style={{ borderColor: 'var(--ca-border)' }}>
+                    {ex.explanation}
                   </div>
                 )}
               </div>
@@ -188,7 +194,6 @@ export default function MasteryStudio() {
         </div>
       )}
 
-      {/* Constraints */}
       {problem.statement.constraints.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-medium text-muted">Constraints</h3>
@@ -199,335 +204,447 @@ export default function MasteryStudio() {
           </ul>
         </div>
       )}
-    </section>
+    </div>
   );
 
   const renderStudyModules = () => (
-    <div className="space-y-8 animate-in fade-in">
-      {/* Module 2: Interactive Pattern Clue Diagnosis Gate */}
-      <PatternClueQuiz
-        problem={problem}
-        isDiagnosed={isDiagnosed}
-        selectedPattern={progress.selectedPattern}
-        onDiagnose={(patId) => recordDiagnosis(problem.id, patId)}
-        onReveal={() => recordDiagnosis(problem.id, problem.pattern)}
-      />
-      <div className="panel-card p-4">
-        <AiCoachPanel key={problem.id} problemId={problem.id} language="python" code=""
-          variant="mastery" progressVersion={coachProgressVersion} />
-      </div>
-
-      {/* Conditional Modules 3, 4, 5 (Unlocked upon Diagnosis or Skip) */}
-      {isDiagnosed ? (
-        <div className="space-y-8 animate-in fade-in">
-          {/* Module 3: Brute Force Bottleneck Analysis */}
-          <BruteForceCompare
-            bruteForce={problem.brute_force}
-            optimalSolution={problem.optimal_solution}
-            scaleBenchmark={problem.scale_benchmark}
-          />
-
-          {/* Module 3 Part 2: Progressive Locked Hint Ladder */}
-          <LockedHintLadder
-            hints={problem.hints}
-            hintsUnlocked={progress.hintsUnlocked}
-            onUnlockHint={() => unlockNextHint(problem.id, problem.hints.length)}
-          />
-
-          {/* Module 4: The Signature Subgoal Blueprint Viewer with Typed Recall Drills */}
-          <SubgoalBlueprintViewer
-            problem={problem}
-            recallResults={progress.recallResults}
-            typedDrafts={progress.typedRecallDrafts}
-            onRecordRecall={(lineNum, res) => recordRecall(problem.id, lineNum, res)}
-            onSaveTypedDraft={(lineNum, draft) => saveTypedRecallDraft(problem.id, lineNum, draft)}
-            onSwitchToDrill={() => setStudioTab('drill')}
-          />
-
-          {/* Module 5: Personal Mistake Log & Spaced Recall Note */}
-          <MistakeNoteBox
-            initialNote={progress.mistakeNote}
-            onSaveNote={(note) => saveMistakeNote(problem.id, note)}
-          />
-
-          {/* Bottom Track Navigation Bar */}
+    <div className="space-y-4">
+      {!isDiagnosed ? (
+        <PatternClueQuiz
+          problem={problem}
+          isDiagnosed={isDiagnosed}
+          selectedPattern={progress.selectedPattern}
+          onDiagnose={(patId) => recordDiagnosis(problem.id, patId)}
+          onReveal={() => recordDiagnosis(problem.id, problem.pattern)}
+        />
+      ) : (
+        <div className="space-y-4">
+          {/* Compact Diagnosed Pattern Strip */}
           <div
-            className="panel-card p-6 border flex flex-wrap items-center justify-between gap-4"
+            className="rounded-xl border"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
-            <div>
-              <span className="text-xs font-medium text-muted block mb-1">
-                Curriculum progression
+            <button
+              type="button"
+              onClick={() => setShowCluesExpanded((v) => !v)}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors rounded-xl"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
+                <span className="font-medium text-primary truncate">
+                  Pattern: {patternConfig.name}
+                </span>
+                <span className="text-muted hidden sm:inline truncate">
+                  &middot; {patternConfig.tagline}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-muted shrink-0 font-medium">
+                {showCluesExpanded ? 'Hide clues' : 'Clues'}
+                {showCluesExpanded ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
               </span>
-              <p className="text-xs text-primary font-medium">
-                {isCompleted ? 'Blueprint mastered' : 'Complete this blueprint to advance your track'}
-              </p>
-            </div>
+            </button>
 
-            <div className="flex items-center gap-3">
-              {navNeighbors.prev && (
-                <Link
-                  to={`/mastery/${navNeighbors.prev.slug}`}
-                  className="btn-secondary h-9 px-3.5 text-xs font-medium gap-1.5"
-                >
-                  <ArrowLeft size={14} strokeWidth={1.5} />
-                  <span>Previous ({navNeighbors.prev.title})</span>
-                </Link>
-              )}
-
-              {navNeighbors.next ? (
-                <Link
-                  to={`/mastery/${navNeighbors.next.slug}`}
-                  className="btn-primary h-9 px-4 text-xs font-medium gap-1.5"
-                >
-                  <span>Next Blueprint ({navNeighbors.next.title})</span>
-                  <ArrowRight size={14} strokeWidth={1.5} />
-                </Link>
-              ) : (
-                <Link
-                  to="/mastery"
-                  className="btn-primary h-9 px-4 text-xs font-medium gap-1.5"
-                >
-                  <span>Track Finished &middot; Back to Hub</span>
-                  <ArrowRight size={14} strokeWidth={1.5} />
-                </Link>
-              )}
-            </div>
+            {showCluesExpanded && (
+              <div className="border-t p-4" style={{ borderColor: 'var(--ca-border)' }}>
+                <PatternClueQuiz
+                  problem={problem}
+                  isDiagnosed={isDiagnosed}
+                  selectedPattern={progress.selectedPattern}
+                  onDiagnose={(patId) => recordDiagnosis(problem.id, patId)}
+                  onReveal={() => recordDiagnosis(problem.id, problem.pattern)}
+                />
+              </div>
+            )}
           </div>
-        </div>
-      ) : (
-        <div
-          className="p-8 rounded-xl border border-dashed text-center space-y-2"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-        >
-          <h4 className="text-sm font-medium text-primary">Solution Analysis Gated</h4>
-          <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
-            Select the algorithmic pattern above to unlock the complexity analysis and solution blueprint.
-          </p>
+
+          {/* Focused Study Section Tabs — show one module at a time */}
+          <div
+            className="flex items-center gap-6 border-b px-1 overflow-x-auto"
+            style={{ borderColor: 'var(--ca-border)' }}
+            role="tablist"
+            aria-label="Study sections"
+          >
+            {(
+              [
+                { id: 'blueprint', label: 'Blueprint' },
+                { id: 'complexity', label: 'Complexity' },
+                { id: 'hints', label: `Hints (${progress.hintsUnlocked}/${problem.hints.length})` },
+                { id: 'notes', label: progress.mistakeNote ? 'Notes •' : 'Notes' },
+              ] as const
+            ).map((tab) => {
+              const active = studySection === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStudySection(tab.id)}
+                  className={`py-2.5 text-xs font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-current text-primary'
+                      : 'border-transparent text-muted hover:text-primary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {studySection === 'blueprint' && (
+            <SubgoalBlueprintViewer
+              problem={problem}
+              recallResults={progress.recallResults}
+              typedDrafts={progress.typedRecallDrafts}
+              onRecordRecall={(lineNum, res) => recordRecall(problem.id, lineNum, res)}
+              onSaveTypedDraft={(lineNum, draft) => saveTypedRecallDraft(problem.id, lineNum, draft)}
+              onSwitchToDrill={() => setStudioTab('drill')}
+            />
+          )}
+
+          {studySection === 'complexity' && (
+            <BruteForceCompare
+              bruteForce={problem.brute_force}
+              optimalSolution={problem.optimal_solution}
+              scaleBenchmark={problem.scale_benchmark}
+            />
+          )}
+
+          {studySection === 'hints' && (
+            <div className="space-y-3">
+              <LockedHintLadder
+                hints={problem.hints}
+                hintsUnlocked={progress.hintsUnlocked}
+                onUnlockHint={() => unlockNextHint(problem.id, problem.hints.length)}
+              />
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsCoachOpen(true)}
+                  className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
+                >
+                  <MessageSquare size={14} strokeWidth={1.5} />
+                  Ask AI Coach
+                </button>
+              </div>
+            </div>
+          )}
+
+          {studySection === 'notes' && (
+            <MistakeNoteBox
+              initialNote={progress.mistakeNote}
+              onSaveNote={(note) => saveMistakeNote(problem.id, note)}
+            />
+          )}
+
+          <div className="flex items-center justify-between pt-2 text-xs text-muted">
+            {navNeighbors.prev ? (
+              <Link
+                to={`/mastery/${navNeighbors.prev.slug}`}
+                className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
+              >
+                <ArrowLeft size={14} strokeWidth={1.5} />
+                <span>{navNeighbors.prev.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+
+            {navNeighbors.next ? (
+              <Link
+                to={`/mastery/${navNeighbors.next.slug}`}
+                className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
+              >
+                <span>{navNeighbors.next.title}</span>
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
+            ) : (
+              <Link
+                to="/mastery"
+                className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
+              >
+                <span>Back to Mastery Hub</span>
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 
+  const renderActiveWorkspace = () => {
+    if (studioTab === 'code') {
+      return (
+        <section aria-label="Mastery live code runner">
+          <MasteryCodeRunner
+            key={problem.id}
+            problem={problem}
+            coachProgressVersion={coachProgressVersion}
+            isAccepted={isCodeAccepted}
+            onCodeAccepted={() => recordCodeAccepted(problem.id, true)}
+            onSaveDraft={(lang, code) => saveCodeDraft(problem.id, lang, code)}
+            isSplitView={showProblemPane}
+            onToggleSplitView={() => setShowProblemPane((v) => !v)}
+            onOpenCoach={handleOpenCodeCoach}
+            onCoachContextChange={setCodeCoachContext}
+          />
+        </section>
+      );
+    }
+
+    if (studioTab === 'drill') {
+      return (
+        <section aria-label="Mastery speed fill-in drill">
+          <ActiveFillInDrill
+            key={problem.id}
+            problem={problem}
+            coachProgressVersion={coachProgressVersion}
+            recallResults={progress.recallResults}
+            typedDrafts={progress.typedRecallDrafts}
+            bestScore={progress.bestDrillScore}
+            onRecordRecall={(lineNum, res) => recordRecall(problem.id, lineNum, res)}
+            onSaveTypedDraft={(lineNum, draft) => saveTypedRecallDraft(problem.id, lineNum, draft)}
+            onSaveScore={(score) => recordDrillScore(problem.id, score)}
+            onLaunchCodeRunner={() => setStudioTab('code')}
+            onOpenCoach={handleOpenDrillCoach}
+          />
+        </section>
+      );
+    }
+
+    return renderStudyModules();
+  };
+
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-9 space-y-8 animate-in fade-in">
-      {/* Studio Top Navigation & Status */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: 'var(--ca-border)' }}>
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="h-full w-full flex flex-col lg:overflow-hidden">
+      {/* Compact Edge-to-Edge Studio Header */}
+      <div
+        className="shrink-0 px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-3"
+        style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+      >
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
           <Link
             to="/mastery"
-            className="btn-secondary h-9 px-3 text-xs font-medium gap-1.5"
+            className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 shrink-0"
             aria-label="Back to Pattern Mastery Hub"
           >
             <ArrowLeft size={14} strokeWidth={1.5} />
-            <span>Mastery Hub</span>
+            <span className="hidden sm:inline">Mastery Hub</span>
           </Link>
-          <span className="text-muted text-sm">/</span>
-          <span className="font-mono text-xs font-medium text-indigo-500">
+
+          <span className="font-mono text-xs text-muted hidden md:inline">
             {problem.id}
           </span>
 
-          {/* 3-Stage Mastery Studio Switcher Tabs */}
+          {/* 3-Stage Switcher */}
           <div
-            className="flex items-center p-1 rounded-lg border bg-black/[0.04] dark:bg-white/[0.04]"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="flex items-center p-0.5 rounded-lg border"
+            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
             <button
               type="button"
               onClick={() => setStudioTab('study')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'study'
-                  ? 'bg-white dark:bg-slate-800 text-primary'
+                  ? 'bg-[var(--ca-surface)] text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Layers size={14} strokeWidth={1.5} />
-              <span>Blueprint Study</span>
+              Study
             </button>
 
             <button
               type="button"
               onClick={() => setStudioTab('drill')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'drill'
-                  ? 'bg-white dark:bg-slate-800 text-amber-500'
+                  ? 'bg-[var(--ca-surface)] text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Zap size={14} strokeWidth={1.5} className={studioTab === 'drill' ? 'text-amber-500' : 'text-amber-500/70'} />
-              <span>Active Drill</span>
-              {progress.bestDrillScore ? (
-                <span className="font-mono text-xs px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-500 font-medium tabular-nums">
-                  {progress.bestDrillScore.recalled}/{progress.bestDrillScore.total}
-                </span>
-              ) : highRiskCount > 0 ? (
-                <span className="font-mono text-xs px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium tabular-nums">
-                  {highRiskCount} blanks
-                </span>
-              ) : null}
+              Active Drill
             </button>
 
             <button
               type="button"
               onClick={() => setStudioTab('code')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                 studioTab === 'code'
-                  ? 'bg-white dark:bg-slate-800 text-indigo-500'
+                  ? 'bg-[var(--ca-surface)] text-primary'
                   : 'text-muted hover:text-primary'
               }`}
             >
-              <Code2 size={14} strokeWidth={1.5} />
               <span>Code Runner</span>
               {isCodeAccepted && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500" title="Code verified accepted" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Code verified" />
               )}
             </button>
           </div>
-
-          {/* Split View Toggle for large screens */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextSplit = !isSplitView;
-              setIsSplitView(nextSplit);
-              if (nextSplit && studioTab === 'code') {
-                setStudioTab('study');
-              }
-            }}
-            className={`hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-              isSplitView
-                ? 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30'
-                : 'text-muted hover:text-primary border-black/10 dark:border-white/10'
-            }`}
-            title="Toggle Split Workspace (Side-by-Side Blueprint + Code Runner)"
-          >
-            <Columns size={14} strokeWidth={1.5} />
-            <span>{isSplitView ? 'Exit Split' : 'Split Workspace'}</span>
-          </button>
         </div>
 
-        {/* Verification Status & Pagination */}
-        <div className="flex items-center gap-3">
-          {isCodeAccepted && (
-            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-              <CheckCircle2 size={14} strokeWidth={1.5} /> Code Verified
-            </span>
-          )}
+        {/* Right Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowProblemPane((v) => !v)}
+            className="hidden lg:inline-flex btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-muted hover:text-primary"
+            title={showProblemPane ? 'Hide problem panel' : 'Show problem panel'}
+          >
+            {showProblemPane ? <PanelLeftClose size={14} strokeWidth={1.5} /> : <PanelLeftOpen size={14} strokeWidth={1.5} />}
+            <span>{showProblemPane ? 'Hide problem' : 'Show problem'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCoachOpen((v) => !v)}
+            className={`btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 ${
+              isCoachOpen ? 'text-primary' : 'text-muted hover:text-primary'
+            }`}
+          >
+            <MessageSquare size={14} strokeWidth={1.5} />
+            <span>AI Coach</span>
+          </button>
 
           <button
             type="button"
             onClick={() => toggleCompleted(problem.id)}
-            className={`btn-secondary h-9 px-3.5 text-xs font-medium gap-1.5 transition-colors ${
+            className={`btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 ${
               isCompleted
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                : ''
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'text-muted hover:text-primary'
             }`}
           >
-            <CheckCircle2 size={16} strokeWidth={1.5} className={isCompleted ? 'text-emerald-500' : 'text-muted'} />
-            <span>{isCompleted ? 'Blueprint Studied' : 'Mark as Studied'}</span>
+            <CheckCircle2 size={14} strokeWidth={1.5} className={isCompleted ? 'text-emerald-500' : undefined} />
+            <span className="hidden sm:inline">{isCompleted ? 'Studied' : 'Mark studied'}</span>
           </button>
 
-          {navNeighbors.prev && (
-            <Link
-              to={`/mastery/${navNeighbors.prev.slug}`}
-              className="btn-secondary h-9 px-2.5 text-xs"
-              title={`Previous: ${navNeighbors.prev.title}`}
-            >
-              <ArrowLeft size={14} />
-            </Link>
-          )}
+          <div className="flex items-center gap-1 border-l pl-2" style={{ borderColor: 'var(--ca-border)' }}>
+            {navNeighbors.prev && (
+              <Link
+                to={`/mastery/${navNeighbors.prev.slug}`}
+                className="btn-secondary h-8 w-8 p-0 justify-center text-muted hover:text-primary"
+                title={`Previous: ${navNeighbors.prev.title}`}
+                aria-label={`Previous: ${navNeighbors.prev.title}`}
+              >
+                <ArrowLeft size={14} strokeWidth={1.5} />
+              </Link>
+            )}
 
-          {navNeighbors.next && (
-            <Link
-              to={`/mastery/${navNeighbors.next.slug}`}
-              className="btn-secondary h-9 px-2.5 text-xs"
-              title={`Next: ${navNeighbors.next.title}`}
-            >
-              <ArrowRight size={14} />
-            </Link>
-          )}
+            {navNeighbors.next && (
+              <Link
+                to={`/mastery/${navNeighbors.next.slug}`}
+                className="btn-secondary h-8 w-8 p-0 justify-center text-muted hover:text-primary"
+                title={`Next: ${navNeighbors.next.title}`}
+                aria-label={`Next: ${navNeighbors.next.title}`}
+              >
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Main Workspace Layout: Split vs Fullwidth */}
-      {isSplitView ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Problem + Selected Tab (Study or Drill) */}
-          <div className="xl:col-span-5 space-y-6">
-            {renderProblemCard()}
+      {/* Full-Width Split Workbench — Zero Wasted Side Space, Independent Pane Scroll */}
+      <div
+        className="flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden divide-y lg:divide-y-0 lg:divide-x"
+        style={{ borderColor: 'var(--ca-border)' }}
+      >
+        {showProblemPane && (
+          <aside
+            className="w-full lg:w-[40%] xl:w-[38%] shrink-0 lg:h-full lg:overflow-y-auto"
+            style={{ background: 'var(--ca-surface)' }}
+            aria-labelledby="problem-statement-title"
+          >
+            {studioTab !== 'study' && (
+              <div className="lg:hidden p-4 border-b" style={{ borderColor: 'var(--ca-border)' }}>
+                <button
+                  type="button"
+                  onClick={() => setMobileProblemOpen((v) => !v)}
+                  className="w-full flex items-center justify-between text-xs font-medium text-primary"
+                >
+                  <span className="truncate">{problem.title} &middot; Problem statement</span>
+                  {mobileProblemOpen ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
+                </button>
+                {mobileProblemOpen && <div className="pt-4">{renderProblemBody()}</div>}
+              </div>
+            )}
 
-            {studioTab === 'drill' ? (
-              <ActiveFillInDrill
-                key={problem.id}
-                problem={problem}
-                coachProgressVersion={coachProgressVersion}
-                recallResults={progress.recallResults}
-                typedDrafts={progress.typedRecallDrafts}
-                bestScore={progress.bestDrillScore}
-                onRecordRecall={(lineNum, res) => recordRecall(problem.id, lineNum, res)}
-                onSaveTypedDraft={(lineNum, draft) => saveTypedRecallDraft(problem.id, lineNum, draft)}
-                onSaveScore={(score) => recordDrillScore(problem.id, score)}
-                onLaunchCodeRunner={() => {
-                  // Code runner is already docked in split view
-                }}
+            <div className={studioTab !== 'study' ? 'hidden lg:block p-5 sm:p-6' : 'p-5 sm:p-6'}>
+              {renderProblemBody()}
+            </div>
+          </aside>
+        )}
+
+        <section
+          className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto p-4 sm:p-6"
+          style={{ background: 'var(--ca-canvas)' }}
+          aria-label="Mastery workspace"
+        >
+          {renderActiveWorkspace()}
+        </section>
+      </div>
+
+      {/* On-Demand AI Coach Slide-Over Drawer */}
+      {isCoachOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/50"
+          onClick={() => setIsCoachOpen(false)}
+        >
+          <aside
+            className="w-full max-w-md h-full border-l p-6 overflow-y-auto space-y-4"
+            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+            aria-label="AI Coach drawer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--ca-border)' }}>
+              <span className="text-xs font-medium text-muted">
+                {problem.title} &middot; {studioTab === 'code' ? 'Code Coach' : studioTab === 'drill' ? 'Drill Coach' : 'Study Coach'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsCoachOpen(false)}
+                className="btn-secondary h-8 w-8 p-0 justify-center text-muted hover:text-primary"
+                aria-label="Close AI Coach"
+              >
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {studioTab === 'code' && codeCoachContext ? (
+              <AiCoachPanel
+                key={`${problem.id}-code`}
+                problemId={problem.id}
+                language={codeCoachContext.language}
+                code={codeCoachContext.code}
+                variant="masteryCode"
+                progressVersion={codeCoachContext.progressVersion}
+                failure={codeCoachContext.failure}
+                showBenchmark={Boolean(problem.scale_benchmark)}
+                onApplyCode={codeCoachContext.onApplyCode}
+              />
+            ) : studioTab === 'drill' ? (
+              <AiCoachPanel
+                key={`${problem.id}-drill`}
+                problemId={problem.id}
+                language="python"
+                variant="masteryDrill"
+                progressVersion={coachProgressVersion}
+                code={drillCoachContext.code}
+                drillLine={drillCoachContext.drillLine}
               />
             ) : (
-              renderStudyModules()
+              <AiCoachPanel
+                key={`${problem.id}-study`}
+                problemId={problem.id}
+                language="python"
+                code=""
+                variant="mastery"
+                progressVersion={coachProgressVersion}
+              />
             )}
-          </div>
-
-          {/* Right Column: Docked Monaco Code Runner */}
-          <div className="xl:col-span-7 sticky top-4">
-            <MasteryCodeRunner
-              key={problem.id}
-              problem={problem}
-              coachProgressVersion={coachProgressVersion}
-              isAccepted={isCodeAccepted}
-              onCodeAccepted={() => recordCodeAccepted(problem.id, true)}
-              onSaveDraft={(lang, code) => saveCodeDraft(problem.id, lang, code)}
-              isSplitView={true}
-              onToggleSplitView={() => setIsSplitView(false)}
-            />
-          </div>
-        </div>
-      ) : (
-        /* Fullwidth Single View */
-        <div className="space-y-8">
-          {renderProblemCard()}
-
-          {studioTab === 'code' && (
-            <section aria-label="Mastery live code runner">
-              <MasteryCodeRunner
-                key={problem.id}
-                problem={problem}
-                coachProgressVersion={coachProgressVersion}
-                isAccepted={isCodeAccepted}
-                onCodeAccepted={() => recordCodeAccepted(problem.id, true)}
-                onSaveDraft={(lang, code) => saveCodeDraft(problem.id, lang, code)}
-                isSplitView={false}
-                onToggleSplitView={() => setIsSplitView(true)}
-              />
-            </section>
-          )}
-
-          {studioTab === 'drill' && (
-            <section aria-label="Mastery speed fill-in drill">
-              <ActiveFillInDrill
-                key={problem.id}
-                problem={problem}
-                coachProgressVersion={coachProgressVersion}
-                recallResults={progress.recallResults}
-                typedDrafts={progress.typedRecallDrafts}
-                bestScore={progress.bestDrillScore}
-                onRecordRecall={(lineNum, res) => recordRecall(problem.id, lineNum, res)}
-                onSaveTypedDraft={(lineNum, draft) => saveTypedRecallDraft(problem.id, lineNum, draft)}
-                onSaveScore={(score) => recordDrillScore(problem.id, score)}
-                onLaunchCodeRunner={() => setStudioTab('code')}
-              />
-            </section>
-          )}
-
-          {studioTab === 'study' && renderStudyModules()}
+          </aside>
         </div>
       )}
     </div>

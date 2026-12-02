@@ -11,9 +11,11 @@ export interface EditorPreferences {
   wordWrap: EditorWordWrap;
   tabSize: EditorTabSize;
   lineNumbers: EditorLineNumbers;
+  aiAutocomplete: boolean;
 }
 
 const STORAGE_KEY = 'prismcode-editor-preferences';
+const PREFERENCES_EVENT = 'prismcode-editor-preferences-change';
 export const MIN_FONT_SIZE = 11;
 export const MAX_FONT_SIZE = 22;
 
@@ -23,6 +25,7 @@ export const DEFAULT_EDITOR_PREFERENCES: EditorPreferences = {
   wordWrap: 'on',
   tabSize: 4,
   lineNumbers: 'on',
+  aiAutocomplete: true,
 };
 
 function clampFontSize(value: unknown): number {
@@ -48,6 +51,9 @@ function loadEditorPreferences(): EditorPreferences {
     lineNumbers: candidate.lineNumbers === 'on' || candidate.lineNumbers === 'relative' || candidate.lineNumbers === 'off'
       ? candidate.lineNumbers
       : DEFAULT_EDITOR_PREFERENCES.lineNumbers,
+    aiAutocomplete: typeof candidate.aiAutocomplete === 'boolean'
+      ? candidate.aiAutocomplete
+      : DEFAULT_EDITOR_PREFERENCES.aiAutocomplete,
   };
 }
 
@@ -55,22 +61,42 @@ export function useEditorPreferences() {
   const [preferences, setPreferences] = useState<EditorPreferences>(loadEditorPreferences);
 
   useEffect(() => {
-    writeStorage(STORAGE_KEY, preferences);
-  }, [preferences]);
+    function sync(event: Event) {
+      if (event instanceof CustomEvent) setPreferences(event.detail as EditorPreferences);
+      else if (event instanceof StorageEvent && (event.key === STORAGE_KEY || event.key === null)) {
+        setPreferences(loadEditorPreferences());
+      }
+    }
+    window.addEventListener(PREFERENCES_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(PREFERENCES_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const savePreferences = useCallback((next: EditorPreferences) => {
+    setPreferences(next);
+    writeStorage(STORAGE_KEY, next);
+    window.dispatchEvent(new CustomEvent(PREFERENCES_EVENT, { detail: next }));
+  }, []);
 
   const updatePreference = useCallback(<K extends keyof EditorPreferences>(
     key: K,
     value: EditorPreferences[K],
   ) => {
-    setPreferences((current) => ({
-      ...current,
+    savePreferences({
+      ...preferences,
       [key]: key === 'fontSize' ? clampFontSize(value) : value,
-    }));
-  }, []);
+    });
+  }, [preferences, savePreferences]);
 
-  const resetPreferences = useCallback(() => {
-    setPreferences(DEFAULT_EDITOR_PREFERENCES);
-  }, []);
+  const resetPreferences = useCallback((preserveAiAutocomplete = false) => {
+    savePreferences({
+      ...DEFAULT_EDITOR_PREFERENCES,
+      aiAutocomplete: preserveAiAutocomplete ? preferences.aiAutocomplete : DEFAULT_EDITOR_PREFERENCES.aiAutocomplete,
+    });
+  }, [preferences.aiAutocomplete, savePreferences]);
 
   const isDefault = preferences.fontSize === DEFAULT_EDITOR_PREFERENCES.fontSize
     && preferences.minimap === DEFAULT_EDITOR_PREFERENCES.minimap
@@ -82,6 +108,7 @@ export function useEditorPreferences() {
     preferences,
     updatePreference,
     resetPreferences,
-    isDefault,
+    isDefault: isDefault && preferences.aiAutocomplete === DEFAULT_EDITOR_PREFERENCES.aiAutocomplete,
+    isDefaultWithoutAiAutocomplete: isDefault,
   };
 }

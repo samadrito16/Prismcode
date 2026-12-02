@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
+import { useEditorPreferences } from '../hooks/useEditorPreferences';
+import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
+
 import {
   ArrowLeft,
   BookOpen,
@@ -36,6 +39,8 @@ import { executeChallengeTests } from '../lib/practical/domTestRunner';
 import { useApp } from '../context/AppContext';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 import { useLivePageContext } from '../hooks/useLivePageContext';
+
+const PRACTICAL_AUTOCOMPLETE_LANGUAGES = ['typescript', 'javascript', 'html', 'css', 'sql', 'python'] as const;
 
 export default function RoleSpecificWorkspace() {
   const { challengeId } = useParams<{ challengeId: string }>();
@@ -99,6 +104,12 @@ export default function RoleSpecificWorkspace() {
   const activeFile = useMemo(() => {
     return files.find((f) => f.name === activeFileName) || files[0];
   }, [files, activeFileName]);
+  const { preferences } = useEditorPreferences();
+  const aiAutocomplete = useAiInlineAutocomplete(PRACTICAL_AUTOCOMPLETE_LANGUAGES, {
+    enabled: preferences.aiAutocomplete,
+    completionStyle: 'single_line',
+    fileName: activeFile?.name,
+  });
   useLivePageContext({
     problemId: challenge?.id, title: challenge?.title, code: activeFile?.content,
     result: testResults.length ? `${testResults.filter(test => test.passed).length}/${testResults.length} checks passed` : undefined,
@@ -413,8 +424,11 @@ export default function RoleSpecificWorkspace() {
                 language={activeFile.language}
                 value={activeFile.content}
                 onChange={handleCodeChange}
+                onMount={aiAutocomplete.onMount}
                 theme="vs-dark"
                 options={{
+                  inlineSuggest: aiAutocomplete.inlineSuggest,
+                  suggest: aiAutocomplete.suggest,
                   fontSize: 13,
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,

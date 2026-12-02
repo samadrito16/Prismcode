@@ -66,6 +66,7 @@ export class AnthropicProvider implements AiProvider {
         max_tokens: params.maxOutputTokens + (params.reasoningEffort === 'high' ? 1500 : 0),
         temperature: params.reasoningEffort === 'high' ? 1 : (params.temperature ?? 0.2),
         system: systemBlocks as any,
+        ...(params.stopSequences ? { stop_sequences: params.stopSequences } : {}),
         messages: params.dynamicMessages.map((m) => ({
           role: m.role,
           content: m.content,

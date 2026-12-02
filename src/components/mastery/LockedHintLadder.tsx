@@ -22,15 +22,15 @@ export default function LockedHintLadder({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div>
           <h3 className="text-sm font-medium text-primary">
-            Progressive Hints
+            Progressive hints
           </h3>
-          <p className="text-xs text-muted mt-0.5">
-            Reveal hints one by one if you need scaffolding before looking at the optimal code.
+          <p className="text-xs text-muted mt-1">
+            Unlock hints one step at a time.
           </p>
         </div>
 
-        <div className="text-xs text-muted font-medium tabular-nums">
-          {hintsUnlocked} of {hints.length} unlocked
+        <div className="text-xs font-mono text-muted tabular-nums">
+          {hintsUnlocked} / {hints.length} unlocked
         </div>
       </div>
 
@@ -43,13 +43,14 @@ export default function LockedHintLadder({
             return (
               <div
                 key={idx}
-                className="p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 text-xs text-primary animate-in fade-in"
+                className="p-4 rounded-lg border text-xs text-primary space-y-1.5"
+                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
               >
-                <div className="flex items-center gap-2 font-medium text-indigo-500 dark:text-indigo-400 mb-1">
-                  <Unlock size={14} strokeWidth={1.5} />
-                  Hint {idx + 1}
+                <div className="flex items-center gap-2 font-medium text-primary">
+                  <Unlock size={14} strokeWidth={1.5} className="text-muted" />
+                  <span>Hint {idx + 1}</span>
                 </div>
-                <p className="text-muted leading-relaxed pl-5">{hint}</p>
+                <p className="text-secondary leading-relaxed pl-6">{hint}</p>
               </div>
             );
           }
@@ -58,11 +59,12 @@ export default function LockedHintLadder({
             return (
               <div
                 key={idx}
-                className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 flex items-center justify-between gap-3"
+                className="p-4 rounded-lg border border-dashed flex items-center justify-between gap-3"
+                style={{ borderColor: 'var(--ca-border)' }}
               >
-                <div className="flex items-center gap-2.5 text-xs text-muted">
-                  <Lock size={14} strokeWidth={1.5} className="text-muted" />
-                  <span>Hint {idx + 1} is locked</span>
+                <div className="flex items-center gap-2 text-xs text-muted">
+                  <Lock size={14} strokeWidth={1.5} />
+                  <span>Hint {idx + 1}</span>
                 </div>
                 <button
                   type="button"
@@ -70,7 +72,7 @@ export default function LockedHintLadder({
                   className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
                 >
                   <Key size={14} strokeWidth={1.5} />
-                  Unlock Hint {idx + 1}
+                  Unlock hint
                 </button>
               </div>
             );
@@ -79,10 +81,11 @@ export default function LockedHintLadder({
           return (
             <div
               key={idx}
-              className="p-3.5 rounded-xl border border-slate-200/50 dark:border-slate-800/40 text-xs text-muted/60 flex items-center gap-2.5 opacity-60"
+              className="p-3 rounded-lg border text-xs text-muted flex items-center gap-2 opacity-60"
+              style={{ borderColor: 'var(--ca-border)' }}
             >
               <Lock size={14} strokeWidth={1.5} />
-              <span>Hint {idx + 1} (Locked until Hint {idx} is viewed)</span>
+              <span>Hint {idx + 1}</span>
             </div>
           );
         })}

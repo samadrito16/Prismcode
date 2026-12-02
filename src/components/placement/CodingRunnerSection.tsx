@@ -297,6 +297,7 @@ export default function CodingRunnerSection({
               value={code}
               onChange={(newVal) => setCode(newVal || '')}
               options={{
+                inlineSuggest: { enabled: false },
                 fontSize: 13,
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
