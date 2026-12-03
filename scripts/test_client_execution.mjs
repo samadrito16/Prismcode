@@ -53,6 +53,7 @@ globalThis.Worker = class {
 };
 
 assert.equal((await runJsInWorker('console.log(Number(readline()) + 1)', '41\n')).stdout, '42');
+assert.equal((await runJsInWorker('const read = readline; console.log(read())')).needsInput, true);
 assert.equal((await runJsInWorker('Promise.resolve(42).then(x => console.log(x))')).stdout, '42');
 assert.equal((await runJsInWorker('console.log(await Promise.resolve(42))')).stdout, '42');
 assert.match((await runJsInWorker('await Promise.reject(new Error("audit error"))')).stderr, /audit error/);

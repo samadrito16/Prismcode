@@ -80,13 +80,16 @@ function createWorkerScript(): string {
       // Stdin reader helpers
       var stdinLines = stdin ? stdin.split(/\\r?\\n/) : [];
       var stdinIndex = 0;
+      var needsInput = false;
       function readline() {
         if (stdinIndex < stdinLines.length) {
           return stdinLines[stdinIndex++];
         }
+        if (!stdin) needsInput = true;
         return null;
       }
       function readAll() {
+        if (!stdin) needsInput = true;
         return stdin;
       }
       function prompt(msg) {
@@ -110,6 +113,7 @@ function createWorkerScript(): string {
         self.postMessage({
           id: id,
           success: true,
+          needsInput: needsInput,
           logs: logs,
           returnValue: serializedReturn,
           runtimeMs: elapsed
@@ -119,6 +123,7 @@ function createWorkerScript(): string {
         self.postMessage({
           id: id,
           success: false,
+          needsInput: needsInput,
           logs: logs,
           error: (err && (err.message || String(err))) || 'Unknown runtime error',
           stack: err && err.stack,
@@ -223,6 +228,7 @@ export async function runJsInWorker(
           success: true,
           verdict: 'Accepted',
           stdout,
+          needsInput: data.needsInput === true,
           returnValue: data.returnValue,
           runtimeMs,
           engine: 'isolated-worker',
@@ -233,6 +239,7 @@ export async function runJsInWorker(
           success: false,
           verdict: 'Runtime Error',
           stdout,
+          needsInput: data.needsInput === true,
           stderr: errorMsg,
           runtimeMs,
           engine: 'isolated-worker',

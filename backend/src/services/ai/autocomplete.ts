@@ -97,6 +97,8 @@ export function cleanAutocompleteOutput(raw: string, prefix: string, suffix: str
   const normalized = raw.replace(/\r\n?|\u2028|\u2029/g, '\n');
   const fenced = normalized.match(/^[\t \n]*(?:`{3,}|~{3,})[^\n]*\n([\s\S]*)$/);
   let text = fenced ? fenced[1].replace(/\n[\t ]*(?:`{3,}|~{3,})[\t \n]*$/, '') : normalized;
+  const markerAt = text.search(/<\/?(?:prefix|suffix|cursor|completion)\s*>|<\|(?:fim[_-](?:prefix|suffix|middle)|endoftext)\|>|<fim_(?:prefix|suffix|middle)>/i);
+  if (markerAt >= 0) text = text.slice(0, markerAt);
   if (/^[\t ]*(?:`{3,}|~{3,})/.test(text)) return '';
 
   const line = prefix.split(/\r?\n/).at(-1) ?? '';
@@ -182,7 +184,7 @@ export async function executeAutocompleteRequest(input: AutocompleteInput, deps:
   if (!prefix.trim() && !suffix.trim() && input.triggerKind === 'automatic') return { completion: '', cached: false };
 
   const hash = createHash('sha256').update(JSON.stringify([facts.userId, context])).digest('hex');
-  const key = `autocomplete-v1:${facts.policyVersion}:${completionStyle}:${language}:${hash}`;
+  const key = `autocomplete-v2:${facts.policyVersion}:${completionStyle}:${language}:${hash}`;
   const memHit = readMemoryCache(repo, key, started);
   const cachedCompletion = memHit ?? (await repo.getExactCache(key))?.response.completion;
   if (typeof cachedCompletion === 'string') {

@@ -61,6 +61,8 @@ try {
   assert.equal(cleanAutocompleteOutput('part1\u2028part2', 'return ', '', 'single_line'), 'part1');
   assert.equal(cleanAutocompleteOutput(Array(18).fill('pass').join('\n'), '', '', 'smart').split('\n').length, 16);
   assert.equal(cleanAutocompleteOutput('sample@example.test', '', '', 'single_line'), '');
+  assert.equal(cleanAutocompleteOutput(');</suffix><CURSOR>', 'System.out.println(n', '', 'single_line'), ');');
+  assert.equal(cleanAutocompleteOutput('<prefix>old code</prefix><CURSOR>', '', '', 'smart'), '');
 
   assert.deepEqual(await executeAutocompleteRequest({ ...guest, ...input }, deps), { completion: 'n):', cached: false });
   assert.equal(calls[0].stopSequences, undefined);

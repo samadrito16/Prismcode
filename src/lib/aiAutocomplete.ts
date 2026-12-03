@@ -36,6 +36,17 @@ export const AI_INLINE_SUGGEST_OPTIONS = {
   suppressInSnippetMode: true,
 } as const;
 
+const promptMarker = /<\/?(?:prefix|suffix|cursor|completion)\s*>|<\|(?:fim[_-](?:prefix|suffix|middle)|endoftext)\|>|<fim_(?:prefix|suffix|middle)>/i;
+
+function cleanInlineResponse(value: string, prefix: string): string {
+  const markerAt = value.search(promptMarker);
+  const text = markerAt < 0 ? value : value.slice(0, markerAt);
+  if (/^\s*(?:```|~~~)/.test(text)) return '';
+  const indent = prefix.split(/\r?\n/).at(-1) ?? '';
+  if (/^[\t ]+$/.test(indent) && text.startsWith(indent)) return text.slice(indent.length);
+  return text;
+}
+
 function debounce(delay: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     signal.throwIfAborted();
@@ -238,9 +249,10 @@ function makeEditorProvider(
       && offset - inflight.offset <= 24
     ) {
       try {
-        const raw = await raceWithCancellation(inflight.promise, token);
+        const request = inflight;
+        const raw = await raceWithCancellation(request.promise, token);
         if (raw === null || !stillCurrent()) return empty;
-        const typedDelta = prefix.slice(inflight.prefix.length);
+        const typedDelta = prefix.slice(request.prefix.length);
         if (raw === '' && typedDelta === '') {
           status?.('no_suggestion');
           return empty;
@@ -301,7 +313,8 @@ function makeEditorProvider(
           language, fileName, prefix, suffix, completionStyle,
           triggerKind: explicit ? 'explicit' : 'automatic',
         }, signal);
-        const result = typeof response?.completion === 'string' ? response.completion : '';
+        if (signal.aborted) return '';
+        const result = typeof response?.completion === 'string' ? cleanInlineResponse(response.completion, prefix) : '';
         const completion = completionStyle === 'single_line'
           ? result.split(/[\r\n\u2028\u2029]/)[0]
           : result;

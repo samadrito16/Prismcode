@@ -17,6 +17,7 @@ export interface ClientExecutionResult {
   runtimeMs: number;
   engine: ClientEngineType;
   details?: string;
+  needsInput?: boolean;
 }
 
 export type PyodideStatus = 'idle' | 'loading' | 'ready' | 'running' | 'error';

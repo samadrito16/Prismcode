@@ -42,6 +42,7 @@ import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
+import { reportsMissingInput, usesStandardInput } from '../lib/editorStdin';
 
 export type EditorLanguage =
   | 'python'
@@ -291,6 +292,9 @@ export default function StandaloneEditor() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   useLivePageContext({ title: 'Code editor', language, code, result: isRunning ? undefined : output });
   const [activeConsoleTab, setActiveConsoleTab] = useState<'output' | 'input' | 'preview'>('output');
+  const [waitingForInput, setWaitingForInput] = useState(false);
+  const stdinRef = useRef<HTMLTextAreaElement>(null);
+
 
   // Client execution engine state
   const [engineStatus, setEngineStatus] = useState<string>('');
@@ -319,6 +323,9 @@ export default function StandaloneEditor() {
     return readStorage<'bottom' | 'side'>('prismcode-editor-layout-dock', 'bottom');
   });
   const [consoleCollapsed, setConsoleCollapsed] = useState<boolean>(false);
+  useEffect(() => {
+    if (waitingForInput && activeConsoleTab === 'input' && !consoleCollapsed) stdinRef.current?.focus();
+  }, [waitingForInput, activeConsoleTab, consoleCollapsed]);
   const [copied, setCopied] = useState<boolean>(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
@@ -330,6 +337,7 @@ export default function StandaloneEditor() {
   const [fileName, setFileName] = useState<string>(currentLangConfig.defaultFile);
   const aiAutocomplete = useAiInlineAutocomplete(STANDALONE_AUTOCOMPLETE_LANGUAGES, {
     enabled: editorPrefs.aiAutocomplete,
+    autoContinue: false,
     completionStyle: 'single_line',
     language,
     fileName,
@@ -422,6 +430,7 @@ export default function StandaloneEditor() {
     setActiveEngine(getEngineDetails(newLang).type);
 
     setCode(loadEditorCode(config));
+    setWaitingForInput(false);
     setActiveConsoleTab('output');
     setSaveStatus('saved');
   };
@@ -460,11 +469,20 @@ export default function StandaloneEditor() {
   };
 
   // Main code runner handler
-  const handleRunCode = async () => {
+  const handleRunCode = async (allowEmptyInput = false) => {
     if (isRunning) return;
-    setIsRunning(true);
     setConsoleCollapsed(false);
+    if (!allowEmptyInput && stdin === '' && usesStandardInput(code, language)) {
+      setWaitingForInput(true);
+      setActiveConsoleTab('input');
+      stdinRef.current?.focus();
+      return;
+    }
+    setWaitingForInput(false);
+    setIsRunning(true);
     setActiveConsoleTab('output');
+    setOutput('');
+    setExecutionTime(null);
 
     try {
       const res = await executeEditorCode({
@@ -475,6 +493,12 @@ export default function StandaloneEditor() {
           if (msg) setEngineStatus(msg);
         },
       });
+
+      if (!allowEmptyInput && stdin === '' && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
+        setWaitingForInput(true);
+        setActiveConsoleTab('input');
+        return;
+      }
 
       setExecutionTime(res.runtimeMs);
       setActiveEngine(res.engine);
@@ -746,7 +770,7 @@ export default function StandaloneEditor() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleRunCode}
+                onClick={() => void handleRunCode()}
                 disabled={isRunning}
                 className="btn-primary h-7 px-3 text-xs font-medium gap-1.5 flex items-center"
                 title="Run code (Ctrl+Enter)"
@@ -857,7 +881,7 @@ export default function StandaloneEditor() {
                   {/* Clean Theme-Styled RUN Button */}
                   <button
                     type="button"
-                    onClick={handleRunCode}
+                    onClick={() => void handleRunCode()}
                     disabled={isRunning}
                     className="btn-primary workspace-run-button flex items-center gap-1.5"
                     title="Run code (Ctrl+Enter)"
@@ -912,6 +936,11 @@ export default function StandaloneEditor() {
                 {/* 2. Input (stdin) Tab */}
                 {activeConsoleTab === 'input' && (
                   <div className="flex flex-col gap-2 py-1">
+                    {waitingForInput && (
+                      <p id="editor-input-required" role="status" className="text-sm text-secondary">
+                        This program expects input. Enter it below, then select Run with input.
+                      </p>
+                    )}
                     <div className="flex items-center justify-between">
                       <span
                         className="text-xs font-medium"
@@ -930,6 +959,9 @@ export default function StandaloneEditor() {
                       )}
                     </div>
                     <textarea
+                      ref={stdinRef}
+                      aria-label="Standard input (stdin)"
+                      aria-describedby={waitingForInput ? 'editor-input-required' : undefined}
                       value={stdin}
                       onChange={(e) => setStdin(e.target.value)}
                       placeholder="Standard input (stdin)"
@@ -941,6 +973,12 @@ export default function StandaloneEditor() {
                         color: 'var(--ca-text)',
                       }}
                     />
+                    {waitingForInput && (
+                      <button type="button" className="btn-primary self-start px-3 py-2"
+                        onClick={() => void handleRunCode(true)}>
+                        {stdin === '' ? 'Run without input' : 'Run with input'}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

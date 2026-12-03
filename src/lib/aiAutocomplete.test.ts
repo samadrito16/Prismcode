@@ -100,6 +100,25 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
 describe('AI autocomplete provider', () => {
   afterEach(() => vi.useRealTimers());
 
+  it.each([
+    ['42;</suffix><CURSOR>', ['42;']],
+    ['<prefix>echoed editor text</prefix>', []],
+    ['<|fim_middle|>echoed editor text', []],
+  ])('filters prompt markers from %s before rendering ghost text', async (completion, expected) => {
+    const setup = makeAiProvider(async () => ({ completion, cached: false }));
+    const result = await setup.provide(1);
+    expect(result.items.map((item: { insertText: string }) => item.insertText)).toEqual(expected);
+    setup.detach();
+  });
+
+  it('does not repeat indentation already present before the cursor', async () => {
+    const setup = makeAiProvider(async () => ({ completion: '    console.log(value);', cached: false }));
+    setup.model.setValue('function run() {\n    ');
+    const result = await setup.provide(1);
+    expect(result.items[0].insertText).toBe('console.log(value);');
+    setup.detach();
+  });
+
   it('waits briefly, requests one line automatically, and reports a ready suggestion', async () => {
     vi.useFakeTimers();
     const request = vi.fn(async () => ({ completion: '42', cached: false }));
