@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { GitCompare, MessageSquare, Square } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowUp, GitCompare, MessageSquare, Mic, MicOff, Square } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
+import { useVoiceDictation } from '../../hooks/useVoiceDictation';
 import { streamCoach, type CoachRequest, type CoachResult } from '../../services/aiService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
@@ -64,13 +65,17 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [source, setSource] = useState<{ code?: string; language?: string }>();
+  const [promptInput, setPromptInput] = useState('');
   const request = useRef<AbortController>();
+  const voice = useVoiceDictation({ onTranscript: (transcript) => setPromptInput(transcript) });
 
   useEffect(() => { void refreshStatus(scorecard); }, [refreshStatus, scorecard]);
   useEffect(() => () => request.current?.abort(), []);
 
   async function ask(action: Props['actions'][number]) {
     if (request.current || !canUseMode(mode, scorecard)) return;
+    voice.stop();
+    voice.clearError();
     if (action.patch && (!code?.trim() || code.length > 24_576)) {
       setError('A diff requires a nonempty editor with at most 24,576 characters.');
       return;
@@ -101,6 +106,14 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
       setBusy(false);
       void refreshStatus(scorecard);
     }
+  }
+
+  function handlePromptSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = promptInput.trim();
+    if (!trimmed || busy || !canUseMode(mode, scorecard)) return;
+    setPromptInput('');
+    void ask({ label: trimmed.length > 48 ? `${trimmed.slice(0, 45)}…` : trimmed, prompt: trimmed });
   }
 
   const edit = onApply && response?.suggestedEdits?.[0];
@@ -205,7 +218,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
           >
             <p className="font-medium text-primary">Ready to inspect your {language || 'code'}</p>
             <p className="mt-1 text-muted">
-              Choose an action above to explain logic, dry-run edge cases, debug output, or preview a minimal patch.
+              Choose an action above or ask a question below using text or voice.
             </p>
           </div>
         )}
@@ -255,6 +268,68 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
           </article>
         )}
       </div>
+
+      <form
+        onSubmit={handlePromptSubmit}
+        className={docked ? 'border-t border-[var(--ca-border)] p-3 bg-[var(--ca-surface)]' : 'pt-1'}
+      >
+        <div
+          className="rounded-xl border px-3 py-2 transition-colors focus-within:border-[var(--ca-accent-solid)]"
+          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+        >
+          <textarea
+            rows={2}
+            value={promptInput}
+            onChange={e => setPromptInput(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handlePromptSubmit(e as unknown as FormEvent);
+              }
+            }}
+            placeholder={voice.listening ? 'Listening… speak your question' : 'Ask about your code…'}
+            disabled={busy || !canUseMode(mode, scorecard)}
+            className="w-full resize-none bg-transparent text-xs text-primary placeholder:text-muted focus:outline-none disabled:opacity-50"
+          />
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">
+              {voice.error ? (
+                <span className="text-rose-500">{voice.error}</span>
+              ) : (
+                'Enter to send · Shift+Enter for new line'
+              )}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {voice.isSupported && (
+                <button
+                  type="button"
+                  onClick={() => voice.toggle()}
+                  disabled={busy || !canUseMode(mode, scorecard)}
+                  aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
+                  aria-pressed={voice.listening}
+                  title={voice.listening ? 'Stop voice input' : 'Voice input'}
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+                    voice.listening
+                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-500'
+                      : 'border-[var(--ca-border)] bg-[var(--ca-surface)] text-muted hover:text-primary'
+                  }`}
+                >
+                  {voice.listening ? <MicOff size={13} strokeWidth={1.5} /> : <Mic size={13} strokeWidth={1.5} />}
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={busy || !promptInput.trim() || !canUseMode(mode, scorecard)}
+                aria-label="Send question"
+                className="flex h-7 w-7 items-center justify-center rounded-lg transition-opacity disabled:opacity-40"
+                style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+              >
+                <ArrowUp size={14} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
 
       <ConfirmDialog
         open={preview}

@@ -414,11 +414,6 @@ export default function RoleSpecificWorkspace() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                <AiAutocompleteStatus
-                  status={aiAutocomplete.status}
-                  configured={preferences.aiAutocomplete}
-                  enabled={aiAutocomplete.enabled}
-                />
                 <span className="text-xs font-mono text-muted">{activeFile?.language}</span>
               </div>
             </div>

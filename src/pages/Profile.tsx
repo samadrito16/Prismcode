@@ -376,20 +376,20 @@ export default function Profile() {
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-12 animate-in fade-in">
+    <div className="space-y-8">
       {/* Success Notification Alert */}
       {savedNotice && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300" role="status">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300" role="status">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={16} /> {savedNotice}
+            <CheckCircle2 size={16} strokeWidth={1.5} /> {savedNotice}
           </div>
           <button
             type="button"
             onClick={() => setSavedNotice(null)}
-            className="text-emerald-700/70 hover:text-emerald-700 dark:text-emerald-300/70 dark:hover:text-emerald-300"
+            className="text-emerald-700/70 hover:text-emerald-700 dark:text-emerald-300/70 dark:hover:text-emerald-300 transition-colors"
             aria-label="Dismiss alert"
           >
-            <X size={14} />
+            <X size={14} strokeWidth={1.5} />
           </button>
         </div>
       )}
@@ -403,12 +403,12 @@ export default function Profile() {
             avatarColor={profile.avatarColor}
             avatarImage={profile.avatarImage}
             size="xl"
-            className="h-20 w-20 sm:h-24 sm:w-24 ring-2 ring-indigo-500/20 shrink-0"
+            className="h-20 w-20 sm:h-24 sm:w-24 ring-1 ring-[var(--ca-border)] shrink-0"
           />
 
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">
+              <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-primary">
                 {profileDisplayName}
               </h1>
               {profile.pronouns && (
@@ -417,8 +417,8 @@ export default function Profile() {
                 </span>
               )}
               {privacySettings.profileVisibility === 'private' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-                  <Lock size={11} /> Private Mode
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                  <Lock size={12} strokeWidth={1.5} /> Private mode
                 </span>
               )}
             </div>
@@ -427,16 +427,16 @@ export default function Profile() {
               <span>{user?.email ? `${user.email} · ${user.role === 'admin' ? 'Administrator' : 'Member'}` : 'Signed-in developer account'}</span>
               {user && (
                 user.email_verified ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                    <CheckCircle2 size={11} /> Verified
+                  <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                    <CheckCircle2 size={12} strokeWidth={1.5} /> Verified
                   </span>
                 ) : (
                   <Link
                     to="/verify-email"
-                    className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 hover:bg-amber-500/20 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20 hover:bg-amber-500/20 transition-colors"
                     title="Click to verify your email"
                   >
-                    <Clock size={11} /> Unverified (Verify)
+                    <Clock size={12} strokeWidth={1.5} /> Unverified (verify)
                   </Link>
                 )
               )}
@@ -477,9 +477,9 @@ export default function Profile() {
               {profile.publicEmail && (
                 <a
                   href={`mailto:${profile.publicEmail}`}
-                  className="inline-flex items-center gap-1.5 hover:text-primary transition"
+                  className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
                 >
-                  <Mail size={14} className="text-muted shrink-0" />
+                  <Mail size={14} strokeWidth={1.5} className="text-muted shrink-0" />
                   <span>{profile.publicEmail}</span>
                 </a>
               )}
@@ -490,9 +490,9 @@ export default function Profile() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 themed-link font-medium hover:underline"
                 >
-                  <Link2 size={14} className="shrink-0" />
+                  <Link2 size={14} strokeWidth={1.5} className="shrink-0" />
                   <span>{profile.website.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</span>
-                  <ExternalLink size={10} />
+                  <ExternalLink size={12} strokeWidth={1.5} />
                 </a>
               )}
             </div>
@@ -509,12 +509,12 @@ export default function Profile() {
                       href={cleanUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold text-primary transition hover:border-slate-400 dark:hover:border-slate-600"
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:border-[var(--ca-accent-solid)]"
                       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                     >
-                      <Link2 size={12} className="text-muted" />
+                      <Link2 size={12} strokeWidth={1.5} className="text-muted" />
                       <span className="truncate max-w-[180px]">{label}</span>
-                      <ExternalLink size={10} className="text-muted" />
+                      <ExternalLink size={12} strokeWidth={1.5} className="text-muted" />
                     </a>
                   );
                 })}
@@ -527,10 +527,10 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => window.open(linkedInPostUrl, '_blank', 'noopener,noreferrer')}
-            className="btn-secondary py-2 px-3 text-xs font-semibold gap-1.5 text-[#0077b5] hover:border-[#0077b5]/40"
+            className="btn-secondary py-2 px-3 text-xs font-medium gap-1.5"
             title="Share profile on LinkedIn"
           >
-            <Linkedin size={14} className="fill-[#0077b5] stroke-none" /> Share on LinkedIn
+            <Linkedin size={14} strokeWidth={1.5} className="text-muted" /> Share on LinkedIn
           </button>
 
           <button
@@ -539,8 +539,8 @@ export default function Profile() {
             className="btn-secondary py-2 px-3 text-xs font-medium gap-1.5"
             title="Copy link to public profile"
           >
-            {copiedPublicLink ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-            {copiedPublicLink ? 'Link copied' : 'Public Profile'}
+            {copiedPublicLink ? <Check size={14} strokeWidth={1.5} className="text-emerald-500" /> : <Copy size={14} strokeWidth={1.5} />}
+            {copiedPublicLink ? 'Link copied' : 'Public profile'}
           </button>
 
           <Link
@@ -550,7 +550,7 @@ export default function Profile() {
             className="btn-secondary py-2 px-2.5 text-xs font-medium gap-1"
             title="Preview public profile in new tab"
           >
-            <ExternalLink size={13} />
+            <ExternalLink size={14} strokeWidth={1.5} />
           </Link>
 
           <button
@@ -558,7 +558,7 @@ export default function Profile() {
             onClick={() => setIsClaimModalOpen(true)}
             className="btn-primary py-2 px-3 text-xs font-medium gap-1.5"
           >
-            <Award size={13} /> Claim Certificate
+            <Award size={14} strokeWidth={1.5} /> Claim certificate
           </button>
 
           <button
@@ -566,35 +566,30 @@ export default function Profile() {
             onClick={openEditModal}
             className="btn-secondary py-2 px-3 text-xs font-medium gap-1.5"
           >
-            <Pencil size={13} /> Edit profile
+            <Pencil size={14} strokeWidth={1.5} /> Edit profile
           </button>
         </div>
       </section>
 
-      {/* Tracks Section */}
-      <div className="space-y-12 sm:space-y-14">
-        {/* Track 01: Overview & Metrics */}
-        <section aria-labelledby="profile-stats-title" className="group/track space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
-            <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
-                01
-              </span>
-              <div>
-                <h2 id="profile-stats-title" className="text-lg font-semibold text-primary tracking-tight">
-                  Overview & Milestones
-                </h2>
-                <p className="text-xs text-muted mt-0.5 leading-relaxed">
-                  Key practice achievements, solving streak, and cumulative time.
-                </p>
-              </div>
+      {/* Sections */}
+      <div className="space-y-8">
+        {/* Section 1: Overview & Milestones */}
+        <section aria-labelledby="profile-stats-title" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 id="profile-stats-title" className="section-title">
+                Overview &amp; milestones
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Key practice achievements, solving streak, and cumulative time
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 pl-1 sm:pl-7">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
               <p className="text-xs font-medium text-muted">Marked solved</p>
-              <p className="mt-2 text-2xl font-semibold text-primary tabular-nums">
+              <p className="mt-2 text-2xl font-medium text-primary tabular-nums">
                 {difficultyStats.totalSolved}
                 <span className="text-xs font-medium text-muted">/{difficultyStats.totalProblems}</span>
               </p>
@@ -603,126 +598,115 @@ export default function Profile() {
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
               <p className="text-xs font-medium text-muted">Active streak</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-orange-500 tabular-nums">
-                <Flame size={20} /> {currentStreak}d
+              <p className="mt-2 text-2xl font-medium text-primary tabular-nums">
+                {currentStreak}d
               </p>
               <p className="mt-1 text-xs text-muted">Personal best: {bestStreak}d</p>
             </div>
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
               <p className="text-xs font-medium text-muted">Practice time</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-primary tabular-nums">
-                <Clock3 size={18} className="text-muted" /> {formatDuration(practiceSeconds)}
+              <p className="mt-2 text-2xl font-medium text-primary tabular-nums">
+                {formatDuration(practiceSeconds)}
               </p>
               <p className="mt-1 text-xs text-muted">{completedDailyCount} daily {completedDailyCount === 1 ? 'challenge' : 'challenges'}</p>
             </div>
 
             <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
               <p className="text-xs font-medium text-muted">Achievements</p>
-              <p className="mt-2 flex items-center gap-1.5 text-2xl font-semibold text-primary tabular-nums">
-                <Trophy size={18} className="text-amber-500" /> {unlockedAchievements}/{achievements.length}
+              <p className="mt-2 text-2xl font-medium text-primary tabular-nums">
+                {unlockedAchievements}
+                <span className="text-xs font-medium text-muted">/{achievements.length}</span>
               </p>
               <p className="mt-1 text-xs text-muted">Badges unlocked</p>
             </div>
           </div>
         </section>
 
-        {/* Track 02: Difficulty Breakdown */}
-        <section aria-labelledby="profile-difficulty-title" className="group/track space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
-            <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
-                02
-              </span>
-              <div>
-                <h2 id="profile-difficulty-title" className="text-lg font-semibold text-primary tracking-tight">
-                  Difficulty Distribution
-                </h2>
-                <p className="text-xs text-muted mt-0.5 leading-relaxed">
-                  Progress tracking across algorithmic difficulty tiers.
-                </p>
-              </div>
+        {/* Section 2: Difficulty Distribution */}
+        <section aria-labelledby="profile-difficulty-title" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 id="profile-difficulty-title" className="section-title">
+                Difficulty distribution
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Progress tracking across algorithmic difficulty tiers
+              </p>
             </div>
-            <span className="text-xs font-medium text-primary tabular-nums pl-7 sm:pl-0">
+            <span className="font-mono text-xs font-medium text-muted tabular-nums">
               {difficultyStats.overallPct}% complete
             </span>
           </div>
 
-          <div className="pl-1 sm:pl-7">
-            <div className="grid grid-cols-3 gap-3">
-              {difficultyStats.items.map((tier) => {
-                const colors = {
-                  Easy: 'text-emerald-600 dark:text-emerald-400',
-                  Medium: 'text-amber-600 dark:text-amber-400',
-                  Hard: 'text-rose-600 dark:text-rose-400',
-                }[tier.difficulty];
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {difficultyStats.items.map((tier) => {
+              const colors = {
+                Easy: 'text-emerald-600 dark:text-emerald-400',
+                Medium: 'text-amber-600 dark:text-amber-400',
+                Hard: 'text-rose-600 dark:text-rose-400',
+              }[tier.difficulty];
 
-                return (
-                  <div key={tier.difficulty} className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
-                    <p className={`text-xs font-medium ${colors}`}>
-                      {tier.difficulty}
-                    </p>
-                    <p className="mt-1.5 text-xl font-semibold text-primary tabular-nums">
-                      {tier.solved} <span className="text-xs font-medium text-muted">/ {tier.total}</span>
-                    </p>
-                    <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-[width] duration-300"
-                        style={{
-                          width: `${tier.total ? Math.round((tier.solved / tier.total) * 100) : 0}%`,
-                          background: 'var(--ca-accent-solid, #6366f1)',
-                        }}
-                      />
-                    </div>
+              return (
+                <div key={tier.difficulty} className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+                  <p className={`text-xs font-medium ${colors}`}>
+                    {tier.difficulty}
+                  </p>
+                  <p className="mt-1.5 text-xl font-medium text-primary tabular-nums">
+                    {tier.solved} <span className="text-xs font-medium text-muted">/ {tier.total}</span>
+                  </p>
+                  <div className="w-full rounded-full h-1.5 mt-2.5 overflow-hidden" style={{ background: 'var(--ca-surface-muted)' }}>
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${tier.total ? Math.round((tier.solved / tier.total) * 100) : 0}%`,
+                        background: 'var(--ca-accent-solid)',
+                      }}
+                    />
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Track 03: Recent Sessions */}
-        <section aria-labelledby="profile-activity-title" className="group/track space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
-            <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
-                03
-              </span>
-              <div>
-                <h2 id="profile-activity-title" className="text-lg font-semibold text-primary tracking-tight">
-                  Recent Practice Activity
-                </h2>
-                <p className="text-xs text-muted mt-0.5 leading-relaxed">
-                  Latest coding sessions and problem completion history.
-                </p>
-              </div>
+        {/* Section 3: Recent Practice Activity */}
+        <section aria-labelledby="profile-activity-title" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 id="profile-activity-title" className="section-title">
+                Recent practice activity
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Latest coding sessions and problem completion history
+              </p>
             </div>
 
-            <Link to="/progress" className="text-xs font-medium themed-link hover:underline pl-7 sm:pl-0 inline-flex items-center gap-1">
-              <span>View full analytics</span> <ArrowRight size={13} />
+            <Link to="/progress" className="text-xs font-medium themed-link hover:underline inline-flex items-center gap-1">
+              <span>View full analytics</span> <ArrowRight size={14} strokeWidth={1.5} />
             </Link>
           </div>
 
-          <div className="pl-1 sm:pl-7 space-y-1">
+          <div className="space-y-1">
             {activityLog.length > 0 ? (
               activityLog.slice(0, 5).map((event) => {
                 const solved = event.type === 'solved';
                 return (
                   <div
                     key={event.id}
-                    className="group flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-colors hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
+                    className="group flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-colors hover:bg-[var(--ca-surface-muted)]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                        solved ? 'bg-emerald-500/10 text-emerald-500' : 'bg-indigo-500/10 text-indigo-400'
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                        solved ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-muted'
                       }`}>
-                        {solved ? <CheckCircle2 size={14} /> : <Code2 size={14} />}
+                        {solved ? <CheckCircle2 size={14} strokeWidth={1.5} /> : <Code2 size={14} strokeWidth={1.5} />}
                       </span>
                       <span className="truncate font-medium text-sm text-primary">
                         {event.title}
                       </span>
                       <span className="text-xs text-muted hidden sm:inline">
-                        ({solved ? 'Solved' : 'Practiced'})
+                        {solved ? 'Solved' : 'Practiced'}
                       </span>
                     </div>
 
@@ -735,32 +719,22 @@ export default function Profile() {
               })
             ) : (
               <div className="p-4 rounded-xl border text-center text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
-                No practice sessions recorded in this browser yet.
+                No practice sessions recorded in this browser yet
               </div>
             )}
           </div>
         </section>
 
-        {/* Track 04: Verified Badges & Official Certificates */}
-        <section aria-labelledby="profile-credentials-title" className="group/track space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-3 px-1">
-            <div className="flex items-start sm:items-baseline gap-3">
-              <span className="text-xs font-medium text-muted/60 select-none tabular-nums">
-                04
-              </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 id="profile-credentials-title" className="text-lg font-semibold text-primary tracking-tight">
-                    Verified Badges & Official Certificates
-                  </h2>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    <ShieldCheck size={11} /> Verifiable Credential
-                  </span>
-                </div>
-                <p className="text-xs text-muted mt-0.5 leading-relaxed">
-                  PrismCode verifiable credentials with a unique ID. Add directly to your LinkedIn Licenses &amp; Certifications or share with recruiters.
-                </p>
-              </div>
+        {/* Section 4: Verified Badges & Official Certificates */}
+        <section aria-labelledby="profile-credentials-title" className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
+            <div>
+              <h2 id="profile-credentials-title" className="section-title">
+                Verified badges &amp; official certificates
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                PrismCode verifiable credentials with a unique ID for LinkedIn or recruiter sharing
+              </p>
             </div>
 
             <button
@@ -768,20 +742,20 @@ export default function Profile() {
               onClick={() => setIsClaimModalOpen(true)}
               className="btn-secondary text-xs font-medium py-1.5 px-3 self-start sm:self-auto gap-1.5"
             >
-              <Award size={13} className="text-indigo-500" />
-              <span>Claim Certificate</span>
+              <Award size={14} strokeWidth={1.5} className="text-muted" />
+              <span>Claim certificate</span>
             </button>
           </div>
 
-          <div className="pl-1 sm:pl-7 space-y-8">
+          <div className="space-y-8">
             {/* Subsection 1: Issued Certificates */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-medium text-muted flex items-center gap-1.5">
-                  <Award size={14} className="text-amber-500" /> Official Certificates ({certificates.length})
+                  <Award size={14} strokeWidth={1.5} className="text-muted" /> Official certificates ({certificates.length})
                 </h3>
                 <span className="text-xs text-muted">
-                  Issuing Authority: PrismCode
+                  Issuing authority: PrismCode
                 </span>
               </div>
 
@@ -793,19 +767,17 @@ export default function Profile() {
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed p-6 text-center" style={{ borderColor: 'var(--ca-border)' }}>
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
-                    <Award size={22} />
-                  </div>
+                  <Award size={20} strokeWidth={1.5} className="mx-auto text-muted" />
                   <h4 className="mt-3 text-sm font-medium text-primary">No certificates claimed yet</h4>
                   <p className="mt-1 text-xs text-muted max-w-md mx-auto">
-                    Complete milestone challenges to earn official PrismCode certifications and share your verifiable credentials with a unique ID on LinkedIn.
+                    Complete milestone challenges to earn official PrismCode certifications and share your verifiable credentials on LinkedIn.
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsClaimModalOpen(true)}
                     className="mt-3 inline-flex items-center gap-1.5 btn-primary text-xs py-1.5 px-4"
                   >
-                    <Award size={13} /> View Available Tracks &amp; Claim
+                    <Award size={14} strokeWidth={1.5} /> View available tracks &amp; claim
                   </button>
                 </div>
               )}
@@ -815,10 +787,10 @@ export default function Profile() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-medium text-muted flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-indigo-500" /> Verifiable Milestone Badges ({verifiedBadges.filter((b) => b.unlocked).length}/{verifiedBadges.length})
+                  <ShieldCheck size={14} strokeWidth={1.5} className="text-muted" /> Verifiable milestone badges ({verifiedBadges.filter((b) => b.unlocked).length}/{verifiedBadges.length})
                 </h3>
                 <span className="text-xs text-muted">
-                  Each badge carries a verifiable credential with a unique ID
+                  Each badge carries a unique verification ID
                 </span>
               </div>
 
@@ -840,7 +812,7 @@ export default function Profile() {
       {/* Profile Customization Window (Modal Dialog) */}
       {isEditModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 ca-modal-backdrop animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 ca-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-profile-modal-title"
@@ -854,19 +826,19 @@ export default function Profile() {
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b p-5 sm:px-6" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-3">
-                <span className="settings-icon"><UserRound size={18} /></span>
+                <span className="settings-icon"><UserRound size={16} strokeWidth={1.5} /></span>
                 <div>
                   <h3 id="edit-profile-modal-title" className="section-title text-base">Edit profile</h3>
-                  <p className="mt-0.5 text-xs text-muted">Customize your avatar, display name, bio, and display preference.</p>
+                  <p className="mt-0.5 text-xs text-muted">Customize your avatar, display name, bio, and display preference</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleDiscard}
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800 transition-colors"
+                className="rounded-lg p-1.5 text-muted hover:bg-[var(--ca-surface-muted)] hover:text-primary transition-colors"
                 aria-label="Close modal"
               >
-                <X size={18} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
@@ -888,7 +860,7 @@ export default function Profile() {
                           setDraft((prev) => ({ ...prev, avatarMode: mode }));
                           setSavedNotice(null);
                         }}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${draft.avatarMode === mode ? 'bg-indigo-600 text-white' : 'text-muted hover:text-primary'}`}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${draft.avatarMode === mode ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary'}`}
                       >
                         {label}
                       </button>
@@ -909,7 +881,7 @@ export default function Profile() {
                   {draft.avatarMode === 'initials' ? (
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-primary">Badge accent color</p>
-                      <p className="mt-0.5 text-xs text-muted">Automatically uses your display name initials.</p>
+                      <p className="mt-0.5 text-xs text-muted">Automatically uses your display name initials</p>
                       <div className="mt-2.5 flex flex-wrap gap-2">
                         {AVATAR_COLOR_PRESETS.map((preset) => {
                           const active = draft.avatarColor === preset.id;
@@ -924,10 +896,10 @@ export default function Profile() {
                               aria-label={`Select ${preset.label} avatar color`}
                               aria-pressed={active}
                               title={preset.label}
-                              className={`flex h-7 w-7 items-center justify-center rounded-full text-white transition ${active ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100'}`}
+                              className={`flex h-7 w-7 items-center justify-center rounded-full text-white transition-opacity ${active ? 'ring-2 ring-offset-2 ring-[var(--ca-accent-solid)] dark:ring-offset-[var(--ca-surface)]' : 'opacity-80 hover:opacity-100'}`}
                               style={{ background: preset.gradient }}
                             >
-                              {active && <Check size={13} strokeWidth={3} />}
+                              {active && <Check size={13} strokeWidth={2} />}
                             </button>
                           );
                         })}
@@ -1161,7 +1133,7 @@ export default function Profile() {
                       setDraft((prev) => ({ ...prev, displayLocalTime: e.target.checked }));
                       setSavedNotice(null);
                     }}
-                    className="rounded-sm border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="rounded-sm border-[var(--ca-border)] accent-[var(--ca-accent-solid)]"
                   />
                   <Clock size={13} />
                   <span>Display current local time</span>
@@ -1269,7 +1241,7 @@ export default function Profile() {
                           setDraft((prev) => ({ ...prev, visibility: option.value }));
                           setSavedNotice(null);
                         }}
-                        className={`rounded-xl border p-4 text-left transition-colors ${active ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-500/10' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
+                        className={`rounded-xl border p-4 text-left transition-colors ${active ? 'border-[var(--ca-accent-solid)] bg-[color-mix(in_srgb,var(--ca-accent-solid)_8%,var(--ca-surface))]' : 'hover:border-[var(--ca-text-muted)]'}`}
                         style={active ? undefined : { borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                       >
                         <div className="flex items-center justify-between gap-2">

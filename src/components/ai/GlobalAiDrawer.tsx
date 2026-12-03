@@ -295,6 +295,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
                 type="button"
                 aria-pressed={false}
                 className="apple-segmented-btn"
+                title="Live voice & screen coach (Alt+Shift+L)"
                 onClick={() => {
                   handleClose();
                   liveCoach.show();
@@ -302,6 +303,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
               >
                 <Mic size={12} strokeWidth={1.75} />
                 <span>Live</span>
+                <kbd className="ca-kbd ml-0.5 hidden sm:inline text-[10px] opacity-75">⌥⇧L</kbd>
               </button>
             </div>
           </div>

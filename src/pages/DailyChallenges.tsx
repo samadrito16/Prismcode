@@ -28,7 +28,6 @@ import {
   isDailyChallengeCompleted,
 } from '../lib/progress';
 import { DifficultyBadge } from './Dashboard';
-import { StudyCoachButton } from '../components/ai/StudyCoachButton';
 
 export default function DailyChallenges() {
   const {
@@ -98,13 +97,6 @@ export default function DailyChallenges() {
           <p className="page-subtitle">One focused problem each day to maintain problem-solving consistency.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {daily && (
-            <StudyCoachButton
-              title="daily challenge"
-              question="Suggest a short warm-up using today’s topic and my practice streak."
-              summary={{ difficulty: daily.difficulty, topics: daily.topics, completedToday: dailyDone, currentStreak }}
-            />
-          )}
           <div
             className="rounded-xl border px-4 py-2.5"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}

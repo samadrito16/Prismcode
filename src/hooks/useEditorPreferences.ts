@@ -57,6 +57,14 @@ function loadEditorPreferences(): EditorPreferences {
   };
 }
 
+export function toggleAiAutocompletePreference(): boolean {
+  const current = loadEditorPreferences();
+  const next = { ...current, aiAutocomplete: !current.aiAutocomplete };
+  writeStorage(STORAGE_KEY, next);
+  window.dispatchEvent(new CustomEvent(PREFERENCES_EVENT, { detail: next }));
+  return next.aiAutocomplete;
+}
+
 export function useEditorPreferences() {
   const [preferences, setPreferences] = useState<EditorPreferences>(loadEditorPreferences);
 

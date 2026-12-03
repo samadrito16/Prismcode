@@ -3,7 +3,6 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  Award,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -16,7 +15,6 @@ import {
   Lock,
   Plus,
   Target,
-  Timer,
   TrendingUp,
   Trophy,
   UserRound,
@@ -55,8 +53,6 @@ import {
 import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
 
 type TopicFilter = 'all' | 'strong' | 'needs_focus';
-
-import { StudyCoachButton } from '../components/ai/StudyCoachButton';
 
 export default function Progress() {
   const {
@@ -175,10 +171,6 @@ export default function Progress() {
         <p className="page-subtitle">See what you’ve marked solved locally, how consistently you practice, and where to focus next.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <StudyCoachButton title="progress" question="Based on my practice summary, what two things should I study next?"
-          summary={{ currentStreak, completedDailyCount, weakestTopics: weakTopics.slice(0, 5)
-            .map(({ topic, solved, total }) => ({ topic, solved, total })),
-            practiceMinutes: Math.round(practiceSeconds / 60) }} />
         <Link to="/profile" className="btn-secondary shrink-0"><UserRound size={15}/> View profile</Link>
       </div>
     </section>
@@ -200,8 +192,8 @@ export default function Progress() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="themed-icon themed-icon-primary h-8 w-8 rounded-xl"><TrendingUp size={16}/></span>
-            <h3 className="section-title">{summaryPeriod === 'week' ? 'Weekly Summary' : 'Monthly Summary'}</h3>
+            <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+            <h3 className="section-title">{summaryPeriod === 'week' ? 'Weekly summary' : 'Monthly summary'}</h3>
             <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }} role="tablist" aria-label="Activity summary period">
               {([
                 ['week', 'Weekly (7d)'],
@@ -221,7 +213,7 @@ export default function Progress() {
             </div>
           </div>
           <p className="mt-3 max-w-3xl text-sm font-medium leading-6 text-primary sm:text-base">
-            “{periodSummary.summary}”
+            {periodSummary.summary}
           </p>
         </div>
         {periodSummary.focusProblem && (
@@ -270,16 +262,12 @@ export default function Progress() {
         title="Marked solved (local)"
         value={String(difficultyStats.totalSolved)}
         note={`of ${difficultyStats.totalProblems} in local library · ${difficultyStats.totalPoints.toLocaleString()} demo pts`}
-        icon={<CheckCircle2 size={18}/>}
-        tint="indigo"
         detail={`${difficultyStats.overallPct}% local`}
       />
       <StatCard
         title="Current streak"
         value={`${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`}
         note={`Best streak: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`}
-        icon={<Flame size={18}/>}
-        tint="orange"
         detail={`${completedDailyCount} ${completedDailyCount === 1 ? 'daily' : 'dailies'} done`}
       />
       <StatCard
@@ -288,8 +276,6 @@ export default function Progress() {
         note={solvingTimeStats.fastestSeconds !== null
           ? `Fastest: ${formatSolveTime(solvingTimeStats.fastestSeconds)} · ${formatDuration(practiceSeconds)} est. practice`
           : `Estimated practice time: ${formatDuration(practiceSeconds)}`}
-        icon={<Timer size={18}/>}
-        tint="cyan"
         detail={solvingTimeStats.timedCount ? `${solvingTimeStats.timedCount} timed` : 'Active workspace time'}
       />
       <StatCard
@@ -298,8 +284,6 @@ export default function Progress() {
         note={submissionAnalytics.total > 0
           ? `${submissionAnalytics.accepted} self-logged accepted of ${submissionAnalytics.total} local attempts`
           : 'Self-logged local attempts (not judge-verified)'}
-        icon={<Award size={18}/>}
-        tint="violet"
         detail={submissionAnalytics.wrongAnswer ? `${submissionAnalytics.wrongAnswer} WA` : 'Local log only'}
       />
     </section>
@@ -309,12 +293,12 @@ export default function Progress() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <CalendarDays size={16} className="themed-link"/>
+            <CalendarDays size={16} strokeWidth={1.5} className="text-muted shrink-0" />
             <h3 className="section-title">
               {heatmap.totalActivities} contribution{heatmap.totalActivities === 1 ? '' : 's'} in the last year
             </h3>
           </div>
-          <p className="mt-1 text-xs text-muted">Daily coding activity and practice consistency over the past 52 weeks.</p>
+          <p className="mt-1 text-xs text-muted">Daily coding activity and practice consistency over the past 52 weeks</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-lg px-3 py-1 font-medium text-primary" style={{ background: 'var(--ca-surface-muted)' }}>
@@ -344,7 +328,7 @@ export default function Progress() {
           </div>
           <div className="flex items-start gap-2">
             {/* Weekday labels matching GitHub style (Mon, Wed, Fri) */}
-            <div className="grid w-6 grid-rows-7 gap-1.5 pt-0.5 text-[9px] font-semibold text-muted">
+            <div className="grid w-7 grid-rows-7 gap-1.5 pt-0.5 text-[11px] font-medium text-muted">
               <span className="leading-[14px]">Mon</span>
               <span className="leading-[14px]"/>
               <span className="leading-[14px]">Wed</span>
@@ -410,9 +394,9 @@ export default function Progress() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="section-title">Difficulty statistics</h3>
-            <p className="mt-1 text-xs text-muted">Breakdown of locally marked-solved Easy, Medium, and Hard problems.</p>
+            <p className="mt-1 text-xs text-muted">Breakdown of locally marked-solved Easy, Medium, and Hard problems</p>
           </div>
-          <span className="rounded-xl px-3 py-1.5 font-display text-base font-semibold tabular-nums" style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 12%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}>
+          <span className="rounded-lg border px-2.5 py-1 font-mono text-sm font-medium text-primary tabular-nums" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
             {difficultyStats.overallPct}%
           </span>
         </div>
@@ -449,7 +433,7 @@ export default function Progress() {
                       <span>{tier.avgSolveSeconds !== null ? formatSolveTime(tier.avgSolveSeconds) : 'No timer'}</span>
                     </div>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
                     <div className={`h-full rounded-full ${barColor} transition-[width] duration-300`} style={{ width: `${tier.completionPct}%` }}/>
                   </div>
                 </div>
@@ -464,7 +448,7 @@ export default function Progress() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="section-title">Local attempt log</h3>
-            <p className="mt-1 text-xs text-muted">Self-logged attempt outcomes stored in this browser (not judge-verified).</p>
+            <p className="mt-1 text-xs text-muted">Self-logged attempt outcomes stored in this browser (not judge-verified)</p>
           </div>
           <button
             type="button"
@@ -559,9 +543,9 @@ export default function Progress() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="section-title">Topic mastery</h3>
-            <p className="mt-1 text-xs text-muted">Strengths and areas to reinforce across DSA topics.</p>
+            <p className="mt-1 text-xs text-muted">Strengths and areas to reinforce across DSA topics</p>
           </div>
-          <div className="flex flex-wrap gap-1 rounded-xl p-1" style={{ background: 'var(--ca-surface-muted)' }}>
+          <div className="flex flex-wrap gap-1 rounded-xl border p-1" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
             {([
               ['all', `All (${topicMastery.length})`],
               ['strong', `Strengths (${strongTopics.length})`],
@@ -571,7 +555,7 @@ export default function Progress() {
                 key={value}
                 type="button"
                 onClick={() => setTopicFilter(value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${topicFilter === value ? 'bg-white text-primary shadow-xs dark:bg-slate-800' : 'text-muted hover:text-primary'}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${topicFilter === value ? 'border border-[var(--ca-border)] bg-[var(--ca-surface)] text-primary' : 'text-muted hover:text-primary'}`}
               >
                 {label}
               </button>
@@ -598,8 +582,8 @@ export default function Progress() {
               <div key={item.topic} className="rounded-xl border p-3" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-xs font-semibold text-primary">{item.topic}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${pillClass}`}>{statusText}</span>
+                    <span className="truncate text-xs font-medium text-primary">{item.topic}</span>
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${pillClass}`}>{statusText}</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs">
                     {item.avgSolveSeconds !== null && (
@@ -617,7 +601,7 @@ export default function Progress() {
                     )}
                   </div>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
                   <div className={`h-full rounded-full ${barClass} transition-[width] duration-300`} style={{ width: `${Math.max(item.solved > 0 ? 6 : 0, item.masteryPct)}%` }}/>
                 </div>
               </div>
@@ -660,9 +644,9 @@ export default function Progress() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="section-title">Estimated solving time</h3>
-              <p className="mt-1 text-xs text-muted">Estimated active workspace time by difficulty tier (pauses when tab is hidden or idle for 2 min).</p>
+              <p className="mt-1 text-xs text-muted">Active workspace time by difficulty tier (pauses when idle)</p>
             </div>
-            <span className="themed-icon themed-icon-primary h-9 w-9 rounded-xl"><Clock3 size={16}/></span>
+            <Clock3 size={16} strokeWidth={1.5} className="text-muted shrink-0 mt-0.5" />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -706,7 +690,7 @@ export default function Progress() {
                         {entry.avgSeconds !== null ? `${formatSolveTime(entry.avgSeconds)} (${entry.count})` : 'No timed solves'}
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
                       <div className={`h-full rounded-full ${barColor} transition-[width] duration-300`} style={{ width: `${widthPct}%` }}/>
                     </div>
                   </div>
@@ -723,11 +707,11 @@ export default function Progress() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Brain size={16} strokeWidth={1.5} className="text-muted" />
-            <h3 className="section-title">Spaced Repetition &amp; Memory Retention</h3>
+            <Brain size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+            <h3 className="section-title">Spaced repetition &amp; memory retention</h3>
           </div>
           <p className="mt-1 text-xs text-muted">
-            Automated 3-day, 7-day, and 21-day review intervals for failed submissions and slow solves.
+            Automated 3-day, 7-day, and 21-day review intervals for failed submissions and slow solves
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -743,30 +727,30 @@ export default function Progress() {
         {/* Stage 1: 3 Days */}
         <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 1 · 3 Days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Short-Term</span>
+            <span className="text-xs font-medium text-muted">Stage 1 · 3 days</span>
+            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Short-term</span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[1]}</p>
+          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[1]}</p>
           <p className="mt-0.5 text-xs text-muted">Initial recall review</p>
         </div>
 
         {/* Stage 2: 7 Days */}
         <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 2 · 7 Days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Consolidation</span>
+            <span className="text-xs font-medium text-muted">Stage 2 · 7 days</span>
+            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Consolidation</span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[2]}</p>
+          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[2]}</p>
           <p className="mt-0.5 text-xs text-muted">Medium-term retention</p>
         </div>
 
         {/* Stage 3: 21 Days */}
         <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 3 · 21 Days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Long-Term</span>
+            <span className="text-xs font-medium text-muted">Stage 3 · 21 days</span>
+            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Long-term</span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[3]}</p>
+          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[3]}</p>
           <p className="mt-0.5 text-xs text-muted">Final mastery validation</p>
         </div>
 
@@ -774,9 +758,9 @@ export default function Progress() {
         <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted">Mastered</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-medium">Graduated</span>
+            <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium">Graduated</span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-emerald-400 font-mono tabular-nums">{spacedRepetition.summary.graduatedCount}</p>
+          <p className="mt-2 text-2xl font-medium text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{spacedRepetition.summary.graduatedCount}</p>
           <p className="mt-0.5 text-xs text-muted tabular-nums">{spacedRepetition.summary.retentionRatePct}% retention success</p>
         </div>
       </div>
@@ -787,14 +771,14 @@ export default function Progress() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Trophy size={16} className="themed-link"/>
+            <Trophy size={16} strokeWidth={1.5} className="text-muted shrink-0"/>
             <h3 className="section-title">Milestone achievements</h3>
           </div>
-          <p className="mt-1 text-xs text-muted">Earn badges for consistency, difficulty breakthroughs, topic breadth, and speed.</p>
+          <p className="mt-1 text-xs text-muted">Badges for consistency, difficulty breakthroughs, topic breadth, and speed</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-medium text-primary tabular-nums">{unlockedCount} / {achievements.length} unlocked</span>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div className="h-2 w-24 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
             <div className="progress-fill" style={{ width: `${Math.round((unlockedCount / achievements.length) * 100)}%` }}/>
           </div>
           <button
@@ -803,7 +787,7 @@ export default function Progress() {
             className="btn-secondary py-1 px-3 text-xs font-medium inline-flex items-center gap-1.5"
           >
             <span>View all ({achievements.length})</span>
-            <ArrowUpRight size={13} />
+            <ArrowUpRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -814,50 +798,36 @@ export default function Progress() {
         ))}
       </div>
 
-      <div className="mt-4 pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--ca-border)' }}>
-        <p className="text-xs text-muted">Showing 5 of {achievements.length} milestone challenges.</p>
-        <button
-          type="button"
-          onClick={() => setShowMilestonesModal(true)}
-          className="text-xs font-medium themed-link hover:underline inline-flex items-center gap-1"
-        >
-          <span>Open all {achievements.length} milestones &amp; badges</span>
-          <ArrowRight size={13} />
-        </button>
-      </div>
-
       {/* Expandable Milestone Window / Modal */}
       {showMilestonesModal && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 sm:p-6 backdrop-blur-xs ca-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 ca-modal-backdrop"
           onClick={() => setShowMilestonesModal(false)}
         >
           <div
-            className="panel-card w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95"
+            className="panel-card w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b p-5 sm:p-6" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl themed-icon-primary">
-                  <Trophy size={18} />
-                </span>
+                <Trophy size={18} strokeWidth={1.5} className="text-muted shrink-0" />
                 <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-primary">All Milestone Achievements</h3>
+                  <h3 className="text-base font-medium text-primary">All milestone achievements</h3>
                   <p className="text-xs text-muted mt-0.5">
-                    {unlockedCount} of {achievements.length} badges unlocked across speed, streak, difficulty, and breadth.
+                    {unlockedCount} of {achievements.length} badges unlocked across speed, streak, difficulty, and breadth
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMilestonesModal(false)}
-                className="rounded-lg p-2 text-muted hover:text-primary hover:bg-slate-500/10 transition"
+                className="rounded-lg p-2 text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)] transition-colors"
                 aria-label="Close dialog"
               >
-                <X size={18} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
@@ -904,10 +874,10 @@ export default function Progress() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Compass size={16} className="themed-link"/>
+            <Compass size={16} strokeWidth={1.5} className="text-muted shrink-0"/>
             <h3 className="section-title">Learning paths roadmap</h3>
           </div>
-          <p className="mt-1 text-xs text-muted">Static 8-path DSA sequence tracked against your local solved problems.</p>
+          <p className="mt-1 text-xs text-muted">Static 8-path DSA sequence tracked against your local solved problems</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {continueLearning && (
@@ -935,11 +905,14 @@ export default function Progress() {
                 {item.totalProblems > 0 ? `${item.solvedCount}/${item.totalProblems}` : 'Upcoming'}
               </span>
             </div>
-            <p className="mt-1.5 truncate text-xs font-semibold text-primary">{item.path.title}</p>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+            <p className="mt-1.5 truncate text-xs font-medium text-primary">{item.path.title}</p>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
               <div
-                className={`h-full rounded-full transition-[width] duration-300 ${item.status === 'completed' ? 'bg-emerald-500' : 'bg-indigo-500'}`}
-                style={{ width: `${item.progressPct}%` }}
+                className="h-full rounded-full transition-[width] duration-300"
+                style={{
+                  width: `${item.progressPct}%`,
+                  background: item.status === 'completed' ? '#16a34a' : 'var(--ca-accent-solid)',
+                }}
               />
             </div>
             <p className="mt-1.5 truncate text-xs text-muted">
@@ -959,9 +932,9 @@ export default function Progress() {
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h3 className="section-title">Recent activity</h3>
-          <p className="mt-1 text-xs text-muted">Your latest problem-solving sessions and logged submissions.</p>
+          <p className="mt-1 text-xs text-muted">Your latest problem-solving sessions and logged submissions</p>
         </div>
-        <span className="themed-icon themed-icon-primary h-9 w-9 rounded-xl"><TrendingUp size={17}/></span>
+        <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
       </div>
       {activityLog.length ? (
         <div className="space-y-4">
@@ -983,32 +956,21 @@ function StatCard({
   title,
   value,
   note,
-  icon,
-  tint,
   detail,
 }: {
   title: string;
   value: string;
   note: string;
-  icon: ReactNode;
-  tint: string;
   detail: string;
 }) {
-  const colors: Record<string, string> = {
-    indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
-    orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300',
-    cyan: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300',
-    violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
-  };
   return (
     <div className="panel-card dashboard-stat-card p-5 transition-colors duration-200">
-      <div className="flex items-center justify-between">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${colors[tint]}`}>{icon}</span>
-        <span className="text-right text-xs font-medium text-muted">{detail}</span>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted">{title}</p>
+        <span className="text-right font-mono text-xs text-muted tabular-nums">{detail}</span>
       </div>
-      <p className="mt-4 font-display text-2xl font-semibold tracking-tight text-primary tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs font-medium text-primary">{title}</p>
-      <p className="mt-1 text-xs text-muted">{note}</p>
+      <p className="mt-3 font-display text-2xl font-medium tracking-tight text-primary tabular-nums">{value}</p>
+      <p className="mt-1.5 text-xs text-muted">{note}</p>
     </div>
   );
 }
@@ -1033,15 +995,14 @@ function DifficultyDonut({
 
   let offset = 0;
   return (
-    <div className="relative mx-auto flex h-[148px] w-[148px] items-center justify-center">
+    <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
       <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" role="img" aria-label={`${totalSolved} of ${totalProblems} problems solved`}>
         <circle
           cx="70"
           cy="70"
           r={radius}
           fill="none"
-          stroke="currentColor"
-          className="text-slate-200 dark:text-slate-800"
+          stroke="var(--ca-surface-muted)"
           strokeWidth="12"
         />
         {items.map((item) => {
@@ -1120,12 +1081,12 @@ function SubmissionTrendChart({
             title={`${day.label}: ${day.accepted} ${OUTCOME_META.accepted.label}, ${day.wrongAnswer} ${OUTCOME_META.wrong_answer.label}, ${day.other} other`}
           >
             <span className="text-xs font-medium text-muted tabular-nums">{day.total || ''}</span>
-            <div className="flex h-24 w-full max-w-12 items-end rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <div className="flex h-24 w-full max-w-12 items-end rounded-xl p-1" style={{ background: 'var(--ca-surface-muted)' }}>
               <div className="flex w-full flex-col-reverse overflow-hidden rounded-lg" style={{ height: `${heightPct}%` }}>
                 {acceptedShare > 0 && <div className="w-full bg-emerald-500" style={{ height: `${acceptedShare}%` }}/>}
                 {wrongShare > 0 && <div className="w-full bg-rose-500" style={{ height: `${wrongShare}%` }}/>}
                 {otherShare > 0 && <div className="w-full bg-amber-500" style={{ height: `${otherShare}%` }}/>}
-                {day.total === 0 && <div className="h-full w-full bg-slate-300/60 dark:bg-slate-700/60"/>}
+                {day.total === 0 && <div className="h-full w-full opacity-30" style={{ background: 'var(--ca-border)' }}/>}
               </div>
             </div>
             <span className="text-xs text-muted">{day.label}</span>
@@ -1138,23 +1099,23 @@ function SubmissionTrendChart({
 
 function AchievementCard({ badge }: { badge: MilestoneAchievement }) {
   const iconMap: Record<MilestoneAchievement['category'], ReactNode> = {
-    solved: <CheckCircle2 size={16}/>,
-    streak: <Flame size={16}/>,
-    difficulty: <Target size={16}/>,
-    breadth: <Compass size={16}/>,
-    speed: <Zap size={16}/>,
-    daily: <Trophy size={16}/>,
+    solved: <CheckCircle2 size={16} strokeWidth={1.5}/>,
+    streak: <Flame size={16} strokeWidth={1.5}/>,
+    difficulty: <Target size={16} strokeWidth={1.5}/>,
+    breadth: <Compass size={16} strokeWidth={1.5}/>,
+    speed: <Zap size={16} strokeWidth={1.5}/>,
+    daily: <Trophy size={16} strokeWidth={1.5}/>,
   };
   const pct = badge.target > 0 ? Math.min(100, Math.round((badge.progress / badge.target) * 100)) : 0;
   return (
     <div className={`achievement-card flex flex-col justify-between rounded-xl p-4 ${badge.unlocked ? 'achievement-card-unlocked' : 'opacity-80'}`}>
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${badge.unlocked ? 'themed-icon-primary' : 'bg-slate-200/70 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>
-            {badge.unlocked ? iconMap[badge.category] : <Lock size={14}/>}
+          <span className={`flex h-8 w-8 items-center justify-center rounded-lg border ${badge.unlocked ? 'border-[var(--ca-border)] bg-[var(--ca-surface)] text-primary' : 'border-transparent bg-[var(--ca-surface)] text-muted'}`}>
+            {badge.unlocked ? iconMap[badge.category] : <Lock size={14} strokeWidth={1.5}/>}
           </span>
           {badge.unlocked && (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               Unlocked
             </span>
           )}
@@ -1167,10 +1128,13 @@ function AchievementCard({ badge }: { badge: MilestoneAchievement }) {
           <span>{badge.unlocked ? 'Completed' : 'Progress'}</span>
           <span>{badge.progressLabel}</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+        <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface)' }}>
           <div
-            className={`h-full rounded-full transition-[width] duration-300 ${badge.unlocked ? 'bg-emerald-500' : 'bg-indigo-500/70'}`}
-            style={{ width: `${pct}%` }}
+            className="h-full rounded-full transition-[width] duration-300"
+            style={{
+              width: `${pct}%`,
+              background: badge.unlocked ? '#16a34a' : 'var(--ca-accent-solid)',
+            }}
           />
         </div>
       </div>
@@ -1182,8 +1146,8 @@ function ActivityRow({ event }: { event: ActivityEvent }) {
   const solved = event.type === 'solved';
   return (
     <div className="flex items-center gap-3">
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${solved ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300'}`}>
-        {solved ? <CheckCircle2 size={15}/> : <Code2 size={15}/>}
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${solved ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-muted'}`}>
+        {solved ? <CheckCircle2 size={15} strokeWidth={1.5}/> : <Code2 size={15} strokeWidth={1.5}/>}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-primary">

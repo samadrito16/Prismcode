@@ -13,8 +13,6 @@ import {
 import { Link } from 'react-router-dom';
 import { platformRoadmapCards } from '../data/platformRoadmap';
 import DashboardHero from '../components/DashboardHero';
-import { StudyCoachButton } from '../components/ai/StudyCoachButton';
-import { useApp } from '../context/AppContext';
 import SlidingTopicsTicker from '../components/SlidingTopicsTicker';
 import {
   DailyChallengeCard,
@@ -22,8 +20,6 @@ import {
 } from '../components/OverviewSections';
 
 export default function Dashboard() {
-  const { solvedIds, activityLog } = useApp();
-
   return (
     <div className="space-y-12 dashboard-page pb-16">
       <DashboardHero />
@@ -48,11 +44,6 @@ export default function Dashboard() {
               Build your skills, put them to work, and see your progress across one connected journey
             </p>
           </div>
-          <StudyCoachButton
-            title="dashboard"
-            question="Help me pick a short coding practice session for today."
-            summary={{ solvedCount: solvedIds.length, recentActivityCount: activityLog.slice(0, 10).length }}
-          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">

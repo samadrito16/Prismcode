@@ -9,7 +9,6 @@ import {
   Filter,
   Layers,
   Search,
-  Shield,
   Trophy,
   Zap,
 } from 'lucide-react';
@@ -59,11 +58,6 @@ export default function ReviewHub() {
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div className="max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary">
-            <Shield size={14} strokeWidth={1.5} className="text-muted" />
-            <span>Engineering Benchmark</span>
-          </div>
-
           <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-primary">
             End-to-End Debugging &amp; Bug Fixing Arena
           </h1>

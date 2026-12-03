@@ -320,11 +320,6 @@ export default function MasteryCodeRunner({
 
           {/* Right: Reference Drawer, Reset, Run & Submit */}
           <div className="flex items-center gap-2">
-            <AiAutocompleteStatus
-              status={aiAutocomplete.status}
-              configured={preferences.aiAutocomplete}
-              enabled={aiAutocomplete.enabled}
-            />
             {onToggleSplitView && (
               <button
                 type="button"

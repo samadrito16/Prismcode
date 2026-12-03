@@ -17,12 +17,15 @@ describe('LanguageSelect', () => {
 
     const trigger = screen.getByRole('button', { name: 'Choose programming language' });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.querySelector('[data-lang-logo="python"]')).toBeTruthy();
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
     const listbox = screen.getByRole('listbox');
     expect(listbox).toBeTruthy();
+    expect(listbox.querySelector('[data-lang-logo="java"]')).toBeTruthy();
+    expect(listbox.querySelector('[data-lang-logo="rust"]')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('option', { name: /Java/i }));
     expect(onChange).toHaveBeenCalledWith('java');

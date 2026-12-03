@@ -255,14 +255,6 @@ export default function FileDiffViewer({
           )}
         </div>
         <div className="text-xs font-sans text-muted">
-          {viewMode === 'edit' && (
-            <AiAutocompleteStatus
-              status={aiAutocomplete.status}
-              configured={preferences.aiAutocomplete}
-              enabled={aiAutocomplete.enabled}
-              className="mr-3"
-            />
-          )}
           Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-white/10 font-mono text-xs">Ctrl+Enter</kbd> to verify fix
         </div>
       </div>

@@ -155,63 +155,6 @@ export default function RoleSpecificHub() {
         </div>
       </div>
 
-      {/* Feature Pillar Highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div
-          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-        >
-          <div
-            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
-            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
-          >
-            <Globe size={16} strokeWidth={1.5} />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-medium text-sm text-primary">Live Sandboxed Previews</h3>
-            <p className="text-xs text-muted leading-relaxed">
-              Multi-file HTML, CSS, and JS editor with real-time responsive viewport simulation (Desktop, Tablet, Mobile).
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-        >
-          <div
-            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
-            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
-          >
-            <Wrench size={16} strokeWidth={1.5} />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-medium text-sm text-primary">Automated DOM & API Assertions</h3>
-            <p className="text-xs text-muted leading-relaxed">
-              Synthesizes real user events, keyboard navigations, WAI-ARIA states, and HTTP rate limiter assertions.
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-        >
-          <div
-            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center text-muted"
-            style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
-          >
-            <Layers size={16} strokeWidth={1.5} />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-medium text-sm text-primary">Architectural Editorials</h3>
-            <p className="text-xs text-muted leading-relaxed">
-              Includes production best practices: debouncing closures, memory leak cleanups, and SQL window partitioning.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Filter and Search Bar */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         {/* Track Pills */}

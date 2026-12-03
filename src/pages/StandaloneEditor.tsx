@@ -42,7 +42,6 @@ import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
-import { restrictPreviewHtml } from '../lib/isolatedPreview';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 
 export type EditorLanguage =
@@ -52,9 +51,7 @@ export type EditorLanguage =
   | 'cpp'
   | 'java'
   | 'rust'
-  | 'go'
-  | 'sql'
-  | 'html';
+  | 'go';
 
 interface LanguageConfig {
   id: EditorLanguage;
@@ -73,8 +70,6 @@ const languageDots: Record<EditorLanguage, string> = {
   java: 'bg-orange-400',
   rust: 'bg-orange-500',
   go: 'bg-cyan-400',
-  sql: 'bg-emerald-400',
-  html: 'bg-rose-400',
 };
 
 export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
@@ -251,91 +246,6 @@ func main() {
 }
 `,
   },
-  {
-    id: 'sql',
-    name: 'SQL',
-    extension: '.sql',
-    defaultFile: 'query.sql',
-    monacoLang: 'sql',
-    defaultCode: `-- SQL Query Workspace
-CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    username VARCHAR(50) NOT NULL,
-    solved_count INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-INSERT INTO users (username, solved_count) VALUES
-('alex', 142),
-('sam', 98),
-('priya', 210);
-
--- Query top performers
-SELECT 
-    username, 
-    solved_count, 
-    RANK() OVER (ORDER BY solved_count DESC) as rank
-FROM users
-ORDER BY solved_count DESC;
-`,
-  },
-  {
-    id: 'html',
-    name: 'HTML / Web',
-    extension: '.html',
-    defaultFile: 'index.html',
-    monacoLang: 'html',
-    defaultCode: `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>PrismCode Web Playground</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #090a0f;
-      color: #f1f5f9;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 80vh;
-      margin: 0;
-    }
-    .card {
-      background: #13151f;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 2.5rem;
-      border-radius: 20px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-      text-align: center;
-      max-width: 420px;
-    }
-    h1 { margin-top: 0; color: #38bdf8; font-size: 1.8rem; }
-    p { color: #94a3b8; font-size: 0.95rem; line-height: 1.6; }
-    button {
-      background: #38bdf8;
-      color: #000;
-      border: none;
-      padding: 10px 22px;
-      font-weight: bold;
-      border-radius: 10px;
-      cursor: pointer;
-      margin-top: 1rem;
-      transition: all 0.2s;
-    }
-    button:hover { background: #7dd3fc; transform: translateY(-2px); }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>Hello, PrismCode!</h1>
-    <p>This is your personal full-page code playground. Edit HTML, CSS, and JS with instant live preview.</p>
-    <button onclick="alert('Workspace is fully operational!')">Click Me</button>
-  </div>
-</body>
-</html>
-`,
-  },
 ];
 
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
@@ -509,12 +419,7 @@ export default function StandaloneEditor() {
 
     const savedCode = readStorage<string>(`prismcode-editor-code-${newLang}`, '');
     setCode(savedCode || config.defaultCode);
-
-    if (newLang === 'html') {
-      setActiveConsoleTab('preview');
-    } else {
-      setActiveConsoleTab('output');
-    }
+    setActiveConsoleTab('output');
     setSaveStatus('saved');
   };
 
@@ -556,13 +461,6 @@ export default function StandaloneEditor() {
     if (isRunning) return;
     setIsRunning(true);
     setConsoleCollapsed(false);
-
-    if (language === 'html') {
-      setActiveConsoleTab('preview');
-      setIsRunning(false);
-      return;
-    }
-
     setActiveConsoleTab('output');
 
     try {
@@ -745,17 +643,6 @@ export default function StandaloneEditor() {
             <MessageSquare size={14} strokeWidth={1.5} />
           </button>
 
-          <button
-            type="button"
-            className="btn-secondary h-7 gap-1.5 px-2 text-xs whitespace-nowrap"
-            aria-pressed={editorPrefs.aiAutocomplete}
-            aria-label="AI Tab Autocomplete"
-            title={'AI Tab Autocomplete · ' + aiTabStatus + ' · Alt+\\ for a longer suggestion'}
-            onClick={() => updateEditorPref('aiAutocomplete', !editorPrefs.aiAutocomplete)}
-          >
-            AI Tab <span className="hidden sm:inline text-muted" aria-live="polite">{aiTabStatus}</span>
-          </button>
-
           <details className="relative" ref={actionsRef}>
             <summary className="workspace-icon-button cursor-pointer list-none" aria-label="Editor actions" title="Editor actions">•••</summary>
             <div className="absolute right-0 top-full z-50 mt-2 flex min-w-48 flex-col items-stretch gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 shadow-xl">
@@ -919,21 +806,6 @@ export default function StandaloneEditor() {
                         <span className="workspace-console-alert-dot" title="Input provided" />
                       )}
                     </button>
-
-                    {language === 'html' && (
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeConsoleTab === 'preview'}
-                        onClick={() => setActiveConsoleTab('preview')}
-                        className={`workspace-console-tab ${
-                          activeConsoleTab === 'preview' ? 'workspace-console-tab-active' : ''
-                        }`}
-                      >
-                        <Eye size={13} />
-                        <span>Live Preview</span>
-                      </button>
-                    )}
                   </div>
 
                   {/* Collapse drawer button */}
@@ -1064,21 +936,6 @@ export default function StandaloneEditor() {
                         borderColor: 'var(--ca-border)',
                         color: 'var(--ca-text)',
                       }}
-                    />
-                  </div>
-                )}
-
-                {/* 3. Live Preview Tab (HTML) */}
-                {activeConsoleTab === 'preview' && language === 'html' && (
-                  <div
-                    className="w-full h-80 rounded-xl overflow-hidden border shadow-xs"
-                    style={{ borderColor: 'var(--ca-border)' }}
-                  >
-                    <iframe
-                      srcDoc={restrictPreviewHtml(code)}
-                      title="Live Preview"
-                      sandbox="allow-scripts"
-                      className="w-full h-full border-none bg-white"
                     />
                   </div>
                 )}

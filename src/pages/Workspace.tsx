@@ -1184,13 +1184,6 @@ function WorkspaceSession({
                 hint: `.${lang.extension}`,
               }))}
             />
-            {!hideAiAutocomplete && (
-              <AiAutocompleteStatus
-                status={aiAutocomplete.status}
-                configured={editorPrefs.aiAutocomplete}
-                enabled={aiAutocomplete.enabled}
-              />
-            )}
             <button
               type="button"
               onClick={handleResetClick}

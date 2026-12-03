@@ -12,7 +12,6 @@ import {
   Map,
   Menu,
   MessageSquare,
-  Mic,
   Moon,
   Search,
   Settings,
@@ -26,6 +25,7 @@ import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
 import { useAi } from '../context/AiContext';
 import { useApp } from '../context/AppContext';
+import { toggleAiAutocompletePreference } from '../hooks/useEditorPreferences';
 import { getLenis } from '../lib/smoothScroll';
 import AccountMenu from './AccountMenu';
 import { PrismMark } from './PrismLogo';
@@ -40,7 +40,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const location = useLocation();
   const { openCommandPalette } = useUi();
   const { user } = useAuth();
-  const { drawerAvailable, openDrawer, liveCoach } = useAi();
+  const { drawerAvailable, openDrawer, closeDrawer, liveCoach } = useAi();
   const { theme, setTheme } = useApp();
 
   const [openMenu, setOpenMenu] = useState<NavDropdown>(null);
@@ -51,7 +51,6 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const practiceRef = useRef<HTMLDivElement>(null);
   const prepRef = useRef<HTMLDivElement>(null);
   const competeRef = useRef<HTMLDivElement>(null);
-  const aiMenuRef = useRef<HTMLDetailsElement>(null);
 
   const learnOpen = openMenu === 'learn';
   const practiceOpen = openMenu === 'practice';
@@ -89,9 +88,6 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (aiMenuRef.current && !aiMenuRef.current.contains(target)) {
-        aiMenuRef.current.open = false;
-      }
       const refs = [learnRef, practiceRef, prepRef, competeRef];
       const clickedInside = refs.some((ref) => ref.current?.contains(target));
       if (!clickedInside) {
@@ -101,10 +97,6 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpenMenu(null);
-        if (aiMenuRef.current?.open) {
-          aiMenuRef.current.open = false;
-          aiMenuRef.current.querySelector('summary')?.focus();
-        }
       }
     }
 
@@ -120,12 +112,16 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     const onShortcut = (event: KeyboardEvent) => {
       if (drawerAvailable && !event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
         event.preventDefault();
+        closeDrawer();
         liveCoach.show();
+      } else if (!event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyI') {
+        event.preventDefault();
+        toggleAiAutocompletePreference();
       }
     };
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [drawerAvailable, liveCoach]);
+  }, [drawerAvailable, closeDrawer, liveCoach]);
 
   const isLearnActive =
     location.pathname.startsWith('/mastery') ||
@@ -500,66 +496,17 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
         {/* Right Side: AI Drawer, Search, Theme, Settings & Account */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {drawerAvailable && (
-            <details className="relative" ref={aiMenuRef}>
-              <summary
-                className="apple-press inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
-                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                aria-label="AI tools"
-              >
-                <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
-                <span>AI</span>
-                <ChevronDown size={13} strokeWidth={1.5} className="text-muted" />
-              </summary>
-              <div
-                className="apple-glass-popover absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl p-1.5"
-                style={{ transformOrigin: 'top right' }}
-              >
-                <button
-                  type="button"
-                  className="apple-press flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--ca-surface-muted)]"
-                  onClick={() => {
-                    if (aiMenuRef.current) aiMenuRef.current.open = false;
-                    openDrawer();
-                  }}
-                >
-                  <span
-                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-primary"
-                    style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                  >
-                    <MessageSquare size={15} strokeWidth={1.5} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-primary">PrismCode AI</span>
-                      <span className="ca-kbd text-xs">⇧⌘A</span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted">Concepts &amp; site help</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="apple-press flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--ca-surface-muted)]"
-                  onClick={() => {
-                    if (aiMenuRef.current) aiMenuRef.current.open = false;
-                    liveCoach.show();
-                  }}
-                >
-                  <span
-                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-primary"
-                    style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                  >
-                    <Mic size={15} strokeWidth={1.5} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-primary">Live Coach</span>
-                      <span className="ca-kbd text-xs">⌥⇧L</span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted">Voice &amp; screen assistance</span>
-                  </span>
-                </button>
-              </div>
-            </details>
+            <button
+              type="button"
+              onClick={() => openDrawer()}
+              className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+              aria-label="Open PrismCode AI (Shift+Cmd+A)"
+              title="PrismCode AI (Live hotkey: Alt+Shift+L)"
+            >
+              <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
+              <span>AI</span>
+            </button>
           )}
 
           <button

@@ -83,7 +83,10 @@ export default function EditorSettingsPopover({
           <div className="mt-3 space-y-3">
             {!hideAiAutocomplete && (
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-primary">AI Tab Autocomplete</span>
+                <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <span>AI Tab Autocomplete</span>
+                  <kbd className="ca-kbd text-[10px] text-muted" title="Toggle AI Tab Autocomplete (Alt+Shift+I)">⌥⇧I</kbd>
+                </span>
                 <button
                   type="button"
                   role="switch"
