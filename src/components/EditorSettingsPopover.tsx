@@ -15,6 +15,7 @@ interface EditorSettingsPopoverProps {
   resetPreferences: (preserveAiAutocomplete?: boolean) => void;
   isDefault: boolean;
   hideAiAutocomplete?: boolean;
+  showLabel?: boolean;
 }
 
 export default function EditorSettingsPopover({
@@ -23,6 +24,7 @@ export default function EditorSettingsPopover({
   resetPreferences,
   isDefault,
   hideAiAutocomplete = false,
+  showLabel = false,
 }: EditorSettingsPopoverProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -54,9 +56,10 @@ export default function EditorSettingsPopover({
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-label="Editor settings"
-          className={`workspace-icon-button ${open ? 'workspace-icon-button-active' : ''}`}
+          className={showLabel ? 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-primary hover:bg-[var(--ca-surface-muted)]' : `workspace-icon-button ${open ? 'workspace-icon-button-active' : ''}`}
         >
           <SlidersHorizontal size={13}/>
+          {showLabel && <span>Editor settings</span>}
         </button>
       </Tooltip>
 

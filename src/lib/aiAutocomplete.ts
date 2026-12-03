@@ -2,12 +2,13 @@ import type { Monaco } from '@monaco-editor/react';
 import type { CancellationToken, editor, languages as monacoLanguages, Position } from 'monaco-editor';
 import type { InlineCompletionRequest, requestInlineCompletion } from '../services/aiService';
 
-export type AutocompleteStatus = 'idle' | 'loading' | 'ready' | 'disabled' | 'rate_limited' | 'unavailable';
+export type AutocompleteStatus = 'idle' | 'loading' | 'ready' | 'no_suggestion' | 'disabled' | 'rate_limited' | 'unavailable';
 export type AutocompleteContext = Pick<InlineCompletionRequest, 'completionStyle'> &
   Partial<Pick<InlineCompletionRequest, 'language' | 'fileName'>> & {
     enabled: boolean;
     autoContinue?: boolean;
     onStatus?: (status: AutocompleteStatus) => void;
+    consumeExplicitCompletionStyle?: () => InlineCompletionRequest['completionStyle'] | undefined;
   };
 
 type RequestCompletion = typeof requestInlineCompletion;
@@ -103,6 +104,7 @@ function makeEditorProvider(
   let autoContinueTimer: ReturnType<typeof setTimeout> | undefined;
   let retryAt = 0;
   let retryStatus: AutocompleteStatus = 'unavailable';
+  let retryCode: string | undefined;
 
   function abortPending() {
     if (autoContinueTimer) {
@@ -166,6 +168,9 @@ function makeEditorProvider(
     if (token.isCancellationRequested || inline.includeInlineCompletions === false) return empty;
 
     const explicit = inline.triggerKind === monaco.languages.InlineCompletionTriggerKind.Explicit;
+    const completionStyle = explicit
+      ? context.consumeExplicitCompletionStyle?.() ?? context.completionStyle
+      : context.completionStyle;
     const offset = model.getOffsetAt(position);
     const prefixStart = model.getPositionAt(Math.max(0, offset - 4_000));
     const suffixEnd = model.getPositionAt(Math.min(model.getValueLength(), offset + 1_500));
@@ -176,7 +181,7 @@ function makeEditorProvider(
     const language = context.language ?? model.getLanguageId();
     const fileName = context.fileName?.slice(0, 80) || undefined;
     const modelUri = model.uri.toString();
-    const scope = JSON.stringify([modelUri, language, fileName, context.completionStyle, suffix]);
+    const scope = JSON.stringify([modelUri, language, fileName, completionStyle, suffix]);
     const key = JSON.stringify([scope, offset, prefix]);
     const status = context.onStatus;
     const version = model.getVersionId();
@@ -203,15 +208,22 @@ function makeEditorProvider(
     };
 
     const now = Date.now();
-    if (retryAt > now && retryStatus === 'disabled') return empty;
+    if (retryAt > now && retryStatus === 'disabled') {
+      status?.('disabled');
+      return empty;
+    }
+    if (retryAt > now && retryCode === 'AUTOCOMPLETE_LIMIT_REACHED') {
+      status?.('rate_limited');
+      return empty;
+    }
 
     const cached = findCachedCompletion(scope, prefix, offset, now);
     if (cached !== undefined) {
-      status?.(cached.trim() ? 'ready' : 'idle');
+      status?.(cached.trim() ? 'ready' : 'no_suggestion');
       return items(cached);
     }
 
-    if (retryAt > now) {
+    if (retryAt > now && !explicit) {
       status?.(retryStatus);
       return empty;
     }
@@ -220,7 +232,7 @@ function makeEditorProvider(
     if (
       inflight
       && inflight.scope === scope
-      && inflight.completionStyle === context.completionStyle
+      && inflight.completionStyle === completionStyle
       && offset >= inflight.offset
       && prefix.startsWith(inflight.prefix)
       && offset - inflight.offset <= 24
@@ -230,12 +242,12 @@ function makeEditorProvider(
         if (raw === null || !stillCurrent()) return empty;
         const typedDelta = prefix.slice(inflight.prefix.length);
         if (raw === '' && typedDelta === '') {
-          status?.('idle');
+          status?.('no_suggestion');
           return empty;
         }
         if (raw.startsWith(typedDelta) && raw.length > typedDelta.length) {
           const sliced = raw.slice(typedDelta.length);
-          status?.(sliced.trim() ? 'ready' : 'idle');
+          status?.(sliced.trim() ? 'ready' : 'no_suggestion');
           return items(sliced);
         }
       } catch {
@@ -270,7 +282,7 @@ function makeEditorProvider(
     // Re-check cache in case an overlapping background request finished during debounce.
     const cacheAfterDebounce = findCachedCompletion(scope, prefix, offset, Date.now());
     if (cacheAfterDebounce !== undefined) {
-      status?.(cacheAfterDebounce.trim() ? 'ready' : 'idle');
+      status?.(cacheAfterDebounce.trim() ? 'ready' : 'no_suggestion');
       return items(cacheAfterDebounce);
     }
 
@@ -286,13 +298,16 @@ function makeEditorProvider(
     const activePromise = (async () => {
       try {
         const response = await requestCompletion({
-          language, fileName, prefix, suffix, completionStyle: context.completionStyle,
+          language, fileName, prefix, suffix, completionStyle,
           triggerKind: explicit ? 'explicit' : 'automatic',
         }, signal);
         const result = typeof response?.completion === 'string' ? response.completion : '';
-        const completion = context.completionStyle === 'single_line'
+        const completion = completionStyle === 'single_line'
           ? result.split(/[\r\n\u2028\u2029]/)[0]
           : result;
+        retryAt = 0;
+        retryCode = undefined;
+        retryStatus = 'idle';
         cache.set(key, { scope, prefix, offset, completion, expiresAt: Date.now() + 300_000 });
         if (cache.size > 60) cache.delete(cache.keys().next().value!);
         return completion;
@@ -301,6 +316,7 @@ function makeEditorProvider(
           throw error;
         }
         const failure = error as { status?: number; code?: string } | null;
+        retryCode = failure?.code;
         if (failure?.status === 403) {
           cache.clear();
           retryStatus = 'disabled';
@@ -320,12 +336,12 @@ function makeEditorProvider(
       }
     })();
 
-    inflight = { scope, prefix, offset, completionStyle: context.completionStyle, controller, promise: activePromise };
+    inflight = { scope, prefix, offset, completionStyle, controller, promise: activePromise };
 
     try {
       const completion = await raceWithCancellation(activePromise, token);
       if (completion === null || !stillCurrent()) return empty;
-      status?.(completion.trim() ? 'ready' : 'idle');
+      status?.(completion.trim() ? 'ready' : 'no_suggestion');
       return items(completion);
     } catch {
       if (!stillCurrent()) return empty;

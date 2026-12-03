@@ -1,7 +1,9 @@
 import React, { useRef, useEffect, useState } from 'react';
 import Editor, { DiffEditor } from '@monaco-editor/react';
+import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
 import { useEditorPreferences } from '../../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
 import {
   FileCode2,
   GitCompare,
@@ -192,6 +194,7 @@ export default function FileDiffViewer({
             theme={theme === 'dark' ? 'vs-dark' : 'light'}
             onChange={(val) => onUpdateFile(activeFile.filename, val ?? '')}
             options={{
+              ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
               inlineSuggest: aiAutocomplete.inlineSuggest,
               suggest: aiAutocomplete.suggest,
               readOnly: false,
@@ -252,6 +255,14 @@ export default function FileDiffViewer({
           )}
         </div>
         <div className="text-xs font-sans text-muted">
+          {viewMode === 'edit' && (
+            <AiAutocompleteStatus
+              status={aiAutocomplete.status}
+              configured={preferences.aiAutocomplete}
+              enabled={aiAutocomplete.enabled}
+              className="mr-3"
+            />
+          )}
           Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-white/10 font-mono text-xs">Ctrl+Enter</kbd> to verify fix
         </div>
       </div>

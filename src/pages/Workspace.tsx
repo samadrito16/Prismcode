@@ -38,6 +38,7 @@ import { requestExecutionTrace } from '../services';
 import type { ExecutionTraceResult } from '../types/scrubber';
 import { TracePanel } from '../components/scrubber/TracePanel';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import AiAutocompleteStatus from '../components/ai/AiAutocompleteStatus';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { useAi } from '../context/AiContext';
 import CollectionPicker from '../components/CollectionPicker';
@@ -68,7 +69,7 @@ import { useProblemTestCases } from '../hooks/useProblemTestCases';
 import { MAX_SPLIT_PERCENT, MIN_SPLIT_PERCENT, useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { CODE_LANGUAGES, CODE_LANGUAGE_META, isCodeLanguage } from '../lib/codeLanguages';
 import { WORKSPACE_AUTOCOMPLETE_LANGUAGES } from '../lib/editorSnippets';
-import { attachLocalAutocomplete, LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 import type { CodeLanguage } from '../lib/draftStorage';
 import {
   MIN_PRACTICE_SESSION_SECONDS,
@@ -307,15 +308,8 @@ function WorkspaceSession({
   const [activeTracedLine, setActiveTracedLine] = useState<number | null>(null);
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
-  const autocompleteCleanupRef = useRef<(() => void) | null>(null);
   const decorationsRef = useRef<any>(null);
 
-  useEffect(() => {
-    return () => {
-      autocompleteCleanupRef.current?.();
-      autocompleteCleanupRef.current = null;
-    };
-  }, []);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [pendingLeavePath, setPendingLeavePath] = useState<string | null>(null);
@@ -1189,6 +1183,13 @@ function WorkspaceSession({
                 ))}
               </select>
             </label>
+            {!hideAiAutocomplete && (
+              <AiAutocompleteStatus
+                status={aiAutocomplete.status}
+                configured={editorPrefs.aiAutocomplete}
+                enabled={aiAutocomplete.enabled}
+              />
+            )}
             <button
               type="button"
               onClick={handleResetClick}
@@ -1246,12 +1247,6 @@ function WorkspaceSession({
             onMount={(editor, monaco) => {
               editorRef.current = editor;
               monacoRef.current = monaco;
-              autocompleteCleanupRef.current?.();
-              autocompleteCleanupRef.current = attachLocalAutocomplete(
-                editor,
-                monaco,
-                WORKSPACE_AUTOCOMPLETE_LANGUAGES,
-              );
               aiAutocomplete.onMount(editor, monaco);
             }}
             theme={editorThemeName}
@@ -1704,6 +1699,7 @@ function WorkspaceSession({
               ['Ctrl / Cmd + Shift + Enter', 'Submit solution'],
               ['Alt + B', 'Toggle problem description pane'],
               ['Alt + J', 'Toggle test cases & console drawer'],
+              ...(!hideAiAutocomplete ? [['Alt + Shift + L', 'Open Live Coach'], ['Ctrl / Cmd + Shift + A', 'Open PrismCode AI']] : []),
               ['Alt + [  /  Alt + ]', 'Previous / next problem'],
               ['?', 'Toggle this shortcuts reference'],
             ].map(([keys, desc]) => (

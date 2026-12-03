@@ -49,6 +49,8 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const practiceRef = useRef<HTMLDivElement>(null);
   const prepRef = useRef<HTMLDivElement>(null);
   const competeRef = useRef<HTMLDivElement>(null);
+  const aiMenuRef = useRef<HTMLDetailsElement>(null);
+  const toolsMenuRef = useRef<HTMLDetailsElement>(null);
 
   const learnOpen = openMenu === 'learn';
   const practiceOpen = openMenu === 'practice';
@@ -86,6 +88,9 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
+      for (const ref of [aiMenuRef, toolsMenuRef]) {
+        if (ref.current && !ref.current.contains(target)) ref.current.open = false;
+      }
       const refs = [learnRef, practiceRef, prepRef, competeRef];
       const clickedInside = refs.some((ref) => ref.current?.contains(target));
       if (!clickedInside) {
@@ -95,6 +100,12 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpenMenu(null);
+        for (const ref of [aiMenuRef, toolsMenuRef]) {
+          if (ref.current?.open) {
+            ref.current.open = false;
+            ref.current.querySelector('summary')?.focus();
+          }
+        }
       }
     }
 
@@ -105,6 +116,17 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if (drawerAvailable && !event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
+        event.preventDefault();
+        liveCoach.show();
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, [drawerAvailable, liveCoach]);
 
   const isLearnActive =
     location.pathname.startsWith('/mastery') ||
@@ -478,20 +500,13 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
 
         {/* Right Side: AI Drawer, Search, Theme, Settings & Account */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {drawerAvailable && <button type="button" className="btn-secondary hidden text-xs sm:inline-flex"
-            aria-haspopup="dialog" onClick={() => liveCoach.show()}>Live Coach</button>}
-          {drawerAvailable && (
-            <button
-              type="button"
-              className="top-nav-icon-btn"
-              aria-label="Ask PrismCode AI"
-              aria-haspopup="dialog"
-              title="Ask PrismCode AI (Ctrl/Cmd+Shift+A)"
-              onClick={() => openDrawer()}
-            >
-              <MessageSquare size={16} strokeWidth={1.5} />
-            </button>
-          )}
+          {drawerAvailable && <details className="relative" ref={aiMenuRef}>
+            <summary className="btn-secondary cursor-pointer list-none text-xs" aria-label="AI tools"><MessageSquare size={15} /> <span>AI</span> <ChevronDown size={13} /></summary>
+            <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 shadow-xl">
+              <button type="button" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-[var(--ca-surface-muted)]" onClick={() => { aiMenuRef.current!.open = false; openDrawer(); }}><span className="text-sm text-primary">PrismCode AI</span><span className="text-xs text-muted">Questions and site help · Ctrl/⌘ Shift A</span></button>
+              <button type="button" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-[var(--ca-surface-muted)]" onClick={() => { aiMenuRef.current!.open = false; liveCoach.show(); }}><span className="text-sm text-primary">Live Coach</span><span className="text-xs text-muted">Voice and screen · Alt Shift L</span></button>
+            </div>
+          </details>}
 
           <button
             type="button"
@@ -503,26 +518,13 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
             <Search size={16} strokeWidth={1.5} />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="top-nav-icon-btn"
-            aria-label="Toggle theme mode"
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <Contrast size={16} strokeWidth={1.5} />
-          </button>
-
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              `top-nav-icon-btn ${isActive ? 'top-nav-box-active' : ''}`
-            }
-            aria-label="Settings"
-            title="Settings"
-          >
-            <Settings size={16} strokeWidth={1.5} />
-          </NavLink>
+          <details className="relative" ref={toolsMenuRef}>
+            <summary className="top-nav-icon-btn cursor-pointer list-none" aria-label="Appearance and settings" title="Appearance and settings"><Settings size={16} strokeWidth={1.5} /></summary>
+            <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 shadow-xl">
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); toolsMenuRef.current!.open = false; }}><Contrast size={15} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+              <NavLink to="/settings" onClick={() => { toolsMenuRef.current!.open = false; }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[var(--ca-surface-muted)]"><Settings size={15} /> Settings</NavLink>
+            </div>
+          </details>
 
           {user ? (
             <AccountMenu variant="topbar" />

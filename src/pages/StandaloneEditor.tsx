@@ -36,13 +36,13 @@ import EditorSettingsPopover from '../components/EditorSettingsPopover';
 import Tooltip from '../components/ui/Tooltip';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EditorLoadingSkeleton } from '../components/ui/LoadingSkeleton';
+import { getAutocompleteStatusLabel } from '../components/ai/AiAutocompleteStatus';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
-import type { AutocompleteStatus } from '../lib/aiAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { restrictPreviewHtml } from '../lib/isolatedPreview';
-import { attachLocalAutocomplete, LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 
 export type EditorLanguage =
   | 'python'
@@ -338,10 +338,6 @@ ORDER BY solved_count DESC;
 ];
 
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
-const AUTOCOMPLETE_STATUS: Record<AutocompleteStatus, string> = {
-  idle: 'On', loading: 'Loading', ready: 'Ready', disabled: 'Unavailable',
-  rate_limited: 'Limit reached', unavailable: 'Unavailable',
-};
 
 export default function StandaloneEditor() {
   const { palette, theme } = useApp();
@@ -413,31 +409,25 @@ export default function StandaloneEditor() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const actionsRef = useRef<HTMLDetailsElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   // File naming
   const [fileName, setFileName] = useState<string>(currentLangConfig.defaultFile);
-  const [autocompleteStatus, setAutocompleteStatus] = useState<AutocompleteStatus>('idle');
   const aiAutocomplete = useAiInlineAutocomplete(STANDALONE_AUTOCOMPLETE_LANGUAGES, {
     enabled: editorPrefs.aiAutocomplete,
-    completionStyle: 'smart',
+    completionStyle: 'single_line',
     language,
     fileName,
-    onStatus: setAutocompleteStatus,
   }, true);
-  const aiTabStatus = !editorPrefs.aiAutocomplete ? 'Off' : !aiAutocomplete.inlineSuggest.enabled
-    ? 'Unavailable' : AUTOCOMPLETE_STATUS[autocompleteStatus];
+  const aiTabStatus = getAutocompleteStatusLabel(
+    aiAutocomplete.status,
+    editorPrefs.aiAutocomplete,
+    aiAutocomplete.enabled,
+  );
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
-  const autocompleteCleanupRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      autocompleteCleanupRef.current?.();
-      autocompleteCleanupRef.current = null;
-    };
-  }, []);
 
   // Monaco theme registration matching Workspace.tsx
   const editorThemeName = `prismcode-${palette}-${theme}`;
@@ -616,8 +606,21 @@ export default function StandaloneEditor() {
 
   // Keyboard shortcuts
   useEffect(() => {
+    const closeActions = (event: MouseEvent) => {
+      if (!actionsRef.current?.contains(event.target as Node)) actionsRef.current?.removeAttribute('open');
+    };
+    document.addEventListener('mousedown', closeActions);
+    return () => document.removeEventListener('mousedown', closeActions);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+      if (e.key === 'Escape' && actionsRef.current?.open) {
+        actionsRef.current.open = false;
+        actionsRef.current.querySelector('summary')?.focus();
+        return;
+      }
       if (mod && e.key === 'Enter') {
         e.preventDefault();
         handleRunCode();
@@ -659,12 +662,6 @@ export default function StandaloneEditor() {
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
-    autocompleteCleanupRef.current?.();
-    autocompleteCleanupRef.current = attachLocalAutocomplete(
-      editor,
-      monaco,
-      STANDALONE_AUTOCOMPLETE_LANGUAGES,
-    );
     aiAutocomplete.onMount(editor, monaco);
   };
 
@@ -742,43 +739,6 @@ export default function StandaloneEditor() {
             </select>
           </label>
 
-          {/* Reset Code to starter template */}
-          <button
-            type="button"
-            onClick={handleResetClick}
-            className="workspace-reset-button"
-            title="Reset to starter template"
-          >
-            <RotateCcw size={12} />
-            <span>Reset</span>
-          </button>
-
-          <span className="workspace-toolbar-divider" aria-hidden="true" />
-
-          {/* Copy Code */}
-          <Tooltip content={copied ? 'Copied to clipboard!' : 'Copy code'}>
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="workspace-icon-button"
-              aria-label="Copy code"
-            >
-              {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-            </button>
-          </Tooltip>
-
-          {/* Download File */}
-          <Tooltip content="Download file">
-            <button
-              type="button"
-              onClick={handleDownloadFile}
-              className="workspace-icon-button"
-              aria-label="Download file"
-            >
-              <Download size={14} />
-            </button>
-          </Tooltip>
-
           <button type="button" className="workspace-icon-button" aria-label="AI Assistant" aria-expanded={assistantOpen}
             aria-controls="editor-ai-drawer" title="AI Assistant" onClick={() => setAssistantOpen(open => !open)}>
             <MessageSquare size={14} strokeWidth={1.5} />
@@ -789,31 +749,22 @@ export default function StandaloneEditor() {
             className="btn-secondary h-7 gap-1.5 px-2 text-xs whitespace-nowrap"
             aria-pressed={editorPrefs.aiAutocomplete}
             aria-label="AI Tab Autocomplete"
-            title={'AI Tab Autocomplete · ' + aiTabStatus}
+            title={'AI Tab Autocomplete · ' + aiTabStatus + ' · Alt+\\ for a longer suggestion'}
             onClick={() => updateEditorPref('aiAutocomplete', !editorPrefs.aiAutocomplete)}
           >
             AI Tab <span className="hidden sm:inline text-muted" aria-live="polite">{aiTabStatus}</span>
           </button>
 
-          {/* Keyboard Shortcuts */}
-          <Tooltip content="Keyboard shortcuts" shortcut="?" align="end">
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              aria-label="View keyboard shortcuts (?)"
-              className="workspace-icon-button"
-            >
-              <Keyboard size={14} />
-            </button>
-          </Tooltip>
-
-          {/* Editor Settings Popover (font size, minimap, word wrap, tab size, line numbers) */}
-          <EditorSettingsPopover
-            preferences={editorPrefs}
-            updatePreference={updateEditorPref}
-            resetPreferences={resetEditorPrefs}
-            isDefault={isDefaultEditorPrefs}
-          />
+          <details className="relative" ref={actionsRef}>
+            <summary className="workspace-icon-button cursor-pointer list-none" aria-label="Editor actions" title="Editor actions">•••</summary>
+            <div className="absolute right-0 top-full z-50 mt-2 flex min-w-48 flex-col items-stretch gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 shadow-xl">
+              <button type="button" className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={() => { actionsRef.current!.open = false; handleResetClick(); }}><RotateCcw size={14} /> Reset code</button>
+              <button type="button" className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={handleCopyCode}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy code'}</button>
+              <button type="button" className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={() => { handleDownloadFile(); actionsRef.current!.open = false; }}><Download size={14} /> Download file</button>
+              <button type="button" className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={() => { actionsRef.current!.open = false; setShortcutsOpen(true); }}><Keyboard size={14} /> Keyboard shortcuts <span className="ml-auto text-muted">?</span></button>
+              <EditorSettingsPopover preferences={editorPrefs} updatePreference={updateEditorPref} resetPreferences={resetEditorPrefs} isDefault={isDefaultEditorPrefs} showLabel />
+            </div>
+          </details>
         </div>
       </div>
 
@@ -1205,9 +1156,11 @@ export default function StandaloneEditor() {
                 ['Ctrl / Cmd + Enter', 'Run code or view live preview'],
                 ['Ctrl / Cmd + S', 'Save draft locally right now'],
                 ['Alt + J', 'Toggle terminal & console drawer'],
+                ['Alt + Shift + L', 'Open Live Coach'],
+                ['Ctrl / Cmd + Shift + A', 'Open PrismCode AI'],
                 ['Tab', 'Accept the AI suggestion'],
                 ['Ctrl / Cmd + →', 'Accept the next word'],
-                ['Alt + \\', 'Trigger an AI suggestion'],
+                ['Alt + \\', 'Request a longer AI suggestion'],
                 ['Esc', 'Dismiss the AI suggestion'],
                 ['?', 'Toggle this shortcuts reference'],
               ].map(([keys, desc]) => (

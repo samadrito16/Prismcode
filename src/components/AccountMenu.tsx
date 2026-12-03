@@ -70,6 +70,7 @@ export default function AccountMenu({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="menu"
+          aria-label={`Account menu for ${displayName}`}
           className="group flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs text-primary transition-colors select-none"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
@@ -79,7 +80,7 @@ export default function AccountMenu({
           >
             {initials}
           </div>
-          <span className="font-medium text-xs text-primary max-w-32 sm:max-w-40 truncate">
+          <span className="hidden sm:inline font-medium text-xs text-primary max-w-32 sm:max-w-40 truncate">
             {displayName}
           </span>
           <ChevronDown

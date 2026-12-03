@@ -92,13 +92,16 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
 
   return (
     <dialog ref={dialog} id="global-ai-drawer" aria-labelledby="global-ai-title"
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[30rem] border-l border-[var(--ca-border)] bg-[var(--ca-surface)] p-0 text-primary shadow-xl backdrop:bg-black/55"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[32rem] border-l border-[var(--ca-border)] bg-[var(--ca-surface)] p-0 text-primary shadow-xl backdrop:bg-black/55"
       onCancel={event => { event.preventDefault(); close(); }}
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="flex h-full flex-col">
-        <header className="space-y-3 border-b border-[var(--ca-border)] p-4">
+        <header className="space-y-4 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="global-ai-title" className="flex items-center gap-2 font-medium text-primary"><MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> Ask PrismCode AI</h2>
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ca-surface)] text-primary"><MessageSquare size={18} strokeWidth={1.5} /></span>
+              <div><h2 id="global-ai-title" className="font-medium text-primary">PrismCode AI</h2><p className="text-xs text-muted">Your coding and site guide</p></div>
+            </div>
             <button type="button" className="btn-secondary" aria-label="Close AI drawer" onClick={close}><X size={16} strokeWidth={1.5} /></button>
           </div>
           <div className="flex flex-wrap items-center gap-2" aria-label="Coaching mode" role="group">
@@ -113,14 +116,17 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
             onClick={() => setStudy(undefined)}>Remove context</button></p>}
         </header>
         <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite" aria-relevant="additions">
-          {turns.length === 0 && !pending && <p className="text-sm text-muted">{mode === 'concept'
-            ? 'Ask about a programming concept, data structure, or algorithm.'
-            : 'Find a PrismCode feature or learn how it works.'}</p>}
+          {turns.length === 0 && !pending && <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5">
+            <p className="text-sm font-medium text-primary">{mode === 'concept' ? 'What would you like to learn?' : 'How can we help you find your way?'}</p>
+            <p className="mt-2 text-sm leading-6 text-secondary">{mode === 'concept' ? 'Ask about a programming concept, data structure, or algorithm.' : 'Find a PrismCode feature or learn how it works.'}</p>
+          </div>}
           {[...turns, ...(pending ? [pending] : [])].map((turn, index) => {
             const isStreaming = Boolean(pending && turn === pending);
             return (
-              <article key={index} className="space-y-2 rounded-lg border border-[var(--ca-border)] p-3">
+              <article key={index} className="space-y-3 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4">
+                <p className="text-xs font-medium text-muted">You</p>
                 <h3 className="break-words text-sm font-semibold">{turn.question}</h3>
+                <p className="border-t border-[var(--ca-border)] pt-3 text-xs font-medium text-muted">PrismCode AI</p>
                 {turn.error ? <p role="alert" className="text-sm text-rose-500">{turn.answer}</p>
                   : turn.answer ? (
                     <div className="space-y-1.5">
@@ -152,7 +158,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
           })}
           <div ref={lastTurn} />
         </div>
-        <form className="space-y-2 border-t border-[var(--ca-border)] p-4" onSubmit={submit}>
+        <form className="space-y-3 border-t border-[var(--ca-border)] bg-[var(--ca-surface)] p-5" onSubmit={submit}>
           {mode === 'concept' && !allowed && <p className="text-xs text-muted">{statusError || (status?.credits.limit === 0
             ? 'Sign in for Concept Q&A. Site Help is available to everyone.'
             : status ? 'Concept Q&A is currently unavailable for this account.' : 'Checking AI availability…')}</p>}

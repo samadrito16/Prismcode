@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
+import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
 import {
   AlertTriangle,
   ArrowRight,
@@ -318,6 +320,11 @@ export default function MasteryCodeRunner({
 
           {/* Right: Reference Drawer, Reset, Run & Submit */}
           <div className="flex items-center gap-2">
+            <AiAutocompleteStatus
+              status={aiAutocomplete.status}
+              configured={preferences.aiAutocomplete}
+              enabled={aiAutocomplete.enabled}
+            />
             {onToggleSplitView && (
               <button
                 type="button"
@@ -402,6 +409,7 @@ export default function MasteryCodeRunner({
             onMount={aiAutocomplete.onMount}
             theme={theme === 'dark' ? 'vs-dark' : 'light'}
             options={{
+              ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
               inlineSuggest: aiAutocomplete.inlineSuggest,
               suggest: aiAutocomplete.suggest,
               fontSize: 13,

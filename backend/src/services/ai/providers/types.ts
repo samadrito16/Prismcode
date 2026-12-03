@@ -18,6 +18,8 @@ export interface GenerateParams {
   jsonSchema?: Record<string, unknown>;
   temperature?: number;
   stopSequences?: string[];
+  /** Caps provider-specific model retries for latency-sensitive requests such as autocomplete. */
+  maxModelAttempts?: number;
   signal?: AbortSignal;
   onToken?: (chunk: string) => void;
 }

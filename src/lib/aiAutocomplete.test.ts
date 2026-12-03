@@ -1,0 +1,198 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { attachAiInlineAutocomplete } from './aiAutocomplete';
+import { attachLocalAutocomplete } from './localAutocomplete';
+
+const disposable = { dispose() {} };
+const cancellationToken = (): FakeCancellationToken => ({
+  isCancellationRequested: false,
+  onCancellationRequested: () => disposable,
+});
+
+function makeModel(initialValue = 'const value = ') {
+  let version = 1;
+  const model: any = {
+    value: initialValue,
+    uri: { toString: () => 'file:///test.js' },
+    isDisposed: () => false,
+    getLanguageId: () => 'javascript',
+    getVersionId: () => version,
+    getValueLength() { return this.value.length; },
+    getOffsetAt: (position: { column: number }) => position.column - 1,
+    getPositionAt: (offset: number) => ({ lineNumber: 1, column: offset + 1 }),
+    getValueInRange(range: { start: { column: number }; end: { column: number } }) {
+      return this.value.slice(range.start.column - 1, range.end.column - 1);
+    },
+    getLineContent: () => initialValue,
+    getWordUntilPosition: () => ({ word: 'ma', startColumn: 1, endColumn: 3 }),
+    setValue(value: string) {
+      this.value = value;
+      version++;
+    },
+  };
+  return model;
+}
+
+type FakeCancellationToken = {
+  isCancellationRequested: boolean;
+  onCancellationRequested: (listener: () => void) => { dispose(): void };
+};
+
+function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) => Promise<any>) {
+  const model = makeModel();
+  let provider: any;
+  const status: string[] = [];
+  const monaco: any = {
+    Range: { fromPositions: (start: unknown, end: unknown) => ({ start, end }) },
+    editor: { EditorOption: { readOnly: 1 } },
+    languages: {
+      InlineCompletionTriggerKind: { Automatic: 0, Explicit: 1 },
+      registerInlineCompletionsProvider: (_language: string, next: any) => {
+        provider = next;
+        return disposable;
+      },
+    },
+  };
+  const editor: any = {
+    getModel: () => model,
+    getOption: () => false,
+    hasTextFocus: () => true,
+    onDidChangeModel: () => disposable,
+    onDidChangeModelLanguage: () => disposable,
+    onDidBlurEditorText: () => disposable,
+    onDidDispose: () => disposable,
+    onDidChangeModelContent: () => disposable,
+  };
+  let explicitStyle: 'smart' | undefined;
+  const context: any = {
+    enabled: true,
+    language: 'javascript',
+    completionStyle: 'single_line',
+    onStatus: (next: string) => status.push(next),
+    consumeExplicitCompletionStyle: () => {
+      const next = explicitStyle;
+      explicitStyle = undefined;
+      return next;
+    },
+  };
+  const detach = attachAiInlineAutocomplete(
+    editor,
+    monaco,
+    ['javascript'],
+    () => context,
+    requestCompletion as any,
+  );
+  const provide = (triggerKind = 0, token: FakeCancellationToken = cancellationToken()) => provider.provideInlineCompletions(
+    model,
+    { lineNumber: 1, column: model.value.length + 1 },
+    { includeInlineCompletions: true, triggerKind },
+    token,
+  );
+
+  return {
+    model,
+    status,
+    provide,
+    detach,
+    markNextExplicitAsSmart: () => { explicitStyle = 'smart'; },
+  };
+}
+
+describe('AI autocomplete provider', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('waits briefly, requests one line automatically, and reports a ready suggestion', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn(async () => ({ completion: '42', cached: false }));
+    const setup = makeAiProvider(request);
+    const pending = setup.provide();
+
+    await vi.advanceTimersByTimeAsync(200);
+    const result = await pending;
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ completionStyle: 'single_line' }), expect.any(AbortSignal));
+    expect(result.items[0].insertText).toBe('42');
+    expect(setup.status).toContain('ready');
+    setup.detach();
+  });
+
+  it('reports an empty safe response as no suggestion', async () => {
+    vi.useFakeTimers();
+    const setup = makeAiProvider(async () => ({ completion: '', cached: false }));
+    const pending = setup.provide();
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect((await pending).items).toHaveLength(0);
+    expect(setup.status).toContain('no_suggestion');
+    setup.detach();
+  });
+
+  it('uses longer completions for the manual trigger and lets it retry during a transient cooldown', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn<(payload: any, signal: AbortSignal) => Promise<any>>()
+      .mockRejectedValueOnce({ status: 503, code: 'AUTOCOMPLETE_UNAVAILABLE' })
+      .mockResolvedValueOnce({ completion: '42\nreturn value', cached: false });
+    const setup = makeAiProvider(request);
+    const first = setup.provide();
+    await vi.advanceTimersByTimeAsync(200);
+    await first;
+    expect(setup.status).toContain('unavailable');
+
+    const automaticRetry = await setup.provide();
+    expect(automaticRetry.items).toHaveLength(0);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    setup.markNextExplicitAsSmart();
+    const explicitRetry = await setup.provide(1);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1][0].completionStyle).toBe('smart');
+    expect(explicitRetry.items[0].insertText).toBe('42\nreturn value');
+    setup.detach();
+  });
+
+  it('does not return stale text after a request is cancelled', async () => {
+    vi.useFakeTimers();
+    let resolveRequest!: (value: { completion: string; cached: boolean }) => void;
+    const request = vi.fn(() => new Promise<{ completion: string; cached: boolean }>((resolve) => {
+      resolveRequest = resolve;
+    }));
+    const setup = makeAiProvider(request);
+    const listeners = new Set<() => void>();
+    const token = {
+      isCancellationRequested: false,
+      onCancellationRequested: (listener: () => void) => {
+        listeners.add(listener);
+        return { dispose: () => { listeners.delete(listener); } };
+      },
+    };
+    const pending = setup.provide(0, token);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    token.isCancellationRequested = true;
+    for (const listener of listeners) listener();
+    expect((await pending).items).toHaveLength(0);
+
+    resolveRequest({ completion: 'stale', cached: false });
+    await Promise.resolve();
+    expect(setup.status).not.toContain('ready');
+    setup.detach();
+  });
+
+  it('keeps local snippets registered for the editor', () => {
+    const model = makeModel('ma');
+    let localProvider: any;
+    const monaco: any = {
+      languages: {
+        registerCompletionItemProvider: (_language: string, provider: any) => {
+          localProvider = provider;
+          return disposable;
+        },
+      },
+    };
+    const editor: any = { getModel: () => model, onDidDispose: () => disposable };
+    const detach = attachLocalAutocomplete(editor, monaco, ['javascript']);
+
+    const result = localProvider.provideCompletionItems(model, { lineNumber: 1, column: 3 });
+    expect(result.suggestions.some((item: any) => item.label === 'map')).toBe(true);
+    detach();
+  });
+});

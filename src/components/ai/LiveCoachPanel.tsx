@@ -64,12 +64,15 @@ function LiveDialog() {
 
   return (
     <dialog ref={dialog} aria-labelledby="live-coach-title"
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[30rem] border-l border-[var(--ca-border)] bg-[var(--ca-surface)] p-0 text-primary shadow-xl backdrop:bg-black/55"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[32rem] border-l border-[var(--ca-border)] bg-[var(--ca-surface)] p-0 text-primary shadow-xl backdrop:bg-black/55"
       onCancel={event => { event.preventDefault(); dismiss(); }}>
       <div className="flex h-full flex-col">
-        <header className="space-y-2 border-b border-[var(--ca-border)] p-4">
+        <header className="space-y-3 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="live-coach-title" className="font-medium">{live.debrief ? 'Live Debrief' : 'Live Coach'}</h2>
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ca-surface)]"><Mic size={18} /></span>
+              <div><h2 id="live-coach-title" className="font-medium">{live.debrief ? 'Live Debrief' : 'Live Coach'}</h2><p className="text-xs text-muted">{ready ? 'Live session' : connecting ? 'Connecting' : 'Voice and screen assistance'}</p></div>
+            </div>
             <button type="button" className="btn-secondary" onClick={dismiss} aria-label={ready ? 'Minimize Live Coach' : 'Close Live Coach'}>
               {ready ? <Minus size={16} /> : <X size={16} />}
             </button>
@@ -88,9 +91,9 @@ function LiveDialog() {
             {live.billing?.currentRatePerMin === 2 ? 'Sharing your selected screen' : 'Starting screen sharing…'}
           </div>}
           <div className="flex-1 space-y-3 overflow-auto p-4 text-sm" role="log" aria-live="polite">
-            {live.captions.length === 0 && <p className="text-muted">Ask a question out loud or type below.</p>}
+            {live.captions.length === 0 && <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5"><p className="font-medium text-primary">Ready when you are</p><p className="mt-1 text-muted">Ask a question out loud or type below.</p></div>}
             {live.captions.map((caption, index) => <article key={`${caption.timestamp}-${index}`}
-              className="space-y-1 rounded-lg border border-[var(--ca-border)] p-3">
+              className="space-y-2 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4">
               <div className="flex justify-between gap-2 text-xs text-muted">
                 <span>{caption.role === 'user' ? 'You' : 'PrismCode AI'}</span>
                 <time dateTime={new Date(caption.timestamp).toISOString()}>
@@ -101,7 +104,7 @@ function LiveDialog() {
             </article>)}
             <div ref={lastCaption} />
           </div>
-          <div className="space-y-3 border-t border-[var(--ca-border)] p-4">
+          <div className="space-y-3 border-t border-[var(--ca-border)] bg-[var(--ca-surface)] p-5">
             <form onSubmit={submit} className="flex gap-2">
               <input value={text} onChange={event => setText(event.target.value)} maxLength={4096} aria-label="Your question"
                 className="min-w-0 flex-1 rounded border border-[var(--ca-border)] bg-[var(--ca-canvas)] px-2 text-sm" placeholder="Type a follow-up" />

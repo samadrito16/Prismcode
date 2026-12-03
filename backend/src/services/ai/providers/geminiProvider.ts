@@ -88,7 +88,11 @@ export class GeminiProvider implements AiProvider {
 
   public async generate(params: GenerateParams): Promise<GenerateResult> {
     const client = this.getClient();
-    const candidates = this.resolveModels(params.tier);
+    const resolvedCandidates = this.resolveModels(params.tier);
+    const maxModelAttempts = Number.isSafeInteger(params.maxModelAttempts) && (params.maxModelAttempts ?? 0) > 0
+      ? params.maxModelAttempts!
+      : resolvedCandidates.length;
+    const candidates = resolvedCandidates.slice(0, maxModelAttempts);
 
     const systemParts = [params.systemStaticPrefix];
     if (params.problemStaticContext) {

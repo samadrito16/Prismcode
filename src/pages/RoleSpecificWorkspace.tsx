@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
+import AiAutocompleteStatus from '../components/ai/AiAutocompleteStatus';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 
@@ -411,9 +413,14 @@ export default function RoleSpecificWorkspace() {
                 ))}
               </div>
 
-              <span className="text-xs font-mono text-muted">
-                {activeFile?.language}
-              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <AiAutocompleteStatus
+                  status={aiAutocomplete.status}
+                  configured={preferences.aiAutocomplete}
+                  enabled={aiAutocomplete.enabled}
+                />
+                <span className="text-xs font-mono text-muted">{activeFile?.language}</span>
+              </div>
             </div>
 
             {/* Monaco Editor Container */}
@@ -427,6 +434,7 @@ export default function RoleSpecificWorkspace() {
                 onMount={aiAutocomplete.onMount}
                 theme="vs-dark"
                 options={{
+                  ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
                   inlineSuggest: aiAutocomplete.inlineSuggest,
                   suggest: aiAutocomplete.suggest,
                   fontSize: 13,

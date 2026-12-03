@@ -45,7 +45,7 @@ export default function Dashboard() {
       <section className="space-y-6 pt-4">
         <div className="max-w-2xl">
           <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-primary">
-            Practice modules across the stack
+            Explore practice
           </h2>
           <p className="mt-2 text-sm text-secondary leading-6">
             Structured problem sets, pattern drills, multi-file debugging reviews, and timed company assessments in one workspace.
@@ -63,9 +63,20 @@ export default function Dashboard() {
 }
 
 function RoadmapCard({ card, index }: { card: RoadmapCardData; index: number }) {
+  const summaries: Record<string, string> = {
+    'placement-simulator': 'Practice timed company assessments and review your results.',
+    'problem-arena': 'Solve coding problems across topics and difficulty levels.',
+    'pattern-mastery': 'Learn common problem-solving patterns through guided drills.',
+    'ai-code-review': 'Review and debug multi-file code challenges.',
+    'learning-paths': 'Follow guided paths from fundamentals to interview practice.',
+    'cloud-ide': 'Write and run code in the browser workspace.',
+    'daily-challenges': 'Build a practice habit with a new daily challenge.',
+    'competitive-benchmarks': 'Compare your progress on the leaderboard.',
+    'progress-analytics': 'See your activity and track your progress over time.',
+  };
   return (
     <article
-      className="flex flex-col justify-between rounded-2xl border p-6 transition-colors"
+      className="flex flex-col justify-between rounded-xl border p-5 transition-colors hover:border-[var(--ca-text-muted)]"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
@@ -90,26 +101,8 @@ function RoadmapCard({ card, index }: { card: RoadmapCardData; index: number }) 
           {card.title}
         </h3>
         <p className="mt-2 text-sm leading-6 text-secondary">
-          {card.description}
+          {summaries[card.id] ?? card.description}
         </p>
-
-        <div className="mt-5 space-y-4">
-          {card.sections.map((section) => (
-            <div key={section.title} className="space-y-2">
-              <h4 className="text-xs font-medium text-primary">
-                {section.title}
-              </h4>
-              <ul className="space-y-1.5">
-                {section.bullets.map((bullet, bIdx) => (
-                  <li key={bIdx} className="flex items-start gap-2 text-xs text-muted leading-5">
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-current" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
       </div>
 
       <div className="mt-6 pt-4 border-t flex items-center justify-end" style={{ borderColor: 'var(--ca-border)' }}>

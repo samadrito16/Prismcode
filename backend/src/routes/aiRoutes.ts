@@ -26,9 +26,11 @@ router.use((_req, res, next) => {
 
 const VALID_MODES = new Set<AiMode>(AI_MODES);
 
+export const AI_AUTOCOMPLETE_TIMEOUT_MS = 5_000;
+
 router.post('/complete', aiAutocompleteLimiter, async (req, res, next) => {
   const disconnect = new AbortController();
-  const timeout = AbortSignal.timeout(8_000);
+  const timeout = AbortSignal.timeout(AI_AUTOCOMPLETE_TIMEOUT_MS);
   res.once('close', () => {
     if (!res.writableEnded) disconnect.abort();
   });

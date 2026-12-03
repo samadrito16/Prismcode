@@ -20,6 +20,7 @@ try {
   const { buildAutocompletePrompt } = await import('../src/ai/prompts.js');
   const { getAiRepository, currentBillingPeriodStart } = await import('../src/services/ai/repository.js');
   const { MODE_CREDIT_COSTS } = await import('../src/ai/constitution.js');
+  const { GeminiProvider } = await import('../src/services/ai/providers/geminiProvider.js');
   await db.init();
   const repo = getAiRepository();
   const day = new Date().toISOString().slice(0, 10);
@@ -66,6 +67,7 @@ try {
   assert.equal(calls[0].maxOutputTokens, 64);
   assert.equal(calls[0].reasoningEffort, 'minimal');
   assert.equal(calls[0].tier, 'small');
+  assert.equal(calls[0].maxModelAttempts, 2);
   assert.deepEqual(await executeAutocompleteRequest({ ...guest, ...input, completionStyle: 'smart' }, deps),
     { completion: 'n):\n    return n * 2', cached: false });
   assert.equal(calls[1].maxOutputTokens, 180);
@@ -133,9 +135,24 @@ try {
   await db.completePlacementAttempt(guest.catalogUserId, 'fixture-assessment', attempt.id);
   assert.equal((await executeAutocompleteRequest({ ...guest, ...input }, deps)).cached, true);
 
+  const gemini = new GeminiProvider() as any;
+  let modelAttempts = 0;
+  gemini.getClient = () => ({ models: { generateContent: async () => {
+    modelAttempts++;
+    throw new Error('model unavailable');
+  } } });
+  gemini.resolveModels = () => ['model-1', 'model-2', 'model-3'];
+  await assert.rejects(gemini.generate({
+    tier: 'small', systemStaticPrefix: 'test', dynamicMessages: [], maxOutputTokens: 64,
+    maxModelAttempts: 2,
+  }));
+  assert.equal(modelAttempts, 2, 'Autocomplete should stop after its configured model attempt limit.');
+
   const express = (await import('express')).default;
   const cookieParser = (await import('cookie-parser')).default;
   const aiRoutes = (await import('../src/routes/aiRoutes.js')).default;
+  const { AI_AUTOCOMPLETE_TIMEOUT_MS } = await import('../src/routes/aiRoutes.js');
+  assert.equal(AI_AUTOCOMPLETE_TIMEOUT_MS, 5_000);
   const { errorHandler } = await import('../src/middleware/errorHandler.js');
   const app = express();
   app.use(express.json(), cookieParser()).use('/ai', aiRoutes).use(errorHandler);

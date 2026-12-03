@@ -205,6 +205,7 @@ export async function executeAutocompleteRequest(input: AutocompleteInput, deps:
   const { text, ...generation } = await router.generateWithFailover({
     ...buildAutocompletePrompt({ ...context, nonce }),
     tier: 'small', reasoningEffort: 'minimal', temperature: 0.1,
+    maxModelAttempts: 2,
     maxOutputTokens: completionStyle === 'single_line' ? 64 : MODE_MAX_OUTPUT_TOKENS.autocomplete,
     signal: input.signal,
   }).catch((err) => {
