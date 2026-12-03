@@ -173,40 +173,32 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
           </p>
         )}
 
-        <div className="space-y-2">
-          {docked && (
-            <p className="text-xs font-medium text-muted">Quick actions</p>
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            {actions.map(action => {
-              const isSelected = activeActionLabel === action.label && (busy || Boolean(response?.text || draft));
-              return (
-                <button
-                  key={action.label}
-                  type="button"
-                  disabled={busy || !canUseMode(mode, scorecard)}
-                  onClick={() => void ask(action)}
-                  className={`ai-action-chip ${
-                    isSelected ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface)] shadow-xs' : ''
-                  }`}
-                >
-                  {action.patch && <GitCompare size={12} strokeWidth={1.75} className="text-muted" />}
-                  <span>{action.label}</span>
-                </button>
-              );
-            })}
-            {busy && (
-              <button
-                type="button"
-                className="ai-action-chip text-rose-500 border-rose-500/30"
-                onClick={() => request.current?.abort()}
-              >
-                <Square size={10} className="fill-current" />
-                <span>Stop</span>
-              </button>
+        {(!docked || !hasOutput) && (
+          <div className="space-y-2">
+            {docked && (
+              <p className="text-xs font-medium text-muted">Quick actions</p>
             )}
+            <div className="flex flex-wrap gap-1.5">
+              {actions.map(action => {
+                const isSelected = activeActionLabel === action.label && (busy || Boolean(response?.text || draft));
+                return (
+                  <button
+                    key={action.label}
+                    type="button"
+                    disabled={busy || !canUseMode(mode, scorecard)}
+                    onClick={() => void ask(action)}
+                    className={`ai-action-chip ${
+                      isSelected ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface)] shadow-xs' : ''
+                    }`}
+                  >
+                    {action.patch && <GitCompare size={12} strokeWidth={1.75} className="text-muted" />}
+                    <span>{action.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {docked && !hasOutput && (
           <div
@@ -317,15 +309,27 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
                   {voice.listening ? <MicOff size={13} strokeWidth={1.5} /> : <Mic size={13} strokeWidth={1.5} />}
                 </button>
               )}
-              <button
-                type="submit"
-                disabled={busy || !promptInput.trim() || !canUseMode(mode, scorecard)}
-                aria-label="Send question"
-                className="flex h-7 w-7 items-center justify-center rounded-lg transition-opacity disabled:opacity-40"
-                style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
-              >
-                <ArrowUp size={14} strokeWidth={1.75} />
-              </button>
+              {busy ? (
+                <button
+                  type="button"
+                  onClick={() => request.current?.abort()}
+                  aria-label="Stop generating"
+                  title="Stop"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-500 transition-colors hover:bg-rose-500/20"
+                >
+                  <Square size={12} className="fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!promptInput.trim() || !canUseMode(mode, scorecard)}
+                  aria-label="Send question"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg transition-opacity disabled:opacity-40"
+                  style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                >
+                  <ArrowUp size={14} strokeWidth={1.75} />
+                </button>
+              )}
             </div>
           </div>
         </div>

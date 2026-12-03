@@ -162,7 +162,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Migrate legacy or retired palette selections to the refreshed atmospheric collection.
     if (stored === 'carbon' || stored === 'cobalt' || stored === 'rose' || stored === 'indigo' || stored === 'lagoon' || stored === 'coastal' || stored === 'lavender' || stored === 'amethyst' || stored === 'emerald' || stored === 'volt' || stored === 'fuchsia') return defaultPalette;
     if (stored === 'sage' || stored === 'aurora' || stored === 'oceanic') return 'frost';
-    if (stored === 'vivid' || stored === 'cosmic' || stored === 'eclipse') return 'copper';
+    if (stored === 'vivid' || stored === 'cosmic' || stored === 'eclipse' || stored === 'dune') return 'copper';
     return themePalettes.some((item) => item.id === stored) ? stored as PaletteId : defaultPalette;
   });
   const [fontFamily, setFontFamily] = useState<string>(() => {

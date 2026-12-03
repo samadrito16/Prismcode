@@ -27,6 +27,7 @@ import {
   Zap,
   Brain,
 } from 'lucide-react';
+import './YearPlanner.css';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useSpacedRepetition } from '../hooks/useSpacedRepetition';
@@ -93,11 +94,7 @@ const PATTERN_ACCENT_COLORS: Record<PatternId, string> = {
   breadth_first_search: '#10b981',
 };
 
-const DEFAULT_HABITS: Habit[] = [
-  { id: 'habit-1', name: 'Labs & Practice', targetMinutes: 20, color: '#10b981', streakDays: 0, createdAt: new Date().toISOString() },
-  { id: 'habit-2', name: 'Daily Challenge solve', targetMinutes: 15, color: '#f59e0b', streakDays: 3, createdAt: new Date().toISOString() },
-  { id: 'habit-3', name: 'Algorithmic pattern review', targetMinutes: 30, color: '#8b5cf6', streakDays: 0, createdAt: new Date().toISOString() },
-];
+const DEFAULT_HABITS: Habit[] = [];
 
 const DEFAULT_GOALS: Record<'Q1' | 'Q2' | 'Q3' | 'Q4', QuarterGoal> = {
   Q1: { text: 'What would make this quarter count?', status: 'done' },
@@ -216,7 +213,8 @@ export default function YearPlanner() {
 
   // ── Habits State (Fully editable & persistent) ──
   const [habits, setHabits] = useState<Habit[]>(() => {
-    return readStorage<Habit[]>('prismcode-year-habits', DEFAULT_HABITS);
+    const stored = readStorage<Habit[]>('prismcode-year-habits', DEFAULT_HABITS);
+    return stored.filter((h) => !(h.id === 'habit-1' && h.name === 'Labs & Practice'));
   });
   useEffect(() => {
     writeStorage('prismcode-year-habits', habits);
@@ -290,14 +288,12 @@ export default function YearPlanner() {
   const [copiedShare, setCopiedShare] = useState(false);
 
   const currentWeekRef = useRef<HTMLDivElement>(null);
+  const jumpToCurrentWeek = useRef(false);
 
   // ── Generate Quarters and Week Structure ──
   const quarters = useMemo(() => generateQuarters(selectedYear, today), [selectedYear, today]);
   const progressStats = useMemo(() => getYearProgressStats(selectedYear, today), [selectedYear, today]);
 
-  // Split quarters into left column (Q1, Q2) and right column (Q3, Q4)
-  const leftQuarters = useMemo(() => quarters.filter((q) => q.id === 'Q1' || q.id === 'Q2'), [quarters]);
-  const rightQuarters = useMemo(() => quarters.filter((q) => q.id === 'Q3' || q.id === 'Q4'), [quarters]);
   const allWeeks = useMemo(() => quarters.flatMap((q) => q.months.flatMap((m) => m.weeks)), [quarters]);
 
   // ── Activity Map from Context ──
@@ -314,50 +310,19 @@ export default function YearPlanner() {
     return map;
   }, [activityLog]);
 
-  // ── Perfect Weeks Calculation ──
-  const perfectWeeksStats = useMemo(() => {
-    let perfectCount = 0;
-    let currentRun = 0;
-    let bestRun = 0;
-
-    for (const q of quarters) {
-      for (const m of q.months) {
-        for (const w of m.weeks) {
-          if (!w.isPastWeek && !w.isCurrentWeek) continue;
-
-          let activeDays = 0;
-          for (const d of w.days) {
-            const hasActivity = (activityMap.get(d.dateKey)?.count || 0) > 0;
-            const completedHabitCount = habits.filter(
-              (h) => enabledHabitFilter[h.id] !== false && habitCompletions[d.dateKey]?.[h.id]
-            ).length;
-
-            if (hasActivity || completedHabitCount > 0) {
-              activeDays += 1;
-            }
-          }
-
-          if (activeDays >= 5) {
-            perfectCount += 1;
-            currentRun += 1;
-            if (currentRun > bestRun) bestRun = currentRun;
-          } else {
-            currentRun = 0;
-          }
-        }
-      }
-    }
-
-    return { perfectCount, bestRun };
-  }, [quarters, activityMap, habits, habitCompletions, enabledHabitFilter]);
-
   // Scroll to this week
+  useEffect(() => {
+    if (jumpToCurrentWeek.current && viewMode === 'weeks' && selectedYear === today.getFullYear()) {
+      jumpToCurrentWeek.current = false;
+      currentWeekRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [selectedYear, today, viewMode]);
+
   const handleScrollToThisWeek = () => {
-    if (selectedYear !== today.getFullYear()) {
+    if (selectedYear !== today.getFullYear() || viewMode !== 'weeks') {
+      jumpToCurrentWeek.current = true;
       setSelectedYear(today.getFullYear());
-      setTimeout(() => {
-        currentWeekRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+      setViewMode('weeks');
     } else {
       currentWeekRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -430,18 +395,24 @@ export default function YearPlanner() {
   };
 
   // Share handler
-  const handleShare = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      setCopiedShare(false);
     }
   };
 
   // Featured Habit in Left Sidebar
-  const primaryHabit = habits[0] || null;
-  const primaryHabitCompleted = primaryHabit ? Boolean(habitCompletions[activeDateKey]?.[primaryHabit.id]) : false;
-  const primaryColor = primaryHabit?.color || '#10b981';
+  const drawerSide: 'left' | 'right' = useMemo(() => {
+    if (!selectedWeek) return 'right';
+    const ownerQuarter = quarters.find((q) =>
+      q.months.some((m) => m.weeks.some((w) => w.weekNumber === selectedWeek.weekNumber))
+    );
+    return ownerQuarter?.id === 'Q2' || ownerQuarter?.id === 'Q4' ? 'left' : 'right';
+  }, [quarters, selectedWeek]);
 
   // Common Milestone Banner Card Component (Adaptive Placement Hub or Blank Wall)
   const renderBanner = () => {
@@ -663,7 +634,8 @@ export default function YearPlanner() {
 
                         <Link
                           to={`/mastery/${problem.slug}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition-colors"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-90"
+                          style={{ backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
                         >
                           Launch Studio
                           <ArrowUpRight size={13} />
@@ -679,68 +651,16 @@ export default function YearPlanner() {
       );
     }
 
-    // Default Banner when Adaptive Plan is paused / not enabled
-    return (
-      <div className="space-y-4 w-full">
-        <div
-          className="relative rounded-2xl p-6 sm:p-8 border overflow-hidden w-full"
-          style={{
-            backgroundColor: 'var(--ca-surface)',
-            borderColor: 'var(--ca-border)',
-          }}
-        >
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5 max-w-xl">
-              <h1 className="font-display text-xl sm:text-2xl font-semibold text-primary tracking-tight">
-                {selectedYear} is a blank wall. Fill it in.
-              </h1>
-              <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                Start with the big rocks: trips, launches, exams, birthdays. Click any week or date to add plans, then set habits to track each day.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  const thisWeek = allWeeks.find((w) => w.isCurrentWeek) || allWeeks[0];
-                  if (thisWeek) {
-                    setSelectedWeek(thisWeek);
-                    setSelectedPlanDayKey(thisWeek.days[0].dateKey);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition-colors"
-              >
-                Add your first plan <ArrowUpRight size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewHabitColor('#10b981');
-                  setIsAddingHabit(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium border text-primary hover:border-amber-500/40 transition-colors"
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
-                  borderColor: 'var(--ca-border)',
-                }}
-              >
-                <Plus size={14} /> Add a habit
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return null;
   };
 
   return (
-    <div className="w-full space-y-6 pb-20">
+    <div className="year-planner w-full min-w-0 space-y-5 pb-6">
       {/* ─────────────────────────────────────────────────────────────
           1. HEADER BAR (YEAR SELECTOR, PROGRESS, VIEW MODE, ACTIONS)
       ────────────────────────────────────────────────────────────── */}
       <header
-        className="w-full rounded-2xl p-4 sm:p-5 border flex flex-col md:flex-row md:items-center justify-between gap-4"
+        className="year-toolbar year-panel"
         style={{
           backgroundColor: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -790,25 +710,30 @@ export default function YearPlanner() {
         </div>
 
         {/* Center: Dynamic Year Progress Bar */}
-        <div className="flex-1 max-w-xl flex items-center gap-3">
+        <div className="year-progress" aria-label="Year progress">
           <span className="text-xs font-mono font-medium text-primary whitespace-nowrap tabular-nums">
-            Week {progressStats.currentWeekNumber} of {progressStats.totalWeeks}
+            {selectedYear === today.getFullYear() ? `Week ${progressStats.currentWeekNumber} of ${progressStats.totalWeeks}` : selectedYear < today.getFullYear() ? 'Year complete' : 'Upcoming year'}
           </span>
-          <div className="flex-1 h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden relative">
+          <div className="year-progress-track" role="progressbar" aria-label="Year elapsed" aria-valuenow={progressStats.percentGone}>
             <div
-              className="h-full rounded-full transition-[width] duration-300 bg-slate-800 dark:bg-neutral-200"
+              className="year-progress-fill"
               style={{
                 width: `${progressStats.percentGone}%`,
               }}
             />
           </div>
           <span className="text-xs font-mono text-muted whitespace-nowrap tabular-nums">
-            {progressStats.daysLeft} days left · {progressStats.percentGone}% gone
+            {progressStats.daysLeft} days left
           </span>
         </div>
 
         {/* Right: Controls & Actions */}
-        <div className="flex items-center gap-2 shrink-0 justify-end">
+        <div className="year-toolbar-actions flex flex-wrap items-center gap-2">
+          {viewMode === 'weeks' && (
+            <a className="year-habits-jump rounded-lg px-2.5 text-xs font-medium text-primary" href="#year-habits">
+              Habits
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setShowHowItWorks(true)}
@@ -828,6 +753,7 @@ export default function YearPlanner() {
             <button
               type="button"
               onClick={() => setViewMode('weeks')}
+              aria-pressed={viewMode === 'weeks'}
               className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 viewMode === 'weeks'
                   ? 'bg-neutral-800 text-white dark:bg-neutral-700'
@@ -839,6 +765,7 @@ export default function YearPlanner() {
             <button
               type="button"
               onClick={() => setViewMode('days')}
+              aria-pressed={viewMode === 'days'}
               className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 viewMode === 'days'
                   ? 'bg-neutral-800 text-white dark:bg-neutral-700'
@@ -877,9 +804,74 @@ export default function YearPlanner() {
       ────────────────────────────────────────────────────────────── */}
       {viewMode === 'weeks' ? (
         /* ── WEEKS VIEW: TWO-COLUMN (SIDEBAR + 4-QUADRANT GRID) ── */
-        <div className="flex flex-col lg:flex-row gap-6 w-full items-start">
+        <div className="year-layout">
+          {/* ── RIGHT MAIN CONTENT (BANNER + ANNUAL 4-QUADRANT GRID) ── */}
+          <div className="year-calendar-column min-w-0 flex flex-col gap-5">
+            {renderBanner()}
+
+            {/* 4-Quadrant Annual Week Grid (NO vertical center divider line) */}
+            <div
+              className="year-panel year-calendar space-y-5"
+              style={{
+                backgroundColor: 'var(--ca-surface)',
+                borderColor: 'var(--ca-border)',
+              }}
+            >
+              <div className="year-calendar-heading">
+                <h2 className="font-display text-lg font-semibold text-primary">Year at a glance</h2>
+                <CalendarLegend />
+              </div>
+              <div className="year-quarter-grid">
+              {quarters.map((quarter) => (
+                <QuarterSection
+                  key={quarter.id}
+                  quarter={quarter}
+                  habits={habits}
+                  activityMap={activityMap}
+                  habitCompletions={habitCompletions}
+                  enabledHabitFilter={enabledHabitFilter}
+                  currentWeekRef={currentWeekRef}
+                  selectedWeekNumber={selectedWeek?.weekNumber}
+                  plans={plans}
+                  weekFocusMap={weekFocusMap}
+                  selectedYear={selectedYear}
+                  onSelectWeek={(w) => {
+                    setSelectedWeek(w);
+                    setSelectedPlanDayKey(w.days[0].dateKey);
+                    setActiveDateKey(w.days[0].dateKey);
+                  }}
+                  onSelectDay={(w, dKey) => {
+                    setSelectedWeek(w);
+                    setSelectedPlanDayKey(dKey);
+                    setActiveDateKey(dKey);
+                  }}
+                  onHoverDay={(day, eventCount) => setHoveredDay({ day, eventCount })}
+                />
+              ))}
+              </div>
+
+              {/* Bottom Footnote text matching reference */}
+              <div className="pt-4 border-t border-[color:var(--ca-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+                <span className="text-xs leading-relaxed">
+                  Weeks run Monday to Sunday. Select a week or date to view or add plans.
+                </span>
+
+                {hoveredDay && (
+                  <span className="font-mono text-xs font-medium text-primary">
+                    {hoveredDay.day.date.toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                    : {hoveredDay.eventCount} activities & habits
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
           {/* ── LEFT SIDEBAR (~280px - 320px) ── */}
-          <aside className="w-full lg:w-[280px] xl:w-[320px] shrink-0 space-y-3.5">
+          <aside id="year-habits" className="year-sidebar space-y-4" tabIndex={-1} aria-label="Habits and quarter goals">
             {/* Habits Card with Date and Main Active Habit */}
             <div
               className="rounded-xl p-4 sm:p-4 border space-y-3.5"
@@ -891,10 +883,10 @@ export default function YearPlanner() {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-xs font-medium text-muted block">
-                    Habits · today
+                    Habits
                   </span>
                   <span className="text-sm font-semibold text-primary tracking-tight">
-                    {today.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {new Date(`${activeDateKey}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </span>
                 </div>
                 <button
@@ -903,123 +895,64 @@ export default function YearPlanner() {
                     setNewHabitColor('#10b981');
                     setIsAddingHabit(true);
                   }}
-                  className="p-1 rounded-lg text-amber-500 hover:bg-amber-500/10 transition-colors"
+                  className="year-icon-button text-primary"
                   title="Add custom habit"
                 >
                   <Plus size={16} />
                 </button>
               </div>
 
-              {/* Featured Active Habit Box */}
-              {primaryHabit && (
-                <div
-                  className="relative rounded-xl p-2.5 sm:p-3 border space-y-2 transition-colors"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
-                    borderColor: primaryHabitCompleted
-                      ? `color-mix(in srgb, var(--ca-border) 60%, ${primaryColor} 40%)`
-                      : 'var(--ca-border)',
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="flex h-6 w-6 items-center justify-center rounded-lg text-white"
-                        style={{ backgroundColor: primaryColor }}
+              {/* List of user habits */}
+              <div className="space-y-1.5 pt-1">
+                {habits.length === 0 ? (
+                  <p className="py-2 text-xs text-muted">
+                    No habits yet. Add your own below to track daily.
+                  </p>
+                ) : (
+                  habits.map((habit) => {
+                    const isCompleted = Boolean(habitCompletions[activeDateKey]?.[habit.id]);
+                    const habitColor = habit.color || '#10b981';
+                    return (
+                      <div
+                        key={habit.id}
+                        className="group flex items-center justify-between px-2 py-1 border-b border-[color:var(--ca-border)]"
                       >
-                        <Terminal size={12} />
-                      </span>
-                      <div>
-                        <div className="text-xs font-medium text-primary">{primaryHabit.name}</div>
-                        <div className="text-xs text-muted flex items-center gap-1">
-                          <Flame size={10} className="text-amber-500 fill-amber-500" />
-                          <span>Start a streak</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: habitColor }}
+                          />
+                          <span className="text-xs font-medium text-primary break-words min-w-0">{habit.name}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingHabit(habit)}
+                            className="p-2 rounded-sm text-muted hover:text-primary transition"
+                            title="Edit habit"
+                          >
+                            <Edit2 size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleHabitForDate(habit.id, activeDateKey)}
+                            className="year-habit-check rounded-md border transition"
+                            aria-label={habit.name}
+                            aria-pressed={isCompleted}
+                            style={{
+                              backgroundColor: isCompleted ? habitColor : 'transparent',
+                              borderColor: isCompleted ? habitColor : '#666',
+                              color: '#ffffff',
+                            }}
+                          >
+                            {isCompleted && <Check size={11} className="stroke-[3]" />}
+                          </button>
                         </div>
                       </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleHabitForDate(primaryHabit.id, activeDateKey)}
-                      className="h-5 w-5 rounded-md flex items-center justify-center border transition-colors"
-                      style={{
-                        backgroundColor: primaryHabitCompleted ? primaryColor : 'transparent',
-                        borderColor: primaryHabitCompleted ? primaryColor : '#666',
-                        color: '#ffffff',
-                      }}
-                    >
-                      {primaryHabitCompleted && <Check size={12} className="stroke-[3]" />}
-                    </button>
-                  </div>
-
-                  {/* Progress bar inside card */}
-                  <div>
-                    <div className="flex justify-between text-xs text-muted font-mono mb-1 tabular-nums">
-                      <span>{primaryHabitCompleted ? `${primaryHabit.targetMinutes || 20} min` : '0 min'} today</span>
-                      <span>Target: {primaryHabit.targetMinutes || 20}m</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-black/15 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-[width] duration-300"
-                        style={{
-                          backgroundColor: primaryColor,
-                          width: primaryHabitCompleted ? '100%' : '15%',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* List of other user habits */}
-              <div className="space-y-1.5 pt-1">
-                {habits.slice(1).map((habit) => {
-                  const isCompleted = Boolean(habitCompletions[activeDateKey]?.[habit.id]);
-                  const habitColor = habit.color || '#10b981';
-                  return (
-                    <div
-                      key={habit.id}
-                      className="group flex items-center justify-between p-2 rounded-xl border transition"
-                      style={{
-                        backgroundColor: 'color-mix(in srgb, var(--ca-surface) 93%, black 7%)',
-                        borderColor: isCompleted
-                          ? `color-mix(in srgb, var(--ca-border) 60%, ${habitColor} 40%)`
-                          : 'var(--ca-border)',
-                      }}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="h-2 w-2 rounded-full shrink-0"
-                          style={{ backgroundColor: habitColor }}
-                        />
-                        <span className="text-xs font-medium text-primary truncate">{habit.name}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditingHabit(habit)}
-                          className="opacity-0 group-hover:opacity-100 p-1 rounded-sm text-muted hover:text-primary transition"
-                          title="Edit habit"
-                        >
-                          <Edit2 size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleHabitForDate(habit.id, activeDateKey)}
-                          className="h-5 w-5 rounded-md flex items-center justify-center border transition"
-                          style={{
-                            backgroundColor: isCompleted ? habitColor : 'transparent',
-                            borderColor: isCompleted ? habitColor : '#666',
-                            color: '#ffffff',
-                          }}
-                        >
-                          {isCompleted && <Check size={11} className="stroke-[3]" />}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
 
               {/* Add Habit Button */}
@@ -1036,27 +969,6 @@ export default function YearPlanner() {
               </button>
             </div>
 
-            {/* Compact Perfect Weeks Counter */}
-            <div
-              className="rounded-xl p-3 sm:p-4 border space-y-1.5"
-              style={{
-                backgroundColor: 'var(--ca-surface)',
-                borderColor: 'var(--ca-border)',
-              }}
-            >
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 size={11} />
-                <span>Perfect weeks</span>
-              </div>
-              <div className="text-xl font-semibold text-primary tracking-tight tabular-nums">
-                {perfectWeeksStats.perfectCount} perfect weeks
-              </div>
-              <p className="text-xs text-muted leading-relaxed tabular-nums">
-                {perfectWeeksStats.perfectCount} this year · best run {perfectWeeksStats.bestRun} weeks.
-                Every active habit hit its target.
-              </p>
-            </div>
-
             {/* Compact Quarter Goals Section */}
             <div
               className="rounded-xl p-3 sm:p-4 border space-y-2.5"
@@ -1067,40 +979,43 @@ export default function YearPlanner() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-primary">Quarter goals</span>
-                <span className="text-xs text-muted">Click to edit</span>
               </div>
 
               <div className="space-y-1.5">
-                {(['Q1', 'Q2', 'Q3', 'Q4'] as const).map((qKey) => {
+                {quarters.map(({ id: qKey, isCurrentQuarter }) => {
                   const goal = quarterGoals[qKey];
-                  const isCurrent = goal?.status === 'now';
+                  const isCurrent = isCurrentQuarter;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={qKey}
                       onClick={() => {
                         setEditingQuarter(qKey);
                         setQuarterEditText(goal?.text || '');
                         setQuarterEditStatus(goal?.status || 'pending');
                       }}
-                      className={`group relative p-2 sm:p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                      className={`group relative w-full text-left p-2.5 rounded-lg border transition-colors ${
                         isCurrent
-                          ? 'border-slate-400 dark:border-neutral-300 ring-1 ring-slate-900/10 dark:ring-white/20'
+                          ? 'border-[var(--ca-accent-solid)]'
                           : 'border-[color:var(--ca-border)] hover:border-amber-500/30'
                       }`}
-                      style={{
-                        backgroundColor: 'var(--ca-surface-muted)',
-                      }}
+                      style={{ backgroundColor: 'transparent' }}
                     >
                       <div className="flex items-center justify-between mb-0.5">
                         <span className="font-mono text-xs font-medium text-primary">{qKey} goals</span>
                         <span
                           className={`text-xs font-mono font-medium px-1.5 py-0.5 rounded-full ${
                             goal?.status === 'done'
-                              ? 'bg-slate-200 text-slate-700 dark:bg-neutral-800 dark:text-neutral-300'
+                              ? 'bg-[var(--ca-surface-muted)] text-secondary'
                               : goal?.status === 'now'
-                              ? 'bg-slate-900 text-white dark:bg-white dark:text-black font-semibold'
+                              ? 'font-semibold'
                               : 'bg-black/5 dark:bg-white/5 text-muted'
                           }`}
+                          style={
+                            goal?.status === 'now'
+                              ? { backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }
+                              : undefined
+                          }
                         >
                           {goal?.status === 'done' ? 'Done' : goal?.status === 'now' ? 'Now' : 'Upcoming'}
                         </span>
@@ -1108,7 +1023,7 @@ export default function YearPlanner() {
                       <div className="text-xs text-muted group-hover:text-primary transition-colors line-clamp-1">
                         {goal?.text || 'What would make this quarter count?'}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -1154,101 +1069,7 @@ export default function YearPlanner() {
             </div>
           </aside>
 
-          {/* ── RIGHT MAIN CONTENT (BANNER + ANNUAL 4-QUADRANT GRID) ── */}
-          <main className="flex-1 min-w-0 space-y-6 w-full">
-            {renderBanner()}
 
-            {/* 4-Quadrant Annual Week Grid (NO vertical center divider line) */}
-            <div
-              className="rounded-2xl p-5 sm:p-7 border space-y-8 overflow-x-auto w-full"
-              style={{
-                backgroundColor: 'var(--ca-surface)',
-                borderColor: 'var(--ca-border)',
-              }}
-            >
-              {/* Clean 2-column grid without vertical dividing line */}
-              <div className="grid grid-cols-1 2xl:grid-cols-2 gap-8">
-                {/* Left Column: Q1 (Jan to Mar) and Q2 (Apr to Jun) */}
-                <div className="space-y-10">
-                  {leftQuarters.map((quarter) => (
-                    <QuarterSection
-                      key={quarter.id}
-                      quarter={quarter}
-                      habits={habits}
-                      activityMap={activityMap}
-                      habitCompletions={habitCompletions}
-                      enabledHabitFilter={enabledHabitFilter}
-                      currentWeekRef={currentWeekRef}
-                      selectedWeekNumber={selectedWeek?.weekNumber}
-                      plans={plans}
-                      weekFocusMap={weekFocusMap}
-                      selectedYear={selectedYear}
-                      onSelectWeek={(w) => {
-                        setSelectedWeek(w);
-                        setSelectedPlanDayKey(w.days[0].dateKey);
-                        setActiveDateKey(w.days[0].dateKey);
-                      }}
-                      onSelectDay={(w, dKey) => {
-                        setSelectedWeek(w);
-                        setSelectedPlanDayKey(dKey);
-                        setActiveDateKey(dKey);
-                      }}
-                      onHoverDay={(day, eventCount) => setHoveredDay({ day, eventCount })}
-                    />
-                  ))}
-                </div>
-
-                {/* Right Column: Q3 (Jul to Sep) and Q4 (Oct to Dec) */}
-                <div className="space-y-10">
-                  {rightQuarters.map((quarter) => (
-                    <QuarterSection
-                      key={quarter.id}
-                      quarter={quarter}
-                      habits={habits}
-                      activityMap={activityMap}
-                      habitCompletions={habitCompletions}
-                      enabledHabitFilter={enabledHabitFilter}
-                      currentWeekRef={currentWeekRef}
-                      selectedWeekNumber={selectedWeek?.weekNumber}
-                      plans={plans}
-                      weekFocusMap={weekFocusMap}
-                      selectedYear={selectedYear}
-                      onSelectWeek={(w) => {
-                        setSelectedWeek(w);
-                        setSelectedPlanDayKey(w.days[0].dateKey);
-                        setActiveDateKey(w.days[0].dateKey);
-                      }}
-                      onSelectDay={(w, dKey) => {
-                        setSelectedWeek(w);
-                        setSelectedPlanDayKey(dKey);
-                        setActiveDateKey(dKey);
-                      }}
-                      onHoverDay={(day, eventCount) => setHoveredDay({ day, eventCount })}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Bottom Footnote text matching reference */}
-              <div className="pt-4 border-t border-[color:var(--ca-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-                <span className="text-xs leading-relaxed">
-                  Weeks run Monday to Sunday, W1 is the week that holds the year's first Thursday, so it can start in late December. Click any week or date to add plans.
-                </span>
-
-                {hoveredDay && (
-                  <span className="font-mono text-xs font-medium text-primary">
-                    {hoveredDay.day.date.toLocaleDateString(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                    : {hoveredDay.eventCount} activities & habits
-                  </span>
-                )}
-              </div>
-            </div>
-          </main>
         </div>
       ) : (
         /* ── DAYS VIEW: FULL-WIDTH 12-MONTH x 31-DAY MATRIX (MATCHING USER IMAGE) ── */
@@ -1312,6 +1133,7 @@ export default function YearPlanner() {
       {selectedWeek && (
         <WeekDetailDrawer
           week={selectedWeek}
+          side={drawerSide}
           allWeeks={allWeeks}
           habits={habits}
           habitCompletions={habitCompletions}
@@ -1592,9 +1414,14 @@ export default function YearPlanner() {
                       onClick={() => setQuarterEditStatus(st)}
                       className={`py-2 rounded-xl text-xs font-medium border transition-colors ${
                         quarterEditStatus === st
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white font-semibold'
+                          ? 'font-semibold'
                           : 'border-[color:var(--ca-border)] text-muted hover:text-primary'
                       }`}
+                      style={
+                        quarterEditStatus === st
+                          ? { backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)', borderColor: 'var(--ca-accent-solid)' }
+                          : undefined
+                      }
                     >
                       {st === 'pending' ? 'Upcoming' : st === 'now' ? 'In Progress' : 'Done'}
                     </button>
@@ -1700,6 +1527,16 @@ export default function YearPlanner() {
  * Exactly matching user reference image
  * ──────────────────────────────────────────────────────────────
  */
+function CalendarLegend() {
+  return (
+    <ul className="year-legend" aria-label="Calendar key">
+      <li><span className="year-legend-today" aria-hidden="true" /> Today</li>
+      <li><Check size={13} aria-hidden="true" /> Activity logged</li>
+      <li><span className="year-plan-mark" aria-hidden="true" /> Plan</li>
+    </ul>
+  );
+}
+
 function DaysGridView({
   selectedYear,
   today,
@@ -1731,13 +1568,18 @@ function DaysGridView({
 
   return (
     <div
-      className="rounded-2xl p-5 sm:p-7 border space-y-5 overflow-x-auto w-full"
+      className="year-panel year-calendar min-w-0 space-y-5"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
       }}
     >
-      <div className="min-w-[880px] space-y-1.5">
+      <div className="year-calendar-heading">
+        <h2 className="font-display text-lg font-semibold text-primary">Daily calendar</h2>
+        <CalendarLegend />
+      </div>
+      <div className="year-days-scroll" tabIndex={0} role="region" aria-label="Daily calendar, scroll horizontally for all dates">
+      <div className="year-days-grid space-y-1.5">
         {/* Top Header Row: 1 to 31 */}
         <div className="flex items-center gap-2">
           {/* Spacer corresponding to month name column */}
@@ -1848,22 +1690,27 @@ function DaysGridView({
                             ? 'ring-2 ring-amber-500 border-amber-500 text-primary'
                             : ''
                         }`}
-                        aria-label={`${dKey}: ${totalScore} activities`}
+                        aria-current={isToday ? 'date' : undefined}
+                        aria-label={`${dKey}: ${totalScore} activities, ${dayPlans.length} plans`}
                       >
                         {dayNum}
+                        {totalScore > 0 && <Check className="year-day-check" aria-hidden="true" />}
                       </button>
 
                       {/* Plan Dot Indicator */}
                       {hasPlans && (
                         <span
-                          className="absolute -top-0.5 right-0.5 h-1.5 w-1.5 rounded-full ring-1 ring-white dark:ring-black pointer-events-none"
+                          className="year-plan-mark absolute top-0.5 right-0.5 pointer-events-none"
                           style={{ backgroundColor: planDotColor }}
                         />
                       )}
 
                       {/* Floating '+' badge on hover as seen in user reference */}
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-20">
-                        <div className="h-4 w-4 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-xs leading-none">
+                        <div
+                          className="h-4 w-4 rounded-full flex items-center justify-center font-medium text-xs leading-none"
+                          style={{ backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                        >
                           +
                         </div>
                       </div>
@@ -1876,10 +1723,10 @@ function DaysGridView({
         })}
       </div>
 
-      {/* Bottom Footnote text matching reference */}
+      </div>
       <div className="pt-4 border-t border-[color:var(--ca-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
         <span className="text-xs leading-relaxed">
-          Weeks run Monday to Sunday, W1 is the week that holds the year's first Thursday, so it can start in late December. Drag across days to add a plan.
+          Select any date to view or add plans.
         </span>
 
         {hoveredDay && (
@@ -1931,14 +1778,15 @@ function QuarterSection({
   onHoverDay: (day: DayInfo, count: number) => void;
 }) {
   return (
-    <div className="space-y-3">
-      {/* Quarter Header */}
-      <div className="text-xs font-mono font-medium text-muted">
-        {quarter.label}
-      </div>
+    <section className="year-quarter min-w-0" aria-label={quarter.label}>
+      <h3 className="year-quarter-heading">
+        <span className="year-quarter-number">{quarter.id}</span>
+        <span>{quarter.label.split(' · ')[1]}</span>
+        {quarter.isCurrentQuarter && <span className="year-current-quarter">Current quarter</span>}
+      </h3>
 
       {/* 3 Month Rows */}
-      <div className="space-y-2.5">
+      <div className="flex-1 flex flex-col justify-between gap-3">
         {quarter.months.map((month) => (
           <div key={month.name} className="flex items-center gap-3">
             {/* Month Label (e.g. JAN, FEB, MAR) */}
@@ -1947,7 +1795,7 @@ function QuarterSection({
             </span>
 
             {/* Week Columns for this month (4 or 5 columns) */}
-            <div className="flex-1 grid grid-cols-4 sm:grid-cols-5 gap-2">
+            <div className="year-month-weeks">
               {month.weeks.map((week) => {
                 const isNowWeek = week.isCurrentWeek;
                 const isSelectedWeek = selectedWeekNumber === week.weekNumber;
@@ -1958,19 +1806,16 @@ function QuarterSection({
                   <div
                     key={`week-${week.weekNumber}`}
                     ref={isNowWeek ? currentWeekRef : undefined}
-                    onClick={() => onSelectWeek(week)}
-                    className={`relative rounded-xl p-2.5 sm:p-3 border transition-colors cursor-pointer ${
-                      isSelectedWeek
-                        ? 'border-amber-500 ring-2 ring-amber-500/40 bg-amber-50/90 dark:bg-neutral-900/95'
-                        : isNowWeek
-                        ? 'border-slate-800 dark:border-white ring-1 ring-slate-800/20 dark:ring-white/30 bg-slate-100 dark:bg-neutral-900/90'
-                        : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] hover:border-amber-500/50 hover:bg-slate-200/70 dark:hover:bg-neutral-900/50'
-                    }`}
+                    className="year-week"
+                    data-current={isNowWeek || undefined}
+                    data-selected={isSelectedWeek || undefined}
                     title={weekFocus ? `Focus: ${weekFocus}` : `Week ${week.weekNumber}`}
                   >
                     {/* Week Header */}
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                    <button type="button" className="year-week-label" onClick={() => onSelectWeek(week)}
+                      aria-label={`Week ${week.weekNumber}${weekFocus ? `, focus: ${weekFocus}` : ''}`}
+                      aria-current={isNowWeek ? 'true' : undefined}>
+                      <span className="flex items-center gap-1 min-w-0">
                         <span
                           className={`font-mono text-xs font-medium tabular-nums ${
                             isSelectedWeek
@@ -1988,17 +1833,17 @@ function QuarterSection({
                             title={`Focus: ${weekFocus}`}
                           />
                         )}
-                      </div>
+                      </span>
 
                       {isNowWeek && (
-                        <span className="px-1.5 py-0.5 rounded-sm text-xs font-mono font-medium bg-slate-900 text-white dark:bg-white dark:text-black">
+                        <span className="year-now">
                           Now
                         </span>
                       )}
-                    </div>
+                    </button>
 
                     {/* 7 Vertical Day Slices */}
-                    <div className="grid grid-cols-7 gap-1 h-8 sm:h-9 items-end">
+                    <div className="year-week-days">
                       {week.days.map((day) => {
                         const dayActivity = activityMap.get(day.dateKey);
                         const eventCount = dayActivity?.count || 0;
@@ -2014,7 +1859,7 @@ function QuarterSection({
                         const primaryColor = activeCompletedHabits[0]?.color || '#10b981';
 
                         let cellStyle: React.CSSProperties = {};
-                        let cellCls = 'bg-slate-300/80 dark:bg-neutral-800/80';
+                        let cellCls = 'year-day-empty';
 
                         if (totalScore >= 3) {
                           cellStyle = { backgroundColor: primaryColor, opacity: 1 };
@@ -2047,25 +1892,31 @@ function QuarterSection({
                               }}
                               onMouseEnter={() => onHoverDay(day, totalScore)}
                               style={cellStyle}
-                              className={`h-full w-full rounded-[2.5px] transition-colors cursor-pointer relative ${cellCls} ${
+                              className={`year-week-day ${cellCls} ${
                                 isToday
-                                  ? 'border border-slate-900 dark:border-white ring-1 ring-slate-900/40 dark:ring-white/60'
+                                  ? 'year-today'
                                   : ''
                               }`}
-                              aria-label={`${day.dateKey}: ${totalScore} activities`}
-                            />
+                              aria-current={isToday ? 'date' : undefined}
+                              aria-label={`${day.dateKey}: ${totalScore} activities, ${dayPlans.length} plans`}
+                            >
+                              {totalScore > 0 && <Check className="year-activity-mark" aria-hidden="true" />}
+                            </button>
 
                             {/* Plan Dot Indicator */}
                             {hasPlans && (
                               <span
-                                className="absolute -top-1 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full ring-1 ring-white dark:ring-black pointer-events-none"
+                                className="year-plan-mark absolute -top-0.5 left-1/2 -translate-x-1/2 pointer-events-none"
                                 style={{ backgroundColor: planDotColor }}
                               />
                             )}
 
                             {/* Floating '+' badge on hover as seen in user reference */}
                             <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 opacity-0 group-hover/day:opacity-100 pointer-events-none transition-opacity z-20">
-                              <div className="h-4 w-4 rounded-full bg-slate-900 text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-xs leading-none">
+                              <div
+                                className="h-4 w-4 rounded-full flex items-center justify-center font-medium text-xs leading-none"
+                                style={{ backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                              >
                                 +
                               </div>
                             </div>
@@ -2080,7 +1931,7 @@ function QuarterSection({
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -2092,6 +1943,7 @@ function QuarterSection({
  */
 function WeekDetailDrawer({
   week,
+  side,
   allWeeks,
   habits,
   habitCompletions,
@@ -2108,6 +1960,7 @@ function WeekDetailDrawer({
   onDeletePlan,
 }: {
   week: YearWeek;
+  side: 'left' | 'right';
   allWeeks: YearWeek[];
   habits: Habit[];
   habitCompletions: Record<string, Record<string, boolean>>;
@@ -2181,9 +2034,13 @@ function WeekDetailDrawer({
         onClick={onClose}
       />
 
-      {/* Slide-over Right Panel */}
+      {/* Slide-over Panel (Left for Q2/Q4, Right for Q1/Q3) */}
       <aside
-        className="fixed top-0 right-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 border-l flex flex-col bg-[color:var(--ca-surface)] text-primary animate-in slide-in-from-right duration-200"
+        className={`fixed top-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 flex flex-col bg-[color:var(--ca-surface)] text-primary animate-in duration-200 ${
+          side === 'left'
+            ? 'left-0 border-r slide-in-from-left'
+            : 'right-0 border-l slide-in-from-right'
+        }`}
         style={{ borderColor: 'var(--ca-border)' }}
       >
         {/* Top Header */}
@@ -2355,9 +2212,14 @@ function WeekDetailDrawer({
                     onClick={() => onSelectPlanDayKey(day.dateKey)}
                     className={`py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       isSelected
-                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white font-semibold'
+                        ? 'font-semibold'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-muted hover:text-primary'
                     }`}
+                    style={
+                      isSelected
+                        ? { backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)', borderColor: 'var(--ca-accent-solid)' }
+                        : undefined
+                    }
                   >
                     {dayName}
                   </button>

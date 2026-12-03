@@ -42,7 +42,7 @@ function cleanInlineResponse(value: string, prefix: string): string {
   const markerAt = value.search(promptMarker);
   const text = markerAt < 0 ? value : value.slice(0, markerAt);
   if (/^\s*(?:```|~~~)/.test(text)) return '';
-  const indent = prefix.split(/\r?\n/).at(-1) ?? '';
+  const indent = prefix.slice(prefix.lastIndexOf('\n') + 1);
   if (/^[\t ]+$/.test(indent) && text.startsWith(indent)) return text.slice(indent.length);
   return text;
 }

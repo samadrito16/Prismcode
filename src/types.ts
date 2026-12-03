@@ -147,7 +147,7 @@ export interface PrivacySettings {
 export type ThemeMode = 'dark' | 'light';
 export type FontSize = 'compact' | 'standard' | 'large';
 
-export type PaletteId = 'copper' | 'frost' | 'crimson' | 'onyx' | 'dune';
+export type PaletteId = 'copper' | 'frost' | 'crimson' | 'onyx';
 
 export type AuditAction =
   | 'create_problem'
