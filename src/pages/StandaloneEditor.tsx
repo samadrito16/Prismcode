@@ -24,7 +24,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { themePalettes } from '../data/themes';
 import { readStorage, writeStorage } from '../lib/storage';
-import { runCode } from '../services/executionService';
 import {
   executeEditorCode,
   getEngineDetails,
@@ -184,6 +183,7 @@ int main() {
     defaultFile: 'Main.java',
     monacoLang: 'java',
     defaultCode: `import java.util.*;
+import java.util.stream.IntStream;
 
 public class Main {
     public static void main(String[] args) {
@@ -250,6 +250,15 @@ func main() {
 
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
 
+function loadEditorCode(config: LanguageConfig): string {
+  const saved = readStorage<string>(`prismcode-editor-code-${config.id}`, '');
+  // Replace the old Java starter only when the saved draft is identical to it.
+  if (config.id === 'java' && saved === config.defaultCode.replace('import java.util.stream.IntStream;\n', '')) {
+    return config.defaultCode;
+  }
+  return saved || config.defaultCode;
+}
+
 export default function StandaloneEditor() {
   const { palette, theme } = useApp();
   const {
@@ -268,12 +277,7 @@ export default function StandaloneEditor() {
     SUPPORTED_LANGUAGES.find((l) => l.id === language) || SUPPORTED_LANGUAGES[0];
 
   // Code state per language
-  const [code, setCode] = useState<string>(() => {
-    return (
-      readStorage<string>(`prismcode-editor-code-${language}`, '') ||
-      currentLangConfig.defaultCode
-    );
-  });
+  const [code, setCode] = useState<string>(() => loadEditorCode(currentLangConfig));
 
   // Stdin (input) state
   const [stdin, setStdin] = useState<string>(() => {
@@ -417,8 +421,7 @@ export default function StandaloneEditor() {
     prewarmLanguage(newLang);
     setActiveEngine(getEngineDetails(newLang).type);
 
-    const savedCode = readStorage<string>(`prismcode-editor-code-${newLang}`, '');
-    setCode(savedCode || config.defaultCode);
+    setCode(loadEditorCode(config));
     setActiveConsoleTab('output');
     setSaveStatus('saved');
   };
@@ -481,14 +484,15 @@ export default function StandaloneEditor() {
       if (res.returnValue !== undefined) {
         logs.push(`↳ Return Value: ${res.returnValue}`);
       }
+      if (!res.success) {
+        logs.push(res.details || res.verdict);
+      }
       if (res.stderr) {
         logs.push(res.stderr.startsWith('[') ? res.stderr : `[STDERR / ERROR]\n${res.stderr}`);
       }
       if (!res.stdout && !res.stderr && res.returnValue === undefined) {
         if (res.verdict === 'Accepted') {
           logs.push(`Execution Verdict: ${res.verdict}\nProcess completed successfully.`);
-        } else {
-          logs.push(`Execution Verdict: ${res.verdict}`);
         }
       }
 

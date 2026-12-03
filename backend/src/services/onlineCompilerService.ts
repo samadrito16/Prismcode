@@ -28,6 +28,18 @@ export interface RunOptions {
   isolatedOnly?: boolean;
 }
 
+export async function executeStandaloneCode(language: 'cpp' | 'java' | 'rust' | 'go', code: string, stdin: string) {
+  const result = await executeCode(language, getCompilerId(language), code, stdin, true);
+  let verdict: ExecutionVerdict = 'Accepted';
+  if (result.exitCode === 124) {
+    verdict = 'Time Limit Exceeded';
+  } else if (result.exitCode !== 0) {
+    const compilationError = /(?:error(?:\[[A-Z]\d+\])?:|^# command-line-arguments|compilation (?:error|failed)|undefined reference)/im.test(result.stderr);
+    verdict = compilationError ? 'Compilation Error' : 'Runtime Error';
+  }
+  return { ...result, verdict, success: result.exitCode === 0 };
+}
+
 /**
  * Runs test cases against the specified language and user code in a SINGLE container invocation.
  * All test cases are packaged into one batch execution payload, eliminating multiple remote API calls.

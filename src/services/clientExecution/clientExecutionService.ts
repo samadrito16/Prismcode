@@ -1,4 +1,4 @@
-import { runCode } from '../executionService';
+import { runStandaloneCode } from '../executionService';
 import { runJsInWorker } from './jsWorkerRunner';
 import { runPythonInPyodide, prewarmPyodide, subscribePyodideStatus } from './pyodideRunner';
 import type {
@@ -112,12 +112,7 @@ export async function executeEditorCode(
   // 5. Server Execution (strictly reserved for Java, C++, Rust, Go, SQL)
   const startTime = performance.now();
   try {
-    const res = await runCode({
-      problemId: 'scratchpad',
-      code,
-      language,
-      customInput: stdin.trim() ? stdin.trim() : undefined,
-    });
+    const res = await runStandaloneCode({ code, language, stdin });
 
     const runtimeMs = res.runtimeMs || Math.round(performance.now() - startTime);
     const stdout = res.stdout || '';
@@ -130,7 +125,7 @@ export async function executeEditorCode(
       stderr: stderr || undefined,
       runtimeMs,
       engine: 'server',
-      details: res.verdict,
+      details: res.success ? undefined : `${res.verdict} (exit code ${res.exitCode})`,
     };
   } catch (err: any) {
     const runtimeMs = Math.round(performance.now() - startTime);
@@ -138,11 +133,7 @@ export async function executeEditorCode(
       success: false,
       verdict: 'Runtime Error',
       stdout: '',
-      stderr:
-        `[Local Compiler Sandbox - Offline Mode]\n` +
-        `Execution failed for ${language.toUpperCase()}.\n` +
-        `Details: ${err?.message || 'Server connection refused or unreachable.'}\n` +
-        `Note: Server execution is reserved for compiled languages (Java, C++, Rust, Go, SQL).`,
+      stderr: err?.message || 'Could not reach the cloud compiler.',
       runtimeMs,
       engine: 'server',
     };

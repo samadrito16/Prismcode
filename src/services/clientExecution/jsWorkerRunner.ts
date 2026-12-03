@@ -1,19 +1,21 @@
 import type { ClientExecutionResult } from './types';
 
-/**
- * Strips basic TypeScript syntax for browser JavaScript execution
- */
-export function cleanTypeScriptForWorker(tsCode: string): string {
-  return tsCode
-    .replace(/export\s+(interface|type)\s+[\s\S]*?\{[\s\S]*?\}/g, '')
-    .replace(/(interface|type)\s+[A-Za-z0-9_<>,\s]+\s*=\s*[\s\S]*?;/g, '')
-    .replace(/(interface)\s+[A-Za-z0-9_<>,\s]+\s*\{[\s\S]*?\}/g, '')
-    .replace(/export\s+default\s+/g, '')
-    .replace(/export\s+/g, '')
-    .replace(/(private|public|protected|readonly)\s+/g, '')
-    .replace(/:\s*(string|number|boolean|any|void|unknown|never|Record<[^>]+>|Map<[^>]+>|Set<[^>]+>|Array<[^>]+>|\[\]|{[^}]+})(\[\])?(?=[=;,)\{])/g, '')
-    .replace(/as\s+[A-Za-z0-9_<>]+/g, '')
-    .replace(/<[A-Za-z0-9_,\s]+>(?=\()/g, '');
+async function transpileTypeScript(code: string): Promise<string> {
+  const ts = await import('typescript');
+  const source = ts.createSourceFile('main.ts', code, ts.ScriptTarget.Latest);
+  if (ts.isExternalModule(source)) {
+    throw new Error('Static imports and exports are not supported. Run TypeScript as a single script.');
+  }
+  const result = ts.transpileModule(code, {
+    fileName: 'main.ts',
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    reportDiagnostics: true,
+  });
+  const errors = result.diagnostics?.filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error);
+  if (errors?.length) {
+    throw new Error(errors.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')).join('\n'));
+  }
+  return result.outputText;
 }
 
 /**
@@ -21,7 +23,7 @@ export function cleanTypeScriptForWorker(tsCode: string): string {
  */
 function createWorkerScript(): string {
   return `
-    self.onmessage = function(e) {
+    self.onmessage = async function(e) {
       var data = e.data || {};
       var code = data.code || '';
       var stdin = data.stdin || '';
@@ -95,8 +97,9 @@ function createWorkerScript(): string {
       var startTime = performance.now();
       try {
         // Execute in isolated function scope
-        var fn = new Function('console', 'readline', 'readAll', 'prompt', 'stdin', code);
-        var result = fn(customConsole, readline, readAll, prompt, stdin);
+        var AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
+        var fn = new AsyncFunction('console', 'readline', 'readAll', 'prompt', 'stdin', code);
+        var result = await fn(customConsole, readline, readAll, prompt, stdin);
         var elapsed = Math.round(performance.now() - startTime);
 
         var serializedReturn = undefined;
@@ -136,7 +139,21 @@ export async function runJsInWorker(
   isTypeScript: boolean = false,
   timeoutMs: number = 5000
 ): Promise<ClientExecutionResult> {
-  const executableCode = isTypeScript ? cleanTypeScriptForWorker(code) : code;
+  let executableCode = code;
+  if (isTypeScript) {
+    try {
+      executableCode = await transpileTypeScript(code);
+    } catch (error) {
+      return {
+        success: false,
+        verdict: 'Compilation Error',
+        stdout: '',
+        stderr: error instanceof Error ? error.message : String(error),
+        runtimeMs: 0,
+        engine: 'isolated-worker',
+      };
+    }
+  }
   const workerBlob = new Blob([createWorkerScript()], { type: 'application/javascript' });
   const workerUrl = URL.createObjectURL(workerBlob);
 

@@ -10,8 +10,15 @@ import { runTestCases, type TestCaseInput } from '../services/onlineCompilerServ
 import { canGradePlacementProblem, signPlacementGrade } from './placementRoutes.js';
 import { canUseInterviewQuestion, getCatalogUser } from './catalogRoutes.js';
 import { executeTrace } from '../services/execution/traceEngine.js';
+import { executeStandaloneCode } from '../services/onlineCompilerService.js';
 
 const router = Router();
+
+const standaloneRunSchema = z.object({
+  language: z.enum(['cpp', 'java', 'rust', 'go']),
+  code: z.string().min(1).max(65536),
+  stdin: z.string().max(524288).default(''),
+});
 
 const runSchema = z.object({
   problemId: z.string().min(1).max(100),
@@ -99,6 +106,26 @@ router.get('/quota', (req: Request, res: Response) => {
     resetAt: quota.resetAt,
     tier: plan || (userId ? 'free' : 'guest'),
   });
+});
+
+router.post('/standalone/run', requireAuth, executionLimiter, dailyExecutionQuotaLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { language, code, stdin } = standaloneRunSchema.parse(req.body);
+    let result;
+    try {
+      result = await executeStandaloneCode(language, code, stdin);
+    } catch (error) {
+      console.warn('[StandaloneExecution] Compiler request failed:', error instanceof Error ? error.message : 'Unknown error');
+      res.status(503).json({ error: { message: 'The cloud compiler is unavailable. Try again in a moment.' } });
+      return;
+    }
+
+    const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+    await db.incrementExecutionUsage(req.user!.id, clientIp);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
 });
 
 // POST /api/submissions/run (public / guest supported, strictly rate-limited)

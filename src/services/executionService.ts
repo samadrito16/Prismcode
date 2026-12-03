@@ -76,6 +76,13 @@ export interface QuotaResponse {
   tier: string;
 }
 
+export function runStandaloneCode(options: { code: string; language: string; stdin: string }) {
+  return apiRequest<Pick<ExecutionResponse, 'success' | 'verdict' | 'stdout' | 'stderr' | 'runtimeMs'> & { exitCode: number }>(
+    '/submissions/standalone/run',
+    { method: 'POST', body: JSON.stringify(options) },
+  );
+}
+
 export async function getExecutionQuota(): Promise<QuotaResponse> {
   return apiRequest<QuotaResponse>('/submissions/quota');
 }

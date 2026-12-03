@@ -1,62 +1,101 @@
-import assert from 'node:assert';
-import fs from 'node:fs';
-import path from 'node:path';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { Worker as Thread } from 'node:worker_threads';
+import ts from 'typescript';
 
-console.log('🧪 Running Client Execution System Tests...\n');
+const require = createRequire(import.meta.url);
+const workspace = readFileSync(new URL('../src/pages/Workspace.tsx', import.meta.url), 'utf8');
+assert.doesNotMatch(workspace, /clientExecution|pyodide|jsWorkerRunner/);
 
-// 1. Verify Scope Isolation: Workspace.tsx must NOT use client execution
-const workspaceSrc = fs.readFileSync(path.resolve('src/pages/Workspace.tsx'), 'utf-8');
-assert(!workspaceSrc.includes('clientExecution'), 'Workspace.tsx must not import clientExecution!');
-assert(!workspaceSrc.includes('pyodide'), 'Workspace.tsx must not use pyodide!');
-assert(!workspaceSrc.includes('jsWorkerRunner'), 'Workspace.tsx must not use jsWorkerRunner!');
-console.log('✅ Scope Isolation Verified: Workspace.tsx remains strictly on backend test harness.');
+const source = readFileSync(new URL('../src/services/clientExecution/jsWorkerRunner.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+});
+const exports = {};
+new Function('exports', 'require', outputText)(exports, require);
+const { runJsInWorker } = exports;
 
-// 2. Verify StandaloneEditor.tsx imports and integrates client execution
-const editorSrc = fs.readFileSync(path.resolve('src/pages/StandaloneEditor.tsx'), 'utf-8');
-assert(editorSrc.includes('executeEditorCode'), 'StandaloneEditor.tsx must use executeEditorCode!');
-assert(editorSrc.includes('getEngineDetails'), 'StandaloneEditor.tsx must use getEngineDetails!');
-assert(editorSrc.includes('prewarmLanguage'), 'StandaloneEditor.tsx must use prewarmLanguage!');
-console.log('✅ StandaloneEditor Integration Verified: Uses executeEditorCode, getEngineDetails, prewarmLanguage.');
+// Send the Blob text to a separate thread because Node's Blob URLs are thread-local.
+const sources = new Map();
+const createObjectURL = URL.createObjectURL.bind(URL);
+const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+URL.createObjectURL = (blob) => {
+  const url = createObjectURL(blob);
+  sources.set(url, blob.text());
+  return url;
+};
+URL.revokeObjectURL = (url) => {
+  sources.delete(url);
+  revokeObjectURL(url);
+};
+globalThis.Worker = class {
+  constructor(url) {
+    this.ready = sources.get(url).then((script) => {
+      if (this.terminated) return;
+      this.worker = new Thread(`
+        const { parentPort, workerData } = require('node:worker_threads');
+        globalThis.self = { postMessage: (data) => parentPort.postMessage(data) };
+        new Function(workerData)();
+        parentPort.on('message', (data) => self.onmessage({ data }));
+      `, { eval: true, workerData: script });
+      this.worker.on('message', (data) => this.onmessage?.({ data }));
+      this.worker.on('error', (error) => this.onerror?.(error));
+    });
+  }
+  postMessage(data) { void this.ready.then(() => this.worker?.postMessage(data)); }
+  terminate() {
+    this.terminated = true;
+    this.worker?.terminate();
+  }
+};
 
-// 3. Test TypeScript Cleaner Logic
-const tsSample = `
-interface User {
-  id: number;
-  name: string;
+assert.equal((await runJsInWorker('console.log(Number(readline()) + 1)', '41\n')).stdout, '42');
+assert.equal((await runJsInWorker('Promise.resolve(42).then(x => console.log(x))')).stdout, '42');
+assert.equal((await runJsInWorker('console.log(await Promise.resolve(42))')).stdout, '42');
+assert.match((await runJsInWorker('await Promise.reject(new Error("audit error"))')).stderr, /audit error/);
+assert.equal((await runJsInWorker('await new Promise(() => {})', '', false, 750)).verdict, 'Time Limit Exceeded');
+assert.equal((await runJsInWorker('console.log("recovered")')).stdout, 'recovered');
+assert.equal((await runJsInWorker('enum Direction { Up, Down }\nconsole.log(Direction.Down)', '', true)).stdout, '1');
+assert.equal((await runJsInWorker('console.log("public hello")', '', true)).stdout, 'public hello');
+assert.equal((await runJsInWorker('const identity = <T>(value: T) => value; console.log(identity<number>(await Promise.resolve(42)))', '', true)).stdout, '42');
+assert.equal((await runJsInWorker('const value: = 1', '', true)).verdict, 'Compilation Error');
+assert.match((await runJsInWorker('import thing from "./thing";', '', true)).stderr, /Static imports/);
+console.log('JavaScript and TypeScript runner regressions passed.');
+
+// Opt in with the pinned Pyodide distribution used by the editor.
+if (process.env.PRISMCODE_TEST_PYODIDE_DIR) {
+  const runtimePath = resolve(process.env.PRISMCODE_TEST_PYODIDE_DIR);
+  const { loadPyodide } = require(resolve(runtimePath, 'pyodide.js'));
+  const pythonSource = readFileSync(new URL('../src/services/clientExecution/pyodideRunner.ts', import.meta.url), 'utf8');
+  const pythonModule = {};
+  const pythonBuild = ts.transpileModule(`${pythonSource}\nexport { createPyodideWorkerScript };`, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  new Function('exports', pythonBuild.outputText)(pythonModule);
+  const messages = [];
+  const self = { postMessage: (message) => messages.push(message) };
+  runInNewContext(pythonModule.createPyodideWorkerScript(), {
+    self, performance, TextDecoder,
+    loadPyodide: () => loadPyodide({ indexURL: runtimePath }),
+  });
+  await self.onmessage({ data: {
+    type: 'RUN', id: 'python-output',
+    code: 'import sys\nprint("42 Ω", end="")\nsys.stderr.write("diagnostic")\nraise ValueError("test error")',
+  } });
+  const result = messages.find((message) => message.id === 'python-output');
+  assert.equal(result.type, 'ERROR');
+  assert.equal(result.stdout, '42 Ω');
+  // Pyodide may prepend already written stderr to the Python exception.
+  assert.match(result.stderr + result.error, /diagnostic/);
+  assert.match(result.error, /ValueError: test error/);
+  await self.onmessage({ data: {
+    type: 'RUN', id: 'python-stderr', code: 'import sys\nsys.stderr.write("partial stderr")',
+  } });
+  const nextRun = messages.find((message) => message.id === 'python-stderr');
+  assert.equal(nextRun.type, 'SUCCESS');
+  assert.equal(nextRun.stderr, 'partial stderr');
+  console.log('Python partial output regression passed.');
 }
-type Role = 'admin' | 'student';
-const user: User = { id: 1, name: "Alice" };
-function getGreeting(u: User): string {
-  return "Hello " + u.name;
-}
-const list: Array<number> = [1, 2, 3];
-`;
-
-function cleanTypeScriptForWorker(tsCode) {
-  return tsCode
-    .replace(/export\s+(interface|type)\s+[\s\S]*?\{[\s\S]*?\}/g, '')
-    .replace(/(interface|type)\s+[A-Za-z0-9_<>,\s]+\s*=\s*[\s\S]*?;/g, '')
-    .replace(/(interface)\s+[A-Za-z0-9_<>,\s]+\s*\{[\s\S]*?\}/g, '')
-    .replace(/export\s+default\s+/g, '')
-    .replace(/export\s+/g, '')
-    .replace(/(private|public|protected|readonly)\s+/g, '')
-    .replace(/:\s*(string|number|boolean|any|void|unknown|never|Record<[^>]+>|Map<[^>]+>|Set<[^>]+>|Array<[^>]+>|\[\]|{[^}]+})(\[\])?(?=[=;,)\{])/g, '')
-    .replace(/as\s+[A-Za-z0-9_<>]+/g, '')
-    .replace(/<[A-Za-z0-9_,\s]+>(?=\()/g, '');
-}
-
-const cleaned = cleanTypeScriptForWorker(tsSample);
-assert(!cleaned.includes('interface User'), 'interface should be stripped');
-assert(!cleaned.includes('type Role'), 'type alias should be stripped');
-console.log('✅ TypeScript Transpilation/Stripping Verified.');
-
-// 4. Engine Classification Verification
-const clientServiceSrc = fs.readFileSync(path.resolve('src/services/clientExecution/clientExecutionService.ts'), 'utf-8');
-assert(clientServiceSrc.includes("'pyodide-wasm'"), 'Service must support pyodide-wasm');
-assert(clientServiceSrc.includes("'isolated-worker'"), 'Service must support isolated-worker');
-assert(clientServiceSrc.includes("'server'"), 'Service must support server');
-assert(clientServiceSrc.includes("runPythonInPyodide"), 'Python must route to runPythonInPyodide');
-assert(clientServiceSrc.includes("runJsInWorker"), 'JavaScript must route to runJsInWorker');
-console.log('✅ Execution Engine Routing Verified.');
-
-console.log('\n🎉 ALL CLIENT EXECUTION TESTS PASSED SUCCESSFULLY!');

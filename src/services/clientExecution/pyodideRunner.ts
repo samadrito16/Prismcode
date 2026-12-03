@@ -65,20 +65,24 @@ function createPyodideWorkerScript(): string {
         var code = data.code || '';
         var stdin = data.stdin || '';
         var startTime = performance.now();
-        var stdoutLines = [];
-        var stderrLines = [];
+        var stdout = '';
+        var stderr = '';
+        var stdoutDecoder = new TextDecoder();
+        var stderrDecoder = new TextDecoder();
 
         try {
           var py = await initPyodide();
 
           py.setStdout({
-            batched: function(text) {
-              stdoutLines.push(text);
+            write: function(bytes) {
+              stdout += stdoutDecoder.decode(bytes, { stream: true });
+              return bytes.length;
             }
           });
           py.setStderr({
-            batched: function(text) {
-              stderrLines.push(text);
+            write: function(bytes) {
+              stderr += stderrDecoder.decode(bytes, { stream: true });
+              return bytes.length;
             }
           });
 
@@ -89,7 +93,16 @@ function createPyodideWorkerScript(): string {
 
           await py.runPythonAsync(setupPython);
 
-          var pyResult = await py.runPythonAsync(code);
+          var pyResult;
+          try {
+            pyResult = await py.runPythonAsync(code);
+          } finally {
+            try {
+              await py.runPythonAsync('import sys as _prism_sys\\n_prism_sys.stdout.flush()\\n_prism_sys.stderr.flush()\\ndel _prism_sys');
+            } catch (_) {
+              // Preserve the program result if it replaced either stream.
+            }
+          }
           var elapsed = Math.round(performance.now() - startTime);
 
           var returnValue = undefined;
@@ -108,8 +121,8 @@ function createPyodideWorkerScript(): string {
           self.postMessage({
             id: id,
             type: 'SUCCESS',
-            stdout: stdoutLines.join('\\n'),
-            stderr: stderrLines.join('\\n'),
+            stdout: stdout + stdoutDecoder.decode(),
+            stderr: stderr + stderrDecoder.decode(),
             returnValue: returnValue,
             runtimeMs: elapsed
           });
@@ -118,8 +131,8 @@ function createPyodideWorkerScript(): string {
           self.postMessage({
             id: id,
             type: 'ERROR',
-            stdout: stdoutLines.join('\\n'),
-            stderr: stderrLines.join('\\n'),
+            stdout: stdout + stdoutDecoder.decode(),
+            stderr: stderr + stderrDecoder.decode(),
             error: (err && (err.message || String(err))) || 'Python runtime error',
             runtimeMs: elapsed
           });
