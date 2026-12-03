@@ -168,7 +168,7 @@ export default function ReviewHub() {
               <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
-                placeholder="Search bugs, companies..."
+                placeholder="Search bugs or companies"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-9 pl-8 pr-3 rounded-lg border text-xs bg-transparent text-primary placeholder:text-muted/60 outline-hidden focus:ring-1 focus:ring-indigo-500 w-44 sm:w-56"

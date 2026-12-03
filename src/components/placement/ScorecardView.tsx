@@ -83,7 +83,7 @@ export default function ScorecardView({
             backgroundColor: 'var(--ca-surface)',
             borderColor: 'var(--ca-border)',
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold text-primary shadow-xs hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-1.5 text-xs font-semibold text-primary shadow-xs hover:opacity-90 transition-opacity"
         >
           <ArrowLeft size={14} />
           <span>Back to Placement Hub</span>
@@ -237,7 +237,7 @@ export default function ScorecardView({
             <h3 className="font-display text-sm font-medium text-muted mb-3">
               Sectional scorecard
             </h3>
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {report.sectionalReports.map((sec) => (
                 <div
                   key={sec.sectionId}
@@ -381,7 +381,7 @@ export default function ScorecardView({
                       ? 'var(--ca-accent, #3b82f6)'
                       : 'var(--ca-border)',
                 }}
-                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-lg border px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   selectedSectionIdx === idx
                     ? 'text-primary'
                     : 'text-muted hover:text-primary'
@@ -573,7 +573,7 @@ export default function ScorecardView({
                               backgroundColor: 'var(--ca-surface)',
                               borderColor: 'var(--ca-border)',
                             }}
-                            className="rounded-xl border p-3.5 text-primary"
+                            className="rounded-xl border p-4 text-primary"
                           >
                             <span className="font-medium text-primary">Explanation: </span>
                             <span className="text-muted">{q.explanation.summary}</span>

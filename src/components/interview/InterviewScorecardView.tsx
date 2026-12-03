@@ -314,7 +314,7 @@ export default function InterviewScorecardView({
             <button
               type="button"
               onClick={() => setActiveEditorialTab(1)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
                 activeEditorialTab === 1
                   ? 'btn-primary'
                   : 'bg-white/5 text-muted hover:text-primary'
@@ -325,7 +325,7 @@ export default function InterviewScorecardView({
             <button
               type="button"
               onClick={() => setActiveEditorialTab(2)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
                 activeEditorialTab === 2
                   ? 'btn-primary'
                   : 'bg-white/5 text-muted hover:text-primary'

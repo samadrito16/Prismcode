@@ -283,7 +283,7 @@ export default function PlacementHub() {
 
             {/* Telemetry Stats Strip */}
             <div
-              className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5 border-t pt-6 tabular-nums"
+              className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t pt-6 tabular-nums"
               style={{ borderColor: 'var(--ca-border)' }}
             >
               <div
@@ -382,7 +382,7 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('all')}
-                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'all'
                     ? 'btn-primary'
                     : 'text-muted hover:text-primary'
@@ -397,7 +397,7 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('mass_recruiter')}
-                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'mass_recruiter'
                     ? 'btn-primary'
                     : 'text-muted hover:text-primary'
@@ -412,7 +412,7 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('mid_size')}
-                className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'mid_size'
                     ? 'btn-primary'
                     : 'text-muted hover:text-primary'
@@ -433,7 +433,7 @@ export default function PlacementHub() {
                 <button
                   type="button"
                   onClick={() => setSelectedCompanyFilter('all')}
-                  className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                  className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                     selectedCompanyFilter === 'all'
                       ? 'btn-primary'
                       : 'text-muted hover:text-primary'
@@ -453,7 +453,7 @@ export default function PlacementHub() {
                       key={comp.id}
                       type="button"
                       onClick={() => setSelectedCompanyFilter(comp.id)}
-                      className={`rounded-lg px-3.5 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                      className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                         isSelected
                           ? 'btn-primary'
                           : 'text-muted hover:text-primary'
@@ -474,7 +474,7 @@ export default function PlacementHub() {
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted opacity-60" />
                 <input
                   type="text"
-                  placeholder="Search company or track..."
+                  placeholder="Search company or track"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full rounded-xl border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
@@ -529,7 +529,7 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => setSwitchModalAssessment(null)}
-                className="btn-secondary rounded-lg px-3.5 py-1.5 text-xs font-medium"
+                className="btn-secondary rounded-lg px-4 py-1.5 text-xs font-medium"
               >
                 Cancel
               </button>
@@ -591,7 +591,7 @@ export default function PlacementHub() {
                   return (
                     <div
                       key={h.id}
-                      className="rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors hover:border-[var(--ca-border-strong)] tabular-nums"
+                      className="rounded-xl border p-4 flex items-center justify-between gap-3 transition-colors hover:border-[var(--ca-border-strong)] tabular-nums"
                       style={{
                         borderColor: 'var(--ca-border)',
                         backgroundColor: 'var(--ca-surface-muted)',

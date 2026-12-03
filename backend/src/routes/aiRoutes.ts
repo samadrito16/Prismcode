@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CONSTITUTION_VERSION, MODE_CREDIT_COSTS } from '../ai/constitution.js';
 import { aiAutocompleteLimiter, aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
 import { autocompleteRequestSchema, executeAutocompleteRequest } from '../services/ai/autocomplete.js';
+import { executeTopicSuggestRequest, topicSuggestRequestSchema } from '../services/ai/topicSuggest.js';
 import { getCatalogUser } from './catalogRoutes.js';
 import { executeAiRequest, getCreditLimitForFacts } from '../services/ai/pipeline.js';
 import { defaultModelRouter } from '../services/ai/providers/router.js';
@@ -52,6 +53,32 @@ router.post('/complete', aiAutocompleteLimiter, async (req, res, next) => {
     } else {
       next(error);
     }
+  }
+});
+
+router.post('/suggest', aiAutocompleteLimiter, async (req, res, next) => {
+  const disconnect = new AbortController();
+  const timeout = AbortSignal.timeout(3_500);
+  res.once('close', () => {
+    if (!res.writableEnded) disconnect.abort();
+  });
+  try {
+    const body = topicSuggestRequestSchema.parse(req.body);
+    const result = await executeTopicSuggestRequest({
+      ...body,
+      user: req.user,
+      catalogUserId: getCatalogUser(req, res),
+      signal: AbortSignal.any([disconnect.signal, timeout]),
+    });
+    if (disconnect.signal.aborted) return;
+    res.json(result);
+  } catch (error) {
+    if (disconnect.signal.aborted) return;
+    if (timeout.aborted) {
+      res.json({ onTopic: true, suggestions: [], cached: false });
+      return;
+    }
+    next(error);
   }
 });
 

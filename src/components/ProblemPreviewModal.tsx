@@ -123,10 +123,10 @@ export default function ProblemPreviewModal({
             {collections.map((col) => (
               <span
                 key={col.id}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
                 style={{ background: 'color-mix(in srgb, var(--ca-accent-solid) 13%, var(--ca-surface))', color: 'var(--ca-accent-solid)' }}
               >
-                <Folder size={9}/> {col.name}
+                <Folder size={11}/> {col.name}
               </span>
             ))}
           </div>
@@ -137,7 +137,7 @@ export default function ProblemPreviewModal({
           </div>
 
           {note?.content.trim() && (
-            <div className="rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+            <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
               <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
                 <StickyNote size={14} strokeWidth={1.5} className="text-muted" /> Your private note
               </div>
@@ -161,7 +161,7 @@ export default function ProblemPreviewModal({
         </div>
 
         {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t px-5 py-3.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t px-5 py-3" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-center gap-2">
             <button
               type="button"

@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, MessageSquare } from 'lucide-react';
+import { GitCompare, MessageSquare, Square } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import { streamCoach, type CoachRequest, type CoachResult } from '../../services/aiService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
+import {
+  AiCloseButton,
+  AiCreditsPill,
+  AiHeaderIcon,
+  AiMaskedNotice,
+  AiStreamingBadge,
+  AiThinkingIndicator,
+} from './AiUiPrimitives';
 
 type Scope =
   | { roundId: string }
@@ -17,6 +25,7 @@ type Props = {
   language?: string;
   logs?: string;
   onApply?: (code: string) => void;
+  onClose?: () => void;
 } & (
   | { mode: 'editor' | 'placement_practice' | 'explain_trace'; scope?: never }
   | { mode: 'debrief'; scope: Scope }
@@ -30,16 +39,26 @@ export function FocusedAiCoach(props: Props) {
 
 export function AiCoachDisclosure({ label, ...props }: Props & { label: string }) {
   const [opened, setOpened] = useState(false);
-  return <details onToggle={event => setOpened(event.currentTarget.open)}>
-    <summary className="cursor-pointer text-xs font-semibold themed-link">{label}</summary>
-    {opened && <FocusedAiCoach {...props} />}
-  </details>;
+  return (
+    <details
+      className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/60 p-3"
+      onToggle={event => setOpened(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-xs font-semibold themed-link select-none">{label}</summary>
+      {opened && (
+        <div className="mt-3 pt-3 border-t border-[var(--ca-border)]">
+          <FocusedAiCoach {...props} />
+        </div>
+      )}
+    </details>
+  );
 }
 
-function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, onApply }: Props) {
+function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, onApply, onClose }: Props) {
   const { canUseMode, refreshStatus, status, statusError } = useAi();
   const scorecard = mode === 'debrief' ? true : undefined;
   const [response, setResponse] = useState<CoachResult>();
+  const [activeActionLabel, setActiveActionLabel] = useState<string>('');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,6 +77,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
     }
     const controller = new AbortController();
     request.current = controller;
+    setActiveActionLabel(action.label);
     setBusy(true);
     setDraft('');
     setError('');
@@ -85,54 +105,178 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
 
   const edit = onApply && response?.suggestedEdits?.[0];
   const canApply = Boolean(edit && source?.code === code && source?.language === language && code?.includes(edit.oldText));
+  const docked = Boolean(onClose);
+  const hasOutput = Boolean(response?.text || draft || error || (busy && !draft));
+
   return (
-    <section aria-label={title} aria-busy={busy} className="space-y-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-primary"><MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> {title}</h2>
-      {status && <p className="text-xs text-muted">{status.credits.remaining} / {status.credits.limit} credits</p>}
-      {statusError && <p className="text-xs text-muted">{statusError} <button type="button" className="themed-link underline"
-        onClick={() => void refreshStatus(scorecard)}>Retry</button></p>}
-      {status && !canUseMode(mode, scorecard) && <p className="text-xs text-muted">Live coaching is unavailable for this action.</p>}
-      <div className="flex flex-wrap gap-2">
-        {actions.map(action => <button key={action.label} type="button" className="btn-secondary text-xs"
-          disabled={busy || !canUseMode(mode, scorecard)} onClick={() => void ask(action)}>{action.label}</button>)}
-        {busy && <button type="button" className="btn-secondary text-xs" onClick={() => request.current?.abort()}>Stop</button>}
-      </div>
-      {busy && !draft && (
-        <p role="status" className="inline-flex items-center gap-2 text-xs text-muted">
-          <LoaderCircle size={14} className="animate-spin shrink-0" />
-          <span>Thinking</span>
-          <span className="inline-flex items-center gap-1" aria-hidden="true">
-            <span className="h-1 w-1 rounded-full bg-current animate-pulse" />
-            <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:150ms]" />
-            <span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:300ms]" />
-          </span>
-        </p>
-      )}
-      {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
-      {(response?.text || draft) && (
-        <div className="space-y-1.5">
-          <AiMarkdown text={response?.text ?? draft} />
-          {busy && draft && !response && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
-              <span className="inline-block h-3 w-1.5 rounded-xs bg-current animate-pulse" aria-hidden="true" />
-              <span>Generating…</span>
-            </span>
+    <section
+      aria-label={title}
+      aria-busy={busy}
+      className={docked ? 'flex h-full min-h-0 flex-col' : 'space-y-3'}
+    >
+      <header
+        className={
+          docked
+            ? 'apple-sheet-chrome sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--ca-border)] px-4 py-3'
+            : 'flex flex-wrap items-center justify-between gap-2'
+        }
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          {docked ? (
+            <AiHeaderIcon>
+              <MessageSquare size={16} strokeWidth={1.5} />
+            </AiHeaderIcon>
+          ) : (
+            <MessageSquare size={16} strokeWidth={1.5} className="shrink-0 text-muted" />
           )}
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-medium tracking-tight text-primary">{title}</h2>
+            {docked && language && (
+              <p className="truncate text-xs font-medium text-muted capitalize">{language} workspace</p>
+            )}
+          </div>
         </div>
-      )}
-      {Boolean(response?.maskedSecrets.length) && <p className="text-xs text-muted">Sensitive data was masked.</p>}
-      {edit && <button type="button" className="btn-secondary text-xs" onClick={() => setPreview(true)}>Preview suggested diff</button>}
-      <ConfirmDialog open={preview} title="Review suggested edit" confirmLabel={canApply ? 'Apply edit' : 'Close'}
-        description={canApply && edit ? <div className="space-y-2"><p>Run your code to check this suggestion.</p>
-          <pre className="max-h-48 overflow-auto whitespace-pre text-xs">{[
-            ...edit.oldText.split('\n').map(line => '- ' + line),
-            ...edit.newText.split('\n').map(line => '+ ' + line),
-          ].join('\n')}</pre>
-        </div> : 'The editor changed. Request a new diff for the current code.'}
-        onCancel={() => setPreview(false)} onConfirm={() => {
+
+        <div className="flex shrink-0 items-center gap-2">
+          {status && (
+            <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />
+          )}
+          {onClose && <AiCloseButton onClick={onClose} label="Close AI Assistant" />}
+        </div>
+      </header>
+
+      <div className={docked ? 'flex-1 min-h-0 overflow-y-auto p-4 space-y-4' : 'space-y-3'}>
+        {statusError && (
+          <p className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-xs text-muted">
+            {statusError}{' '}
+            <button type="button" className="themed-link underline" onClick={() => void refreshStatus(scorecard)}>
+              Retry
+            </button>
+          </p>
+        )}
+        {status && !canUseMode(mode, scorecard) && (
+          <p className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-xs text-muted">
+            Live coaching is unavailable for this action.
+          </p>
+        )}
+
+        <div className="space-y-2">
+          {docked && (
+            <p className="text-xs font-medium text-muted">Quick actions</p>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {actions.map(action => {
+              const isSelected = activeActionLabel === action.label && (busy || Boolean(response?.text || draft));
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  disabled={busy || !canUseMode(mode, scorecard)}
+                  onClick={() => void ask(action)}
+                  className={`ai-action-chip ${
+                    isSelected ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface)] shadow-xs' : ''
+                  }`}
+                >
+                  {action.patch && <GitCompare size={12} strokeWidth={1.75} className="text-muted" />}
+                  <span>{action.label}</span>
+                </button>
+              );
+            })}
+            {busy && (
+              <button
+                type="button"
+                className="ai-action-chip text-rose-500 border-rose-500/30"
+                onClick={() => request.current?.abort()}
+              >
+                <Square size={10} className="fill-current" />
+                <span>Stop</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {docked && !hasOutput && (
+          <div
+            className="rounded-2xl border p-4 text-xs leading-relaxed text-secondary"
+            style={{
+              borderColor: 'var(--ca-border)',
+              background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
+            }}
+          >
+            <p className="font-medium text-primary">Ready to inspect your {language || 'code'}</p>
+            <p className="mt-1 text-muted">
+              Choose an action above to explain logic, dry-run edge cases, debug output, or preview a minimal patch.
+            </p>
+          </div>
+        )}
+
+        {busy && !draft && <AiThinkingIndicator label="Analyzing code" />}
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-500/25 bg-rose-500/5 px-3 py-2.5 text-xs text-rose-500"
+          >
+            {error}
+          </div>
+        )}
+
+        {(response?.text || draft) && (
+          <article
+            className="space-y-2.5 rounded-2xl border p-4 shadow-xs"
+            style={{
+              borderColor: 'var(--ca-border)',
+              background: 'color-mix(in srgb, var(--ca-surface-muted) 55%, var(--ca-surface))',
+            }}
+          >
+            {activeActionLabel && (
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--ca-border)] pb-2">
+                <span className="text-xs font-medium tracking-tight text-primary">
+                  {activeActionLabel}
+                </span>
+                {busy && draft && !response && <AiStreamingBadge />}
+              </div>
+            )}
+            <AiMarkdown text={response?.text ?? draft} />
+            {Boolean(response?.maskedSecrets.length) && <AiMaskedNotice />}
+            {edit && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  className="apple-press inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90"
+                  style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                  onClick={() => setPreview(true)}
+                >
+                  <GitCompare size={13} strokeWidth={1.75} />
+                  <span>Preview suggested diff</span>
+                </button>
+              </div>
+            )}
+          </article>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={preview}
+        title="Review suggested edit"
+        confirmLabel={canApply ? 'Apply edit' : 'Close'}
+        description={canApply && edit ? (
+          <div className="space-y-2">
+            <p>Run your code to check this suggestion.</p>
+            <pre className="max-h-48 overflow-auto whitespace-pre rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-xs font-mono">
+              {[
+                ...edit.oldText.split('\n').map(line => '- ' + line),
+                ...edit.newText.split('\n').map(line => '+ ' + line),
+              ].join('\n')}
+            </pre>
+          </div>
+        ) : 'The editor changed. Request a new diff for the current code.'}
+        onCancel={() => setPreview(false)}
+        onConfirm={() => {
           if (canApply && code && edit) onApply?.(code.replace(edit.oldText, () => edit.newText));
           setPreview(false);
-        }} />
+        }}
+      />
     </section>
   );
 }

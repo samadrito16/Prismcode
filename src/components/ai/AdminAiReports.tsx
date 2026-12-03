@@ -45,7 +45,7 @@ export default function AdminAiReports() {
   return <section aria-labelledby="ai-report-title" className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 id="ai-report-title" className="flex items-center gap-2 text-sm font-bold"><Flag size={15} /> Flagged sessions</h3>
+        <h3 id="ai-report-title" className="flex items-center gap-2 text-sm font-semibold"><Flag size={16} strokeWidth={1.5} /> Flagged sessions</h3>
         <p className="mt-1 text-xs text-muted">Review thumbs-down feedback and reports marked “AI got it wrong.”</p>
       </div>
       <div className="flex items-center gap-2">

@@ -104,7 +104,7 @@ export default function CertificateVerification() {
     <div className="min-h-screen bg-slate-950 py-10 px-4 sm:px-6 lg:px-8 text-primary font-sans selection:bg-amber-500/30">
       <div className="mx-auto max-w-4xl">
         {/* Verification Status Banner */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3.5">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
               <CheckCircle2 size={16} />

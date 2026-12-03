@@ -286,7 +286,7 @@ export default function ReviewStudio() {
             </p>
 
             {scenario.ai_generation_context && (
-              <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-3.5 space-y-1">
+              <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-4 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-purple-400">
                   <Bot size={14} strokeWidth={1.5} />
                   <span>AI Generation Context</span>

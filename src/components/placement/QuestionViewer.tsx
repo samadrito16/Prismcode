@@ -137,7 +137,7 @@ export default function QuestionViewer({
                   key={option.id}
                   type="button"
                   onClick={() => onSelectOption(option.id)}
-                  className={`group flex items-start gap-3.5 rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                  className={`group flex items-start gap-3 rounded-xl border p-4 text-left text-xs transition-colors ${
                     isSelected
                       ? 'border-indigo-500'
                       : 'hover:border-indigo-500/40 text-primary'
@@ -222,7 +222,7 @@ export default function QuestionViewer({
             type="button"
             disabled={isFirst}
             onClick={onPrev}
-            className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-1.5 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg border px-4 py-1.5 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',

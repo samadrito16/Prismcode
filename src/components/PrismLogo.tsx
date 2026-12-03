@@ -42,7 +42,7 @@ export function PrismLogo({
     sm: { mark: 24, text: 'text-xs', title: 'text-base', gap: 'gap-2' },
     md: { mark: 32, text: 'text-xs', title: 'text-lg', gap: 'gap-2.5' },
     lg: { mark: 40, text: 'text-sm', title: 'text-xl', gap: 'gap-3' },
-    xl: { mark: 56, text: 'text-sm', title: 'text-2xl', gap: 'gap-3.5' },
+    xl: { mark: 56, text: 'text-sm', title: 'text-2xl', gap: 'gap-3' },
   };
 
   const currentSize = sizeMap[size];

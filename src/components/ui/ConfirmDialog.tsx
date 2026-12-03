@@ -90,9 +90,9 @@ export default function ConfirmDialog({
       : 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300';
 
   const confirmClass = tone === 'danger'
-    ? 'inline-flex min-h-[36px] items-center justify-center rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-700'
+    ? 'inline-flex min-h-9 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-rose-700'
     : tone === 'warning'
-      ? 'inline-flex min-h-[36px] items-center justify-center rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-amber-700'
+      ? 'inline-flex min-h-9 items-center justify-center rounded-xl bg-amber-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-amber-700'
       : 'btn-primary py-2 text-xs';
 
   return (
@@ -115,7 +115,7 @@ export default function ConfirmDialog({
             {tone === 'primary' ? <Info size={18}/> : <AlertTriangle size={18}/>}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 id={titleId} className="font-display text-base font-bold text-primary">
+            <h3 id={titleId} className="font-display text-base font-semibold text-primary">
               {title}
             </h3>
             <div id={descriptionId} className="mt-1.5 text-xs leading-5 text-muted">

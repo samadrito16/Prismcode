@@ -79,7 +79,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         </div>
 
         {/* Certificate Title & Recipient */}
-        <div className="mt-3.5">
+        <div className="mt-3">
           <h3 className="text-base font-semibold text-primary tracking-tight sm:text-lg">
             {certificate.title}
           </h3>
@@ -89,7 +89,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         </div>
 
         {/* Key Metrics */}
-        <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-900/50 p-2.5 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-900/50 p-2.5 text-center">
           <div>
             <p className="text-xs font-medium text-muted">Solved</p>
             <p className="text-sm font-semibold text-primary tabular-nums">{certificate.metrics.solvedCount}</p>

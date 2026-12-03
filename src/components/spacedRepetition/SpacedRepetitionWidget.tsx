@@ -192,7 +192,7 @@ export default function SpacedRepetitionWidget() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {displayedList.map((item) => {
             const problem = problemsMap.get(item.problemId);
             const title = problem?.title ?? item.problemTitle ?? item.problemId;

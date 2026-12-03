@@ -120,7 +120,7 @@ export default function CsFundamentalsTab() {
                   backgroundColor: isSelected ? 'var(--ca-surface-muted)' : 'var(--ca-surface)',
                   borderColor: isSelected ? 'var(--ca-accent, #3b82f6)' : 'var(--ca-border)',
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-1.5 font-medium whitespace-nowrap transition-colors ${
                   isSelected ? 'text-primary' : 'text-muted hover:text-primary'
                 }`}
               >
@@ -136,7 +136,7 @@ export default function CsFundamentalsTab() {
           <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
-            placeholder="Search topic or code snippet..."
+            placeholder="Search topic or code snippet"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-lg border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"

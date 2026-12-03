@@ -151,7 +151,7 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
               key={key}
               type="button"
               onClick={() => setTimeRange(key)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                 timeRange === key
                   ? 'bg-[var(--ca-accent-solid)] text-white shadow-xs'
                   : 'text-muted hover:text-primary'
@@ -396,7 +396,7 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                   return (
                     <div
                       key={person.handle}
-                      className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
+                      className="group flex items-center justify-between px-5 py-3 hover:bg-slate-500/[0.03] transition-colors"
                     >
                       {/* Left: Rank & Coder Identity */}
                       <div className="flex items-center gap-6 min-w-0">

@@ -58,7 +58,7 @@ export default function ProblemBrief({
             {problem.examples.map((ex, idx) => (
               <div
                 key={idx}
-                className="rounded-xl p-3.5 space-y-2 border text-xs font-mono"
+                className="rounded-xl p-4 space-y-2 border text-xs font-mono"
                 style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
               >
                 <div className="text-xs font-sans font-medium text-primary">

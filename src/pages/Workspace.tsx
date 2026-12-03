@@ -51,6 +51,7 @@ import TestCaseManager from '../components/TestCaseManager';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorAlert from '../components/ui/ErrorAlert';
+import { LanguageSelect } from '../components/ui/LanguageSelect';
 import Tooltip from '../components/ui/Tooltip';
 import {
   isAppFullscreen,
@@ -881,7 +882,7 @@ function WorkspaceSession({
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5">
+          <div className="p-4 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5">
             <div className="flex items-center justify-between font-medium text-amber-700 dark:text-amber-400">
               <span>Fullscreen exit strike counter</span>
               <span className="font-mono tabular-nums">{fullscreenExits} / 3 strikes</span>
@@ -1011,7 +1012,7 @@ function WorkspaceSession({
                 </div>
               </div>
               {spacedReviewItem && !spacedReviewItem.isGraduated && !spacedReviewItem.dismissed && (
-                <div className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5 flex items-start justify-between gap-3 text-xs">
+                <div className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 flex items-start justify-between gap-3 text-xs">
                   <div className="flex items-start gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium text-primary" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                       S{spacedReviewItem.stage}
@@ -1086,8 +1087,8 @@ function WorkspaceSession({
               problemSubmissions.length > 0 ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-primary">Submission history</p>
-                    <span className="text-[10px] font-semibold text-muted tabular-nums">
+                    <p className="text-xs font-medium text-primary">Submission history</p>
+                    <span className="text-xs font-medium text-muted tabular-nums">
                       {problemSubmissions.length} {problemSubmissions.length === 1 ? 'record' : 'records'}
                     </span>
                   </div>
@@ -1173,16 +1174,16 @@ function WorkspaceSession({
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {descriptionCollapsed && <div className="workspace-expand-desktop-only">{problemPager}</div>}
-            <label className="workspace-language-select" aria-label="Choose programming language">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${CODE_LANGUAGE_META[language].dotClass}`}/>
-              <select value={language} onChange={(event) => handleLanguageChange(event.target.value)}>
-                {CODE_LANGUAGES.map((lang) => (
-                  <option key={lang.id} value={lang.id}>
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LanguageSelect
+              value={language}
+              onChange={(nextLang) => handleLanguageChange(nextLang)}
+              options={CODE_LANGUAGES.map((lang) => ({
+                id: lang.id,
+                label: lang.label,
+                dotClass: lang.dotClass,
+                hint: `.${lang.extension}`,
+              }))}
+            />
             {!hideAiAutocomplete && (
               <AiAutocompleteStatus
                 status={aiAutocomplete.status}
@@ -1295,7 +1296,7 @@ function WorkspaceSession({
                 </span>
                 <span>{isContestMode ? 'Console Drawer' : 'Test Cases & Console'}</span>
                 {!isContestMode && (
-                  <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold bg-slate-500/10 text-muted tabular-nums">
+                  <span className="rounded-full px-2 py-0.5 text-xs font-medium bg-slate-500/10 text-muted tabular-nums">
                     {allCases.length}
                   </span>
                 )}
@@ -1506,22 +1507,22 @@ function WorkspaceSession({
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2.5" style={{ borderColor: 'var(--ca-border)' }}>
                         <div className="flex flex-wrap items-center gap-2">
                           {executionResult.verdict === 'Accepted' ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                               <CheckCircle2 size={13}/>
                               Accepted
                             </span>
                           ) : executionResult.verdict === 'Wrong Answer' ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 border border-rose-500/25">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 border border-rose-500/25">
                               <XCircle size={13}/>
                               Wrong Answer
                             </span>
                           ) : executionResult.verdict === 'Time Limit Exceeded' ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 border border-amber-500/25">
                               <Clock size={13}/>
                               Time Limit Exceeded
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 border border-rose-500/25">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 border border-rose-500/25">
                               <AlertCircle size={13}/>
                               {executionResult.verdict}
                             </span>
@@ -1546,7 +1547,7 @@ function WorkspaceSession({
                             </span>
                           )}
                           {executionResult.rankingPercentile !== undefined && (
-                            <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
                               Beats {executionResult.rankingPercentile}%
                             </span>
                           )}
@@ -1597,7 +1598,7 @@ function WorkspaceSession({
                                 <div className="sm:col-span-2 space-y-1">
                                   <div className="flex items-center justify-between">
                                     <p className="workspace-tc-field-label">Actual Output</p>
-                                    <span className={`text-[10px] font-bold ${curCase.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                    <span className={`text-xs font-medium ${curCase.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                                       {curCase.passed ? '✓ Output matches expected' : '✗ Output mismatch'}
                                     </span>
                                   </div>

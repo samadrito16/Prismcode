@@ -429,7 +429,7 @@ export default function ContestArena() {
             </div>
 
             {/* Live Solve Countdown */}
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <Clock size={14} strokeWidth={1.5} />
               <span className="font-mono text-sm sm:text-base font-medium">
                 {formattedTimer}
@@ -455,7 +455,7 @@ export default function ContestArena() {
               <button
                 type="button"
                 onClick={() => setShowFinishConfirm(true)}
-                className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition-colors"
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition-colors"
               >
                 Finish Contest
               </button>
@@ -483,7 +483,7 @@ export default function ContestArena() {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5 tabular-nums">
+              <div className="p-4 rounded-xl border bg-amber-500/10 border-amber-500/25 text-left text-xs space-y-1.5 tabular-nums">
                 <div className="flex items-center justify-between font-medium text-amber-700 dark:text-amber-400">
                   <span>Proctoring strike counter</span>
                   <span className="font-mono">{fullscreenExits} / 3 strikes</span>
@@ -729,7 +729,7 @@ export default function ContestArena() {
                   return (
                     <div
                       key={participant.userId}
-                      className="flex items-center justify-between px-5 py-3.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors tabular-nums"
+                      className="flex items-center justify-between px-5 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors tabular-nums"
                     >
                       {/* Rank & Identity */}
                       <div className="flex items-center gap-5 min-w-0">

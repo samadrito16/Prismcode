@@ -17,7 +17,7 @@ function CodeBlock({ code }: { code: string }) {
   return (
     <div className="rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)]">
       <div className="flex justify-end border-b border-[var(--ca-border)] px-2 py-1">
-        <button type="button" className="btn-secondary text-[11px]" onClick={async () => {
+        <button type="button" className="btn-secondary text-xs" onClick={async () => {
           try {
             await navigator.clipboard.writeText(code);
             setCopyStatus('Copied');

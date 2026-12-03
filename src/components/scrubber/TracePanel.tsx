@@ -127,7 +127,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
       )}
 
       {traceResult && !traceResult.success && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs space-y-1">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs space-y-1">
           <div className="font-medium flex items-center gap-1.5">
             <Info size={16} strokeWidth={1.5} /> Trace execution encountered an issue
           </div>

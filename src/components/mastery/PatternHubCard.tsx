@@ -83,10 +83,10 @@ export default function PatternHubCard({
             <Link
               key={problem.id}
               to={`/mastery/${problem.slug}`}
-              className="group/row flex items-center justify-between gap-4 px-3.5 py-3 sm:px-4 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
+              className="group/row flex items-center justify-between gap-4 px-4 py-3 sm:px-4 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
             >
               {/* Left: Index + Title */}
-              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <span className="text-xs font-medium text-muted/40 w-5 shrink-0 text-right select-none tabular-nums">
                   {pIdx + 1}
                 </span>

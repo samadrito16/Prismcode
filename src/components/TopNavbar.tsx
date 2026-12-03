@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Code2,
   Compass,
-  Contrast,
   Crown,
   Flame,
   FolderGit2,
@@ -13,9 +12,12 @@ import {
   Map,
   Menu,
   MessageSquare,
+  Mic,
+  Moon,
   Search,
   Settings,
   ShieldCheck,
+  Sun,
   Terminal,
   Timer,
   Trophy,
@@ -50,7 +52,6 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const prepRef = useRef<HTMLDivElement>(null);
   const competeRef = useRef<HTMLDivElement>(null);
   const aiMenuRef = useRef<HTMLDetailsElement>(null);
-  const toolsMenuRef = useRef<HTMLDetailsElement>(null);
 
   const learnOpen = openMenu === 'learn';
   const practiceOpen = openMenu === 'practice';
@@ -88,8 +89,8 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
-      for (const ref of [aiMenuRef, toolsMenuRef]) {
-        if (ref.current && !ref.current.contains(target)) ref.current.open = false;
+      if (aiMenuRef.current && !aiMenuRef.current.contains(target)) {
+        aiMenuRef.current.open = false;
       }
       const refs = [learnRef, practiceRef, prepRef, competeRef];
       const clickedInside = refs.some((ref) => ref.current?.contains(target));
@@ -100,11 +101,9 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpenMenu(null);
-        for (const ref of [aiMenuRef, toolsMenuRef]) {
-          if (ref.current?.open) {
-            ref.current.open = false;
-            ref.current.querySelector('summary')?.focus();
-          }
+        if (aiMenuRef.current?.open) {
+          aiMenuRef.current.open = false;
+          aiMenuRef.current.querySelector('summary')?.focus();
         }
       }
     }
@@ -500,31 +499,103 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
 
         {/* Right Side: AI Drawer, Search, Theme, Settings & Account */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {drawerAvailable && <details className="relative" ref={aiMenuRef}>
-            <summary className="btn-secondary cursor-pointer list-none text-xs" aria-label="AI tools"><MessageSquare size={15} /> <span>AI</span> <ChevronDown size={13} /></summary>
-            <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 shadow-xl">
-              <button type="button" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-[var(--ca-surface-muted)]" onClick={() => { aiMenuRef.current!.open = false; openDrawer(); }}><span className="text-sm text-primary">PrismCode AI</span><span className="text-xs text-muted">Questions and site help · Ctrl/⌘ Shift A</span></button>
-              <button type="button" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-[var(--ca-surface-muted)]" onClick={() => { aiMenuRef.current!.open = false; liveCoach.show(); }}><span className="text-sm text-primary">Live Coach</span><span className="text-xs text-muted">Voice and screen · Alt Shift L</span></button>
-            </div>
-          </details>}
+          {drawerAvailable && (
+            <details className="relative" ref={aiMenuRef}>
+              <summary
+                className="apple-press inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
+                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+                aria-label="AI tools"
+              >
+                <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
+                <span>AI</span>
+                <ChevronDown size={13} strokeWidth={1.5} className="text-muted" />
+              </summary>
+              <div
+                className="apple-glass-popover absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl p-1.5"
+                style={{ transformOrigin: 'top right' }}
+              >
+                <button
+                  type="button"
+                  className="apple-press flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--ca-surface-muted)]"
+                  onClick={() => {
+                    if (aiMenuRef.current) aiMenuRef.current.open = false;
+                    openDrawer();
+                  }}
+                >
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-primary"
+                    style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+                  >
+                    <MessageSquare size={15} strokeWidth={1.5} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-primary">PrismCode AI</span>
+                      <span className="ca-kbd text-xs">⇧⌘A</span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">Concepts &amp; site help</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="apple-press flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--ca-surface-muted)]"
+                  onClick={() => {
+                    if (aiMenuRef.current) aiMenuRef.current.open = false;
+                    liveCoach.show();
+                  }}
+                >
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-primary"
+                    style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+                  >
+                    <Mic size={15} strokeWidth={1.5} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-primary">Live Coach</span>
+                      <span className="ca-kbd text-xs">⌥⇧L</span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">Voice &amp; screen assistance</span>
+                  </span>
+                </button>
+              </div>
+            </details>
+          )}
 
           <button
             type="button"
             onClick={openCommandPalette}
-            className="top-nav-icon-btn hidden sm:inline-flex"
+            className="top-nav-icon-btn apple-press hidden sm:inline-flex"
             aria-label="Search problems and commands (Ctrl+K)"
             title="Search (Ctrl+K)"
           >
             <Search size={16} strokeWidth={1.5} />
           </button>
 
-          <details className="relative" ref={toolsMenuRef}>
-            <summary className="top-nav-icon-btn cursor-pointer list-none" aria-label="Appearance and settings" title="Appearance and settings"><Settings size={16} strokeWidth={1.5} /></summary>
-            <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 shadow-xl">
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--ca-surface-muted)]" onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); toolsMenuRef.current!.open = false; }}><Contrast size={15} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-              <NavLink to="/settings" onClick={() => { toolsMenuRef.current!.open = false; }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[var(--ca-surface-muted)]"><Settings size={15} /> Settings</NavLink>
-            </div>
-          </details>
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="top-nav-icon-btn apple-press inline-flex"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            {theme === 'dark' ? (
+              <Sun size={16} strokeWidth={1.6} className="transition-transform duration-200" />
+            ) : (
+              <Moon size={16} strokeWidth={1.6} className="transition-transform duration-200" />
+            )}
+          </button>
+
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `top-nav-icon-btn apple-press inline-flex ${isActive ? 'bg-[var(--ca-surface-muted)] text-primary' : ''}`
+            }
+            aria-label="Open settings"
+            title="Settings"
+          >
+            <Settings size={16} strokeWidth={1.5} />
+          </NavLink>
 
           {user ? (
             <AccountMenu variant="topbar" />

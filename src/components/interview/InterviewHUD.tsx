@@ -56,7 +56,7 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(0)}
-              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
                 round.currentProblemIndex === 0
                   ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
                   : 'text-muted hover:bg-white/5 border border-transparent'
@@ -78,7 +78,7 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(1)}
-              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
                 round.currentProblemIndex === 1
                   ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
                   : 'text-muted hover:bg-white/5 border border-transparent'
@@ -151,7 +151,7 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => setShowConfirmModal(true)}
-              className="btn-primary flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium"
+              className="btn-primary flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium"
             >
               <Send size={14} strokeWidth={1.5} />
               <span className="hidden sm:inline">Finish &amp; Grade</span>
@@ -180,7 +180,7 @@ export default function InterviewHUD({
 
             {/* Solved Summary Card */}
             <div
-              className="rounded-xl p-3.5 space-y-2 border text-xs tabular-nums"
+              className="rounded-xl p-4 space-y-2 border text-xs tabular-nums"
               style={{ backgroundColor: 'var(--ca-bg)', borderColor: 'var(--ca-border)' }}
             >
               <div className="flex items-center justify-between">

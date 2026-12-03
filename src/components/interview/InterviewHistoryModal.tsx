@@ -133,21 +133,21 @@ export default function InterviewHistoryModal({
                     className="border-b text-muted font-medium bg-black/10"
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
-                    <th className="p-3.5">Round</th>
-                    <th className="p-3.5">Verdict</th>
-                    <th className="p-3.5">Score</th>
-                    <th className="p-3.5">Pacing</th>
-                    <th className="p-3.5">Integrity &amp; Notes</th>
-                    <th className="p-3.5">Date</th>
+                    <th className="p-4">Round</th>
+                    <th className="p-4">Verdict</th>
+                    <th className="p-4">Score</th>
+                    <th className="p-4">Pacing</th>
+                    <th className="p-4">Integrity &amp; Notes</th>
+                    <th className="p-4">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
                   {history.map((item) => (
                     <tr key={item.roundId} className="hover:bg-white/5 transition-colors">
-                      <td className="p-3.5 font-medium text-primary max-w-[200px] truncate">
+                      <td className="p-4 font-medium text-primary max-w-[200px] truncate">
                         {item.title}
                       </td>
-                      <td className="p-3.5">
+                      <td className="p-4">
                         <span
                           className={`rounded-md px-2 py-0.5 text-xs font-medium inline-block ${
                             item.verdict === 'STRONG HIRE'
@@ -162,9 +162,9 @@ export default function InterviewHistoryModal({
                           {item.verdict}
                         </span>
                       </td>
-                      <td className="p-3.5 font-medium text-primary">{item.overallScore} / 100</td>
-                      <td className="p-3.5 text-muted">{item.timeAllocation.pacingRating}</td>
-                      <td className="p-3.5 text-muted">
+                      <td className="p-4 font-medium text-primary">{item.overallScore} / 100</td>
+                      <td className="p-4 text-muted">{item.timeAllocation.pacingRating}</td>
+                      <td className="p-4 text-muted">
                         {item.autoSubmitReason ? (
                           <span className="text-rose-400 font-medium flex items-center gap-1">
                             <AlertTriangle size={12} strokeWidth={1.5} className="shrink-0" />
@@ -176,7 +176,7 @@ export default function InterviewHistoryModal({
                           <span className="text-emerald-400/90">{item.integrity.rating}</span>
                         )}
                       </td>
-                      <td className="p-3.5 text-muted font-mono whitespace-nowrap">
+                      <td className="p-4 text-muted font-mono whitespace-nowrap">
                         {new Date(item.completedAt).toLocaleDateString()}
                       </td>
                     </tr>

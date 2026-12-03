@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Flag, LoaderCircle, MessageSquare, Send, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowUp, Check, Flag, GitCompare, Lock, MessageSquare, Square, ThumbsDown, ThumbsUp } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
 import { useAi } from '../../context/AiContext';
@@ -8,6 +8,13 @@ import {
   type CoachMode, type CoachResult, type FeedbackRating, type HintLadder, type HintLevel,
   type StudioFile, type StudioTask,
 } from '../../services/aiService';
+import {
+  AiCreditsPill,
+  AiHeaderIcon,
+  AiMaskedNotice,
+  AiStreamingBadge,
+  AiThinkingIndicator,
+} from './AiUiPrimitives';
 
 const STEPS = ['Clarify', 'Nudge', 'Approach', 'Outline', 'Solution'] as const;
 const REVIEW_STEPS = ['Clarify', 'Region', 'Locate', 'Outline'] as const;
@@ -236,111 +243,238 @@ function CoachPanel({
 
   return (
     <section aria-label={title} className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-medium text-primary">
-          <MessageSquare size={16} strokeWidth={1.5} className="text-muted" /> {title}
-        </h2>
+      <header className="flex flex-wrap items-center justify-between gap-2.5 pb-1">
+        <div className="flex items-center gap-2.5">
+          <AiHeaderIcon>
+            <MessageSquare size={16} strokeWidth={1.5} />
+          </AiHeaderIcon>
+          <div>
+            <h2 className="text-sm font-medium tracking-tight text-primary">{title}</h2>
+            <p className="text-xs text-muted">Guided reasoning &amp; minimal diffs</p>
+          </div>
+        </div>
         {status && (
-          <span className="rounded-md border border-[var(--ca-border)] px-2.5 py-1 font-mono text-xs text-muted tabular-nums">
-            {status.credits.remaining} / {status.credits.limit} credits
-          </span>
+          <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />
         )}
       </header>
 
-      {(loadError || statusError) && <p className="text-xs text-muted" role="status">{loadError || statusError} <button type="button" className="themed-link underline" onClick={() => { void load(); void refreshStatus(); }}>Retry</button></p>}
-      {status && !status.liveAvailable && <p className="text-xs text-muted">Live coaching is paused. Reviewed hints are free when available.</p>}
+      {(loadError || statusError) && (
+        <p className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-xs text-muted" role="status">
+          {loadError || statusError}{' '}
+          <button type="button" className="themed-link underline" onClick={() => { void load(); void refreshStatus(); }}>
+            Retry
+          </button>
+        </p>
+      )}
+      {status && !status.liveAvailable && (
+        <p className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-xs text-muted">
+          Live coaching is paused. Reviewed hints remain free when available.
+        </p>
+      )}
 
-      {(variant === 'workspace' || variant === 'mastery' || variant === 'review') && <div>
-        <h3 className="mb-2 text-xs font-medium text-primary">Hint ladder</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {steps.map((label, index) => {
-            const level = index as HintLevel;
-            const hasFreeHint = ladder?.hints.some(hint => hint.level === level);
-            return <button key={label} type="button" className="btn-secondary text-xs" onClick={() => openHint(level)}
-              disabled={busy || (level > locked && level !== 4) || (!hasFreeHint && disabled(coachMode))}
-              title={level > locked && level !== 4 ? 'Unlocks with practice progress' : hasFreeHint ? 'Free reviewed hint' : undefined}>
-              L{level} {label}
-            </button>;
-          })}
+      {(variant === 'workspace' || variant === 'mastery' || variant === 'review') && (
+        <div
+          className="rounded-2xl border p-4 space-y-2.5"
+          style={{
+            borderColor: 'var(--ca-border)',
+            background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-medium text-muted">Hint ladder</h3>
+            {locked < 3 && (
+              <span className="text-xs text-muted">
+                {mastery && !diagnosed ? 'Complete clue diagnosis to unlock' : 'Unlocks with attempts'}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {steps.map((label, index) => {
+              const level = index as HintLevel;
+              const hasFreeHint = ladder?.hints.some(hint => hint.level === level);
+              const isLocked = level > locked && level !== 4;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className="ai-action-chip"
+                  onClick={() => openHint(level)}
+                  disabled={busy || isLocked || (!hasFreeHint && disabled(coachMode))}
+                  title={isLocked ? 'Unlocks with practice progress' : hasFreeHint ? 'Free reviewed hint' : undefined}
+                >
+                  {isLocked ? (
+                    <Lock size={11} strokeWidth={1.75} className="text-muted" />
+                  ) : hasFreeHint ? (
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  ) : null}
+                  <span>L{level} {label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        {locked < 3 && <p className="mt-1.5 text-xs text-muted">{mastery && !diagnosed
-          ? 'Complete the clue diagnosis to unlock more hints.'
-          : 'More hints unlock as you work and submit attempts.'}</p>}
-      </div>}
+      )}
 
       <div className="flex flex-wrap gap-1.5" aria-label="Coaching actions">
-        {variant === 'workspace' && <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Why does my code fail?', currentLevel)}>Why does my code fail?</button>}
-        {(variant === 'workspace' || variant === 'masteryCode') && <button type="button" className="btn-secondary text-xs"
-          disabled={busy || disabled('fix') || !code.trim() || (mastery && !diagnosed)}
-          onClick={() => void ask('fix', 'Find a minimal fix for my code.')}>Fix my code</button>}
-        {variant === 'mastery' && <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('mastery')}
-          onClick={() => void ask('mastery', 'Help me reason from the pattern clues.', 0, false, false, 'clue')}>Discuss the clues</button>}
-        {variant === 'masteryDrill' && <button type="button" className="btn-secondary text-xs"
-          disabled={busy || disabled('mastery') || !diagnosed || !drillLine || !code.trim()}
-          onClick={() => void ask('mastery', 'Give me feedback on my fill-in attempt.', 1, false, true, 'drill')}>Get drill feedback</button>}
-        {variant === 'masteryCode' && showBenchmark && <button type="button" className="btn-secondary text-xs"
-          disabled={busy || disabled('mastery') || !diagnosed}
-          onClick={() => void ask('mastery', 'How does my approach scale?', currentLevel, false, true, 'benchmark')}>Compare with scale benchmark</button>}
-        {variant === 'review' && <button type="button" className="btn-secondary text-xs"
-          disabled={busy || disabled('repo_fix') || locked < 2 || !files?.length}
-          onClick={() => void ask('repo_fix', 'Propose a minimal fix for the current project.', currentLevel)}>Request verified diff</button>}
-        {variant === 'practical' && <>
-          <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('role_specific')}
-            onClick={() => void ask('role_specific', 'Help me diagnose the current workspace behavior.', currentLevel)}>Diagnose workspace</button>
-          <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('role_specific') || !files?.length}
-            onClick={() => void ask('role_specific', 'Suggest a localized improvement to the current files.', currentLevel, false, true, 'patch')}>Suggest edits</button>
-        </>}
-        {trace && <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('explain_trace')} onClick={() => void ask('explain_trace', 'Explain the important changes in this Python trace.')}>Explain trace</button>}
-        {locked === 4 && <button type="button" className="btn-secondary text-xs" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Compare my approach with one alternative.', 4)}>Compare approaches</button>}
+        {variant === 'workspace' && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Why does my code fail?', currentLevel)}>
+            Why does my code fail?
+          </button>
+        )}
+        {(variant === 'workspace' || variant === 'masteryCode') && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('fix') || !code.trim() || (mastery && !diagnosed)} onClick={() => void ask('fix', 'Find a minimal fix for my code.')}>
+            <GitCompare size={12} strokeWidth={1.75} className="text-muted" />
+            <span>Fix my code</span>
+          </button>
+        )}
+        {variant === 'mastery' && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('mastery')} onClick={() => void ask('mastery', 'Help me reason from the pattern clues.', 0, false, false, 'clue')}>
+            Discuss the clues
+          </button>
+        )}
+        {variant === 'masteryDrill' && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('mastery') || !diagnosed || !drillLine || !code.trim()} onClick={() => void ask('mastery', 'Give me feedback on my fill-in attempt.', 1, false, true, 'drill')}>
+            Get drill feedback
+          </button>
+        )}
+        {variant === 'masteryCode' && showBenchmark && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('mastery') || !diagnosed} onClick={() => void ask('mastery', 'How does my approach scale?', currentLevel, false, true, 'benchmark')}>
+            Compare with scale benchmark
+          </button>
+        )}
+        {variant === 'review' && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('repo_fix') || locked < 2 || !files?.length} onClick={() => void ask('repo_fix', 'Propose a minimal fix for the current project.', currentLevel)}>
+            <GitCompare size={12} strokeWidth={1.75} className="text-muted" />
+            <span>Request verified diff</span>
+          </button>
+        )}
+        {variant === 'practical' && (
+          <>
+            <button type="button" className="ai-action-chip" disabled={busy || disabled('role_specific')} onClick={() => void ask('role_specific', 'Help me diagnose the current workspace behavior.', currentLevel)}>
+              Diagnose workspace
+            </button>
+            <button type="button" className="ai-action-chip" disabled={busy || disabled('role_specific') || !files?.length} onClick={() => void ask('role_specific', 'Suggest a localized improvement to the current files.', currentLevel, false, true, 'patch')}>
+              <GitCompare size={12} strokeWidth={1.75} className="text-muted" />
+              <span>Suggest edits</span>
+            </button>
+          </>
+        )}
+        {trace && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('explain_trace')} onClick={() => void ask('explain_trace', 'Explain the important changes in this Python trace.')}>
+            Explain trace
+          </button>
+        )}
+        {locked === 4 && (
+          <button type="button" className="ai-action-chip" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Compare my approach with one alternative.', 4)}>
+            Compare approaches
+          </button>
+        )}
       </div>
 
-      {turns.map(turn => (
-        <article key={turn.id} className="min-w-0 space-y-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3">
-          <p className="break-words text-xs font-semibold text-muted">{turn.prompt}</p>
-          {turn.response ? <>
-            <div className="flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="text-muted">{turn.response.cacheStatus === 'pregenerated' ? 'Reviewed hint' : 'AI coach'}</span>
-              {turn.response.verified === true && <span className="inline-flex items-center gap-1 text-emerald-500"><Check size={13} /> Verified</span>}
-              {turn.response.isAssisted && turn.response.effectiveHintLevel === 4 && <span className="text-amber-500">Assisted</span>}
-            </div>
-            {turn.response.maskedSecrets.length > 0 && <p className="text-xs text-muted">Sensitive data was masked before sending to AI.</p>}
-            <AiMarkdown text={turn.response.text} />
-            <div className="flex flex-wrap gap-1.5">
-              {turn.response.verified === true && turn.response.suggestedCode && onApplyCode && <button className="btn-secondary text-xs" type="button" onClick={() => setPreview(turn)}>Preview fix</button>}
-              {turn.response.suggestedEdits?.length && onApplyEdits && (variant === 'practical' || turn.response.verified === true)
-                ? <button className="btn-secondary text-xs" type="button" onClick={() => setPreview(turn)}>Preview diff</button> : null}
-              {!turn.rating ? <>
-                <button className="btn-secondary text-xs" type="button" aria-label="Helpful" disabled={feedbackBusy} onClick={() => void feedback(turn, 'up')}><ThumbsUp size={13} /></button>
-                <button className="btn-secondary text-xs" type="button" aria-label="Unhelpful" disabled={feedbackBusy} onClick={() => void feedback(turn, 'down')}><ThumbsDown size={13} /></button>
-                <button className="btn-secondary text-xs" type="button" onClick={() => { setFlagReason(''); setFeedbackError(''); setFlagTurn(turn); }}><Flag size={13} /> AI got it wrong</button>
-              </> : <span className="text-xs text-muted">Feedback sent.</span>}
-            </div>
-          </> : turn.error ? <p className="text-sm text-rose-500" role="status">{turn.error}</p> :
-            turn.draft ? (
-              <div className="space-y-1.5">
-                <AiMarkdown text={turn.draft} />
-                {busy && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
-                    <span className="inline-block h-3 w-1.5 rounded-xs bg-current animate-pulse" aria-hidden="true" />
-                    <span>Generating…</span>
-                  </span>
-                )}
+      {turns.length > 0 && (
+        <div className="space-y-3">
+          {turns.map(turn => (
+            <div key={turn.id} className="space-y-2">
+              <div className="flex justify-end">
+                <p className="ai-user-bubble max-w-[88%] break-words rounded-2xl rounded-br-md px-3 py-2 text-xs font-medium shadow-xs">
+                  {turn.prompt}
+                </p>
               </div>
-            ) :
-            <p className="flex items-center gap-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin" /> <span>{turn.mode === 'fix' ? 'Checking a patch' : 'Thinking'}</span><span className="inline-flex items-center gap-1" aria-hidden="true"><span className="h-1 w-1 rounded-full bg-current animate-pulse" /><span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:150ms]" /><span className="h-1 w-1 rounded-full bg-current animate-pulse [animation-delay:300ms]" /></span></p>}
-        </article>
-      ))}
+
+              <article
+                className="min-w-0 space-y-2.5 rounded-2xl rounded-tl-md border p-4 shadow-xs"
+                style={{
+                  borderColor: 'var(--ca-border)',
+                  background: 'color-mix(in srgb, var(--ca-surface-muted) 55%, var(--ca-surface))',
+                }}
+              >
+                {turn.response ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                      <span className="text-muted">{turn.response.cacheStatus === 'pregenerated' ? 'Reviewed hint' : 'AI Coach'}</span>
+                      {turn.response.verified === true && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-500">
+                          <Check size={11} strokeWidth={2} /> Verified
+                        </span>
+                      )}
+                      {turn.response.isAssisted && turn.response.effectiveHintLevel === 4 && (
+                        <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-500">Assisted</span>
+                      )}
+                    </div>
+                    {turn.response.maskedSecrets.length > 0 && <AiMaskedNotice />}
+                    <AiMarkdown text={turn.response.text} />
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {turn.response.verified === true && turn.response.suggestedCode && onApplyCode && (
+                        <button
+                          className="apple-press inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                          style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                          type="button"
+                          onClick={() => setPreview(turn)}
+                        >
+                          <GitCompare size={12} /> Preview fix
+                        </button>
+                      )}
+                      {turn.response.suggestedEdits?.length && onApplyEdits && (variant === 'practical' || turn.response.verified === true) ? (
+                        <button
+                          className="apple-press inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                          style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                          type="button"
+                          onClick={() => setPreview(turn)}
+                        >
+                          <GitCompare size={12} /> Preview diff
+                        </button>
+                      ) : null}
+                      {!turn.rating ? (
+                        <>
+                          <button className="ai-action-chip h-7 px-2.5" type="button" aria-label="Helpful" disabled={feedbackBusy} onClick={() => void feedback(turn, 'up')}>
+                            <ThumbsUp size={12} />
+                          </button>
+                          <button className="ai-action-chip h-7 px-2.5" type="button" aria-label="Unhelpful" disabled={feedbackBusy} onClick={() => void feedback(turn, 'down')}>
+                            <ThumbsDown size={12} />
+                          </button>
+                          <button className="ai-action-chip h-7 text-xs" type="button" onClick={() => { setFlagReason(''); setFeedbackError(''); setFlagTurn(turn); }}>
+                            <Flag size={12} /> AI got it wrong
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted">Feedback sent</span>
+                      )}
+                    </div>
+                  </>
+                ) : turn.error ? (
+                  <p className="text-xs text-rose-500" role="status">{turn.error}</p>
+                ) : turn.draft ? (
+                  <div className="space-y-1.5">
+                    <AiMarkdown text={turn.draft} />
+                    {busy && <AiStreamingBadge />}
+                  </div>
+                ) : (
+                  <AiThinkingIndicator label={turn.mode === 'fix' ? 'Checking a patch' : 'Thinking'} />
+                )}
+              </article>
+            </div>
+          ))}
+        </div>
+      )}
       <div ref={endOfChat} />
 
-      <form className="space-y-2" onSubmit={event => {
-        event.preventDefault();
-        if (busy || disabled(coachMode) || !draft.trim()) return;
-        void ask(coachMode, draft.trim(), currentLevel);
-        setDraft('');
-      }}>
-        <textarea className="w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] p-2 text-sm text-primary"
-          aria-label="Ask the AI Coach" placeholder="Ask about this problem…" rows={2} maxLength={4096}
-          value={draft} onChange={event => setDraft(event.target.value)}
+      <form
+        className="ai-composer-box rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs"
+        onSubmit={event => {
+          event.preventDefault();
+          if (busy || disabled(coachMode) || !draft.trim()) return;
+          void ask(coachMode, draft.trim(), currentLevel);
+          setDraft('');
+        }}
+      >
+        <textarea
+          className="ai-composer-textarea w-full resize-none bg-transparent text-xs text-primary placeholder:text-muted focus:outline-none"
+          aria-label="Ask the AI Coach"
+          placeholder="Ask about this problem…"
+          rows={2}
+          maxLength={4096}
+          value={draft}
+          onChange={event => setDraft(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -348,22 +482,46 @@ function CoachPanel({
               void ask(coachMode, draft.trim(), currentLevel);
               setDraft('');
             }
-          }} />
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-2">
-            <button className="btn-primary text-xs" type="submit" disabled={busy || disabled(coachMode) || !draft.trim()}><Send size={13} /> Send</button>
-            {busy && <button className="btn-secondary text-xs" type="button" onClick={() => request.current?.abort()}>Stop</button>}
-          </div>
+          }}
+        />
+        <div className="mt-1.5 flex items-center justify-between gap-2">
           <span className="text-xs text-muted">Enter to send · Shift+Enter for new line</span>
+          {busy ? (
+            <button
+              className="apple-press inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-2.5 text-xs font-medium text-primary"
+              type="button"
+              onClick={() => request.current?.abort()}
+            >
+              <Square size={10} className="fill-current" />
+              <span>Stop</span>
+            </button>
+          ) : (
+            <button
+              className="apple-press inline-flex h-7 w-7 items-center justify-center rounded-full transition-opacity disabled:opacity-35"
+              style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+              type="submit"
+              aria-label="Send"
+              disabled={busy || disabled(coachMode) || !draft.trim()}
+            >
+              <ArrowUp size={14} strokeWidth={2} />
+            </button>
+          )}
         </div>
       </form>
       {feedbackError && !flagTurn && <p role="alert" className="text-xs text-rose-500">{feedbackError}</p>}
 
-      <ConfirmDialog open={assistOpen} title="Reveal an assisted solution?" tone="warning" confirmLabel="Reveal solution"
+      <ConfirmDialog
+        open={assistOpen}
+        title="Reveal an assisted solution?"
+        tone="warning"
+        confirmLabel="Reveal solution"
         description="Viewing a full solution before solving marks this problem as Assisted."
         onCancel={() => setAssistOpen(false)}
-        onConfirm={() => { setAssistOpen(false); void ask('learn', 'Show the full solution.', 4, true, false); }} />
-      <ConfirmDialog open={Boolean(preview)} title={edits?.length ? 'Review proposed changes' : 'Apply verified fix?'}
+        onConfirm={() => { setAssistOpen(false); void ask('learn', 'Show the full solution.', 4, true, false); }}
+      />
+      <ConfirmDialog
+        open={Boolean(preview)}
+        title={edits?.length ? 'Review proposed changes' : 'Apply verified fix?'}
         confirmLabel={canApply ? edits?.length && variant === 'review' ? 'Apply verified diff and run tests' : 'Apply changes' : 'Close'}
         description={preview && (edits?.length
           ? <div className="space-y-2">
@@ -375,7 +533,8 @@ function CoachPanel({
           : canApply
             ? <pre className="max-h-64 overflow-auto whitespace-pre text-xs">{previewEdit(preview.sourceCode, preview.response?.suggestedCode ?? '')}</pre>
             : 'The code or language changed after this fix was checked. Request a new fix for the current editor.')}
-        onCancel={() => setPreview(undefined)} onConfirm={() => {
+        onCancel={() => setPreview(undefined)}
+        onConfirm={() => {
           if (canApplyFiles && files && edits) {
             const changes = new Map(edits.map(edit => [edit.path, edit]));
             if (edits.every(edit => files.some(file => file.path === edit.path && edit.oldText
@@ -389,15 +548,28 @@ function CoachPanel({
             onApplyCode?.(preview.response.suggestedCode);
           }
           setPreview(undefined);
-        }} />
-      <ConfirmDialog open={Boolean(flagTurn)} title="Report a coaching response" confirmLabel={feedbackBusy ? 'Sending…' : 'Send report'}
-        description={<label className="block text-sm">What did the coach get wrong? (Optional)
-          <textarea className="mt-2 w-full rounded-lg border border-[var(--ca-border)] p-2" rows={3} maxLength={1000}
-            value={flagReason} onChange={event => setFlagReason(event.target.value)} />
-          {feedbackError && <span className="block text-xs text-rose-500" role="alert">{feedbackError}</span>}
-        </label>}
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(flagTurn)}
+        title="Report a coaching response"
+        confirmLabel={feedbackBusy ? 'Sending…' : 'Send report'}
+        description={
+          <label className="block text-sm">
+            What did the coach get wrong? (Optional)
+            <textarea
+              className="mt-2 w-full rounded-lg border border-[var(--ca-border)] p-2"
+              rows={3}
+              maxLength={1000}
+              value={flagReason}
+              onChange={event => setFlagReason(event.target.value)}
+            />
+            {feedbackError && <span className="block text-xs text-rose-500" role="alert">{feedbackError}</span>}
+          </label>
+        }
         onCancel={() => setFlagTurn(undefined)}
-        onConfirm={() => { if (flagTurn && !feedbackBusy) void feedback(flagTurn, 'flag', flagReason.trim() || undefined); }} />
+        onConfirm={() => { if (flagTurn && !feedbackBusy) void feedback(flagTurn, 'flag', flagReason.trim() || undefined); }}
+      />
     </section>
   );
 }

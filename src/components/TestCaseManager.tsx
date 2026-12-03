@@ -106,7 +106,7 @@ export default function TestCaseManager({
           <div className="workspace-tc-detail">
             <div className="workspace-tc-detail-header">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-primary">{selectedCase.name}</span>
+                <span className="text-xs font-medium text-primary">{selectedCase.name}</span>
                 <span className="workspace-tc-badge workspace-tc-badge-sample">Built-in sample</span>
               </div>
               <button
@@ -181,9 +181,9 @@ export default function TestCaseManager({
         )
       ) : (
         <div className="workspace-tc-empty">
-          <p className="text-xs font-semibold text-primary">No test cases yet</p>
-          <p className="mt-1 text-[11px] text-muted">Create a personal test case to draft and store custom inputs for this problem.</p>
-          <button type="button" onClick={onAddCustomCase} className="btn-secondary mt-3 py-1.5 text-[11px]">
+          <p className="text-xs font-medium text-primary">No test cases yet</p>
+          <p className="mt-1 text-xs text-muted">Create a personal test case to draft and store custom inputs for this problem.</p>
+          <button type="button" onClick={onAddCustomCase} className="btn-secondary mt-3 py-1.5 text-xs">
             <Plus size={12}/> Add custom test case
           </button>
         </div>

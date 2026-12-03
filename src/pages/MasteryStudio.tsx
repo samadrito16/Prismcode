@@ -172,7 +172,7 @@ export default function MasteryStudio() {
             {problem.statement.examples.map((ex, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border p-3.5 font-mono text-xs space-y-1"
+                className="rounded-lg border p-4 font-mono text-xs space-y-1"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
               >
                 <div>

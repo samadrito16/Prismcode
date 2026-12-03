@@ -175,7 +175,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
                 />
               </div>
               {fieldErrors.password && (
-                <p className="mt-1 ml-3 text-[11px] text-rose-500">{fieldErrors.password}</p>
+                <p className="mt-1 ml-3 text-xs text-rose-500">{fieldErrors.password}</p>
               )}
             </div>
 

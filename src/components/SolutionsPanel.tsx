@@ -161,14 +161,14 @@ export default function SolutionsPanel({
             }}
           >
             <div className="flex items-center gap-2">
-              <Lightbulb size={16} className="text-amber-400 shrink-0" />
-              <p className="text-[11px] text-muted leading-relaxed">
-                Every peer solution requires an <strong className="text-primary">"Explain It In Your Own Words"</strong> intuition note so you understand the logic, not just the code.
+              <Lightbulb size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+              <p className="text-xs text-muted leading-relaxed">
+                Every peer solution requires an <strong className="font-medium text-primary">"Explain It In Your Own Words"</strong> intuition note so you understand the logic, not just the code.
               </p>
             </div>
 
             {/* Language filter pills */}
-            <div className="flex items-center gap-1 text-[11px] shrink-0">
+            <div className="flex items-center gap-1 text-xs shrink-0">
               {['all', 'python', 'cpp', 'javascript'].map((lang) => (
                 <button
                   key={lang}
@@ -176,7 +176,7 @@ export default function SolutionsPanel({
                   onClick={() => setSelectedLanguageFilter(lang)}
                   className={`px-2 py-0.5 rounded-md font-medium capitalize transition-colors ${
                     selectedLanguageFilter === lang
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]'
                       : 'text-muted hover:text-primary bg-[var(--ca-surface-muted)]'
                   }`}
                 >
@@ -195,19 +195,19 @@ export default function SolutionsPanel({
                 backgroundColor: 'var(--ca-surface)',
               }}
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 mx-auto">
-                <Users size={22} />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary mx-auto">
+                <Users size={20} strokeWidth={1.5} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-primary">No peer solutions yet</h3>
+                <h3 className="text-sm font-medium text-primary">No peer solutions yet</h3>
                 <p className="text-xs text-muted max-w-sm mx-auto">
-                  Be the first to share your solution with an intuition breakdown to help your classmates and fellow coders!
+                  Be the first to share your solution with an intuition breakdown for other coders
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsShareModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                className="btn-primary text-xs"
               >
                 <Plus size={14} />
                 <span>Share My Solution</span>
@@ -273,7 +273,7 @@ export default function SolutionsPanel({
                   </div>
 
                   <div
-                    className="rounded-xl border p-3.5 space-y-1.5"
+                    className="rounded-xl border p-4 space-y-1.5"
                     style={{
                       backgroundColor: 'var(--ca-surface-muted)',
                       borderColor: 'var(--ca-border)',
@@ -317,7 +317,7 @@ export default function SolutionsPanel({
                     </div>
 
                     <pre
-                      className="p-3.5 overflow-x-auto text-xs leading-6 text-primary"
+                      className="p-4 overflow-x-auto text-xs leading-6 text-primary"
                       style={{ backgroundColor: 'var(--ca-surface)' }}
                     >
                       <code>{sol.code}</code>

@@ -803,7 +803,7 @@ export default function Profile() {
                   <button
                     type="button"
                     onClick={() => setIsClaimModalOpen(true)}
-                    className="mt-3.5 inline-flex items-center gap-1.5 btn-primary text-xs py-1.5 px-3.5"
+                    className="mt-3 inline-flex items-center gap-1.5 btn-primary text-xs py-1.5 px-4"
                   >
                     <Award size={13} /> View Available Tracks &amp; Claim
                   </button>
@@ -822,7 +822,7 @@ export default function Profile() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {verifiedBadges.map((badge) => (
                   <VerifiedBadgeCard
                     key={badge.id}
@@ -1269,7 +1269,7 @@ export default function Profile() {
                           setDraft((prev) => ({ ...prev, visibility: option.value }));
                           setSavedNotice(null);
                         }}
-                        className={`rounded-xl border p-3.5 text-left transition-colors ${active ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-500/10' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
+                        className={`rounded-xl border p-4 text-left transition-colors ${active ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-500/10' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
                         style={active ? undefined : { borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                       >
                         <div className="flex items-center justify-between gap-2">

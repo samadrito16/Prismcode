@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     host: process.env.VITE_HOST || 'localhost',
+    port: 8139,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

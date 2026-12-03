@@ -51,7 +51,7 @@ function PrivacyToggle({
 }) {
   return (
     <div
-      className="group flex items-start justify-between gap-4 p-3.5 rounded-xl border transition-colors hover:bg-slate-500/[0.03]"
+      className="group flex items-start justify-between gap-4 p-4 rounded-xl border transition-colors hover:bg-slate-500/[0.03]"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="flex items-start gap-3 min-w-0">
@@ -261,7 +261,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontSize(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-colors ${
+                      className={`flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
                         selected
                           ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
                           : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
@@ -314,7 +314,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontFamily(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-3.5 rounded-xl border text-left transition-colors ${
+                      className={`flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
                         selected
                           ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
                           : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
@@ -496,7 +496,7 @@ export default function Settings() {
           >
             {/* Master Toggle Card */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5 min-w-0">
+              <div className="flex items-start gap-3 min-w-0">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
                   <Target size={20} />
                 </span>
@@ -612,7 +612,7 @@ export default function Settings() {
 
                 {/* Dynamic Calculated Pacing Preview Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                  <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <p className="text-xs font-medium text-muted">Daily target pace</p>
                     <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
                       <Flame size={16} className="text-orange-500" />
@@ -621,7 +621,7 @@ export default function Settings() {
                     <p className="mt-0.5 text-xs text-muted">To complete 25 blueprints</p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                  <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <p className="text-xs font-medium text-muted">Target completion</p>
                     <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
                       <Calendar size={16} className="text-indigo-400" />
@@ -630,7 +630,7 @@ export default function Settings() {
                     <p className="mt-0.5 text-xs text-muted tabular-nums">{adaptiveMasteryPlan.targetDays} days remaining</p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                  <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <p className="text-xs font-medium text-muted">Curriculum scope</p>
                     <p className="mt-1 text-base sm:text-lg font-semibold text-emerald-500 flex items-center gap-1.5">
                       <CheckCircle2 size={16} />
@@ -747,7 +747,7 @@ export default function Settings() {
                   )}
                   <Link
                     to="/forgot-password"
-                    className="btn-secondary py-2 px-3.5 text-xs font-medium flex items-center gap-1.5"
+                    className="btn-secondary py-2 px-4 text-xs font-medium flex items-center gap-1.5"
                   >
                     <KeyRound size={13} />
                     <span>Reset password</span>
@@ -755,7 +755,7 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="btn-secondary py-2 px-3.5 text-xs font-medium flex items-center gap-1.5 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
+                    className="btn-secondary py-2 px-4 text-xs font-medium flex items-center gap-1.5 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                   >
                     <LogOut size={13} />
                     <span>Logout</span>

@@ -134,7 +134,7 @@ export default function TermsOfService() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="btn-secondary h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+                className="btn-secondary h-9 px-4 text-xs inline-flex items-center gap-1.5"
                 title="Print or save as PDF"
               >
                 <Printer size={14} />
@@ -203,7 +203,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <FileText size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">1. Acceptance of Terms & Eligibility</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">1. Acceptance of Terms & Eligibility</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -228,7 +228,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Lock size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">2. User Accounts & Security</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">2. User Accounts & Security</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -251,7 +251,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Terminal size={18} className="text-amber-500" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">
+                <h2 className="font-display text-lg font-semibold sm:text-xl">
                   3. Online Code Execution & Sandbox Acceptable Use Policy
                 </h2>
               </div>
@@ -294,7 +294,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Award size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">
+                <h2 className="font-display text-lg font-semibold sm:text-xl">
                   4. Intellectual Property & Code Ownership
                 </h2>
               </div>
@@ -338,7 +338,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Zap size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">5. Leaderboard Integrity & Fair Play</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">5. Leaderboard Integrity & Fair Play</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -361,7 +361,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Terminal size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">6. Compiler Execution & Service Level Expectations</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">6. Compiler Execution & Service Level Expectations</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -384,10 +384,10 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Shield size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">7. Disclaimer of Warranties</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">7. Disclaimer of Warranties</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
-                <p className="uppercase font-semibold text-xs tracking-wider text-primary">
+                <p className="font-semibold text-xs text-primary">
                   THE PLATFORM IS PROVIDED ON AN &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE&rdquo; BASIS.
                 </p>
                 <p>
@@ -406,7 +406,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Scale size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">8. Limitation of Liability</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">8. Limitation of Liability</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -429,7 +429,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Shield size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">9. Indemnification</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">9. Indemnification</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -448,7 +448,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <AlertTriangle size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">10. Account Suspension & Termination</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">10. Account Suspension & Termination</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -470,7 +470,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Scale size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">11. Governing Law & Dispute Resolution</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">11. Governing Law & Dispute Resolution</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -489,7 +489,7 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <FileText size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">12. Modifications to Terms</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">12. Modifications to Terms</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -507,14 +507,14 @@ export default function TermsOfService() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Mail size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">13. Legal Contact & Notices</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">13. Legal Contact & Notices</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
                   If you have questions, feedback, or legal notices concerning these Terms of Service, please contact:
                 </p>
                 <div className="rounded-xl border p-4 space-y-1.5 font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <p className="font-bold text-primary">CodeArena Legal Affairs</p>
+                  <p className="font-semibold text-primary">CodeArena Legal Affairs</p>
                   <p>Email: <a href="mailto:legal@codearena.com" className="themed-link">legal@codearena.com</a></p>
                   <p>Security & DMCA: <a href="mailto:security@codearena.com" className="themed-link">security@codearena.com</a></p>
                 </div>

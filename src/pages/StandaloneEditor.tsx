@@ -36,6 +36,7 @@ import EditorSettingsPopover from '../components/EditorSettingsPopover';
 import Tooltip from '../components/ui/Tooltip';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EditorLoadingSkeleton } from '../components/ui/LoadingSkeleton';
+import { LanguageSelect } from '../components/ui/LanguageSelect';
 import { getAutocompleteStatusLabel } from '../components/ai/AiAutocompleteStatus';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
@@ -380,7 +381,6 @@ export default function StandaloneEditor() {
   // Client execution engine state
   const [engineStatus, setEngineStatus] = useState<string>('');
   const [activeEngine, setActiveEngine] = useState<ClientEngineType>(() => getEngineDetails(language).type);
-  const currentEngineDetails = getEngineDetails(language);
 
   // Pre-warm Pyodide when Python is active and listen to runtime status
   useEffect(() => {
@@ -642,6 +642,11 @@ export default function StandaloneEditor() {
         setShortcutsOpen(false);
         return;
       }
+      if (e.key === 'Escape' && assistantOpen) {
+        e.preventDefault();
+        setAssistantOpen(false);
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const isEditable = Boolean(
         target &&
@@ -657,7 +662,7 @@ export default function StandaloneEditor() {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [code, language, stdin, isRunning, shortcutsOpen]);
+  }, [code, language, stdin, isRunning, shortcutsOpen, assistantOpen]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -703,44 +708,40 @@ export default function StandaloneEditor() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div
-            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium border transition-colors ${currentEngineDetails.badgeColor}`}
-            title={currentEngineDetails.description}
-          >
-            {currentEngineDetails.isClientSide ? (
-              <Zap size={12} strokeWidth={1.5} className="text-amber-500 shrink-0" />
-            ) : (
-              <Server size={12} strokeWidth={1.5} className="text-muted shrink-0" />
-            )}
-            <span className="truncate max-w-28">{currentEngineDetails.badgeLabel}</span>
-            {engineStatus && language === 'python' && (
-              <span className="text-xs text-muted truncate max-w-32">
-                · {engineStatus}
-              </span>
-            )}
-          </div>
-
-          {/* Language Selector Dropdown matching workspace */}
-          <label className="workspace-language-select" aria-label="Choose programming language">
+          {engineStatus && language === 'python' && (
             <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                languageDots[language] || 'bg-sky-400'
-              }`}
-            />
-            <select
-              value={language}
-              onChange={(e) => handleSelectLanguage(e.target.value as EditorLanguage)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium text-muted"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+              role="status"
             >
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              <LoaderCircle size={11} className="animate-spin text-sky-400" />
+              <span className="truncate max-w-36">{engineStatus}</span>
+            </span>
+          )}
 
-          <button type="button" className="workspace-icon-button" aria-label="AI Assistant" aria-expanded={assistantOpen}
-            aria-controls="editor-ai-drawer" title="AI Assistant" onClick={() => setAssistantOpen(open => !open)}>
+          {/* Custom Theme-Matched Language Selector */}
+          <LanguageSelect
+            value={language}
+            onChange={(nextLang) => handleSelectLanguage(nextLang)}
+            options={SUPPORTED_LANGUAGES.map((lang) => ({
+              id: lang.id,
+              label: lang.name,
+              dotClass: languageDots[lang.id] || 'bg-sky-400',
+              hint: lang.extension,
+            }))}
+          />
+
+          <button
+            type="button"
+            className={`workspace-icon-button apple-press ${
+              assistantOpen ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface-muted)] text-primary' : ''
+            }`}
+            aria-label="AI Assistant"
+            aria-expanded={assistantOpen}
+            aria-controls="editor-ai-drawer"
+            title="AI Assistant"
+            onClick={() => setAssistantOpen((open) => !open)}
+          >
             <MessageSquare size={14} strokeWidth={1.5} />
           </button>
 
@@ -769,13 +770,14 @@ export default function StandaloneEditor() {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. WORKSPACE BODY: MONACO EDITOR + INTEGRATED CONSOLE
+          2. WORKSPACE BODY: MONACO EDITOR + CONSOLE + OPTIONAL AI PANE
       ────────────────────────────────────────────────────────────── */}
-      <div
-        className={`flex-1 flex overflow-hidden min-h-0 ${
-          splitLayout === 'side' ? 'flex-row' : 'flex-col'
-        }`}
-      >
+      <div className="flex-1 flex overflow-hidden min-h-0">
+        <div
+          className={`flex-1 flex overflow-hidden min-h-0 min-w-0 ${
+            splitLayout === 'side' ? 'flex-row' : 'flex-col'
+          }`}
+        >
         {/* Monaco Editor Stage */}
         <div className="workspace-editor-stage flex-1 relative min-h-0 overflow-hidden" data-lenis-prevent>
           <Editor
@@ -1012,7 +1014,7 @@ export default function StandaloneEditor() {
                 {activeConsoleTab === 'output' &&
                   (output ? (
                     <pre
-                      className="p-3.5 rounded-xl font-mono text-xs leading-relaxed whitespace-pre-wrap break-words border select-text transition-colors"
+                      className="p-4 rounded-xl font-mono text-xs leading-relaxed whitespace-pre-wrap break-words border select-text transition-colors"
                       style={{
                         background: 'var(--ca-surface)',
                         borderColor: 'var(--ca-border)',
@@ -1036,7 +1038,7 @@ export default function StandaloneEditor() {
                   <div className="flex flex-col gap-2 py-1">
                     <div className="flex items-center justify-between">
                       <span
-                        className="text-[11px] font-semibold"
+                        className="text-xs font-medium"
                         style={{ color: 'color-mix(in srgb, var(--ca-text) 65%, transparent)' }}
                       >
                         Standard input (stdin) passed to your program:
@@ -1045,7 +1047,7 @@ export default function StandaloneEditor() {
                         <button
                           type="button"
                           onClick={() => setStdin('')}
-                          className="text-[10px] text-muted hover:text-rose-500 transition"
+                          className="text-xs text-muted hover:text-rose-500 transition-colors"
                         >
                           Clear stdin
                         </button>
@@ -1054,7 +1056,7 @@ export default function StandaloneEditor() {
                     <textarea
                       value={stdin}
                       onChange={(e) => setStdin(e.target.value)}
-                      placeholder="Enter standard input (stdin) to be read during execution (e.g. test numbers, lines of text)..."
+                      placeholder="Standard input (stdin)"
                       rows={splitLayout === 'side' ? 12 : 5}
                       className="w-full p-3 rounded-xl text-xs font-mono outline-hidden transition border resize-y focus:ring-1 focus:ring-indigo-500"
                       style={{
@@ -1084,23 +1086,41 @@ export default function StandaloneEditor() {
             </>
           )}
         </section>
-      </div>
+        </div>
 
-      {assistantOpen && (
-        <aside id="editor-ai-drawer" className="fixed inset-y-0 right-0 z-40 w-full max-w-sm overflow-y-auto border-l bg-[var(--ca-surface)] p-4 shadow-xl">
-          <button className="btn-secondary float-right" type="button" aria-label="Close AI Assistant"
-            onClick={() => setAssistantOpen(false)}><X size={15} /></button>
-          <FocusedAiCoach key={language} mode="editor" title="AI Assistant" code={code}
-            language={language} logs={outputSource?.code === code && outputSource.language === language ? output : undefined}
-            onApply={setCode} actions={[
-              { label: 'Explain code', prompt: 'Explain what this code does and identify the main decisions.' },
-              { label: 'Dry-run', prompt: 'Walk through this code with a small illustrative input. Label assumptions and do not claim execution.' },
-              { label: 'Debug output', prompt: 'Diagnose the issue in the code and visible execution output. Separate observations from hypotheses.' },
-              { label: 'Review code', prompt: 'Review correctness, readability, and complexity. Prioritize changes with concrete reasons.' },
-              { label: 'Suggest a minimal diff', prompt: 'Suggest a minimal edit for the most relevant issue in this code.', patch: true },
-            ]} />
-        </aside>
-      )}
+        {assistantOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-[55] bg-black/30 backdrop-blur-[2px] lg:hidden"
+              onClick={() => setAssistantOpen(false)}
+              aria-hidden="true"
+            />
+            <aside
+              id="editor-ai-drawer"
+              aria-label="AI Assistant"
+              className="apple-docked-pane-enter fixed inset-y-3 right-3 z-[60] flex w-[min(25rem,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl apple-glass-sheet lg:static lg:inset-auto lg:z-auto lg:h-full lg:w-[380px] xl:w-[420px] lg:shrink-0 lg:rounded-none lg:border-0 lg:border-l lg:border-[var(--ca-border)] lg:bg-[var(--ca-surface)] lg:backdrop-blur-none lg:shadow-none"
+            >
+              <FocusedAiCoach
+                key={language}
+                mode="editor"
+                title="AI Assistant"
+                code={code}
+                language={language}
+                logs={outputSource?.code === code && outputSource.language === language ? output : undefined}
+                onApply={setCode}
+                onClose={() => setAssistantOpen(false)}
+                actions={[
+                  { label: 'Explain code', prompt: 'Explain what this code does and identify the main decisions.' },
+                  { label: 'Dry-run', prompt: 'Walk through this code with a small illustrative input. Label assumptions and do not claim execution.' },
+                  { label: 'Debug output', prompt: 'Diagnose the issue in the code and visible execution output. Separate observations from hypotheses.' },
+                  { label: 'Review code', prompt: 'Review correctness, readability, and complexity. Prioritize changes with concrete reasons.' },
+                  { label: 'Suggest a minimal diff', prompt: 'Suggest a minimal edit for the most relevant issue in this code.', patch: true },
+                ]}
+              />
+            </aside>
+          </>
+        )}
+      </div>
 
       {/* ─────────────────────────────────────────────────────────────
           4. CONFIRM RESET MODAL
@@ -1138,7 +1158,7 @@ export default function StandaloneEditor() {
             >
               <div className="flex items-center gap-2">
                 <Keyboard size={16} className="themed-link" aria-hidden="true" />
-                <h3 id="editor-shortcuts-title" className="font-display text-base font-bold text-primary">
+                <h3 id="editor-shortcuts-title" className="font-display text-base font-semibold text-primary">
                   Code Editor keyboard shortcuts
                 </h3>
               </div>

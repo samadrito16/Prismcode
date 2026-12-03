@@ -106,7 +106,7 @@ export default function ShareSolutionModal({
               <Code2 size={18} />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-primary">
+              <h2 className="text-sm sm:text-base font-semibold text-primary">
                 Share Solution with Peers
               </h2>
               <p className="text-xs text-muted">
@@ -145,7 +145,7 @@ export default function ShareSolutionModal({
           {/* Author Identity Badge */}
           <div className="flex items-center gap-2 text-muted">
             <span>Publishing as:</span>
-            <span className="font-bold text-primary">{userRealName}</span>
+            <span className="font-medium text-primary">{userRealName}</span>
             {userRealCollege && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-medium">
                 <GraduationCap size={11} />
@@ -156,17 +156,17 @@ export default function ShareSolutionModal({
 
           {/* Title */}
           <div className="space-y-1.5">
-            <label className="font-bold text-primary flex items-center justify-between">
+            <label className="font-medium text-primary flex items-center justify-between">
               <span>Approach Title *</span>
-              <span className="text-[10px] text-muted font-normal">e.g. Single-Pass Hash Map with Complement</span>
+              <span className="text-xs text-muted font-normal">e.g. Single-Pass Hash Map with Complement</span>
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Give your approach a clear, descriptive title..."
-              className="w-full rounded-xl border px-3.5 py-2 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
+              placeholder="Descriptive approach title"
+              className="w-full rounded-xl border px-3 py-2 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
               style={{
                 backgroundColor: 'var(--ca-surface-muted)',
                 borderColor: 'var(--ca-border)',
@@ -177,12 +177,12 @@ export default function ShareSolutionModal({
           {/* Mandatory "Explain It in Your Own Words" Note */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="font-bold text-primary flex items-center gap-1.5">
-                <Lightbulb size={13} className="text-amber-400" />
+              <label className="font-medium text-primary flex items-center gap-1.5">
+                <Lightbulb size={14} strokeWidth={1.5} className="text-muted" />
                 <span>Explain It in Your Own Words *</span>
               </label>
               <span
-                className={`font-mono text-[10px] font-bold ${
+                className={`font-mono text-xs font-medium tabular-nums ${
                   isExplanationValid ? 'text-emerald-500' : 'text-amber-500'
                 }`}
               >
@@ -206,7 +206,7 @@ export default function ShareSolutionModal({
             />
 
             {!isExplanationValid && (
-              <p className="flex items-center gap-1.5 text-[11px] text-amber-500">
+              <p className="flex items-center gap-1.5 text-xs text-amber-500">
                 <AlertCircle size={12} className="shrink-0" />
                 <span>
                   Please write at least {MIN_EXPLANATION_LENGTH - explanationLength} more characters
@@ -219,7 +219,7 @@ export default function ShareSolutionModal({
           {/* Complexities & Language Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-bold text-primary">Language</label>
+              <label className="font-medium text-primary">Language</label>
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
@@ -236,7 +236,7 @@ export default function ShareSolutionModal({
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-primary">Time Complexity</label>
+              <label className="font-medium text-primary">Time Complexity</label>
               <input
                 type="text"
                 value={timeComplexity}
@@ -251,7 +251,7 @@ export default function ShareSolutionModal({
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-primary">Space Complexity</label>
+              <label className="font-medium text-primary">Space Complexity</label>
               <input
                 type="text"
                 value={spaceComplexity}
@@ -268,16 +268,16 @@ export default function ShareSolutionModal({
 
           {/* Tags */}
           <div className="space-y-1">
-            <label className="font-bold text-primary flex items-center justify-between">
+            <label className="font-medium text-primary flex items-center justify-between">
               <span>Tags (comma separated)</span>
-              <span className="text-[10px] text-muted font-normal">e.g. Hash Table, Two Pointers, Beginner</span>
+              <span className="text-xs text-muted font-normal">e.g. Hash Table, Two Pointers, Beginner</span>
             </label>
             <input
               type="text"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="Hash Table, Optimal, Clean Code"
-              className="w-full rounded-xl border px-3.5 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
+              className="w-full rounded-xl border px-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
               style={{
                 backgroundColor: 'var(--ca-surface-muted)',
                 borderColor: 'var(--ca-border)',
@@ -287,9 +287,9 @@ export default function ShareSolutionModal({
 
           {/* Code Body */}
           <div className="space-y-1">
-            <label className="font-bold text-primary flex items-center justify-between">
+            <label className="font-medium text-primary flex items-center justify-between">
               <span>Solution Code *</span>
-              <span className="text-[10px] text-muted font-normal">Pre-filled with your workspace code</span>
+              <span className="text-xs text-muted font-normal">Pre-filled with your workspace code</span>
             </label>
             <textarea
               required
@@ -309,7 +309,7 @@ export default function ShareSolutionModal({
             className="flex items-center justify-between pt-3 border-t"
             style={{ borderColor: 'var(--ca-border)' }}
           >
-            <span className="text-[11px] text-muted">
+            <span className="text-xs text-muted">
               {isFormValid ? (
                 <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
                   <CheckCircle2 size={13} />

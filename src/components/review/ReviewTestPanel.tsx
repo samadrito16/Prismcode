@@ -101,7 +101,7 @@ export default function ReviewTestPanel({
 
       {/* Status Summary Banner */}
       {runError && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-400 space-y-1">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-400 space-y-1">
           <div className="font-medium flex items-center gap-1.5">
             <AlertTriangle size={14} strokeWidth={1.5} />
             <span>Execution Error</span>
@@ -161,7 +161,7 @@ export default function ReviewTestPanel({
           return (
             <div
               key={tc.id}
-              className="rounded-xl border p-3.5 text-xs space-y-2 transition-colors"
+              className="rounded-xl border p-4 text-xs space-y-2 transition-colors"
               style={{
                 borderColor:
                   status === 'passed'

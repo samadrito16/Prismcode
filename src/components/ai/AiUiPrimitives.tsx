@@ -1,0 +1,118 @@
+import type { ReactNode } from 'react';
+import { LoaderCircle, ShieldCheck, X } from 'lucide-react';
+
+export function AiHeaderIcon({
+  children,
+  active = false,
+}: {
+  children: ReactNode;
+  active?: boolean;
+}) {
+  return (
+    <span
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-secondary"
+      style={{
+        borderColor: 'var(--ca-border)',
+        background: 'var(--ca-surface)',
+      }}
+    >
+      {children}
+      {active && (
+        <span
+          className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[var(--ca-surface)]"
+          aria-hidden="true"
+        />
+      )}
+    </span>
+  );
+}
+
+export function AiCloseButton({
+  onClick,
+  label,
+  children,
+}: {
+  onClick: () => void;
+  label: string;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="apple-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-secondary transition-colors hover:bg-[var(--ca-surface-muted)] hover:text-primary"
+      style={{
+        borderColor: 'var(--ca-border)',
+        background: 'var(--ca-surface-muted)',
+      }}
+    >
+      {children ?? <X size={16} strokeWidth={1.5} />}
+    </button>
+  );
+}
+
+export function AiCreditsPill({
+  remaining,
+  limit,
+  label,
+}: {
+  remaining?: number;
+  limit?: number;
+  label?: string;
+}) {
+  const text =
+    label ??
+    (remaining !== undefined && limit !== undefined
+      ? `${remaining} / ${limit} credits`
+      : remaining !== undefined
+      ? `${remaining} credits`
+      : '');
+  if (!text) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium text-secondary tabular-nums"
+      style={{
+        borderColor: 'var(--ca-border)',
+        background: 'var(--ca-surface-muted)',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+export function AiThinkingIndicator({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium text-secondary"
+      style={{
+        borderColor: 'var(--ca-border)',
+        background: 'var(--ca-surface-muted)',
+      }}
+    >
+      <LoaderCircle size={14} strokeWidth={1.5} className="shrink-0 animate-spin text-primary" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function AiStreamingBadge() {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted" role="status">
+      <LoaderCircle size={12} strokeWidth={1.5} className="animate-spin" aria-hidden="true" />
+      <span>Generating…</span>
+    </span>
+  );
+}
+
+export function AiMaskedNotice() {
+  return (
+    <p className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ca-surface-muted)] px-2 py-1 text-xs text-muted">
+      <ShieldCheck size={14} strokeWidth={1.5} className="shrink-0" />
+      <span>Sensitive data was masked before sending</span>
+    </p>
+  );
+}

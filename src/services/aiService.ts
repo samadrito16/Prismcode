@@ -21,6 +21,31 @@ export function requestInlineCompletion(payload: InlineCompletionRequest, signal
   });
 }
 
+export interface TopicSuggestionItem {
+  id: string;
+  label: string;
+  category: 'Concept' | 'Problem' | 'Path' | 'Feature';
+  prompt: string;
+}
+
+export interface TopicSuggestResponse {
+  onTopic: boolean;
+  suggestions: TopicSuggestionItem[];
+  cached: boolean;
+}
+
+export function requestTopicSuggestions(
+  payload: { mode: 'concept' | 'site_help'; query: string },
+  signal: AbortSignal,
+) {
+  return apiRequest<TopicSuggestResponse>('/ai/suggest', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal,
+    silent: true,
+  });
+}
+
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type FeedbackRating = 'up' | 'down' | 'flag';
 export type StudioTask = 'clue' | 'hint' | 'drill' | 'benchmark' | 'patch';

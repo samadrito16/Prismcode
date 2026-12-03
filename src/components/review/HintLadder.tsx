@@ -47,7 +47,7 @@ export default function HintLadder({
           return (
             <div
               key={bug.bug_id}
-              className="rounded-xl border p-3.5 space-y-3 transition-colors"
+              className="rounded-xl border p-4 space-y-3 transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div

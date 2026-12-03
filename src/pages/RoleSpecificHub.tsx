@@ -105,7 +105,7 @@ export default function RoleSpecificHub() {
           {/* Quick Highlights Counter */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0 w-full lg:w-auto tabular-nums">
             <div
-              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
@@ -121,7 +121,7 @@ export default function RoleSpecificHub() {
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
@@ -137,7 +137,7 @@ export default function RoleSpecificHub() {
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
             >
               <div
@@ -158,7 +158,7 @@ export default function RoleSpecificHub() {
       {/* Feature Pillar Highlights */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div
-          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
+          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
@@ -176,7 +176,7 @@ export default function RoleSpecificHub() {
         </div>
 
         <div
-          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
+          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
@@ -194,7 +194,7 @@ export default function RoleSpecificHub() {
         </div>
 
         <div
-          className="rounded-xl p-5 border flex items-start gap-3.5 transition-colors hover:border-[var(--ca-border-strong)]"
+          className="rounded-xl p-5 border flex items-start gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
         >
           <div
@@ -219,7 +219,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('all')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
               selectedTrack === 'all'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -236,7 +236,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('frontend_ui')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'frontend_ui'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -254,7 +254,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('backend_api')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'backend_api'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -272,7 +272,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('sql_pipeline')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'sql_pipeline'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -293,7 +293,7 @@ export default function RoleSpecificHub() {
           <select
             value={selectedDifficulty}
             onChange={(e) => setSelectedDifficulty(e.target.value as PracticalDifficulty | 'all')}
-            className="px-3.5 py-2 text-xs font-medium rounded-lg border text-primary outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-medium rounded-lg border text-primary outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-colors cursor-pointer"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <option value="all">All Difficulties</option>
@@ -306,7 +306,7 @@ export default function RoleSpecificHub() {
             <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
-              placeholder="Search challenges or roles..."
+              placeholder="Search challenges or roles"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border text-primary placeholder:text-muted outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)] transition-colors"
@@ -391,7 +391,7 @@ export default function RoleSpecificHub() {
 
               <Link
                 to={`/role-specific/${challenge.slug}`}
-                className="btn-primary py-2 px-3.5 text-xs font-medium inline-flex items-center gap-1.5 rounded-lg"
+                className="btn-primary py-2 px-4 text-xs font-medium inline-flex items-center gap-1.5 rounded-lg"
               >
                 <span>Open Challenge</span>
                 <ArrowRight size={14} strokeWidth={1.5} />

@@ -18,6 +18,7 @@ import { useApp } from '../../context/AppContext';
 import { themePalettes, type ThemePalette } from '../../data/themes';
 import { useEditorPreferences } from '../../hooks/useEditorPreferences';
 import EditorSettingsPopover from '../EditorSettingsPopover';
+import { LanguageSelect } from '../ui/LanguageSelect';
 import { EditorLoadingSkeleton } from '../ui/LoadingSkeleton';
 import { runCode, submitCode, type ExecutionResponse } from '../../services/executionService';
 
@@ -263,19 +264,16 @@ export default function InterviewCodeRunner({
 
         <div className="flex shrink-0 items-center gap-2">
           {/* Language Selector */}
-          <label className="workspace-language-select" aria-label="Choose programming language">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${langMeta.dotClass}`} />
-            <select
-              value={currentLang}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-            >
-              {CODE_LANGUAGES.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <LanguageSelect
+            value={currentLang}
+            onChange={(nextLang) => handleLanguageChange(nextLang)}
+            options={CODE_LANGUAGES.map((lang) => ({
+              id: lang.id,
+              label: lang.label,
+              dotClass: lang.dotClass,
+              hint: `.${lang.extension}`,
+            }))}
+          />
 
           {/* Reset Code Button */}
           <button

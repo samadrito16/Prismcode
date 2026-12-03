@@ -93,7 +93,7 @@ export default function ResumeHrPrepTab() {
             <button
               type="button"
               onClick={() => setActiveSubTab('resume')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md font-medium transition-colors ${
                 activeSubTab === 'resume'
                   ? 'btn-primary'
                   : 'text-muted hover:text-primary'
@@ -105,7 +105,7 @@ export default function ResumeHrPrepTab() {
             <button
               type="button"
               onClick={() => setActiveSubTab('hr')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md font-medium transition-colors ${
                 activeSubTab === 'hr'
                   ? 'btn-primary'
                   : 'text-muted hover:text-primary'
@@ -242,7 +242,7 @@ export default function ResumeHrPrepTab() {
                   backgroundColor: selectedHrCategory === cat ? 'var(--ca-surface-muted)' : 'var(--ca-surface)',
                   borderColor: selectedHrCategory === cat ? 'var(--ca-accent, #3b82f6)' : 'var(--ca-border)',
                 }}
-                className={`rounded-lg border px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-lg border px-4 py-1.5 font-medium whitespace-nowrap transition-colors ${
                   selectedHrCategory === cat ? 'text-primary' : 'text-muted hover:text-primary'
                 }`}
               >
@@ -310,7 +310,7 @@ export default function ResumeHrPrepTab() {
                     >
                       {/* Recruiter Psychology Box */}
                       <div
-                        className="rounded-xl border p-3.5 space-y-1"
+                        className="rounded-xl border p-4 space-y-1"
                         style={{
                           borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, var(--ca-border))',
                           backgroundColor: 'var(--ca-surface)',

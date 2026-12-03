@@ -321,7 +321,7 @@ export default function Problems() {
           <input
             value={filters.search}
             onChange={(event) => updateFilter('search', event.target.value)}
-            placeholder="Search title, topics, description, constraints, or notes..."
+            placeholder="Search problems, topics, or notes"
             aria-label="Search problems by title, topics, description, constraints, or notes"
           />
           {filters.search && (
@@ -376,7 +376,7 @@ export default function Problems() {
       </div>
 
       {/* Quick filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: 'var(--ca-border)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--ca-border)' }}>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick problem filters">
           {([
             ['all', `All (${problems.length})`],
@@ -438,7 +438,7 @@ export default function Problems() {
 
       {/* Expandable Collections Drawer - Hidden by default */}
       {collectionsOpen && (
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3.5 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
           <button
             type="button"
             onClick={() => updateFilter('collectionId', 'all')}
@@ -480,7 +480,7 @@ export default function Problems() {
                 autoFocus
                 value={newCollectionName}
                 onChange={(event) => setNewCollectionName(event.target.value)}
-                placeholder="Collection name..."
+                placeholder="Collection name"
                 aria-label="New collection name"
                 className="collection-create-input h-7 w-40"
               />
@@ -655,7 +655,7 @@ export default function Problems() {
             </div>
 
             {noteOpen && (
-              <div className="border-t px-4 py-3.5 sm:px-6" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
+              <div className="border-t px-4 py-4 sm:px-6" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
                 <ProblemNotesPanel
                   problemId={problem.id}
                   problemTitle={problem.title}
@@ -671,7 +671,7 @@ export default function Problems() {
       }) : problemsStatus === 'ready' && (
         <div className="px-6 py-16 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"><Search size={20}/></div>
-          <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+          <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">
             {problems.length ? 'No problems match your filters' : 'No practice problems are available yet'}
           </p>
           <p className="mt-1 text-xs text-slate-400">

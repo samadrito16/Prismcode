@@ -375,7 +375,7 @@ export default function Admin() {
         >
           <Download size={14}/> Export JSON ({problems.length})
         </button>
-        <div className="flex items-center gap-2 rounded-xl border px-3.5 py-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+        <div className="flex items-center gap-2 rounded-xl border px-4 py-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
           <ShieldCheck size={17} className="themed-link"/>
           <div>
             <p className="text-xs font-medium text-muted">Backend API</p>
@@ -431,7 +431,7 @@ export default function Admin() {
         >
           <CheckCircle2 size={15} className="mt-0.5 shrink-0"/>
           <span className="min-w-0 flex-1">{banner.text}</span>
-          <button type="button" className="shrink-0 font-bold" onClick={() => setBanner(null)}>Dismiss</button>
+          <button type="button" className="shrink-0 font-medium" onClick={() => setBanner(null)}>Dismiss</button>
         </div>
       )
     )}
@@ -449,7 +449,7 @@ export default function Admin() {
             <h3 className="section-title">
               {editingId ? `Edit question · ${editingId}` : 'Create a question'}
             </h3>
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               {editingId
                 ? 'Editing an existing local question. Save drafts here and review catalog changes in the repository.'
                 : 'Author a complete problem with examples, constraints, and live workspace preview.'}
@@ -459,7 +459,7 @@ export default function Admin() {
 
         <div className="flex flex-wrap items-center gap-2">
           {editingId && (
-            <button type="button" onClick={startNewQuestion} className="btn-secondary py-1.5 text-[11px]">
+            <button type="button" onClick={startNewQuestion} className="btn-secondary py-1.5 text-xs">
               <X size={13}/> Cancel edit
             </button>
           )}
@@ -491,7 +491,7 @@ export default function Admin() {
             {(validation.duplicateIdMatch || validation.duplicateTitleMatch) && (
               <div className="space-y-2">
                 {validation.duplicateIdMatch && (
-                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[11px] text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
                     <AlertCircle size={14} className="mt-0.5 shrink-0"/>
                     <span>
                       <strong>Duplicate ID:</strong> <code className="font-mono">{validation.normalized.id}</code> is already used by “{validation.duplicateIdMatch.title}”. Pick a unique ID before saving.
@@ -499,7 +499,7 @@ export default function Admin() {
                   </div>
                 )}
                 {validation.duplicateTitleMatch && (
-                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     <AlertTriangle size={14} className="mt-0.5 shrink-0"/>
                     <span>
                       <strong>Duplicate title warning:</strong> “{validation.duplicateTitleMatch.title}” (ID: <code className="font-mono">{validation.duplicateTitleMatch.id}</code>) already exists in your local bank.
@@ -511,9 +511,9 @@ export default function Admin() {
 
             {/* Validation errors summary */}
             {showValidationErrors && validation.errors.length > 0 && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200" role="alert">
-                <p className="font-bold">Please fix the following before saving:</p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px]">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200" role="alert">
+                <p className="font-medium">Please fix the following before saving:</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs">
                   {validation.errors.map((err) => <li key={err}>{err}</li>)}
                 </ul>
               </div>
@@ -570,12 +570,12 @@ export default function Admin() {
                 value={draft.description}
                 onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
                 className="form-input min-h-[110px] resize-y"
-                placeholder="Write a clear problem description, input format, and expected behavior..."
+                placeholder="Problem description, input format, and expected behavior"
               />
             </label>
 
             {/* Repeatable Examples */}
-            <div className="space-y-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
+            <div className="space-y-2.5 rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium text-primary">Examples *</p>
@@ -630,7 +630,7 @@ export default function Admin() {
                         type="text"
                         value={example.explanation}
                         onChange={(event) => updateExampleRow(index, 'explanation', event.target.value)}
-                        placeholder="Explain why the output follows from the input..."
+                        placeholder="Why the output follows from the input"
                         className="form-input mt-1 py-2 text-xs"
                       />
                     </label>
@@ -640,7 +640,7 @@ export default function Admin() {
             </div>
 
             {/* Repeatable Constraints */}
-            <div className="space-y-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
+            <div className="space-y-2.5 rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium text-primary">Constraints</p>
@@ -696,10 +696,10 @@ export default function Admin() {
         {editorView !== 'form' && (
           <div className="min-w-0">
             <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                 <Eye size={14} className="themed-link"/> Live workspace preview
               </span>
-              <span className="text-[10px] text-muted">Matches Workspace Description pane</span>
+              <span className="text-xs text-muted">Matches Workspace Description pane</span>
             </div>
             <AdminWorkspacePreview problem={previewProblem}/>
           </div>
@@ -714,7 +714,7 @@ export default function Admin() {
           <div className="themed-icon themed-icon-primary h-10 w-10 rounded-xl"><UploadCloud size={19}/></div>
           <div>
             <h3 className="section-title">Import & export local question bank</h3>
-            <p className="mt-0.5 text-[11px] text-muted">Upload JSON, JSONL, or NDJSON with per-row validation, or export your current local bank as JSON.</p>
+            <p className="mt-0.5 text-xs text-muted">Upload JSON, JSONL, or NDJSON with per-row validation, or export your current local bank as JSON.</p>
           </div>
         </div>
         <button
@@ -821,7 +821,7 @@ export default function Admin() {
           <input
             value={inventoryQuery}
             onChange={(event) => setInventoryQuery(event.target.value)}
-            placeholder="Filter by title, ID, topic..."
+            placeholder="Filter by title, ID, or topic"
             aria-label="Filter local question bank"
           />
         </div>
@@ -834,7 +834,7 @@ export default function Admin() {
             return (
               <div
                 key={problem.id}
-                className={`flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors ${isEditing ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'}`}
+                className={`flex flex-wrap items-center gap-3 px-5 py-4 transition-colors ${isEditing ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'}`}
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
                   <BookOpen size={15}/>
@@ -888,10 +888,10 @@ export default function Admin() {
         </div>
       ) : (
         <div className="px-6 py-12 text-center">
-          <p className="text-xs font-bold text-primary">
+          <p className="text-xs font-medium text-primary">
             {problems.length === 0 ? 'Your local question bank is empty' : 'No local questions match your filter'}
           </p>
-          <p className="mt-1 text-[11px] text-muted">
+          <p className="mt-1 text-xs text-muted">
             {problems.length === 0
               ? 'Create a question above or import a JSON/JSONL file to populate your local demo library.'
               : 'Clear the filter to see all local questions.'}
@@ -900,7 +900,7 @@ export default function Admin() {
       )}
     </section>
 
-    <p className="text-center text-[10px] text-muted">
+    <p className="text-center text-xs text-muted">
       Administrative actions are secured with role authorization, server-side Zod validation, JSON database persistence, and audit logging.
     </p>
 
@@ -934,10 +934,10 @@ export default function Admin() {
         }}
       >
         <div className="problem-preview-drawer">
-          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="flex items-center justify-between border-b px-5 py-3" style={{ borderColor: 'var(--ca-border)' }}>
             <div>
-              <p className="text-xs font-bold text-primary">Workspace preview</p>
-              <p className="text-[10px] text-muted">How “{previewModalProblem.title}” appears to learners</p>
+              <p className="text-xs font-medium text-primary">Workspace preview</p>
+              <p className="text-xs text-muted">How “{previewModalProblem.title}” appears to learners</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -947,7 +947,7 @@ export default function Admin() {
                   setPreviewModalProblem(null);
                   startEditQuestion(target);
                 }}
-                className="btn-secondary py-1.5 text-[11px]"
+                className="btn-secondary py-1.5 text-xs"
               >
                 <Pencil size={12}/> Edit
               </button>
@@ -980,7 +980,7 @@ export default function Admin() {
         }}
       >
         <div className="problem-preview-drawer max-w-3xl">
-          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="flex items-center justify-between border-b px-5 py-3" style={{ borderColor: 'var(--ca-border)' }}>
             <div className="flex items-center gap-2">
               <div className="themed-icon themed-icon-primary h-8 w-8 rounded-lg">
                 <History size={16} />
@@ -1021,7 +1021,7 @@ export default function Admin() {
                   return (
                     <div
                       key={log.id}
-                      className="rounded-xl border p-3.5 text-xs transition-colors"
+                      className="rounded-xl border p-4 text-xs transition-colors"
                       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">

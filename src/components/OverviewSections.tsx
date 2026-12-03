@@ -433,7 +433,7 @@ export function ContinueWhereYouLeftOff() {
               </div>
             </div>
 
-            <div className="mt-5 pt-3.5 border-t flex items-center justify-between" style={{ borderColor: 'var(--ca-border)' }}>
+            <div className="mt-5 pt-3 border-t flex items-center justify-between" style={{ borderColor: 'var(--ca-border)' }}>
               <span className="text-xs text-muted">
                 Outcome:{' '}
                 <span

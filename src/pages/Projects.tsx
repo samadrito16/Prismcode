@@ -5,7 +5,7 @@ export default function Projects() {
   return (
     <div className="relative min-h-[75vh] w-full max-w-5xl mx-auto px-4 sm:px-6 py-12 flex flex-col justify-center items-center space-y-10 animate-in fade-in duration-300">
       <div className="text-center space-y-4 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
           <Clock size={13} />
           <span>In development</span>
         </div>

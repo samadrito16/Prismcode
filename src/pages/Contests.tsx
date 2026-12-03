@@ -522,7 +522,7 @@ export default function Contests() {
                         <button
                           type="button"
                           onClick={(e) => handleEnterContest(e, contest.id)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-4 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors"
                         >
                           {isPast ? 'Scoreboard & Review' : isLive ? 'Enter Arena' : 'Enter Contest'}
                         </button>
@@ -698,7 +698,7 @@ export default function Contests() {
                               </div>
                             </div>
 
-                            <div className="mt-5 flex items-end justify-between border-t pt-3.5" style={{ borderColor: 'var(--ca-border)' }}>
+                            <div className="mt-5 flex items-end justify-between border-t pt-3" style={{ borderColor: 'var(--ca-border)' }}>
                               <div className="space-y-0.5">
                                 <span className="text-xs font-medium text-muted">Campus solved</span>
                                 <p className="text-xs font-medium text-primary tabular-nums">
@@ -747,7 +747,7 @@ export default function Contests() {
                               setSelectedCollege(college.collegeName);
                               setArenaSubTab('college-students');
                             }}
-                            className="cursor-pointer group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
+                            className="cursor-pointer group flex items-center justify-between px-5 py-3 hover:bg-slate-500/[0.03] transition-colors"
                           >
                             <div className="flex items-center gap-6 min-w-0">
                               <span className="w-8 font-mono text-xs font-medium text-muted tabular-nums">
@@ -877,7 +877,7 @@ export default function Contests() {
                       return (
                         <div
                           key={person.handle}
-                          className="group flex items-center justify-between px-5 py-3.5 hover:bg-slate-500/[0.03] transition-colors"
+                          className="group flex items-center justify-between px-5 py-3 hover:bg-slate-500/[0.03] transition-colors"
                         >
                           <div className="flex items-center gap-6 min-w-0">
                             <span className="w-8 font-mono text-xs font-medium text-muted tabular-nums flex items-center gap-1">
@@ -937,7 +937,7 @@ export default function Contests() {
           {arenaSubTab === 'campus-clash' && (
             <div className="relative min-h-[50vh] w-full max-w-4xl mx-auto px-4 py-8 flex flex-col justify-center items-center space-y-8 animate-in fade-in duration-300">
               <div className="text-center space-y-3 max-w-xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   <Clock size={13} />
                   <span>Coming Soon · In Active Development</span>
                 </div>
@@ -987,7 +987,7 @@ export default function Contests() {
                       required
                       value={clashEmail}
                       onChange={(e) => setClashEmail(e.target.value)}
-                      placeholder="Enter your college email for early access..."
+                      placeholder="College email for early access"
                       className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
                       style={{
                         backgroundColor: 'var(--ca-surface-muted)',
@@ -1029,7 +1029,7 @@ export default function Contests() {
           {arenaSubTab === 'study-groups' && (
             <div className="relative min-h-[50vh] w-full max-w-4xl mx-auto px-4 py-8 flex flex-col justify-center items-center space-y-8 animate-in fade-in duration-300">
               <div className="text-center space-y-3 max-w-xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   <Clock size={13} />
                   <span>Coming Soon · In Active Development</span>
                 </div>
@@ -1079,7 +1079,7 @@ export default function Contests() {
                       required
                       value={groupEmail}
                       onChange={(e) => setGroupEmail(e.target.value)}
-                      placeholder="Enter your email for early group access..."
+                      placeholder="Email for early group access"
                       className="w-full px-4 py-2.5 rounded-xl border text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
                       style={{
                         backgroundColor: 'var(--ca-surface-muted)',

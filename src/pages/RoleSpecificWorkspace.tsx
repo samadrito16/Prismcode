@@ -275,7 +275,7 @@ export default function RoleSpecificWorkspace() {
             type="button"
             onClick={handleRunTests}
             disabled={isRunningTests}
-            className={`px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-4 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors ${
               allTestsPassed
                 ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
                 : 'btn-primary'
@@ -393,7 +393,7 @@ export default function RoleSpecificWorkspace() {
                     key={file.name}
                     type="button"
                     onClick={() => setActiveFileName(file.name)}
-                    className={`relative px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium flex items-center gap-2 transition-colors ${
+                    className={`relative px-4 py-1.5 rounded-lg text-xs font-mono font-medium flex items-center gap-2 transition-colors ${
                       activeFileName === file.name
                         ? 'border'
                         : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
@@ -793,14 +793,14 @@ export default function RoleSpecificWorkspace() {
                       <h5 className="font-medium text-xs text-primary">Canonical Solution</h5>
                       {challenge.solutionFiles.map((sf) => (
                         <div key={sf.name} className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--ca-border)' }}>
-                          <div className="px-3.5 py-1.5 border-b font-mono text-xs font-medium text-primary flex items-center justify-between" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
+                          <div className="px-4 py-1.5 border-b font-mono text-xs font-medium text-primary flex items-center justify-between" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                             <span className="flex items-center gap-1.5">
                               <FileCode size={14} strokeWidth={1.5} className="text-primary" />
                               {sf.name}
                             </span>
                             <span className="text-xs text-muted">{sf.language}</span>
                           </div>
-                          <pre className="p-3.5 font-mono text-xs overflow-x-auto m-0" style={{ background: 'var(--ca-surface-muted)', color: 'var(--ca-text)' }}>
+                          <pre className="p-4 font-mono text-xs overflow-x-auto m-0" style={{ background: 'var(--ca-surface-muted)', color: 'var(--ca-text)' }}>
                             <code>{sf.content}</code>
                           </pre>
                         </div>

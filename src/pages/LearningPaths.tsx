@@ -197,7 +197,7 @@ export default function LearningPaths() {
             <article key={item.path.id} className="panel-card overflow-hidden">
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <span className="track-icon font-mono text-xs font-medium tabular-nums">
                       {String(item.path.order).padStart(2, '0')}
                     </span>
@@ -330,7 +330,7 @@ function ModuleCard({
       </div>
 
       {problems.length > 0 ? (
-        <div className="mt-3.5 space-y-2 border-t pt-3" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: 'var(--ca-border)' }}>
           {problems.map((problem) => {
             const solved = solvedIds.includes(problem.id);
             return (

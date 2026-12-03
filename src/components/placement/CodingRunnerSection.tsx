@@ -16,6 +16,7 @@ import {
 import { CodingPlacementQuestion, CodingSubmissionResult } from '../../types/placement';
 import { submitCode } from '../../services/executionService';
 import { useApp } from '../../context/AppContext';
+import { LanguageSelect } from '../ui/LanguageSelect';
 
 interface CodingRunnerSectionProps {
   assessmentId: string;
@@ -259,22 +260,15 @@ export default function CodingRunnerSection({
           >
             <div className="flex items-center gap-2">
               <FileCode size={14} className="text-muted" />
-              <select
+              <LanguageSelect
+                align="start"
                 value={language}
-                onChange={(e) => handleLanguageChange(e.target.value)}
-                className="rounded-lg border px-2.5 py-1 text-xs font-semibold focus:outline-hidden"
-                style={{
-                  borderColor: 'var(--ca-border)',
-                  backgroundColor: 'var(--ca-surface)',
-                  color: 'var(--ca-text)',
-                }}
-              >
-                {SUPPORTED_LANGUAGES.map((lang) => (
-                  <option key={lang.id} value={lang.id}>
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(nextLang) => handleLanguageChange(nextLang)}
+                options={SUPPORTED_LANGUAGES.map((lang) => ({
+                  id: lang.id,
+                  label: lang.label,
+                }))}
+              />
             </div>
 
             <button
@@ -405,7 +399,7 @@ export default function CodingRunnerSection({
             type="button"
             disabled={isFirst}
             onClick={onPrev}
-            className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-2 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg border px-4 py-2 text-xs font-medium text-muted hover:text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors"
             style={{
               borderColor: 'var(--ca-border)',
               backgroundColor: 'var(--ca-surface)',

@@ -1,8 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Mic, MicOff, Minus, Monitor, MonitorOff, PhoneOff, Send, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Mic,
+  MicOff,
+  Minus,
+  Monitor,
+  MonitorOff,
+  PhoneOff,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import { useAuth } from '../../context/AuthContext';
+import { useSwipeSheet } from '../../hooks/useSwipeSheet';
+import { AiCloseButton, AiCreditsPill, AiHeaderIcon } from './AiUiPrimitives';
 
 export function LiveCoachPanel() {
   const { liveCoach } = useAi();
@@ -23,6 +36,13 @@ function LiveDialog() {
   const seconds = live.expiresAt ? Math.max(0, Math.ceil((live.expiresAt - now) / 1000)) : undefined;
   const credits = live.billing?.creditsRemaining ?? status?.credits.remaining;
   const time = seconds === undefined ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  function dismiss() {
+    if (connecting) live.stop();
+    live.collapse();
+  }
+
+  const { dragHandlers, sheetStyle } = useSwipeSheet(dismiss);
 
   useEffect(() => {
     const target = dialog.current;
@@ -51,11 +71,6 @@ function LiveDialog() {
     lastCaption.current?.scrollIntoView({ block: 'nearest' });
   }, [live.captions]);
 
-  function dismiss() {
-    if (connecting) live.stop();
-    live.collapse();
-  }
-
   function submit(event: FormEvent) {
     event.preventDefault();
     const question = text.trim();
@@ -63,83 +78,311 @@ function LiveDialog() {
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="live-coach-title"
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[32rem] border-l border-[var(--ca-border)] bg-[var(--ca-surface)] p-0 text-primary shadow-xl backdrop:bg-black/55"
-      onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <dialog
+      ref={dialog}
+      aria-labelledby="live-coach-title"
+      data-swipe-sheet="true"
+      style={sheetStyle}
+      className="apple-sheet-dialog apple-glass-sheet apple-sheet-enter fixed inset-y-3 right-3 z-[60] m-0 ml-auto h-[calc(100dvh-24px)] max-h-none w-[calc(100vw-24px)] max-w-[29rem] overflow-hidden rounded-2xl p-0 text-primary"
+      onCancel={event => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) dismiss();
+      }}
+    >
       <div className="flex h-full flex-col">
-        <header className="space-y-3 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5">
+        <header
+          {...dragHandlers}
+          className="apple-sheet-chrome sticky top-0 z-10 cursor-grab active:cursor-grabbing space-y-3 border-b border-[var(--ca-border)] px-5 py-4 touch-pan-y select-none"
+        >
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ca-surface)]"><Mic size={18} /></span>
-              <div><h2 id="live-coach-title" className="font-medium">{live.debrief ? 'Live Debrief' : 'Live Coach'}</h2><p className="text-xs text-muted">{ready ? 'Live session' : connecting ? 'Connecting' : 'Voice and screen assistance'}</p></div>
+            <div className="flex min-w-0 items-center gap-3">
+              <AiHeaderIcon active={ready}>
+                <Mic size={17} strokeWidth={1.6} className={connecting ? 'animate-pulse' : ''} />
+              </AiHeaderIcon>
+              <div className="min-w-0">
+                <h2 id="live-coach-title" className="truncate text-sm font-semibold tracking-tight text-primary">
+                  {live.debrief ? 'Live Debrief' : 'Live Coach'}
+                </h2>
+                <p className="truncate text-xs text-muted">
+                  {ready
+                    ? `Live session${time ? ` · ${time} left` : ''}`
+                    : connecting
+                    ? 'Connecting audio session…'
+                    : 'Voice and screen assistance'}
+                </p>
+              </div>
             </div>
-            <button type="button" className="btn-secondary" onClick={dismiss} aria-label={ready ? 'Minimize Live Coach' : 'Close Live Coach'}>
-              {ready ? <Minus size={16} /> : <X size={16} />}
-            </button>
+            <AiCloseButton
+              onClick={dismiss}
+              label={ready ? 'Minimize Live Coach' : 'Close Live Coach'}
+            >
+              {ready ? <Minus size={15} strokeWidth={1.75} /> : <X size={15} strokeWidth={1.75} />}
+            </AiCloseButton>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            <span>{live.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}</span>
-            {credits !== undefined && <span>{credits} credits left</span>}
-            {time && <span aria-label="Session time remaining">{time} left</span>}
-            <Link className="themed-link underline" to="/settings" onClick={dismiss}>{live.voice} voice</Link>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+            <span
+              className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-medium"
+              style={{
+                borderColor: 'var(--ca-border)',
+                background: 'color-mix(in srgb, var(--ca-surface-muted) 80%, transparent)',
+              }}
+            >
+              {live.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}
+            </span>
+            {credits !== undefined && <AiCreditsPill label={`${credits} credits left`} />}
+            <Link
+              className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
+              style={{ borderColor: 'var(--ca-border)' }}
+              to="/settings"
+              onClick={dismiss}
+            >
+              <span>{live.voice} voice</span>
+              <ArrowUpRight size={11} strokeWidth={1.75} className="text-muted" />
+            </Link>
           </div>
         </header>
-        {live.message && <p role="status" className="border-b border-[var(--ca-border)] p-4 text-sm text-muted">{live.message}</p>}
-        {ready ? <>
-          {live.screen && <div className="flex items-center gap-3 border-b border-[var(--ca-border)] p-3 text-xs text-muted">
-            <video ref={preview} muted playsInline autoPlay className="max-h-20 w-32 rounded border border-[var(--ca-border)] object-contain" />
-            {live.billing?.currentRatePerMin === 2 ? 'Sharing your selected screen' : 'Starting screen sharing…'}
-          </div>}
-          <div className="flex-1 space-y-3 overflow-auto p-4 text-sm" role="log" aria-live="polite">
-            {live.captions.length === 0 && <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-5"><p className="font-medium text-primary">Ready when you are</p><p className="mt-1 text-muted">Ask a question out loud or type below.</p></div>}
-            {live.captions.map((caption, index) => <article key={`${caption.timestamp}-${index}`}
-              className="space-y-2 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4">
-              <div className="flex justify-between gap-2 text-xs text-muted">
-                <span>{caption.role === 'user' ? 'You' : 'PrismCode AI'}</span>
-                <time dateTime={new Date(caption.timestamp).toISOString()}>
-                  {new Date(caption.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                </time>
-              </div>
-              <p className="whitespace-pre-wrap break-words">{caption.text}</p>
-            </article>)}
-            <div ref={lastCaption} />
+
+        {live.message && (
+          <div
+            role="status"
+            className="flex items-center gap-2 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/70 px-5 py-2.5 text-xs text-secondary"
+          >
+            <ShieldAlert size={14} className="shrink-0 text-muted" />
+            <span>{live.message}</span>
           </div>
-          <div className="space-y-3 border-t border-[var(--ca-border)] bg-[var(--ca-surface)] p-5">
-            <form onSubmit={submit} className="flex gap-2">
-              <input value={text} onChange={event => setText(event.target.value)} maxLength={4096} aria-label="Your question"
-                className="min-w-0 flex-1 rounded border border-[var(--ca-border)] bg-[var(--ca-canvas)] px-2 text-sm" placeholder="Type a follow-up" />
-              <button type="submit" className="btn-primary" disabled={!text.trim()} aria-label="Send question"><Send size={15} /></button>
-            </form>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary text-xs" onClick={live.toggleMute}>
-                {live.muted ? <MicOff size={15} /> : <Mic size={15} />} {live.muted ? 'Unmute' : 'Mute'}
-              </button>
-              <span aria-hidden="true" title="Microphone level" className="my-auto h-2 w-2 rounded-full bg-current text-muted"
-                style={{ opacity: live.muted ? 0.2 : Math.min(1, 0.25 + live.micLevel * 9) }} />
-              <button type="button" className="btn-secondary text-xs" onClick={() => void live.toggleScreen()} disabled={live.screenPending}>
-                {live.screen ? <MonitorOff size={15} /> : <Monitor size={15} />} {live.screen ? 'Stop sharing' : 'Share screen'}
-              </button>
-              <button type="button" className="btn-secondary ml-auto text-xs" onClick={() => { setText(''); live.stop(); }}>
-                <PhoneOff size={15} /> End Live
-              </button>
+        )}
+
+        {ready ? (
+          <>
+            {live.screen && (
+              <div className="flex items-center gap-3 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/40 px-5 py-3 text-xs text-secondary">
+                <video
+                  ref={preview}
+                  muted
+                  playsInline
+                  autoPlay
+                  className="max-h-16 w-28 rounded-lg border border-[var(--ca-border)] bg-black/80 object-contain shadow-xs"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-primary">
+                    {live.billing?.currentRatePerMin === 2 ? 'Screen sharing active' : 'Starting screen sharing…'}
+                  </p>
+                  <p className="text-xs text-muted">2 credits/min while screen is shared</p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4 text-sm" role="log" aria-live="polite">
+              {live.captions.length === 0 && (
+                <div
+                  className="rounded-2xl border p-5"
+                  style={{
+                    borderColor: 'var(--ca-border)',
+                    background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
+                  }}
+                >
+                  <p className="text-sm font-semibold tracking-tight text-primary">Ready when you are</p>
+                  <p className="mt-1 text-xs leading-relaxed text-secondary">
+                    Speak naturally into your microphone or type a follow-up question below.
+                  </p>
+                </div>
+              )}
+
+              {live.captions.map((caption, index) => {
+                const isUser = caption.role === 'user';
+                return (
+                  <article
+                    key={`${caption.timestamp}-${index}`}
+                    className={
+                      isUser
+                        ? 'ai-user-bubble ml-8 rounded-2xl rounded-br-md px-3 py-2.5 text-xs leading-relaxed shadow-xs'
+                        : 'mr-4 space-y-1.5 rounded-2xl rounded-tl-md border p-4 text-xs leading-relaxed shadow-xs'
+                    }
+                    style={
+                      isUser
+                        ? undefined
+                        : {
+                            borderColor: 'var(--ca-border)',
+                            background: 'color-mix(in srgb, var(--ca-surface-muted) 55%, var(--ca-surface))',
+                          }
+                    }
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs opacity-75">
+                      <span className="font-semibold">{isUser ? 'You' : 'PrismCode AI'}</span>
+                      <time dateTime={new Date(caption.timestamp).toISOString()}>
+                        {new Date(caption.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      </time>
+                    </div>
+                    <p className="whitespace-pre-wrap break-words">{caption.text}</p>
+                  </article>
+                );
+              })}
+              <div ref={lastCaption} />
+            </div>
+
+            <div className="apple-sheet-chrome space-y-3 border-t border-[var(--ca-border)] px-5 py-4">
+              <form
+                onSubmit={submit}
+                className="ai-composer-box flex items-center gap-2 rounded-2xl border bg-[var(--ca-surface)] p-1.5 pl-4 shadow-xs"
+              >
+                <input
+                  value={text}
+                  onChange={event => setText(event.target.value)}
+                  maxLength={4096}
+                  aria-label="Your question"
+                  className="ai-composer-textarea min-w-0 flex-1 bg-transparent text-xs text-primary placeholder:text-muted focus:outline-none"
+                  placeholder="Type a follow-up…"
+                />
+                <button
+                  type="submit"
+                  disabled={!text.trim()}
+                  aria-label="Send question"
+                  className="apple-press inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-opacity disabled:opacity-35"
+                  style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                >
+                  <ArrowUp size={14} strokeWidth={2} />
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={`ai-action-chip ${live.muted ? 'border-rose-500/30 text-rose-500' : ''}`}
+                  onClick={live.toggleMute}
+                >
+                  {live.muted ? <MicOff size={13} /> : <Mic size={13} />}
+                  <span>{live.muted ? 'Unmute' : 'Mute'}</span>
+                  <span
+                    aria-hidden="true"
+                    title="Microphone level"
+                    className="ml-0.5 h-2 w-2 rounded-full bg-emerald-500 transition-opacity duration-75"
+                    style={{ opacity: live.muted ? 0.15 : Math.min(1, 0.25 + live.micLevel * 9) }}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  className={`ai-action-chip ${live.screen ? 'border-[var(--ca-accent-solid)]' : ''}`}
+                  onClick={() => void live.toggleScreen()}
+                  disabled={live.screenPending}
+                >
+                  {live.screen ? <MonitorOff size={13} /> : <Monitor size={13} />}
+                  <span>{live.screen ? 'Stop sharing' : 'Share screen'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="ai-action-chip ml-auto border-rose-500/30 text-rose-500 hover:bg-rose-500/10"
+                  onClick={() => {
+                    setText('');
+                    live.stop();
+                  }}
+                >
+                  <PhoneOff size={13} />
+                  <span>End Live</span>
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
+            <div
+              className="rounded-2xl border p-4 space-y-2.5 text-xs leading-relaxed"
+              style={{
+                borderColor: 'var(--ca-border)',
+                background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
+              }}
+            >
+              <p className="text-primary font-medium">Real-time voice &amp; visual coaching</p>
+              <p className="text-secondary">
+                Live Coach sends microphone audio and typed messages to Gemini. If you choose to share a screen, window, or tab, its frames are sent too.
+              </p>
+              {live.debrief && (
+                <p className="text-secondary">
+                  Starting a debrief also includes a summary of this scorecard.
+                </p>
+              )}
+              <p className="text-muted">
+                Screen sharing uses 2 credits/min. Sessions automatically disconnect after 2 minutes of inactivity.
+              </p>
+            </div>
+
+            {!live.debrief && (
+              <div
+                className="flex items-center justify-between gap-4 rounded-2xl border p-4"
+                style={{
+                  borderColor: 'var(--ca-border)',
+                  background: 'var(--ca-surface)',
+                }}
+              >
+                <label htmlFor="live-coach-share-page" className="cursor-pointer space-y-0.5">
+                  <span className="block text-xs font-medium text-primary">Share active page context</span>
+                  <span className="block text-xs text-muted">
+                    Includes your current editor code and run summary
+                  </span>
+                </label>
+                <button
+                  id="live-coach-share-page"
+                  type="button"
+                  role="switch"
+                  aria-checked={live.sharePage}
+                  disabled={connecting}
+                  onClick={() => live.setSharePage(!live.sharePage)}
+                  className="apple-switch"
+                >
+                  <span className="apple-switch-thumb" />
+                </button>
+              </div>
+            )}
+
+            <div className="pt-1">
+              {live.locked ? (
+                <p role="status" className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-4 py-2.5 text-xs text-secondary">
+                  Live Coach is disabled during proctored sessions.
+                </p>
+              ) : !user ? (
+                <Link
+                  className="apple-press inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
+                  style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                  to="/login"
+                  onClick={dismiss}
+                >
+                  Sign in to use Live Coach
+                </Link>
+              ) : unavailable ? (
+                <p role="status" className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-4 py-2.5 text-xs text-secondary">
+                  Live Coach is temporarily unavailable.
+                </p>
+              ) : credits === 0 ? (
+                <p role="status" className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-4 py-2.5 text-xs text-secondary">
+                  You need at least one credit to start.
+                </p>
+              ) : connecting ? (
+                <button
+                  type="button"
+                  className="apple-press inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-4 py-2.5 text-xs font-semibold text-primary"
+                  onClick={() => live.stop()}
+                >
+                  Cancel connection
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="apple-press inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xs transition-opacity hover:opacity-90"
+                  style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+                  onClick={() => void live.start()}
+                >
+                  <Mic size={14} strokeWidth={2} />
+                  <span>Start Live</span>
+                </button>
+              )}
             </div>
           </div>
-        </> : <div className="space-y-4 p-4 text-sm">
-          <p>Live Coach sends microphone audio and typed messages to Gemini. If you choose to share a screen, window, or tab, its images are sent too.</p>
-          {live.debrief && <p>Starting a debrief also sends a summary of this scorecard.</p>}
-          <p className="text-muted">Screen sharing costs 2 credits per minute. Live Coach disconnects after two minutes of inactivity.</p>
-          {!live.debrief && <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={live.sharePage} disabled={connecting}
-              onChange={event => live.setSharePage(event.target.checked)} />
-            Include context from the active PrismCode page, such as your current code and run summary.
-          </label>}
-          {live.locked ? <p role="status">Live Coach is disabled during proctored sessions.</p>
-            : !user ? <Link className="themed-link underline" to="/login" onClick={dismiss}>Sign in to use Live Coach</Link>
-              : unavailable ? <p role="status">Live Coach is temporarily unavailable.</p>
-                : credits === 0 ? <p role="status">You need at least one credit to start.</p>
-                  : connecting ? <button type="button" className="btn-secondary" onClick={() => live.stop()}>Cancel connection</button>
-                    : <button type="button" className="btn-primary" onClick={() => void live.start()}><Mic size={15} /> Start Live</button>}
-        </div>}
+        )}
       </div>
     </dialog>
   );

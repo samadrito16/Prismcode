@@ -134,7 +134,7 @@ export default function PrivacyPolicy() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="btn-secondary h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+                className="btn-secondary h-9 px-4 text-xs inline-flex items-center gap-1.5"
                 title="Print or save as PDF"
               >
                 <Printer size={14} />
@@ -203,7 +203,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <FileText size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">1. Introduction & Scope</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">1. Introduction & Scope</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -230,7 +230,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Database size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">2. Information We Collect</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">2. Information We Collect</h2>
               </div>
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -274,7 +274,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <CheckCircle2 size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">3. How We Use Your Information</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">3. How We Use Your Information</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>We use your information exclusively for legitimate platform purposes:</p>
@@ -284,7 +284,7 @@ export default function PrivacyPolicy() {
                   <li><strong>Authentication & Security:</strong> Validating session tokens, enforcing role-based permissions (such as admin moderation), enabling secure password resets, and sending email verification links.</li>
                   <li><strong>Sandbox Defense & Integrity:</strong> Detecting and neutralizing malicious activity, including cryptomining scripts, fork bombs, denial-of-service loops, and sandbox evasion attempts.</li>
                 </ul>
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-primary">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-primary">
                   <strong>Our Pledge:</strong> We do not sell, rent, monetize, or broker personal user data or submitted source code to advertising brokers or external data aggregators under any circumstances.
                 </div>
               </div>
@@ -298,7 +298,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Server size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">4. Third-Party Subprocessors</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">4. Third-Party Subprocessors</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -405,7 +405,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Eye size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">6. Privacy Controls & Your Rights</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">6. Privacy Controls & Your Rights</h2>
               </div>
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -414,12 +414,12 @@ export default function PrivacyPolicy() {
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                    <p className="font-bold text-primary">Profile Visibility</p>
+                  <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                    <p className="font-semibold text-primary">Profile Visibility</p>
                     <p className="mt-1 text-muted">Toggle between <strong>Public</strong> (visible on leaderboard and profile views) and <strong>Private</strong> (hidden from global search and directory).</p>
                   </div>
-                  <div className="rounded-xl border p-3.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                    <p className="font-bold text-primary">Data Masking</p>
+                  <div className="rounded-xl border p-4" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+                    <p className="font-semibold text-primary">Data Masking</p>
                     <p className="mt-1 text-muted">Selectively hide or reveal your email, affiliation, geographic location, activity heatmap, and achievement badges.</p>
                   </div>
                 </div>
@@ -443,7 +443,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Shield size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">7. Data Security Architecture</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">7. Data Security Architecture</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -466,7 +466,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Database size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">8. Data Retention & Deletion</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">8. Data Retention & Deletion</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -487,7 +487,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <UserCheck size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">9. GDPR & CCPA Compliance</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">9. GDPR & CCPA Compliance</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -507,7 +507,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <AlertTriangle size={18} className="text-amber-500" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">10. Children’s Privacy</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">10. Children’s Privacy</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -525,7 +525,7 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <FileText size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">11. Policy Updates</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">11. Policy Updates</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
@@ -543,14 +543,14 @@ export default function PrivacyPolicy() {
             >
               <div className="flex items-center gap-2.5 text-primary">
                 <Mail size={18} className="themed-link" />
-                <h2 className="font-display text-lg font-bold sm:text-xl">12. Contact & Data Protection Officer</h2>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">12. Contact & Data Protection Officer</h2>
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
                   For any privacy inquiries, data deletion requests, or security disclosures, please reach out to our team:
                 </p>
                 <div className="rounded-xl border p-4 space-y-1.5 font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <p className="font-bold text-primary">CodeArena Security & Privacy Operations</p>
+                  <p className="font-semibold text-primary">CodeArena Security & Privacy Operations</p>
                   <p>Email: <a href="mailto:privacy@codearena.com" className="themed-link">privacy@codearena.com</a></p>
                   <p>Support: <a href="mailto:support@codearena.com" className="themed-link">support@codearena.com</a></p>
                 </div>

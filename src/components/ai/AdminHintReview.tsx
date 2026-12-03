@@ -47,7 +47,7 @@ export default function AdminHintReview() {
   return <section aria-labelledby="ai-hints-title" className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 id="ai-hints-title" className="flex items-center gap-2 text-sm font-bold"><BookOpenCheck size={15} /> Generated hints</h3>
+        <h3 id="ai-hints-title" className="flex items-center gap-2 text-sm font-semibold"><BookOpenCheck size={16} strokeWidth={1.5} /> Generated hints</h3>
         <p className="mt-1 text-xs text-muted">Compare the draft with its question before approving it for learners.</p>
       </div>
       <button type="button" className="btn-secondary text-xs" onClick={queue.retry} disabled={busy}><RefreshCw size={13} /> Refresh queue</button>
@@ -94,7 +94,7 @@ export default function AdminHintReview() {
           {!ladder.data.hints.length && <p className="text-sm text-muted">No generated hints found for this problem.</p>}
           {ladder.data.hints.map(hint => <article key={hint.level} className="space-y-2 rounded-lg border border-[var(--ca-border)] p-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-bold">Level {hint.level}</h4>
+              <h4 className="text-xs font-semibold">Level {hint.level}</h4>
               <span className="text-xs text-muted">{hint.reviewedBy ? 'Approved' : 'Pending review'}</span>
             </div>
             <AiMarkdown text={hint.body} />

@@ -32,6 +32,7 @@ import { MasteryProblem } from '../../types/mastery';
 import { useApp } from '../../context/AppContext';
 import { useEditorPreferences } from '../../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
+import { LanguageSelect } from '../ui/LanguageSelect';
 import { runCode, submitCode, type ExecutionResponse } from '../../services/executionService';
 
 export interface MasteryCodeCoachContext {
@@ -268,18 +269,17 @@ export default function MasteryCodeRunner({
         >
           {/* Left: Language Selector & Reference Tabs */}
           <div className="flex items-center gap-3">
-            <select
+            <LanguageSelect
+              align="start"
               value={language}
-              onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
-              className="font-sans text-xs font-medium px-2.5 py-1.5 rounded-lg border text-primary focus:outline-hidden focus:ring-2 focus:ring-black/15 dark:focus:ring-white/15"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-            >
-              {Object.entries(LANGUAGE_LABELS).map(([key, item]) => (
-                <option key={key} value={key}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              onChange={(nextLang) => handleLanguageChange(nextLang as SupportedLanguage)}
+              options={(Object.entries(LANGUAGE_LABELS) as Array<[SupportedLanguage, { label: string }]>).map(
+                ([key, item]) => ({
+                  id: key,
+                  label: item.label,
+                })
+              )}
+            />
 
             <div className="hidden md:flex items-center gap-1 border-l pl-3" style={{ borderColor: 'var(--ca-border)' }}>
               <button
@@ -392,7 +392,7 @@ export default function MasteryCodeRunner({
               type="button"
               onClick={handleSubmitSolution}
               disabled={isExecuting}
-              className="btn-primary h-8 px-3.5 text-xs font-medium gap-1.5 disabled:opacity-50"
+              className="btn-primary h-8 px-4 text-xs font-medium gap-1.5 disabled:opacity-50"
             >
               <CheckCircle2 size={14} strokeWidth={1.5} />
               <span>Submit</span>
@@ -833,7 +833,7 @@ export default function MasteryCodeRunner({
                 {problem.optimal_solution.subgoals.map((sg, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-xl border space-y-1"
+                    className="p-4 rounded-xl border space-y-1"
                     style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                   >
                     <div className="flex items-center justify-between text-xs font-medium text-primary">
@@ -883,7 +883,7 @@ export default function MasteryCodeRunner({
               <span className="text-xs font-medium text-muted block">
                 Reference Python Solution
               </span>
-              <pre className="p-3.5 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto border border-black/10 dark:border-white/10">
+              <pre className="p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto border border-black/10 dark:border-white/10">
                 <code>{problem.optimal_solution.code}</code>
               </pre>
             </div>

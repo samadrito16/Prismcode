@@ -483,7 +483,7 @@ export default function YearPlanner() {
               {dueItems.length > 0 && (
                 <Link
                   to="/problems?filter=review_due"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition text-purple-400 hover:border-purple-500/40"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-purple-400 hover:border-purple-500/40"
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                     borderColor: 'color-mix(in srgb, var(--ca-border) 80%, #8b5cf6 20%)',
@@ -496,7 +496,7 @@ export default function YearPlanner() {
               )}
               <Link
                 to="/mastery"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-indigo-500/40"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-indigo-500/40"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                   borderColor: 'var(--ca-border)',
@@ -507,7 +507,7 @@ export default function YearPlanner() {
               </Link>
               <Link
                 to="/settings"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-amber-500/40"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-amber-500/40"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
                   borderColor: 'var(--ca-border)',
@@ -593,7 +593,7 @@ export default function YearPlanner() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {todaysMasterySet.map((problem) => {
                   const patternConf = PATTERN_CONFIG[problem.pattern];
                   const prog = getProblemProgress(problem.id);
@@ -859,7 +859,7 @@ export default function YearPlanner() {
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors text-primary hover:border-amber-500/40"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-medium border transition-colors text-primary hover:border-amber-500/40"
             style={{
               backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
@@ -888,7 +888,7 @@ export default function YearPlanner() {
           <aside className="w-full lg:w-[280px] xl:w-[320px] shrink-0 space-y-3.5">
             {/* Habits Card with Date and Main Active Habit */}
             <div
-              className="rounded-xl p-3.5 sm:p-4 border space-y-3.5"
+              className="rounded-xl p-4 sm:p-4 border space-y-3.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -1044,7 +1044,7 @@ export default function YearPlanner() {
 
             {/* Compact Perfect Weeks Counter */}
             <div
-              className="rounded-xl p-3 sm:p-3.5 border space-y-1.5"
+              className="rounded-xl p-3 sm:p-4 border space-y-1.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -1065,7 +1065,7 @@ export default function YearPlanner() {
 
             {/* Compact Quarter Goals Section */}
             <div
-              className="rounded-xl p-3 sm:p-3.5 border space-y-2.5"
+              className="rounded-xl p-3 sm:p-4 border space-y-2.5"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -1122,7 +1122,7 @@ export default function YearPlanner() {
 
             {/* Bottom-Left Habit Filter Section */}
             <div
-              className="rounded-xl p-3 sm:p-3.5 border space-y-2"
+              className="rounded-xl p-3 sm:p-4 border space-y-2"
               style={{
                 backgroundColor: 'var(--ca-surface)',
                 borderColor: 'var(--ca-border)',
@@ -2248,7 +2248,7 @@ function WeekDetailDrawer({
                 onUpdateWeekFocus(e.target.value);
               }}
               placeholder="What is this week about?"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-600 transition"
+              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-600 transition"
             />
           </div>
 
@@ -2338,7 +2338,7 @@ function WeekDetailDrawer({
                 if (e.key === 'Enter') handleAddPlanSubmit();
               }}
               placeholder="e.g. Dentist, Ship v2, Pune trip"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-500 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-500 transition-colors"
             />
 
             {/* When row */}

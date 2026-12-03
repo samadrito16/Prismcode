@@ -13,7 +13,7 @@ interface ProfileAvatarProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<ProfileAvatarProps['size']>, string> = {
-  sm: 'h-8 w-8 rounded-xl text-[11px]',
+  sm: 'h-8 w-8 rounded-xl text-xs',
   md: 'h-11 w-11 rounded-2xl text-sm',
   lg: 'h-16 w-16 rounded-2xl text-lg',
   xl: 'h-20 w-20 rounded-3xl text-xl',
@@ -41,7 +41,7 @@ export default function ProfileAvatar({
 
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden font-display font-bold text-white shadow-xs select-none ${SIZE_CLASSES[size]} ${className}`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden font-display font-semibold text-white shadow-xs select-none ${SIZE_CLASSES[size]} ${className}`}
       style={canShowImage ? undefined : { background: preset.gradient }}
       aria-label={`${displayName || 'User'} avatar`}
     >

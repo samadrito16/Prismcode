@@ -91,7 +91,7 @@ export default function CompanyCard({
 
       {/* Footer & CTA */}
       <div
-        className="mt-5 pt-3.5 border-t flex items-center justify-between"
+        className="mt-5 pt-3 border-t flex items-center justify-between"
         style={{ borderColor: 'var(--ca-border)' }}
       >
         <div>

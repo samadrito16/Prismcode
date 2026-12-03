@@ -31,7 +31,7 @@ export default function AdminAiControlCenter() {
   return <section aria-labelledby="admin-ai-title" className="panel-card space-y-5 p-4 sm:p-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 id="admin-ai-title" className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={19} className="themed-link" /> AI Control Center</h2>
+        <h2 id="admin-ai-title" className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={18} strokeWidth={1.5} className="themed-link" /> AI Control Center</h2>
         <p className="mt-1 text-xs text-muted">Monitor coaching usage and manage what learners can access.</p>
       </div>
       {(section === 'usage' || section === 'controls') && <button type="button" className="btn-secondary text-xs" onClick={retry}>
@@ -73,8 +73,8 @@ function UsageDashboard({ dashboard }: { dashboard: AiAdminDashboard }) {
     <p className="text-xs text-muted">All recorded usage · Updated <time dateTime={asOf}>{new Date(asOf).toLocaleTimeString()}</time></p>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {metrics.map(metric => <div key={metric.title} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-4 py-3">
-        <h3 className="text-xs font-semibold text-muted">{metric.title}</h3>
-        <p className="mt-1 break-words text-xl font-bold tabular-nums">{metric.value}</p>
+        <h3 className="text-xs font-medium text-muted">{metric.title}</h3>
+        <p className="mt-1 break-words text-xl font-semibold tabular-nums">{metric.value}</p>
         <p className="mt-1 text-xs text-muted">{metric.detail}</p>
       </div>)}
     </div>
@@ -146,7 +146,7 @@ function RuntimeControls({ dashboard, refresh }: { dashboard: AiAdminDashboard; 
 
   return <section aria-labelledby="ai-runtime-title" className="space-y-4">
     <div>
-      <h3 id="ai-runtime-title" className="text-sm font-bold">Runtime controls</h3>
+      <h3 id="ai-runtime-title" className="text-sm font-semibold">Runtime controls</h3>
       <p className="mt-1 text-xs text-muted">Live generation · {liveStatus}</p>
     </div>
     {notice && <p role={notice.error ? 'alert' : 'status'}

@@ -79,8 +79,8 @@ export default function ClerkSetupScreen() {
                   setPublishableKey(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="pk_test_..."
-                className="w-full rounded-xl border px-3.5 py-2.5 font-mono text-xs text-primary transition-colors focus:outline-hidden"
+                placeholder="pk_test_example"
+                className="w-full rounded-xl border px-4 py-2.5 font-mono text-xs text-primary transition-colors focus:outline-hidden"
                 style={{
                   background: 'var(--ca-surface)',
                   borderColor: error ? '#f43f5e' : 'var(--ca-border)',

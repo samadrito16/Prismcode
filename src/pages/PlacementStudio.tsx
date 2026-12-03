@@ -400,7 +400,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
           <button
             type="button"
             onClick={() => setIsSubmitModalOpen(true)}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium"
           >
             <span>Finish</span>
             <Send size={12} strokeWidth={1.5} />
