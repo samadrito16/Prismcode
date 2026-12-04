@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { LiveMediaClient } from '../lib/ai/liveMediaClient';
-import type { LiveCoachVoice } from '../types';
 
 export type LiveDebriefScope = { roundId: string } | { assessmentId: string; completionReceipt: string } | { contestId: string };
 export interface LivePageContext {
@@ -33,13 +32,14 @@ interface Caption {
   timestamp: number;
 }
 type ServerEvent =
-  | { type: 'ready'; voice: LiveCoachVoice; maxSessionSeconds: number }
+  | { type: 'ready'; voice: string; maxSessionSeconds: number; voiceFallback?: boolean }
   | ({ type: 'billing_tick' } & Billing)
   | { type: 'error'; message: string }
   | { type: 'audio'; data: string }
   | { type: 'caption'; role: Caption['role']; text: string; finished?: boolean; id?: number; replace?: boolean }
   | { type: 'speech_end'; id: number }
-  | { type: 'interrupted' | 'turn_complete' };
+  | { type: 'interaction_status'; status: 'IN_PROGRESS' | 'IDLE' }
+  | { type: 'interrupted' | 'utterance_complete' | 'turn_complete' };
 interface Connection {
   abort: AbortController;
   media: LiveMediaClient;
@@ -57,12 +57,13 @@ const pageTitles: Record<string, string> = {
   leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub', placement: 'Placement hub',
 };
 
-export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, onEnd }: {
+export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {
   route: string;
   routeLocked: boolean;
   accountLocked: boolean;
   userId?: string;
-  voice: LiveCoachVoice;
+  voice: string;
+  deeperReasoning: boolean;
   onEnd: () => void;
 }) {
   const connection = useRef<Connection>();
@@ -73,7 +74,8 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   const [phase, setPhase] = useState<'idle' | 'connecting' | 'ready'>('idle');
   const [message, setMessage] = useState('');
   const [billing, setBilling] = useState<Billing>();
-  const [currentVoice, setCurrentVoice] = useState<LiveCoachVoice>();
+  const [currentVoice, setCurrentVoice] = useState<string>();
+  const [thinking, setThinking] = useState(false);
   const [expiresAt, setExpiresAt] = useState<number>();
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [muted, setMuted] = useState(false);
@@ -101,6 +103,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     setMessage(reason);
     setBilling(undefined);
     setCurrentVoice(undefined);
+    setThinking(false);
     setExpiresAt(undefined);
     setCaptions([]);
     setPageContext(undefined);
@@ -170,7 +173,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
       const problemId = launch.route === route ? launch.problemId
         ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
       const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
-        method: 'POST', body: JSON.stringify({ voice, problemId, sharePage, debriefScope: launch.debriefScope }),
+        method: 'POST', body: JSON.stringify({ voice, deeperReasoning, problemId, sharePage, debriefScope: launch.debriefScope }),
         signal: active.abort.signal, silent: true,
       });
       if (connection.current !== active) return;
@@ -191,6 +194,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
             active.ready = true;
             setPhase('ready');
             setCurrentVoice(data.voice);
+            if (data.voiceFallback) setMessage(`Your saved voice is unavailable. This session is using ${data.voice}.`);
             setExpiresAt(Date.now() + data.maxSessionSeconds * 1000);
             break;
           case 'audio':
@@ -198,9 +202,14 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
             break;
           case 'interrupted':
             media.interrupt();
+            setThinking(false);
             setCaptions(previous => previous.map(turn => turn.role === 'user' || turn.finished ? turn : { ...turn, finished: true }));
             break;
+          case 'interaction_status':
+            setThinking(data.status === 'IN_PROGRESS');
+            break;
           case 'turn_complete':
+          case 'utterance_complete':
             setCaptions(previous => previous.map(turn => turn.role === 'user' || turn.finished ? turn : { ...turn, finished: true }));
             break;
           case 'speech_end':
@@ -305,7 +314,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
 
   return {
     open, show, collapse: () => setOpen(false), reopen: () => setOpen(true), start, stop,
-    phase, message, billing, voice: currentVoice ?? voice, expiresAt, captions, muted, micLevel,
+    phase, message, billing, voice: currentVoice ?? voice, deeperReasoning, thinking, expiresAt, captions, muted, micLevel,
     screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage,
     locked, debrief: Boolean(launch?.debriefScope),
     sendText: (text: string) => send({ type: 'text', text }),

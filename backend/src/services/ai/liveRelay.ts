@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import { GoogleGenAI, MediaModality, Modality, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
+import { GoogleGenAI, InteractionStatus, MediaModality, Modality, ThinkingLevel, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
 import WebSocket, { WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { CONSTITUTION_LIVE_PROMPT } from '../../ai/constitution.js';
@@ -10,7 +10,8 @@ import { db } from '../../db/database.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { classifyInputDeterministic, maskSecretsAndPii, runOutputGate } from './gates.js';
 import { getStudioChallenge, masteryPatternTerms } from './catalogLoader.js';
-import { authorizeLiveSession, consumeLiveTicket, liveAvailability, liveProblemId, selectLiveVoice } from './liveAccess.js';
+import { authorizeLiveSession, consumeLiveTicket, liveAvailability, liveProblemId } from './liveAccess.js';
+import { isGemini4Live } from './liveVoices.js';
 import { LiveSession, type LiveSessionEndReason } from './liveSession.js';
 import { buildSanitizedProblemBrief } from './pipeline.js';
 import { calculateCostMicroUsd } from './providers/types.js';
@@ -21,6 +22,18 @@ const MAX_FRAME_BYTES = 256 * 1024;
 const VIDEO_INTERVAL_MS = 1_000;
 const MAX_BUFFER_BYTES = 1024 * 1024;
 const MEDIA_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const DEEPER_REASONING_LEVEL = ThinkingLevel.MEDIUM;
+const GEMINI_4_LIVE_TEXT_OUTPUT_RATE = 4.5;
+const GEMINI_4_LIVE_INPUT_RATES: Partial<Record<MediaModality, number>> = {
+  [MediaModality.TEXT]: 0.75,
+  [MediaModality.AUDIO]: 3,
+  [MediaModality.IMAGE]: 1,
+  [MediaModality.VIDEO]: 1,
+};
+const GEMINI_4_LIVE_OUTPUT_RATES: Partial<Record<MediaModality, number>> = {
+  [MediaModality.TEXT]: GEMINI_4_LIVE_TEXT_OUTPUT_RATE,
+  [MediaModality.AUDIO]: 12,
+};
 const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('audio'), data: z.string().min(4).max(9000) }),
   z.object({ type: z.literal('audio_end') }),
@@ -45,10 +58,30 @@ type Ticket = NonNullable<ReturnType<typeof consumeLiveTicket>>;
 type LiveProviderSession = Pick<Session, 'sendRealtimeInput' | 'sendClientContent' | 'close'>;
 type ConnectLive = (params: Parameters<GoogleGenAI['live']['connect']>[0]) => Promise<LiveProviderSession>;
 
+function costByModality(
+  total: number, details: UsageMetadata['promptTokensDetails'],
+  rates: Partial<Record<MediaModality, number>>, fallbackRate: number,
+) {
+  let cost = 0;
+  let counted = 0;
+  for (const { modality, tokenCount = 0 } of details ?? []) {
+    counted += tokenCount;
+    cost += tokenCount * (modality ? rates[modality] ?? fallbackRate : fallbackRate);
+  }
+  // Unclassified tokens use the highest Live modality rate for the spend guard.
+  return cost + Math.max(0, total - counted) * fallbackRate;
+}
+
 function estimateLiveCost(model: string, usage: UsageMetadata): number {
   const input = usage.promptTokenCount ?? 0;
   const output = usage.responseTokenCount ?? 0;
   const thoughts = usage.thoughtsTokenCount ?? 0;
+  if (isGemini4Live(model)) {
+    // The Live API reports response candidates and thoughts as separate counts.
+    return costByModality(input, usage.promptTokensDetails, GEMINI_4_LIVE_INPUT_RATES, 3)
+      + costByModality(output, usage.responseTokensDetails, GEMINI_4_LIVE_OUTPUT_RATES, 12)
+      + thoughts * GEMINI_4_LIVE_TEXT_OUTPUT_RATE;
+  }
   if (!model.endsWith('gemini-2.5-flash-native-audio-preview-12-2025')) {
     return calculateCostMicroUsd(model, input, usage.cachedContentTokenCount ?? 0, output, thoughts);
   }
@@ -109,7 +142,7 @@ export function attachLiveAiWebSocketServer(
   });
 }
 
-async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: Ticket, connectLive: ConnectLive) {
+async function openLiveRelay(ws: WebSocket, { user, request, voice, localSessionId }: Ticket, connectLive: ConnectLive) {
   let ended = false;
   let ready = false;
   let setupComplete = false;
@@ -121,9 +154,9 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
   let onUsageEnd: (() => void) | undefined;
   let lastPongAt = Date.now();
   const model = config.ai.models.gemini.live;
-  const voice = selectLiveVoice(request.voice);
+  const deeperReasoning = request.deeperReasoning === true;
   const sessionId = randomUUID();
-  const setupTimer = setTimeout(() => finish(1011, 'LIVE_UNAVAILABLE', 'Live Coach did not connect in time.'), 20_000);
+  const setupTimer = setTimeout(() => providerDisconnected('setup timeout'), 20_000);
   ws.once('close', () => finish());
   ws.on('pong', () => { lastPongAt = Date.now(); });
 
@@ -162,7 +195,11 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
   }
 
   try {
-    const { facts: initialFacts, creditLimit, repository } = await authorizeLiveSession(user, request);
+    if (!checkIntegrity()) return;
+    const currentUser = db.findUserById(user.id);
+    const { facts: initialFacts, creditLimit, repository } = await authorizeLiveSession(
+      currentUser && db.toPublicUser(currentUser), request,
+    );
     if (!checkIntegrity()) return;
     let facts = { ...initialFacts, effectiveHintLevel: request.debriefScope ? 4 as const : 1 as const };
     let guardOutput = liveOutputGuard(facts);
@@ -186,7 +223,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       void repository.recordUsage({
         userId: user.id, sessionId, feature: initialFacts.mode, provider: 'gemini', model, tier: 'none',
         inputTokens, cachedInputTokens, outputTokens, reasoningTokens,
-        costMicroUsd,
+        costMicroUsd: Math.round(costMicroUsd),
         cacheStatus: 'miss', verified: null, escalated: false, ruleIds: [], policyVersion: initialFacts.policyVersion,
         latencyMs: Math.round(performance.now() - startedAt),
       }).catch(() => console.error('[Live Coach] Could not record session usage.'));
@@ -208,7 +245,10 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       ready = true;
       startedAt = performance.now();
       clearTimeout(setupTimer);
-      send({ type: 'ready', voice, maxSessionSeconds: config.ai.live.maxSessionSeconds });
+      send({
+        type: 'ready', voice, maxSessionSeconds: config.ai.live.maxSessionSeconds,
+        voiceFallback: Boolean(request.voice && request.voice !== voice),
+      });
     }
 
     let speechId = 0;
@@ -291,17 +331,24 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
         }
         if (!suppressResponse) {
           for (const part of content.modelTurn?.parts ?? []) {
-            if (part.inlineData?.data && /^audio\/pcm\b/.test(part.inlineData.mimeType ?? '')) {
+            if (!part.thought && part.inlineData?.data && /^audio\/pcm\b/.test(part.inlineData.mimeType ?? '')) {
               send({ type: 'audio', data: part.inlineData.data });
             }
           }
         }
       }
-      if (content.turnComplete) {
+      const status = content.interactionStatus;
+      if (deeperReasoning && (status === InteractionStatus.IN_PROGRESS || status === InteractionStatus.IDLE)) {
+        send({ type: 'interaction_status', status });
+      }
+      const interactionComplete = deeperReasoning ? status === InteractionStatus.IDLE : content.turnComplete;
+      if (interactionComplete) {
         if (!sawSpeechBoundaries && speechText) lastReplyEnd = Date.now();
         caption = '';
         suppressResponse = false;
         send({ type: 'turn_complete' });
+      } else if (deeperReasoning && content.turnComplete) {
+        send({ type: 'utterance_complete' });
       }
     }
 
@@ -406,6 +453,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       model,
       config: {
         responseModalities: [Modality.AUDIO],
+        ...(deeperReasoning && { thinkingConfig: { thinkingLevel: DEEPER_REASONING_LEVEL, includeThoughts: false } }),
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         inputAudioTranscription: {}, outputAudioTranscription: {},
         realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 1000 } },
@@ -431,15 +479,21 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       const code = error.statusCode === 401 ? 4401 : error.statusCode === 402 ? 4402 : error.statusCode === 403 ? 4403 : 1011;
       finish(code, error.code, error.message);
     } else {
-      finish(1011, 'LIVE_UNAVAILABLE', 'The Live Coach connection could not be started.');
+      providerDisconnected('connection failed');
     }
   }
 
   function providerDisconnected(detail: string) {
     if (ended) return;
     console.warn(`[Live Coach] Gemini ${model} disconnected ${ready ? 'during the call' : 'during setup'} (${detail}).`);
-    finish(1011, 'LIVE_UNAVAILABLE', ready
-      ? 'The Live Coach connection ended.'
-      : 'Live Coach could not connect to Gemini. Try again in a moment.');
+    if (!ready && deeperReasoning) {
+      finish(1011, 'LIVE_REASONING_UNAVAILABLE', 'Gemini could not start this deeper reasoning session. Try again or turn off Deeper reasoning to use fast mode.');
+    } else if (!ready && voice !== config.ai.live.defaultVoice) {
+      finish(1011, 'LIVE_UNAVAILABLE', 'Gemini could not start Live Coach with this voice. Try again or select the default voice in Settings.');
+    } else {
+      finish(1011, 'LIVE_UNAVAILABLE', ready
+        ? 'The Live Coach connection ended.'
+        : 'Live Coach could not connect to Gemini. Try again in a moment.');
+    }
   }
 }

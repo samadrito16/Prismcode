@@ -13,6 +13,8 @@ if (isProduction && (sessionSecret.includes('change_me') || sessionSecret.length
   throw new Error('[Security Exception] A high-entropy SESSION_SECRET of at least 32 characters must be set in production.');
 }
 
+export const GEMINI_4_LIVE_MODEL = 'gemini-4-live';
+
 export const config = {
   port: parseInt(process.env.PORT || '8000', 10),
   nodeEnv,
@@ -72,7 +74,7 @@ export const config = {
         small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.5-flash-lite',
         mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
         frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
-        live: process.env.AI_GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-preview-12-2025',
+        live: process.env.AI_GEMINI_LIVE_MODEL || GEMINI_4_LIVE_MODEL,
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },
       anthropic: {
@@ -83,8 +85,7 @@ export const config = {
     },
     live: {
       enabled: process.env.AI_LIVE_ENABLED !== 'false',
-      defaultVoice: 'Aoede' as const,
-      allowedVoices: ['Aoede', 'Puck', 'Charon', 'Kore', 'Fenrir'] as const,
+      defaultVoice: 'Aoede',
       maxSessionSeconds: Math.min(1800, Math.max(1, Number(process.env.AI_LIVE_MAX_SESSION_SECONDS) || 1800)),
     },
     dailyAutocompleteLimits: {

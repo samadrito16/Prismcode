@@ -18,6 +18,7 @@ import { AI_MODES, type AiMode, type HintLevel } from '../services/ai/types.js';
 import { config } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { createLiveTicket, liveAvailability, liveRequestSchema } from '../services/ai/liveAccess.js';
+import { listLiveVoices, liveVoiceQuery } from '../services/ai/liveVoices.js';
 import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
 
 const router = Router();
@@ -211,6 +212,15 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
     });
   } catch (err) {
     next(err);
+  }
+});
+
+router.get('/live/voices', async (req, res, next) => {
+  try {
+    if (!req.user) throw new AppError('Sign in to browse Live Coach voices.', 401, 'SESSION_EXPIRED');
+    res.json(await listLiveVoices(liveVoiceQuery.parse(req.query)));
+  } catch (error) {
+    next(error);
   }
 });
 

@@ -13,7 +13,7 @@ import {
 } from '../lib/profileStorage';
 import { getLocalDateKey } from '../lib/progress';
 import { readStorage, writeStorage } from '../lib/storage';
-import { LIVE_COACH_VOICES, type LiveCoachVoice } from '../types';
+import { DEFAULT_LIVE_COACH_VOICE } from '../types';
 import { problemsService, type ResourceStatus } from '../services';
 import {
   applyReviewOutcome,
@@ -49,8 +49,10 @@ export const DEFAULT_ADAPTIVE_MASTERY_PLAN: AdaptiveMasteryPlan = {
 };
 
 interface AppContextValue {
-  liveCoachVoice: LiveCoachVoice;
-  setLiveCoachVoice: (voice: LiveCoachVoice) => void;
+  liveCoachVoice: string;
+  setLiveCoachVoice: (voice: string) => void;
+  liveCoachDeeperReasoning: boolean;
+  setLiveCoachDeeperReasoning: (enabled: boolean) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   palette: PaletteId;
@@ -151,11 +153,15 @@ function loadStringRecord(key: string): Record<string, string> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [liveCoachVoice, setLiveCoachVoice] = useState<LiveCoachVoice>(() => {
-    const stored = readStorage<unknown>('prismcode-live-voice', 'Aoede');
-    return LIVE_COACH_VOICES.find(voice => voice === stored) ?? 'Aoede';
+  const [liveCoachVoice, setLiveCoachVoice] = useState(() => {
+    const stored = readStorage<unknown>('prismcode-live-voice', DEFAULT_LIVE_COACH_VOICE);
+    return typeof stored === 'string' && stored.trim() && stored.length <= 200 ? stored.trim() : DEFAULT_LIVE_COACH_VOICE;
   });
   useEffect(() => writeStorage('prismcode-live-voice', liveCoachVoice), [liveCoachVoice]);
+  const [liveCoachDeeperReasoning, setLiveCoachDeeperReasoning] = useState(
+    () => readStorage<unknown>('prismcode-live-deeper-reasoning', false) === true,
+  );
+  useEffect(() => writeStorage('prismcode-live-deeper-reasoning', liveCoachDeeperReasoning), [liveCoachDeeperReasoning]);
   const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('prismcode-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [palette, setPalette] = useState<PaletteId>(() => {
     const stored = readStorage<unknown>('prismcode-palette', defaultPalette);
@@ -461,6 +467,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     fontSize,
     liveCoachVoice,
     setLiveCoachVoice,
+    liveCoachDeeperReasoning,
+    setLiveCoachDeeperReasoning,
     setFontSize,
     profile,
     updateProfile,
@@ -485,7 +493,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordSpacedReviewOutcome,
     snoozeSpacedReview,
     dismissSpacedReview,
-  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
+  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

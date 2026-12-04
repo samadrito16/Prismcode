@@ -39,7 +39,7 @@ export function isAiProctoredRoute(pathname: string, search: string): boolean {
 export function AiProvider({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { user, status: authStatus } = useAuth();
-  const { liveCoachVoice } = useApp();
+  const { liveCoachVoice, liveCoachDeeperReasoning } = useApp();
   const isProctoredRoute = isAiProctoredRoute(pathname, search);
   const account = authStatus === 'loading' ? undefined : user ? 'user:' + user.id : 'guest';
   const [snapshot, setSnapshot] = useState<{ account: string; status?: CoachStatus; error: string }>();
@@ -91,6 +91,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     accountLocked: status?.isProctoredSession === true,
     userId: user?.id,
     voice: liveCoachVoice,
+    deeperReasoning: liveCoachDeeperReasoning,
     onEnd: () => void refreshStatus(true),
   });
   const drawerLocked = isProctoredRoute || status?.isProctoredSession === true;

@@ -313,5 +313,4 @@ export interface PeerSolution {
 
 
 
-export const LIVE_COACH_VOICES = ['Aoede', 'Puck', 'Charon', 'Kore', 'Fenrir'] as const;
-export type LiveCoachVoice = typeof LIVE_COACH_VOICES[number];
+export const DEFAULT_LIVE_COACH_VOICE = 'Aoede';

@@ -7,6 +7,7 @@ import { getCreditLimitForFacts } from './pipeline.js';
 import { currentBillingPeriodStart, getAiRepository } from './repository.js';
 import { loadServerFacts } from './serverFacts.js';
 import { SCREEN_RATE, VOICE_RATE } from './liveSession.js';
+import { isGemini4Live, liveVoiceName, selectLiveVoice } from './liveVoices.js';
 import type { AiRuntimeFlags } from './types.js';
 
 const id = z.string().min(1).max(120);
@@ -17,26 +18,23 @@ const debriefScope = z.union([
   z.object({ contestId: id }).strict(),
 ]);
 export const liveRequestSchema = z.object({
-  voice: z.string().max(40).optional(),
+  voice: liveVoiceName.optional(),
+  deeperReasoning: z.boolean().optional(),
   problemId: liveProblemId,
   sharePage: z.boolean().optional(),
   debriefScope: debriefScope.optional(),
-});
+}).strict();
 
 export type LiveRequest = z.infer<typeof liveRequestSchema>;
-type LiveVoice = typeof config.ai.live.allowedVoices[number];
 interface LiveTicket {
   user: PublicUser;
   request: LiveRequest;
+  voice: string;
   expiresAt: number;
   localSessionId?: string;
 }
 const tickets = new Map<string, LiveTicket>();
 const TICKET_SECONDS = 30;
-
-export function selectLiveVoice(voice?: string): LiveVoice {
-  return config.ai.live.allowedVoices.find(allowed => allowed === voice) ?? config.ai.live.defaultVoice;
-}
 
 export function liveAvailability(flags: AiRuntimeFlags, spend: number) {
   return {
@@ -44,7 +42,7 @@ export function liveAvailability(flags: AiRuntimeFlags, spend: number) {
       && flags.globalEnabled && !flags.disabledModes.live_coach && spend < flags.dailySpendCapMicroUsd),
     voiceCreditPerMinute: VOICE_RATE,
     screenCreditPerMinute: SCREEN_RATE,
-    allowedVoices: config.ai.live.allowedVoices,
+    supportsDeeperReasoning: isGemini4Live(),
     maxSessionSeconds: config.ai.live.maxSessionSeconds,
   };
 }
@@ -61,6 +59,9 @@ export async function authorizeLiveSession(user: PublicUser | undefined, request
   if (!liveAvailability(flags, spend).enabled || (request.debriefScope && flags.disabledModes.debrief)) {
     throw new AppError('Live Coach is temporarily unavailable.', 503, 'LIVE_UNAVAILABLE');
   }
+  if (request.deeperReasoning && !isGemini4Live()) {
+    throw new AppError('This server’s Live Coach model does not support deeper reasoning. Turn it off to use fast mode.', 503, 'LIVE_REASONING_UNAVAILABLE');
+  }
   const creditLimit = getCreditLimitForFacts(facts);
   const quota = await repository.getQuota(user.id, currentBillingPeriodStart(), creditLimit);
   if (quota.creditsLimit - quota.creditsUsed < VOICE_RATE) {
@@ -72,12 +73,13 @@ export async function authorizeLiveSession(user: PublicUser | undefined, request
 export async function createLiveTicket(user: PublicUser | undefined, request: LiveRequest, localSessionId?: string) {
   if (!user) throw new AppError('Sign in to use Live Coach.', 401, 'SESSION_EXPIRED');
   await authorizeLiveSession(user, request);
+  const voice = await selectLiveVoice(request.voice);
   const now = Date.now();
   for (const [key, ticket] of tickets) {
     if (ticket.expiresAt <= now || ticket.user.id === user.id) tickets.delete(key);
   }
   const token = randomBytes(32).toString('base64url');
-  tickets.set(token, { user, request, localSessionId, expiresAt: now + TICKET_SECONDS * 1000 });
+  tickets.set(token, { user, request, voice, localSessionId, expiresAt: now + TICKET_SECONDS * 1000 });
   return { token, expiresInSeconds: TICKET_SECONDS };
 }
 

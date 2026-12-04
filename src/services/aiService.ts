@@ -1,5 +1,23 @@
 import { apiFetch, apiRequest } from '../lib/api';
-import type { LiveCoachVoice } from '../types';
+
+export interface LiveCoachVoice {
+  id: string;
+  name: string;
+  description?: string;
+  language?: string;
+  accent?: string;
+  style?: string;
+}
+
+export function getLiveCoachVoices(search: string, page: number, selected: string, signal: AbortSignal) {
+  const query = new URLSearchParams({ search, page: String(page), selected });
+  return apiRequest<{
+    voices: LiveCoachVoice[];
+    hasNextPage: boolean;
+    defaultVoice: string;
+    selectedVoice: LiveCoachVoice | null;
+  }>(`/ai/live/voices?${query}`, { signal, silent: true });
+}
 
 export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific';
 export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete';
@@ -96,7 +114,13 @@ export interface CoachStatus {
   globalEnabled: boolean;
   isProctoredSession?: boolean;
   liveAvailable: boolean;
-  liveCoach?: { enabled: boolean; voiceCreditPerMinute: number; screenCreditPerMinute: number; allowedVoices: LiveCoachVoice[]; maxSessionSeconds: number };
+  liveCoach?: {
+    enabled: boolean;
+    voiceCreditPerMinute: number;
+    screenCreditPerMinute: number;
+    supportsDeeperReasoning: boolean;
+    maxSessionSeconds: number;
+  };
   disabledModes: Partial<Record<AiMode, boolean>>;
   creditCosts: Record<AiMode, number>;
   credits: { limit: number; used: number; remaining: number };

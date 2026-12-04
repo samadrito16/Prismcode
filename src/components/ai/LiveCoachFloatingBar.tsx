@@ -16,6 +16,7 @@ export function LiveCoachFloatingBar() {
       >
         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
         <span>{live.debrief ? 'Live Debrief' : 'Live Coach'}</span>
+        {live.thinking && <span role="status" className="text-muted">Thinking…</span>}
       </button>
 
       <button

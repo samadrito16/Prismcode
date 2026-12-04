@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
+import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 import { AiCloseButton, AiCreditsPill, AiHeaderIcon } from './AiUiPrimitives';
@@ -24,6 +25,7 @@ export function LiveCoachPanel() {
 
 function LiveDialog() {
   const { liveCoach: live, status } = useAi();
+  const { setLiveCoachDeeperReasoning } = useApp();
   const { user } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
@@ -33,6 +35,7 @@ function LiveDialog() {
   const ready = live.phase === 'ready';
   const connecting = live.phase === 'connecting';
   const unavailable = status?.liveCoach?.enabled === false || (live.debrief && status?.disabledModes.debrief);
+  const reasoningUnsupported = status?.liveCoach?.supportsDeeperReasoning === false;
   const seconds = live.expiresAt ? Math.max(0, Math.ceil((live.expiresAt - now) / 1000)) : undefined;
   const credits = live.billing?.creditsRemaining ?? status?.credits.remaining;
   const time = seconds === undefined ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -137,7 +140,7 @@ function LiveDialog() {
             <Link
               className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
               style={{ borderColor: 'var(--ca-border)' }}
-              to="/settings"
+              to="/settings#live-coach-voice"
               onClick={dismiss}
             >
               <span>{live.voice} voice</span>
@@ -158,6 +161,11 @@ function LiveDialog() {
 
         {ready ? (
           <>
+            {live.thinking && (
+              <p role="status" className="border-b border-[var(--ca-border)] px-5 py-2 text-xs text-secondary">
+                Thinking through this…
+              </p>
+            )}
             {live.screen && (
               <div className="flex items-center gap-3 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/40 px-5 py-3 text-xs text-secondary">
                 <video
@@ -338,6 +346,28 @@ function LiveDialog() {
                 </button>
               </div>
             )}
+
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
+              <div className="space-y-0.5">
+                <p id="live-coach-reasoning-label" className="text-xs font-medium text-primary">Deeper reasoning</p>
+                <p id="live-coach-reasoning-description" className="text-xs text-muted">
+                  {reasoningUnsupported ? 'Unavailable with the server’s current Live Coach model.'
+                    : 'Spend more time working through complex questions.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-labelledby="live-coach-reasoning-label"
+                aria-describedby="live-coach-reasoning-description"
+                aria-checked={live.deeperReasoning}
+                disabled={connecting || (reasoningUnsupported && !live.deeperReasoning)}
+                onClick={() => setLiveCoachDeeperReasoning(!live.deeperReasoning)}
+                className="apple-switch shrink-0 disabled:opacity-50"
+              >
+                <span className="apple-switch-thumb" />
+              </button>
+            </div>
 
             <div className="pt-1">
               {live.locked ? (

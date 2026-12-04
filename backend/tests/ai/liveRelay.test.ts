@@ -4,15 +4,16 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { LiveServerMessage, VoiceActivityType, type GoogleGenAI, type Session } from '@google/genai';
+import { InteractionStatus, LiveServerMessage, MediaModality, ThinkingLevel, VoiceActivityType, type GoogleGenAI, type Session } from '@google/genai';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import WebSocket from 'ws';
 import assessments from '../../src/data/placementCatalog.json' with { type: 'json' };
 
-// The connector below handles every provider call in this test.
+// Provider HTTP and WebSocket traffic is simulated.
 process.env.GEMINI_API_KEY = 'synthetic-live-test-key';
 process.env.AI_LIVE_ENABLED = 'true';
+delete process.env.AI_GEMINI_LIVE_MODEL;
 const { config } = await import('../../src/config.js');
 const { attachUser } = await import('../../src/middleware/auth.js');
 const { errorHandler } = await import('../../src/middleware/errorHandler.js');
@@ -25,6 +26,31 @@ const repo = getAiRepository();
 await repo.init();
 
 test('Live relay authorizes tickets, verifies debriefs, masks text and meters screen sharing', { timeout: 15_000 }, async t => {
+  let voiceListRequests = 0;
+  const blockExternalFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.hostname !== 'generativelanguage.googleapis.com' || url.pathname !== '/v1beta/voices') {
+      return blockExternalFetch(input, init);
+    }
+    assert.equal(url.searchParams.get('type'), 'prebuilt');
+    voiceListRequests++;
+    if (!url.searchParams.has('page_token')) {
+      return Response.json({
+        voices: Array.from({ length: 12 }, (_, index) => ({
+          id: `Preset-${index}`, display_name: `Preset ${index}`, type: 'prebuilt',
+        })),
+        next_page_token: 'next-voices',
+      });
+    }
+    assert.equal(url.searchParams.get('page_token'), 'next-voices');
+    return Response.json({ voices: [
+      { id: 'Kore', display_name: 'Kore', type: 'prebuilt' },
+      { id: 'Megh', display_name: 'Megh', description: 'Expressive and bright', language_code: 'bn-BD',
+        accent: 'Bangladeshi', persona: 'Conversational', type: 'prebuilt' },
+      { id: 'voice_custom', type: 'replicated' },
+    ] });
+  });
   const app = express();
   app.use(cookieParser(), express.json(), attachUser);
   app.use('/api/ai', routes);
@@ -61,13 +87,13 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
   });
 
-  function preflight(body: object, signedIn = true): Promise<{ status: number; data: { token?: string; error?: { code: string } } }> {
+  function requestJson<T>(path: string, body?: object, signedIn = true): Promise<{ status: number; data: T }> {
     return new Promise((resolve, reject) => {
-      const payload = JSON.stringify(body);
+      const payload = body === undefined ? '' : JSON.stringify(body);
       const request = http.request({
-        hostname: '127.0.0.1', port, path: '/api/ai/live/session', method: 'POST',
+        hostname: '127.0.0.1', port, path, method: body === undefined ? 'GET' : 'POST',
         headers: {
-          'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload),
+          ...(body !== undefined && { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }),
           ...(signedIn && { Cookie: `${config.cookieName}=${rawSession}` }),
         },
       }, response => {
@@ -79,6 +105,10 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
       request.on('error', reject);
       request.end(payload);
     });
+  }
+
+  function preflight(body: object, signedIn = true) {
+    return requestJson<{ token?: string; error?: { code: string } }>('/api/ai/live/session', body, signedIn);
   }
 
   function open(token?: string, origin = validOrigin) {
@@ -109,10 +139,36 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   }
 
   assert.equal((await preflight({}, false)).status, 401);
+  assert.equal((await requestJson('/api/ai/live/voices', undefined, false)).status, 401);
+  assert.equal((await preflight({ deeperReasoning: 'true' })).status, 400);
+  assert.equal((await preflight({ model: 'another-model' })).status, 400);
   assert.equal((await once(open(), 'close'))[0], 4401);
   assert.match(String((await once(open(undefined, 'http://untrusted.invalid'), 'error'))[0]), /403/);
 
-  const start = await preflight({ voice: 'unlisted', problemId: 'move-zeroes' });
+  await db.updateUser(user.id, { plan: 'free' });
+  const configuredModel = config.ai.models.gemini.live;
+  assert.equal(configuredModel, 'gemini-4-live');
+  try {
+    config.ai.models.gemini.live = 'gemini-2.5-flash-native-audio-preview-12-2025';
+    assert.equal((await preflight({ deeperReasoning: true })).data.error?.code, 'LIVE_REASONING_UNAVAILABLE');
+  } finally {
+    config.ai.models.gemini.live = configuredModel;
+  }
+
+  const firstPage = await requestJson<{ voices: unknown[]; hasNextPage: boolean }>('/api/ai/live/voices');
+  assert.equal(firstPage.status, 200);
+  assert.equal(firstPage.data.voices.length, 12);
+  assert.equal(firstPage.data.hasNextPage, true);
+  const secondPage = await requestJson<{ voices: unknown[]; hasNextPage: boolean }>('/api/ai/live/voices?page=2');
+  assert.equal(secondPage.data.voices.length, 2);
+  assert.equal(secondPage.data.hasNextPage, false);
+  const matched = await requestJson<{ voices: { id: string; style: string }[] }>('/api/ai/live/voices?search=bn-BD+bright');
+  assert.equal(matched.data.voices.length, 1);
+  assert.equal(matched.data.voices[0].id, 'Megh');
+  assert.equal(matched.data.voices[0].style, 'Conversational');
+  assert.equal(voiceListRequests, 2);
+
+  const start = await preflight({ voice: 'unlisted', problemId: 'move-zeroes', deeperReasoning: false });
   assert.equal(start.status, 201);
   assert.ok(start.data.token);
   const socket = open(start.data.token);
@@ -120,6 +176,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal(ready.voice, 'Aoede');
   assert.equal(initial.creditsUsedInSession, 1);
   assert.equal(connections[0].config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName, 'Aoede');
+  assert.equal(connections[0].config?.thinkingConfig, undefined);
   assert.equal((await once(open(start.data.token), 'close'))[0], 4401);
 
   const caption = receive(socket, 'caption');
@@ -213,13 +270,55 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal((await once(open(proctoredTicket.data.token), 'close'))[0], 4403);
   assert.equal((await preflight({ debriefScope: { roundId: 'verified-round' } })).status, 403);
   await db.completeInterviewRound('verified-round', user.id);
-  const debrief = await preflight({ debriefScope: { roundId: 'verified-round' }, voice: 'Kore' });
+  const debrief = await preflight({ debriefScope: { roundId: 'verified-round' }, voice: 'Megh', deeperReasoning: true });
   assert.equal(debrief.status, 201);
   const debriefSocket = open(debrief.data.token);
-  assert.equal((await receive(debriefSocket, 'ready')).voice, 'Kore');
+  assert.equal((await receive(debriefSocket, 'ready')).voice, 'Megh');
   assert.match(String(connections[1].config?.systemInstruction), /Verified completed-attempt debrief/);
+  assert.equal(connections[1].config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName, 'Megh');
+  assert.equal(connections[1].config?.speechConfig?.languageCode, undefined);
+  assert.deepEqual(connections[1].config?.thinkingConfig, { thinkingLevel: ThinkingLevel.MEDIUM, includeThoughts: false });
+
+  const events: Record<string, unknown>[] = [];
+  debriefSocket.on('message', payload => events.push(JSON.parse(String(payload))));
+  const debriefMessage = (message: Partial<LiveServerMessage>) =>
+    connections[1].callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+  const utterance = receive(debriefSocket, 'utterance_complete');
+  debriefMessage({ serverContent: {
+    interactionStatus: InteractionStatus.IN_PROGRESS, turnComplete: true,
+    outputTranscription: { text: 'Let me check your result.' },
+    modelTurn: { parts: [
+      { thought: true, inlineData: { data: 'BBBB', mimeType: 'audio/pcm;rate=24000' } },
+      { inlineData: { data: 'AAAA', mimeType: 'audio/pcm;rate=24000' } },
+    ] },
+  } });
+  await utterance;
+  assert.deepEqual(events.map(event => event.type), ['caption', 'audio', 'interaction_status', 'utterance_complete']);
+  assert.equal(events[1].data, 'AAAA');
+  assert.equal(events[2].status, 'IN_PROGRESS');
+  const completion = receive(debriefSocket, 'turn_complete');
+  debriefMessage({ serverContent: {
+    outputTranscription: { text: 'Try explaining your approach aloud next time.' },
+    interactionStatus: InteractionStatus.IDLE,
+  }, usageMetadata: {
+    promptTokenCount: 370, responseTokenCount: 170, thoughtsTokenCount: 50,
+    promptTokensDetails: [
+      { modality: MediaModality.TEXT, tokenCount: 100 }, { modality: MediaModality.AUDIO, tokenCount: 200 },
+      { modality: MediaModality.IMAGE, tokenCount: 30 }, { modality: MediaModality.VIDEO, tokenCount: 40 },
+    ],
+    responseTokensDetails: [
+      { modality: MediaModality.TEXT, tokenCount: 20 }, { modality: MediaModality.AUDIO, tokenCount: 150 },
+    ],
+  } });
+  await completion;
+  assert.equal(events.at(-2)?.status, 'IDLE');
   debriefSocket.close();
   await once(debriefSocket, 'close');
+  for (let attempt = 0; attempt < 20 && await repo.getTodaySpendMicroUsd() === 0; attempt++) await delay(25);
+  assert.equal(await repo.getTodaySpendMicroUsd(), 2_860);
+  await repo.setRuntimeFlags({ dailySpendCapMicroUsd: 2_860 }, user.id);
+  assert.equal((await preflight({})).data.error?.code, 'LIVE_UNAVAILABLE');
+  await repo.setRuntimeFlags({ dailySpendCapMicroUsd: 25_000_000 }, user.id);
 
   const assessmentId = assessments[0].id;
   const attempt = await db.startPlacementAttempt(user.id, assessmentId, 10);
