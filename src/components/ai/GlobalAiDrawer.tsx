@@ -519,7 +519,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
             </p>
           )}
 
-          <div className="ai-composer-box relative rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs">
+          <div className="ai-composer-box ai-composer-box--beam relative rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs">
             <label htmlFor="global-ai-question" className="sr-only">Your question</label>
             <textarea
               id="global-ai-question"

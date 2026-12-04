@@ -2662,6 +2662,16 @@ html.dark .apple-switch[aria-checked="true"] .apple-switch-thumb {
 }
 
 /* AI Composer & Calm User Prompt Bubble */
+@property --ai-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes ai-composer-border-beam {
+  to { --ai-beam-angle: 360deg; }
+}
+
 .ai-composer-box {
   border-color: var(--ca-border);
   transition: border-color 150ms var(--ca-ease), box-shadow 150ms var(--ca-ease);
@@ -2669,6 +2679,57 @@ html.dark .apple-switch[aria-checked="true"] .apple-switch-thumb {
 .ai-composer-box:focus-within {
   border-color: var(--ca-accent-solid);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ca-accent-solid) 12%, transparent);
+}
+.ai-composer-box--beam {
+  --ai-beam-angle: 0deg;
+  border-color: color-mix(in srgb, var(--ca-border) 74%, var(--ca-surface));
+  isolation: isolate;
+}
+.ai-composer-box--beam::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ai-beam-angle),
+    transparent 0deg 288deg,
+    color-mix(in srgb, var(--ca-accent-solid) 38%, transparent) 312deg,
+    var(--ca-accent-solid) 335deg,
+    color-mix(in srgb, var(--ca-accent-solid) 52%, transparent) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 5px var(--ca-accent-solid))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--ca-accent-solid) 48%, transparent));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ca-ease);
+}
+.ai-composer-box--beam > * {
+  position: relative;
+  z-index: 1;
+}
+.ai-composer-box--beam:focus-within::before {
+  opacity: 1;
+  animation: ai-composer-border-beam 2.8s linear infinite;
+}
+.ai-composer-box--beam:focus-within {
+  border-color: color-mix(in srgb, var(--ca-border) 48%, var(--ca-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ca-accent-solid) 8%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-composer-box--beam:focus-within::before {
+    display: none;
+    animation: none;
+  }
+  .ai-composer-box--beam:focus-within {
+    border-color: var(--ca-accent-solid);
+  }
 }
 .ai-composer-box .ai-composer-textarea:focus-visible {
   outline: none;
