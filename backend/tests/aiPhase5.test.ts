@@ -19,6 +19,8 @@ const { ModelRouter } = await import('../src/services/ai/providers/router.js');
 const { GeminiProvider } = await import('../src/services/ai/providers/geminiProvider.js');
 const { config } = await import('../src/config.js');
 const { findSiteHelp, SITE_HELP_REFUSAL } = await import('../src/services/ai/siteDocsIndex.js');
+const { resolveLocale } = await import('../src/services/ai/languages.js');
+const { wavFromPcm } = await import('../src/services/ai/dictation.js');
 const { conceptCacheVersion, verifyConceptMatch } = await import('../src/services/ai/conceptCache.js');
 const { loadServerFacts } = await import('../src/services/ai/serverFacts.js');
 const { CONSTITUTION_VERSION } = await import('../src/ai/constitution.js');
@@ -176,6 +178,30 @@ try {
   const guest = await siteHelp('where can i find dialy challange');
   assert.equal(guest.status, 200);
   assert.match(await guest.text(), /event: done.*daily-challenges/s);
+  for (const [question, script] of [
+    ['কোড এডিটর কোথায়?', /\p{Script=Bengali}/u],
+    ['कोड एडिटर कहाँ है?', /\p{Script=Devanagari}/u],
+    ['code editor kothay pabo?', /\p{Script=Bengali}/u],
+    ['code editor kahan milega?', /\p{Script=Devanagari}/u],
+  ] as const) {
+    const answer = await (await siteHelp(question)).text();
+    assert.match(answer, script);
+    assert.match(answer, /"path":"\/editor"/);
+  }
+  assert.equal(resolveLocale('One more', [{ role: 'user', content: 'আমাকে বুঝিয়ে বলুন' }]), 'bn');
+  assert.equal(resolveLocale('Explain binary search', [{ role: 'user', content: 'मुझे समझाओ' }]), 'en');
+  assert.equal(resolveLocale('mujhe binary search samjhao'), 'hi');
+  assert.equal(resolveLocale('amake binary search bujhiye bolun'), 'bn');
+  const pcm = Buffer.from([1, 0, 2, 0]);
+  const wav = wavFromPcm(pcm);
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(24), 16000);
+  assert.deepEqual(wav.subarray(44), pcm);
+  assert.throws(() => wavFromPcm(Buffer.alloc(3)), /Invalid microphone recording/);
+  const guestDictation = await fetch(url.replace(/site_help$/, 'dictation'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pcm: 'A'.repeat(128) }),
+  });
+  assert.equal(guestDictation.status, 401);
   const status = await fetch(url.replace(/site_help$/, 'status')).then(response => response.json());
   assert.equal(status.creditCosts.site_help, 0);
   const offPlatform = await siteHelp('How do I bake a cake?');

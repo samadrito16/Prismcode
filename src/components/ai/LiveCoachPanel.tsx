@@ -196,7 +196,7 @@ function LiveDialog() {
                 const isUser = caption.role === 'user';
                 return (
                   <article
-                    key={`${caption.timestamp}-${index}`}
+                    key={caption.id === undefined ? `${caption.timestamp}-${index}` : `speech-${caption.id}`}
                     className={
                       isUser
                         ? 'ai-user-bubble ml-8 rounded-2xl rounded-br-md px-3 py-2.5 text-xs leading-relaxed shadow-xs'

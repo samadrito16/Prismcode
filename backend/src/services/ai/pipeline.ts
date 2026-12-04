@@ -22,6 +22,8 @@ import {
 import { defaultModelRouter, ModelRouter, selectReasoningEffort, selectTierForRequest } from './providers/router.js';
 import { currentBillingPeriodStart, getAiRepository, type AiRepository } from './repository.js';
 import { loadServerFacts } from './serverFacts.js';
+import { resolveLocale } from './languages.js';
+import { localizedRefusals, localizedSiteHelp } from './siteDocsTranslations.js';
 import { findSiteHelp, SITE_HELP_REFUSAL } from './siteDocsIndex.js';
 import { canShareConceptQuestion, conceptCacheVersion, CONCEPT_SIMILARITY_THRESHOLD, limitConceptAnswer,
   verifyConceptMatch } from './conceptCache.js';
@@ -164,6 +166,7 @@ export async function executeAiRequest(
     language: input.language,
     nowMs: input.nowMs,
   });
+  facts.locale = resolveLocale(input.prompt, input.history);
 
   // Fail closed on proctored integrity lock before anything else (Rule N2)
   if (facts.integrityLock) {
@@ -313,10 +316,13 @@ export async function executeAiRequest(
   if (flags.disabledModes[facts.mode]) return declineStudio(503, 'This coaching mode is temporarily paused.');
   if (facts.mode === 'site_help') {
     // Document-only answers stay available to guests and when model generation is unavailable.
-    const article = findSiteHelp(maskedPrompt.maskedText);
+    const englishArticle = findSiteHelp(maskedPrompt.maskedText);
+    const article = facts.locale === 'en' ? englishArticle
+      : localizedSiteHelp(maskedPrompt.maskedText, facts.locale)
+        ?? (englishArticle && localizedSiteHelp(maskedPrompt.maskedText, facts.locale, englishArticle.path));
     const locked = activeSessionRefusal();
     if (locked) return locked;
-    const text = article?.answer ?? SITE_HELP_REFUSAL;
+    const text = article?.answer ?? (facts.locale === 'en' ? SITE_HELP_REFUSAL : localizedRefusals[facts.locale]);
     const cacheStatus = article ? 'pregenerated' : 'canned_refusal';
     const usage = await repo.recordUsage({
       userId: facts.userId, sessionId, feature: 'site_help', provider: 'none', model: 'site_docs', tier: 'none',

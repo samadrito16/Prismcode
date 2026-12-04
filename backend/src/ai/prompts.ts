@@ -1,4 +1,5 @@
 import type { AiMode, ServerFacts } from '../services/ai/types.js';
+import { languageNames } from '../services/ai/languages.js';
 import { CONSTITUTION_CORE_PROMPT } from './constitution.js';
 
 /**
@@ -121,6 +122,7 @@ export function buildTrustedServerFactsBlock(facts: ServerFacts): string {
     `effective_hint_level=L${facts.effectiveHintLevel}`,
     `integrity_lock=${facts.integrityLock}`,
     `language=${facts.locale}`,
+    `Write the answer in ${languageNames[facts.locale]}. Preserve code, identifiers, and technical terms. Use the latest request as the topic, regardless of the language of prior replies or shared context.`,
     `is_assisted=${facts.isAssisted}`,
     `policy_version=${facts.policyVersion}`,
   ];

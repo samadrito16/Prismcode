@@ -18,6 +18,7 @@ import { AI_MODES, type AiMode, type HintLevel } from '../services/ai/types.js';
 import { config } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { createLiveTicket, liveAvailability, liveRequestSchema } from '../services/ai/liveAccess.js';
+import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -26,6 +27,44 @@ router.use((_req, res, next) => {
 });
 
 const VALID_MODES = new Set<AiMode>(AI_MODES);
+
+router.post('/dictation', aiMinuteLimiter, aiConcurrencyLimiter(), async (req, res, next) => {
+  const started = Date.now();
+  const disconnect = new AbortController();
+  res.once('close', () => { if (!res.writableEnded) disconnect.abort(); });
+  try {
+    const userId = req.user?.id;
+    if (!userId) throw new AppError('Sign in to use voice input.', 401, 'AUTH_REQUIRED');
+    const assertUnlocked = () => {
+      if (db.hasActiveAiProctorSession(userId, Date.now())) {
+        throw new AppError('Voice input is unavailable during a proctored activity.', 403, 'INTEGRITY_LOCK');
+      }
+    };
+    assertUnlocked();
+    const { pcm } = dictationBody.parse(req.body);
+    const repo = getAiRepository();
+    const [flags, spend] = await Promise.all([repo.getRuntimeFlags(), repo.getTodaySpendMicroUsd()]);
+    if (!config.ai.enabled || !config.ai.geminiApiKey || !flags.globalEnabled
+      || flags.disabledModes.concept || spend >= flags.dailySpendCapMicroUsd) {
+      throw new AppError('Voice transcription is temporarily unavailable.', 503, 'DICTATION_UNAVAILABLE');
+    }
+    const signal = AbortSignal.any([disconnect.signal, AbortSignal.timeout(12000)]);
+    assertUnlocked();
+    const { transcript, ...usage } = await transcribeDictation(pcm, signal).catch(error => {
+      if (error instanceof AppError) throw error;
+      throw new AppError('Voice transcription failed. Please try again.', 503, 'DICTATION_UNAVAILABLE');
+    });
+    await repo.recordUsage({
+      ...usage, userId, feature: 'concept', provider: 'gemini', tier: 'small', cachedInputTokens: 0,
+      cacheStatus: 'miss', verified: null, escalated: false, ruleIds: [],
+      policyVersion: CONSTITUTION_VERSION, latencyMs: Date.now() - started,
+    });
+    assertUnlocked();
+    if (!disconnect.signal.aborted) res.json({ transcript });
+  } catch (error) {
+    if (!disconnect.signal.aborted) next(error);
+  }
+});
 
 export const AI_AUTOCOMPLETE_TIMEOUT_MS = 5_000;
 

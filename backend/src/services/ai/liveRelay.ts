@@ -211,6 +211,11 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       send({ type: 'ready', voice, maxSessionSeconds: config.ai.live.maxSessionSeconds });
     }
 
+    let speechId = 0;
+    let speechText = '';
+    let speechEnded = false;
+    let lastReplyEnd = 0;
+    let sawSpeechBoundaries = false;
     function onProviderMessage(message: LiveServerMessage) {
       if (message.setupComplete) {
         setupComplete = true;
@@ -226,18 +231,43 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
       }
       if (!ready || !checkIntegrity()) return;
       if (message.goAway) return liveUnavailable();
+      const activity = message.voiceActivity?.voiceActivityType;
+      const vad = message.voiceActivityDetectionSignal?.vadSignalType;
+      if (activity === 'ACTIVITY_START' || vad === 'VAD_SIGNAL_TYPE_SOS') {
+        sawSpeechBoundaries = true;
+        if (speechEnded) {
+          speechId++;
+          speechText = '';
+        }
+        speechEnded = false;
+      }
+      if (activity === 'ACTIVITY_END' || vad === 'VAD_SIGNAL_TYPE_EOS') {
+        sawSpeechBoundaries = true;
+        speechEnded = true;
+        send({ type: 'speech_end', id: speechId });
+      }
       const content = message.serverContent;
       if (!content) return;
       const input = content.inputTranscription ?? content.interimInputTranscription;
+      if (!sawSpeechBoundaries && lastReplyEnd && input?.text?.trim()
+        && (content.interimInputTranscription || Date.now() - lastReplyEnd > 1200)) {
+        send({ type: 'speech_end', id: speechId });
+        speechId++;
+        speechText = '';
+        lastReplyEnd = 0;
+      }
       if (input?.text?.trim()) {
         sessionMeter.recordActivity();
         const masked = maskSecretsAndPii(input.text).maskedText;
-        const verdict = classifyInputDeterministic(masked, '', facts);
+        const transcript = (speechText + masked).slice(-8192);
+        const verdict = classifyInputDeterministic(transcript, '', facts);
         if (verdict.action !== 'allow') {
           send({ type: 'interrupted' });
           return finish(4400, 'COACHING_RESTRICTION', verdict.cannedReply || 'This turn could not be sent.');
         }
-        if (content.inputTranscription) send({ type: 'caption', role: 'user', text: masked, finished: input.finished });
+        if (content.inputTranscription) speechText = transcript;
+        send({ type: 'caption', role: 'user', id: speechId, text: transcript,
+          replace: true, finished: speechEnded });
       }
       if (ended) return;
       if (content.interrupted) {
@@ -268,6 +298,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
         }
       }
       if (content.turnComplete) {
+        if (!sawSpeechBoundaries && speechText) lastReplyEnd = Date.now();
         caption = '';
         suppressResponse = false;
         send({ type: 'turn_complete' });
@@ -377,10 +408,12 @@ async function openLiveRelay(ws: WebSocket, { user, request, localSessionId }: T
         responseModalities: [Modality.AUDIO],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         inputAudioTranscription: {}, outputAudioTranscription: {},
+        realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 1000 } },
         contextWindowCompression: { slidingWindow: {} },
         systemInstruction: [
           CONSTITUTION_LIVE_PROMPT,
           MODE_MODULES.live_coach,
+          'Preserve the original language in user transcriptions. Transcribe English speech in English, Bengali in Bengali, and Hindi in Hindi. Never translate the transcript. Reply in the dominant language of the latest user speech or typed request, even when it switches. Keep code and technical terms intact. Do not infer language from shared screens, code or earlier replies. If speech is unclear, ask the user to repeat it.',
           request.debriefScope ? 'Verified completed-attempt debrief. Explain performance and improvements within the completed scope.' : '',
           (request.sharePage !== false || request.debriefScope) ? buildSanitizedProblemBrief(request.problemId) ?? '' : '',
         ].join('\n'),

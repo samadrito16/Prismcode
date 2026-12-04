@@ -26,6 +26,7 @@ interface Billing {
   currentRatePerMin: number;
 }
 interface Caption {
+  id?: number;
   role: 'user' | 'assistant';
   text: string;
   finished: boolean;
@@ -36,7 +37,8 @@ type ServerEvent =
   | ({ type: 'billing_tick' } & Billing)
   | { type: 'error'; message: string }
   | { type: 'audio'; data: string }
-  | { type: 'caption'; role: Caption['role']; text: string; finished?: boolean }
+  | { type: 'caption'; role: Caption['role']; text: string; finished?: boolean; id?: number; replace?: boolean }
+  | { type: 'speech_end'; id: number }
   | { type: 'interrupted' | 'turn_complete' };
 interface Connection {
   abort: AbortController;
@@ -196,22 +198,28 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
             break;
           case 'interrupted':
             media.interrupt();
-            setCaptions(previous => previous.map(turn => turn.finished ? turn : { ...turn, finished: true }));
+            setCaptions(previous => previous.map(turn => turn.role === 'user' || turn.finished ? turn : { ...turn, finished: true }));
             break;
           case 'turn_complete':
-            setCaptions(previous => previous.map(turn => turn.finished ? turn : { ...turn, finished: true }));
+            setCaptions(previous => previous.map(turn => turn.role === 'user' || turn.finished ? turn : { ...turn, finished: true }));
+            break;
+          case 'speech_end':
+            setCaptions(previous => previous.map(turn => turn.role === 'user' && turn.id === data.id
+              ? { ...turn, finished: true } : turn));
             break;
           case 'caption':
             if (data.text) setCaptions(previous => {
-              const openIndex = previous.findIndex(turn => !turn.finished && turn.role === data.role);
+              const openIndex = previous.findIndex(turn => turn.role === data.role && (data.id !== undefined
+                ? turn.id === data.id : data.role === 'assistant' && !turn.finished));
               if (openIndex < 0) {
                 return [...previous.slice(-119), {
-                  role: data.role, text: data.text, timestamp: Date.now(), finished: Boolean(data.finished),
+                  id: data.id, role: data.role, text: data.text, timestamp: Date.now(), finished: Boolean(data.finished),
                 }];
               }
               const turn = previous[openIndex];
               return previous.map((item, index) => index === openIndex
-                ? { ...turn, text: (turn.text + data.text).slice(-8192), finished: Boolean(data.finished) } : item);
+                ? { ...turn, text: (data.replace ? data.text : turn.text + data.text).slice(-8192),
+                  finished: turn.finished || Boolean(data.finished) } : item);
             });
             break;
           case 'error':

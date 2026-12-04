@@ -67,12 +67,15 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
   const [source, setSource] = useState<{ code?: string; language?: string }>();
   const [promptInput, setPromptInput] = useState('');
   const request = useRef<AbortController>();
+  const previousQuestions = useRef<{ role: 'user'; content: string }[]>([]);
   const voice = useVoiceDictation({ onTranscript: (transcript) => setPromptInput(transcript) });
+  const scopeKey = JSON.stringify([mode, scope]);
+  useEffect(() => { previousQuestions.current = []; }, [scopeKey]);
 
   useEffect(() => { void refreshStatus(scorecard); }, [refreshStatus, scorecard]);
   useEffect(() => () => request.current?.abort(), []);
 
-  async function ask(action: Props['actions'][number]) {
+  async function ask(action: Props['actions'][number], typed = false) {
     if (request.current || !canUseMode(mode, scorecard)) return;
     voice.stop();
     voice.clearError();
@@ -92,12 +95,18 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
       ...scope, prompt: action.prompt, language, code: code?.slice(0, 24_576),
       logs: logs && logs.length > 8_192 ? logs.slice(0, 3000) + '\n…\n' + logs.slice(-5000) : logs,
       studioTask: action.patch ? 'patch' : undefined,
+      history: typed ? previousQuestions.current : undefined,
     };
     try {
       const result = await streamCoach(mode, input, controller.signal, chunk => {
         if (!controller.signal.aborted) setDraft(value => value + chunk);
       });
-      if (!controller.signal.aborted) setResponse(result);
+      if (!controller.signal.aborted) {
+        setResponse(result);
+        if (typed && previousQuestions.current === input.history) {
+          previousQuestions.current = [...previousQuestions.current.slice(-3), { role: 'user', content: action.prompt }];
+        }
+      }
     } catch (reason) {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Coaching request failed.');
       setDraft('');
@@ -111,9 +120,9 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
   function handlePromptSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = promptInput.trim();
-    if (!trimmed || busy || !canUseMode(mode, scorecard)) return;
+      if (!trimmed || busy || voice.listening || voice.processing || !canUseMode(mode, scorecard)) return;
     setPromptInput('');
-    void ask({ label: trimmed.length > 48 ? `${trimmed.slice(0, 45)}…` : trimmed, prompt: trimmed });
+      void ask({ label: trimmed.length > 48 ? `${trimmed.slice(0, 45)}…` : trimmed, prompt: trimmed }, true);
   }
 
   const edit = onApply && response?.suggestedEdits?.[0];
@@ -279,7 +288,8 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
                 handlePromptSubmit(e as unknown as FormEvent);
               }
             }}
-            placeholder={voice.listening ? 'Listening… speak your question' : 'Ask about your code…'}
+            placeholder={voice.processing ? 'Transcribing…' : voice.listening ? 'Listening… speak your question' : 'Ask about your code…'}
+            readOnly={voice.listening || voice.processing}
             disabled={busy || !canUseMode(mode, scorecard)}
             className="w-full resize-none bg-transparent text-xs text-primary placeholder:text-muted focus:outline-none disabled:opacity-50"
           />
@@ -295,8 +305,8 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
               {voice.isSupported && (
                 <button
                   type="button"
-                  onClick={() => voice.toggle()}
-                  disabled={busy || !canUseMode(mode, scorecard)}
+                  onClick={() => voice.toggle(promptInput)}
+                  disabled={busy || voice.processing || !canUseMode(mode, scorecard)}
                   aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
                   aria-pressed={voice.listening}
                   title={voice.listening ? 'Stop voice input' : 'Voice input'}
@@ -322,7 +332,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
               ) : (
                 <button
                   type="submit"
-                  disabled={!promptInput.trim() || !canUseMode(mode, scorecard)}
+                  disabled={!promptInput.trim() || voice.listening || voice.processing || !canUseMode(mode, scorecard)}
                   aria-label="Send question"
                   className="flex h-7 w-7 items-center justify-center rounded-lg transition-opacity disabled:opacity-40"
                   style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { LiveServerMessage, type GoogleGenAI, type Session } from '@google/genai';
+import { LiveServerMessage, VoiceActivityType, type GoogleGenAI, type Session } from '@google/genai';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import WebSocket from 'ws';
@@ -137,6 +137,28 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal((await providerReply).data, 'AAAA');
   providerMessage({ serverContent: { interrupted: true } });
   await interrupted;
+
+  const sendCaption = (serverContent: NonNullable<LiveServerMessage['serverContent']>) => {
+    const caption = receive(socket, 'caption');
+    providerMessage({ serverContent });
+    return caption;
+  };
+  const speech = await sendCaption({ inputTranscription: { text: 'I want to understand ', finished: true } });
+  const partial = await sendCaption({ interimInputTranscription: { text: 'binary' } });
+  assert.equal(partial.id, speech.id);
+  assert.equal(partial.replace, true);
+  assert.equal(partial.text, 'I want to understand binary');
+  const finished = receive(socket, 'speech_end');
+  providerMessage({ voiceActivity: { voiceActivityType: VoiceActivityType.ACTIVITY_END } });
+  assert.equal((await finished).id, speech.id);
+  providerMessage({ serverContent: { interrupted: true, turnComplete: true } });
+  const late = await sendCaption({ inputTranscription: { text: 'binary search.', finished: true } });
+  assert.equal(late.id, speech.id);
+  assert.equal(late.text, 'I want to understand binary search.');
+  providerMessage({ voiceActivity: { voiceActivityType: VoiceActivityType.ACTIVITY_START } });
+  const nextSpeech = await sendCaption({ inputTranscription: { text: 'अब इसे समझाओ।' } });
+  assert.notEqual(nextSpeech.id, speech.id);
+  assert.equal(nextSpeech.text, 'अब इसे समझाओ।');
 
   const topUp = receive(socket, 'billing_tick');
   socket.send(JSON.stringify({ type: 'screen_state', active: true }));

@@ -173,7 +173,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
 
   async function sendPrompt(rawText: string) {
     const trimmed = rawText.trim();
-    if (!trimmed || !allowed || request.current) return;
+    if (!trimmed || !allowed || request.current || voice.listening || voice.processing) return;
     voice.stop();
     voice.clearError();
     const controller = new AbortController();
@@ -183,7 +183,8 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
     try {
       const reply = await streamCoach(
         mode,
-        { prompt: trimmed, logs: mode === 'concept' ? study?.summary : undefined },
+        { prompt: trimmed, logs: mode === 'concept' ? study?.summary : undefined,
+          history: turns.slice(-4).map(turn => ({ role: 'user' as const, content: turn.question })) },
         controller.signal,
         delta => {
           if (!controller.signal.aborted) {
@@ -526,6 +527,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
               ref={input}
               rows={2}
               maxLength={1000}
+              readOnly={voice.listening || voice.processing}
               value={question}
               onChange={event => {
                 if (voice.error) voice.clearError();
@@ -548,13 +550,13 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
             />
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs text-muted">
-                {voice.listening ? 'Listening… click mic to stop' : 'Enter to send · Shift+Enter for new line'}
+                {voice.processing ? 'Transcribing…' : voice.listening ? 'Listening… click mic to stop' : 'Enter to send · Shift+Enter for new line'}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => voice.toggle(question)}
-                  disabled={!voice.isSupported || Boolean(pending)}
+                  disabled={!voice.isSupported || !status?.credits.limit || voice.processing || Boolean(pending)}
                   aria-pressed={voice.listening}
                   aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
                   title={
@@ -594,7 +596,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
                   <button
                     type="submit"
                     aria-label="Send"
-                    disabled={!allowed || !question.trim()}
+                    disabled={!allowed || !question.trim() || voice.listening || voice.processing}
                     className="apple-press inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity disabled:opacity-35"
                     style={{
                       background: 'var(--ca-accent-solid)',
