@@ -4,6 +4,7 @@ const readers: Record<EditorLanguage, RegExp> = {
   python: /(?:^|[^\w.])(?:input|raw_input)\s*\(|\bsys\s*\.\s*stdin\b|\b(?:stdin\s*\.\s*(?:read\w*|buffer)|fileinput\s*\.\s*input)\b/,
   javascript: /(?:^|[^\w.])(?:readline|readAll|prompt)\s*\(|\bstdin\b/,
   typescript: /(?:^|[^\w.])(?:readline|readAll|prompt)\s*\(|\bstdin\b/,
+  c: /\b(?:scanf|vscanf|getchar|getchar_unlocked)\s*\(|\bstdin\b/,
   cpp: /\bcin\b\s*(?:>>|\.)|\b(?:scanf|scanf_s|getchar|getchar_unlocked)\s*\(|\bgetline\s*\(\s*(?:std\s*::\s*)?cin\b|\b(?:fgets|fgetc|fread|getc)\s*\([^;]*\bstdin\b/,
   java: /\bSystem\s*\.\s*in\b|\bSystem\s*\.\s*console\s*\(\s*\)\s*\.\s*read(?:Line|Password)\b/,
   rust: /\bstdin\s*\(\s*\)|\bproconio\s*::\s*input\s*!/,

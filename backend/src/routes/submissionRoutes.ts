@@ -6,16 +6,15 @@ import { db } from '../db/database.js';
 import { requireAuth } from '../middleware/auth.js';
 import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rateLimiter.js';
 import type { SubmissionOutcome, SubmissionRecord } from '../types/index.js';
-import { runTestCases, type TestCaseInput } from '../services/onlineCompilerService.js';
+import { executeStandaloneCode, runTestCases, STANDALONE_COMPILER_LANGUAGES, type TestCaseInput } from '../services/onlineCompilerService.js';
 import { canGradePlacementProblem, signPlacementGrade } from './placementRoutes.js';
 import { canUseInterviewQuestion, getCatalogUser } from './catalogRoutes.js';
 import { executeTrace } from '../services/execution/traceEngine.js';
-import { executeStandaloneCode } from '../services/onlineCompilerService.js';
 
 const router = Router();
 
 const standaloneRunSchema = z.object({
-  language: z.enum(['cpp', 'java', 'rust', 'go']),
+  language: z.enum(STANDALONE_COMPILER_LANGUAGES),
   code: z.string().min(1).max(65536),
   stdin: z.string().max(524288).default(''),
 });

@@ -40,6 +40,7 @@ export function getEngineDetails(language: string): EngineDetails {
         isClientSide: true,
       };
     case 'java':
+    case 'c':
     case 'cpp':
     case 'rust':
     case 'go':
@@ -109,7 +110,7 @@ export async function executeEditorCode(
     };
   }
 
-  // 5. Server Execution (strictly reserved for Java, C++, Rust, Go, SQL)
+  // 5. Server execution for compiled languages
   const startTime = performance.now();
   try {
     const res = await runStandaloneCode({ code, language, stdin });

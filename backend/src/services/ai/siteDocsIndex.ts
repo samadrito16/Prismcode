@@ -24,7 +24,7 @@ const docs: Document[] = [
     queries: ['year planner', 'plan my studies', 'study calendar', 'practice habits', 'weekly focus', 'quarter goals', 'adaptive placement plan'] },
   { title: 'Pattern Mastery', path: '/mastery', answer: 'Pattern Mastery offers clue diagnosis quizzes, progressive locked hints, fill-in-the-blank drills, brute-force comparisons, and coding practice across 25 algorithmic blueprints.',
     queries: ['pattern mastery', 'pattern drills', 'fill in drills', 'pattern diagnosis', 'algorithmic blueprints', 'clue quiz'] },
-  { title: 'Code Editor', path: '/editor', answer: 'Use the standalone Code Editor to write and run custom code in JavaScript, TypeScript, Python, Java, or C++. JavaScript/TypeScript run in browser workers, Python runs via Pyodide, and compiled languages run in isolated backend sandboxes.',
+  { title: 'Code Editor', path: '/editor', answer: 'Use the standalone Code Editor to write and run custom code in JavaScript, TypeScript, Python, C, C++, Java, Rust, or Go. JavaScript/TypeScript run in browser workers, Python runs via Pyodide, and compiled languages run in isolated backend sandboxes.',
     queries: ['standalone code editor', 'code editor', 'run my code', 'execution engines', 'python runtime', 'pyodide', 'supported languages', 'sandbox'] },
   { title: 'Execution Limits', path: '/editor',
     answer: `The daily server execution caps are ${config.dailyExecutionLimitGuest} for guests, ${config.dailyExecutionLimitFree} for Free, ${config.dailyExecutionLimitPro} for Pro, and ${config.dailyExecutionLimitPremium} for Premium. The quota resets at midnight UTC.`,
@@ -54,6 +54,12 @@ const docs: Document[] = [
       ...snapshot.policies.privacy] },
   { title: 'Terms of Service', path: '/terms', answer: 'The Terms of Service covers account rules, fair play, compiler use, warranty disclaimers, and how to contact PrismCode about the terms.',
     queries: ['terms of service', 'platform terms', 'account rules', 'legal terms', 'acceptable use', ...snapshot.policies.terms] },
+  ...snapshot.guideSections.map(section => ({
+    title: section.title,
+    path: section.path,
+    answer: section.answer,
+    queries: section.queries,
+  })),
 ];
 
 // Public roadmap descriptions augment the search vocabulary. Reviewed route help supplies the answer.
@@ -100,7 +106,7 @@ const index = docs.map(doc => ({
   keywords: embed(`${doc.title} ${doc.answer}`),
   related: embed(doc.path === '/dashboard' ? snapshot.features.join(' ') : roadmapText.get(doc.path) ?? ''),
 }));
-export const SITE_HELP_REFUSAL = 'I can only help with questions covered by PrismCode’s documentation.';
+export const SITE_HELP_REFUSAL = "I'm not sure based on PrismCode's documentation. Try naming the page or feature, such as Problems, Learning Paths, Code Editor, or Year Planner.";
 
 export function findSiteHelp(question: string): Pick<Document, 'title' | 'path' | 'answer'> | undefined {
   const words = phraseWords(question);

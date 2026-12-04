@@ -43,11 +43,13 @@ import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 import { reportsMissingInput, usesStandardInput } from '../lib/editorStdin';
+import { CODE_LANGUAGE_META } from '../lib/codeLanguages';
 
 export type EditorLanguage =
   | 'python'
   | 'javascript'
   | 'typescript'
+  | 'c'
   | 'cpp'
   | 'java'
   | 'rust'
@@ -66,6 +68,7 @@ const languageDots: Record<EditorLanguage, string> = {
   python: 'bg-sky-400',
   javascript: 'bg-amber-400',
   typescript: 'bg-blue-400',
+  c: CODE_LANGUAGE_META.c.dotClass,
   cpp: 'bg-violet-400',
   java: 'bg-orange-400',
   rust: 'bg-orange-500',
@@ -151,6 +154,25 @@ const sampleTasks: Task[] = [
 ];
 
 processTasks(sampleTasks);
+`,
+  },
+  {
+    id: 'c',
+    name: CODE_LANGUAGE_META.c.label,
+    extension: '.c',
+    defaultFile: 'main.c',
+    monacoLang: CODE_LANGUAGE_META.c.monacoLanguage,
+    defaultCode: `#include <stdio.h>
+
+int main(void) {
+    int total = 0;
+    for (int number = 1; number <= 10; number++) {
+        total += number;
+    }
+
+    printf("Sum from 1 to 10: %d\\n", total);
+    return 0;
+}
 `,
   },
   {

@@ -48,7 +48,7 @@ Mentor the learner on practical Frontend UI, Backend API, or SQL Pipeline engine
 Use the functional requirements, design specs, and test assertion failures to explain what requirement failed and suggest focused fixes across the visible project files without leaking reference solutions below L4.`,
 
   editor: `MODE MODULE [editor]:
-Act as a concise coding assistant for the Standalone Editor across Python, JS, TS, C++, Java, Rust, Go, SQL, and HTML/Web.
+Act as a concise coding assistant for the Standalone Editor across Python, JS, TS, C, C++, Java, Rust, Go, SQL, and HTML/Web.
 Explain code, dry-run step by step, diagnose compiler/runtime stderr, or review readability and complexity. Prefer minimal patches over full rewrites.`,
 
   placement_practice: `MODE MODULE [placement_practice]:

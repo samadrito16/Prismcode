@@ -38,7 +38,7 @@ it.each(SUPPORTED_LANGUAGES)('runs the $name starter through the editor and rend
   const stdout = `Output for ${id}`;
   const result = { success: true, verdict: 'Accepted', stdout, runtimeMs: 42, exitCode: 0 } as const;
   const stdin = '';
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify(id));
+  if (id !== 'c') localStorage.setItem('prismcode-editor-lang', JSON.stringify(id));
   localStorage.setItem('prismcode-editor-stdin', JSON.stringify(stdin));
   if (id === 'java') {
     localStorage.setItem('prismcode-editor-code-java', JSON.stringify(defaultCode.replace('import java.util.stream.IntStream;\n', '')));
@@ -48,6 +48,10 @@ it.each(SUPPORTED_LANGUAGES)('runs the $name starter through the editor and rend
   vi.mocked(runPythonInPyodide).mockResolvedValue({ ...result, engine: 'pyodide-wasm' });
 
   render(<StandaloneEditor />);
+  if (id === 'c') {
+    fireEvent.click(screen.getByRole('button', { name: 'Choose programming language' }));
+    fireEvent.click(screen.getByRole('option', { name: /^C \.c$/ }));
+  }
   fireEvent.click(screen.getAllByTitle('Run code (Ctrl+Enter)')[0]);
   await screen.findByText(stdout);
 
@@ -69,6 +73,7 @@ const stdinPrograms = [
   ['python', 'print(input())'],
   ['javascript', 'console.log(readline())'],
   ['typescript', 'const value: string | null = prompt(); console.log(value)'],
+  ['c', 'int n; scanf("%d", &n);'],
   ['cpp', 'int n; std::cin >> n;'],
   ['java', 'new Scanner(System.in).nextInt();'],
   ['rust', 'std::io::stdin().read_line(&mut line).unwrap();'],

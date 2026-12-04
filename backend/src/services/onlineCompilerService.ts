@@ -28,7 +28,9 @@ export interface RunOptions {
   isolatedOnly?: boolean;
 }
 
-export async function executeStandaloneCode(language: 'cpp' | 'java' | 'rust' | 'go', code: string, stdin: string) {
+export const STANDALONE_COMPILER_LANGUAGES = ['c', 'cpp', 'java', 'rust', 'go'] as const;
+
+export async function executeStandaloneCode(language: (typeof STANDALONE_COMPILER_LANGUAGES)[number], code: string, stdin: string) {
   const result = await executeCode(language, getCompilerId(language), code, stdin, true);
   let verdict: ExecutionVerdict = 'Accepted';
   if (result.exitCode === 124) {
