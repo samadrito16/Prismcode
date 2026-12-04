@@ -5,6 +5,7 @@ import { useClerk } from '@clerk/react';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import { useAuth } from '../context/AuthContext';
 import { useUi } from '../context/UiContext';
+import { markNewAccountOnboardingPending } from '../lib/learningRoute';
 import { authService } from '../services/authService';
 import { ApiError } from '../lib/api';
 import { PrismMark } from '../components/PrismLogo';
@@ -110,6 +111,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
       const redirectUrlComplete = destination;
 
       if (mode === 'register') {
+        markNewAccountOnboardingPending();
         await clerk.client.signUp.authenticateWithRedirect({
           strategy,
           redirectUrl,

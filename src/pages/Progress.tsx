@@ -14,6 +14,8 @@ import {
   Info,
   Lock,
   Plus,
+  RefreshCw,
+  ShieldCheck,
   Target,
   TrendingUp,
   Trophy,
@@ -25,8 +27,11 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { useDailyAssignment } from '../hooks/useDailyAssignment';
 import { useLearningPaths, useProblems } from '../hooks/useDataServices';
 import { useSpacedRepetition } from '../hooks/useSpacedRepetition';
+import { buildSkillRecommendations } from '../lib/learningRoute';
 import {
   buildActivityHeatmap,
   buildDifficultyStats,
@@ -49,14 +54,22 @@ import {
   formatDuration,
   getBestStreak,
   getCurrentStreak,
+  getLocalDateKey,
+  isDailyChallengeCompleted,
 } from '../lib/progress';
 import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
 
 type TopicFilter = 'all' | 'strong' | 'needs_focus';
 
 export default function Progress() {
+  const { user, status: authStatus } = useAuth();
   const {
     solvedIds,
+    verifiedSolvedIds,
+    unverifiedSolvedIds,
+    progressSyncStatus,
+    progressSyncError,
+    syncProgress,
     activityLog,
     submissions,
     recordSubmission,
@@ -66,6 +79,7 @@ export default function Progress() {
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
   const spacedRepetition = useSpacedRepetition();
+  const dailyAssignment = useDailyAssignment();
 
   const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
   const [summaryPeriod, setSummaryPeriod] = useState<ActivityPeriod>('week');
@@ -151,6 +165,30 @@ export default function Progress() {
       : topicMastery.filter((item) => item.solved < item.total);
   const displayedTopics = isTopicExpanded ? visibleTopics : visibleTopics.slice(0, 4);
 
+  const todayKey = getLocalDateKey();
+  const dailyProblem = dailyAssignment.data.problem;
+  const dailyDone = isDailyChallengeCompleted(dailyCompletions, todayKey, dailyProblem?.id);
+  const skillRecommendations = useMemo(
+    () =>
+      buildSkillRecommendations({
+        topicMastery,
+        dueReviewItems: spacedRepetition.dueItems,
+        evaluatedPaths,
+        problems,
+        solvedIds,
+        dailyProblem,
+        dailyDone,
+      }),
+    [topicMastery, spacedRepetition.dueItems, evaluatedPaths, problems, solvedIds, dailyProblem, dailyDone],
+  );
+
+  const isAuthenticated = authStatus === 'authenticated' && Boolean(user);
+  const manualAttemptsCount = useMemo(
+    () => submissions.filter((sub) => sub.source === 'local').length,
+    [submissions],
+  );
+  const verifiedAttemptsCount = submissions.length - manualAttemptsCount;
+
   function handleLogSubmit(event: FormEvent) {
     event.preventDefault();
     const targetId = logProblemId || problems[0]?.id;
@@ -159,7 +197,7 @@ export default function Progress() {
     const durationSeconds = Number.isFinite(parsedMinutes) && parsedMinutes > 0
       ? Math.round(parsedMinutes * 60)
       : undefined;
-    recordSubmission(targetId, logOutcome, durationSeconds);
+    recordSubmission(targetId, logOutcome, durationSeconds, 'javascript', { source: 'local' });
     setLogMinutes('');
     setLogOpen(false);
   }
@@ -168,7 +206,11 @@ export default function Progress() {
     <section className="page-heading-row">
       <div>
         <h2 className="page-title mt-0">Your Progress</h2>
-        <p className="page-subtitle">See what you’ve marked solved locally, how consistently you practice, and where to focus next.</p>
+        <p className="page-subtitle">
+          {isAuthenticated
+            ? 'Track server-verified solves alongside local study activity, topic skill growth, and next recommended steps.'
+            : 'Track your practice, see which topics are improving, and sign in to sync server-verified solves.'}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Link to="/profile" className="btn-secondary shrink-0"><UserRound size={15}/> View profile</Link>
@@ -176,15 +218,61 @@ export default function Progress() {
     </section>
 
     <div
-      className="flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs leading-5 text-muted"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs leading-5 text-muted"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
       role="note"
     >
-      <Info size={15} className="mt-0.5 shrink-0 themed-link"/>
-      <p>
-        <strong className="font-semibold text-primary">Local demo progress · not server-verified.</strong>{' '}
-        Solved counts, activity streaks, logged attempts, and achievements are stored only in this browser and can be toggled manually until a backend judge is connected.
-      </p>
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        {isAuthenticated ? (
+          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        ) : (
+          <Info size={15} className="mt-0.5 shrink-0 themed-link" />
+        )}
+        <p>
+          {isAuthenticated ? (
+            progressSyncStatus === 'error' ? (
+              <>
+                <strong className="font-medium text-primary">Could not verify latest server progress.</strong>{' '}
+                {progressSyncError || 'Showing local browser records until sync succeeds.'}
+              </>
+            ) : (
+              <>
+                <strong className="font-medium text-primary">Server-verified progress active.</strong>{' '}
+                {verifiedSolvedIds.length} verified {verifiedSolvedIds.length === 1 ? 'solve' : 'solves'} backed by accepted server submissions.
+                {unverifiedSolvedIds.length > 0 && (
+                  <>
+                    {' '}
+                    <span className="text-amber-600 dark:text-amber-400 font-medium">
+                      {unverifiedSolvedIds.length} local unverified {unverifiedSolvedIds.length === 1 ? 'solve' : 'solves'}
+                    </span>{' '}
+                    preserved from guest session — submit a passing solution to verify on the server.
+                  </>
+                )}
+              </>
+            )
+          ) : (
+            <>
+              <strong className="font-medium text-primary">Local guest progress · not server-verified.</strong>{' '}
+              Progress is saved in this browser and carried over when you sign in. Sign in and submit passing code to verify solves on the server.
+            </>
+          )}
+        </p>
+      </div>
+      {isAuthenticated ? (
+        <button
+          type="button"
+          onClick={syncProgress}
+          disabled={progressSyncStatus === 'syncing'}
+          className="btn-secondary py-1 px-2.5 text-xs shrink-0 inline-flex items-center gap-1.5"
+        >
+          <RefreshCw size={12} className={progressSyncStatus === 'syncing' ? 'animate-spin' : ''} />
+          {progressSyncStatus === 'syncing' ? 'Syncing…' : 'Sync now'}
+        </button>
+      ) : (
+        <Link to="/login" className="btn-secondary py-1 px-3 text-xs shrink-0">
+          Sign in to verify
+        </Link>
+      )}
     </div>
 
     {/* 1. Weekly / Monthly Activity Summary */}
@@ -259,15 +347,19 @@ export default function Progress() {
     {/* Top KPI Strip */}
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
-        title="Marked solved (local)"
-        value={String(difficultyStats.totalSolved)}
-        note={`of ${difficultyStats.totalProblems} in local library · ${difficultyStats.totalPoints.toLocaleString()} demo pts`}
-        detail={`${difficultyStats.overallPct}% local`}
+        title={isAuthenticated ? 'Verified solves' : 'Local solves (unverified)'}
+        value={String(isAuthenticated ? verifiedSolvedIds.length : difficultyStats.totalSolved)}
+        note={isAuthenticated
+          ? unverifiedSolvedIds.length > 0
+            ? `of ${difficultyStats.totalProblems} · +${unverifiedSolvedIds.length} local unverified`
+            : `of ${difficultyStats.totalProblems} · server-verified solves`
+          : `of ${difficultyStats.totalProblems} · local browser data (sign in to verify)`}
+        detail={isAuthenticated ? 'Server-verified' : 'Local only'}
       />
       <StatCard
-        title="Current streak"
+        title="Consistency streak"
         value={`${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`}
-        note={`Best streak: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`}
+        note={`Supporting signal · Best: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`}
         detail={`${completedDailyCount} ${completedDailyCount === 1 ? 'daily' : 'dailies'} done`}
       />
       <StatCard
@@ -279,13 +371,99 @@ export default function Progress() {
         detail={solvingTimeStats.timedCount ? `${solvingTimeStats.timedCount} timed` : 'Active workspace time'}
       />
       <StatCard
-        title="Local attempt rate"
+        title="Attempt acceptance rate"
         value={submissionAnalytics.acceptanceRate !== null ? `${submissionAnalytics.acceptanceRate}%` : '—'}
         note={submissionAnalytics.total > 0
-          ? `${submissionAnalytics.accepted} self-logged accepted of ${submissionAnalytics.total} local attempts`
-          : 'Self-logged local attempts (not judge-verified)'}
-        detail={submissionAnalytics.wrongAnswer ? `${submissionAnalytics.wrongAnswer} WA` : 'Local log only'}
+          ? `${verifiedAttemptsCount} engine run${verifiedAttemptsCount === 1 ? '' : 's'}${manualAttemptsCount > 0 ? ` · ${manualAttemptsCount} self-logged (unverified)` : ''}`
+          : 'No code submissions or manual logs yet'}
+        detail={submissionAnalytics.wrongAnswer ? `${submissionAnalytics.wrongAnswer} WA` : manualAttemptsCount > 0 ? 'Includes local logs' : 'Runs'}
       />
+    </section>
+
+    {/* Recommended Next Steps & Skill Evidence */}
+    <section className="panel-card p-5 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Target size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+            <h3 className="section-title">What to do next</h3>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Recommendations based on your completed problems, topic mastery, and spaced-repetition reviews
+          </p>
+        </div>
+        {skillRecommendations.primaryRecommendation && (
+          <Link to={skillRecommendations.primaryRecommendation.to} className="btn-primary text-xs py-1.5 px-3 shrink-0">
+            {skillRecommendations.primaryRecommendation.ctaLabel} <ArrowRight size={14} strokeWidth={1.5} />
+          </Link>
+        )}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+          <p className="text-xs font-medium text-primary">Improving topics</p>
+          {skillRecommendations.improvingTopics.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {skillRecommendations.improvingTopics.map((item) => (
+                <span
+                  key={item.topic}
+                  className="rounded-md border px-2 py-1 text-xs text-primary tabular-nums"
+                  style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+                >
+                  {item.topic} · {item.solved}/{item.total} ({item.masteryPct}%)
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted">Solve your first problem to start tracking topic gains.</p>
+          )}
+        </div>
+
+        <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
+          <p className="text-xs font-medium text-primary">Needs practice &amp; reviews</p>
+          <div className="flex flex-wrap gap-1.5">
+            {spacedRepetition.dueItems.length > 0 && (
+              <Link
+                to="/problems?filter=review_due"
+                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-600 dark:text-amber-400 tabular-nums"
+              >
+                {spacedRepetition.dueItems.length} spaced {spacedRepetition.dueItems.length === 1 ? 'review' : 'reviews'} due
+              </Link>
+            )}
+            {skillRecommendations.needsPracticeTopics.slice(0, 3).map((item) => (
+              <span
+                key={item.topic}
+                className="rounded-md border px-2 py-1 text-xs text-muted tabular-nums"
+                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+              >
+                {item.topic} · {item.solved}/{item.total}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {skillRecommendations.items.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-3">
+          {skillRecommendations.items.map((rec) => (
+            <Link
+              key={rec.id}
+              to={rec.to}
+              className="flex flex-col justify-between rounded-xl border p-4 transition-colors hover:border-[var(--ca-accent-solid)]"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+            >
+              <div>
+                <span className="text-xs font-mono text-muted">{rec.badge}</span>
+                <p className="mt-1 text-sm font-medium text-primary">{rec.title}</p>
+                <p className="mt-1 text-xs text-muted leading-relaxed">{rec.reason}</p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium themed-link">
+                {rec.ctaLabel} <ArrowRight size={13} strokeWidth={1.5} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
 
     {/* 2. Activity Heatmap (1 Full Year - GitHub Style) */}
@@ -447,8 +625,11 @@ export default function Progress() {
       <div className="panel-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="section-title">Local attempt log</h3>
-            <p className="mt-1 text-xs text-muted">Self-logged attempt outcomes stored in this browser (not judge-verified)</p>
+            <h3 className="section-title">Attempt log</h3>
+            <p className="mt-1 text-xs text-muted">
+              Combined execution submissions and self-logged local attempts
+              {manualAttemptsCount > 0 ? ` (${manualAttemptsCount} self-logged · unverified)` : ''}
+            </p>
           </div>
           <button
             type="button"

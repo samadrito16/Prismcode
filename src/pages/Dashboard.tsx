@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom';
 import { platformRoadmapCards } from '../data/platformRoadmap';
 import DashboardHero from '../components/DashboardHero';
 import SlidingTopicsTicker from '../components/SlidingTopicsTicker';
+import StarterRouteSection from '../components/StarterRouteSection';
 import {
   DailyChallengeCard,
   ContinueWhereYouLeftOff,
@@ -27,6 +28,7 @@ export default function Dashboard() {
       <SlidingTopicsTicker />
 
       <div className="space-y-8">
+        <StarterRouteSection />
         <DailyChallengeCard />
         <ContinueWhereYouLeftOff />
       </div>

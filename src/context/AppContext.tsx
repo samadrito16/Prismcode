@@ -1,6 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useAuth } from './AuthContext';
 import { defaultFontId, fontOptions } from '../data/fonts';
 import { defaultPalette, themePalettes } from '../data/themes';
+import {
+  clearLearnerRouteProfile,
+  clearNewAccountOnboardingPending,
+  isNewAccountOnboardingPending,
+  loadLearnerRouteProfile,
+  ONBOARDING_CHANGE_EVENT,
+  saveLearnerRouteProfile,
+  type LearnerRouteProfile,
+} from '../lib/learningRoute';
 import { MIN_PRACTICE_SESSION_SECONDS } from '../lib/practiceTimer';
 import {
   clearLocalProfile,
@@ -12,9 +22,10 @@ import {
   savePrivacySettings,
 } from '../lib/profileStorage';
 import { getLocalDateKey } from '../lib/progress';
+import { mergeProgressWithServer } from '../lib/progressMerge';
 import { readStorage, writeStorage } from '../lib/storage';
 import { DEFAULT_LIVE_COACH_VOICE } from '../types';
-import { problemsService, type ResourceStatus } from '../services';
+import { fetchUserProgress, problemsService, recordVerifiedSolve, type ResourceStatus } from '../services';
 import {
   applyReviewOutcome,
   createSpacedRepetitionItem,
@@ -73,6 +84,16 @@ interface AppContextValue {
   problemsError: string | null;
   retryProblems: () => void;
   solvedIds: string[];
+  verifiedSolvedIds: string[];
+  unverifiedSolvedIds: string[];
+  progressSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  progressSyncError: string | null;
+  syncProgress: () => void;
+  learnerRoute: LearnerRouteProfile | null;
+  updateLearnerRoute: (profile: Omit<LearnerRouteProfile, 'updatedAt'>) => void;
+  resetLearnerRoute: () => void;
+  pendingNewAccountOnboarding: boolean;
+  dismissNewAccountOnboarding: () => void;
   activityLog: ActivityEvent[];
   recordPracticeSession: (problemId: string, durationSeconds: number) => void;
   submissions: SubmissionRecord[];
@@ -131,14 +152,14 @@ function isSubmissionRecord(value: unknown): value is SubmissionRecord {
     && typeof item.title === 'string'
     && (item.difficulty === 'Easy' || item.difficulty === 'Medium' || item.difficulty === 'Hard')
     && Array.isArray(item.topics)
-    && (item.outcome === 'accepted' || item.outcome === 'wrong_answer' || item.outcome === 'tle' || item.outcome === 'runtime_error')
+    && (item.outcome === 'accepted' || item.outcome === 'wrong_answer' || item.outcome === 'tle' || item.outcome === 'runtime_error' || item.outcome === 'compilation_error')
     && typeof item.language === 'string'
     && typeof item.timestamp === 'string'
     && Number.isFinite(Date.parse(item.timestamp))
     && (item.durationSeconds === undefined || (typeof item.durationSeconds === 'number' && Number.isFinite(item.durationSeconds) && item.durationSeconds >= 0))
     && (item.runtimeMs === undefined || (typeof item.runtimeMs === 'number' && Number.isFinite(item.runtimeMs) && item.runtimeMs >= 0))
     && (item.memoryMb === undefined || (typeof item.memoryMb === 'number' && Number.isFinite(item.memoryMb) && item.memoryMb >= 0))
-    && (item.source === undefined || item.source === 'local' || item.source === 'judge');
+    && (item.source === undefined || item.source === 'local' || item.source === 'onlinecompiler' || item.source === 'judge');
 }
 
 function loadSubmissions(): SubmissionRecord[] {
@@ -153,6 +174,7 @@ function loadStringRecord(key: string): Record<string, string> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { user, status: authStatus } = useAuth();
   const [liveCoachVoice, setLiveCoachVoice] = useState(() => {
     const stored = readStorage<unknown>('prismcode-live-voice', DEFAULT_LIVE_COACH_VOICE);
     return typeof stored === 'string' && stored.trim() && stored.length <= 200 ? stored.trim() : DEFAULT_LIVE_COACH_VOICE;
@@ -191,11 +213,95 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [problemsError, setProblemsError] = useState<string | null>(null);
   const problemsReloadRef = useRef<AbortController | null>(null);
   const [solvedIds, setSolvedIds] = useState<string[]>(loadSolvedIds);
+  const [verifiedSolvedIds, setVerifiedSolvedIds] = useState<string[]>([]);
+  const [progressSyncStatus, setProgressSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [progressSyncError, setProgressSyncError] = useState<string | null>(null);
+  const [syncNonce, setSyncNonce] = useState(0);
+  const [learnerRoute, setLearnerRoute] = useState<LearnerRouteProfile | null>(loadLearnerRouteProfile);
+  const [pendingNewAccountOnboarding, setPendingNewAccountOnboarding] = useState<boolean>(isNewAccountOnboardingPending);
+
+  useEffect(() => {
+    const syncOnboarding = () => setPendingNewAccountOnboarding(isNewAccountOnboardingPending());
+    window.addEventListener(ONBOARDING_CHANGE_EVENT, syncOnboarding);
+    window.addEventListener('storage', syncOnboarding);
+    return () => {
+      window.removeEventListener(ONBOARDING_CHANGE_EVENT, syncOnboarding);
+      window.removeEventListener('storage', syncOnboarding);
+    };
+  }, []);
   const [activityLog, setActivityLog] = useState<ActivityEvent[]>(loadActivityLog);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(loadSubmissions);
   const [dailyChallengeByDate, setDailyChallengeByDate] = useState<Record<string, string>>(() => loadStringRecord('prismcode-daily-challenges'));
   const [dailyCompletions, setDailyCompletions] = useState<Record<string, string>>(() => loadStringRecord('prismcode-daily-completions'));
   const [spacedRepetitionStore, setSpacedRepetitionStore] = useState<Record<string, SpacedRepetitionItem>>(() => loadSpacedRepetitionStore());
+
+  const localProgressRef = useRef({ solvedIds, submissions, activityLog, dailyCompletions });
+  localProgressRef.current = { solvedIds, submissions, activityLog, dailyCompletions };
+
+  const syncProgress = useCallback(() => {
+    setSyncNonce((n) => n + 1);
+  }, []);
+
+  // Sync authenticated progress from /api/user/progress while preserving guest local data
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !user) {
+      if (authStatus === 'unauthenticated') {
+        setVerifiedSolvedIds([]);
+        setProgressSyncStatus('idle');
+        setProgressSyncError(null);
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    setProgressSyncStatus('syncing');
+    setProgressSyncError(null);
+
+    fetchUserProgress(controller.signal)
+      .then((serverProgress) => {
+        if (controller.signal.aborted) return;
+        const merged = mergeProgressWithServer(localProgressRef.current, serverProgress);
+        setVerifiedSolvedIds(merged.verifiedSolvedIds);
+        setSolvedIds(merged.solvedIds);
+        setSubmissions(merged.submissions);
+        setActivityLog(merged.activityLog);
+        setDailyCompletions(merged.dailyCompletions);
+        setProgressSyncStatus('synced');
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setProgressSyncStatus('error');
+        setProgressSyncError(error instanceof Error ? error.message : 'Could not sync server progress.');
+      });
+
+    return () => controller.abort();
+  }, [authStatus, user?.id, syncNonce]);
+
+  const unverifiedSolvedIds = useMemo(() => {
+    const verifiedSet = new Set(verifiedSolvedIds);
+    return solvedIds.filter((id) => !verifiedSet.has(id));
+  }, [solvedIds, verifiedSolvedIds]);
+
+  const updateLearnerRoute = useCallback((next: Omit<LearnerRouteProfile, 'updatedAt'>) => {
+    const saved: LearnerRouteProfile = {
+      ...next,
+      updatedAt: new Date().toISOString(),
+    };
+    saveLearnerRouteProfile(saved);
+    clearNewAccountOnboardingPending();
+    setLearnerRoute(saved);
+    setPendingNewAccountOnboarding(false);
+  }, []);
+
+  const dismissNewAccountOnboarding = useCallback(() => {
+    clearNewAccountOnboardingPending();
+    setPendingNewAccountOnboarding(false);
+  }, []);
+
+  const resetLearnerRoute = useCallback(() => {
+    clearLearnerRouteProfile();
+    setLearnerRoute(null);
+  }, []);
 
   // Automatically scan and backfill from existing submissions and activity log on load or when problems change
   useEffect(() => {
@@ -331,7 +437,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setActivityLog((current) => [event, ...current].slice(0, 500));
 
     if (outcome === 'accepted') {
-      if (problem.owner !== 'daily') setSolvedIds((current) => current.includes(problemId) ? current : [...current, problemId]);
+      if (problem.owner !== 'daily') {
+        setSolvedIds((current) => current.includes(problemId) ? current : [...current, problemId]);
+        if (authStatus === 'authenticated' && user && metadata?.source !== 'local') {
+          void recordVerifiedSolve(problemId)
+            .then((res) => {
+              if (Array.isArray(res.solvedIds)) {
+                setVerifiedSolvedIds(res.solvedIds);
+              }
+            })
+            .catch(() => {
+              // Keep local solved record if verification call fails (e.g. offline/no server submission)
+            });
+        }
+      }
       const today = getLocalDateKey();
       const currentDailyId = dailyChallengeByDate[today];
       if (currentDailyId === problemId) {
@@ -389,7 +508,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       return current;
     });
-  }, [dailyChallengeByDate, problems, solvedIds]);
+  }, [authStatus, dailyChallengeByDate, problems, solvedIds, user]);
 
   const ensureDailyChallenge = useCallback((dateKey: string, problemId: string) => {
     setDailyChallengeByDate((current) => current[dateKey] ? current : { ...current, [dateKey]: problemId });
@@ -482,6 +601,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     problemsError,
     retryProblems,
     solvedIds,
+    verifiedSolvedIds,
+    unverifiedSolvedIds,
+    progressSyncStatus,
+    progressSyncError,
+    syncProgress,
+    learnerRoute,
+    updateLearnerRoute,
+    resetLearnerRoute,
+    pendingNewAccountOnboarding,
+    dismissNewAccountOnboarding,
     activityLog,
     recordPracticeSession,
     submissions,
@@ -493,7 +622,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordSpacedReviewOutcome,
     snoozeSpacedReview,
     dismissSpacedReview,
-  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
+  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, setLiveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, verifiedSolvedIds, unverifiedSolvedIds, progressSyncStatus, progressSyncError, syncProgress, learnerRoute, updateLearnerRoute, resetLearnerRoute, pendingNewAccountOnboarding, dismissNewAccountOnboarding, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

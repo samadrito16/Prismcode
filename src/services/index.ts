@@ -15,6 +15,12 @@ export {
   type MyCertificatesResponse,
   type VerifyCertificateResponse,
 } from './certificatesService';
+export {
+  fetchUserProgress,
+  recordVerifiedSolve,
+  type ServerUserProgressResponse,
+  type VerifySolveResponse,
+} from './userProgressService';
 export type {
   AsyncResource,
   EditorialsRepository,

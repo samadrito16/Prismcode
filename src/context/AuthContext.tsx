@@ -10,6 +10,7 @@ import {
 import { useAuth as useClerkAuth, useUser as useClerkUser, useClerk } from '@clerk/react';
 import { authService } from '../services/authService';
 import { ApiError, setApiAuthTokenGetter } from '../lib/api';
+import { markNewAccountOnboardingPending } from '../lib/learningRoute';
 import type { User, UserRole } from '../types';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
@@ -192,6 +193,7 @@ function ClerkAuthProviderImpl({ children }: { children: ReactNode }) {
             // Ignore if backend user already created
           }
           setLocalUser(null);
+          markNewAccountOnboardingPending();
           return;
         }
       } catch {
@@ -205,6 +207,7 @@ function ClerkAuthProviderImpl({ children }: { children: ReactNode }) {
       setLocalUser(newUser);
       setLocalChecking(false);
       setAuthError(null);
+      markNewAccountOnboardingPending();
     }
   }, [clerk]);
 
@@ -339,6 +342,7 @@ function LocalAuthProviderImpl({ children }: { children: ReactNode }) {
     setUser(newUser);
     setStatus('authenticated');
     setAuthError(null);
+    markNewAccountOnboardingPending();
   }, []);
 
   const signOut = useCallback(async () => {
