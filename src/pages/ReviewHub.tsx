@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
@@ -39,8 +40,7 @@ export default function ReviewHub() {
         const matchesTitle = sc.title.toLowerCase().includes(q);
         const matchesContext = sc.context.toLowerCase().includes(q);
         const matchesTags = sc.learning_tags.some((t) => t.toLowerCase().includes(q));
-        const matchesCompanies = sc.company_tags.some((c) => c.toLowerCase().includes(q));
-        if (!matchesTitle && !matchesContext && !matchesTags && !matchesCompanies) return false;
+        if (!matchesTitle && !matchesContext && !matchesTags) return false;
       }
       return true;
     });
@@ -106,6 +106,28 @@ export default function ReviewHub() {
         </div>
       </div>
 
+      {!store.attempts['rev-23']?.verifiedFixed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ca-border)] p-4">
+          <div>
+            <p className="text-sm font-medium text-primary">
+              {store.attempts['rev-21']?.verifiedFixed ? 'Try your first concurrency exercise' : 'New to debugging?'}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {store.attempts['rev-21']?.verifiedFixed
+                ? 'Follow two searches that finish out of order.'
+                : 'Start with a short exercise on importing settings.'}
+            </p>
+          </div>
+          <Link
+            className="btn-secondary inline-flex items-center gap-2"
+            to={store.attempts['rev-21']?.verifiedFixed ? '/review/search-late-results' : '/review/settings-import'}
+          >
+            {store.attempts['rev-21']?.verifiedFixed ? 'Search Results Jump Back' : 'The Disappearing Zero'}
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+
       {/* Filter and Search Bar */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -162,7 +184,7 @@ export default function ReviewHub() {
               <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
-                placeholder="Search bugs or companies"
+                placeholder="Search scenarios or topics"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-9 pl-8 pr-3 rounded-lg border text-xs bg-transparent text-primary placeholder:text-muted/60 outline-hidden focus:ring-1 focus:ring-indigo-500 w-44 sm:w-56"

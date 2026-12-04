@@ -54,6 +54,18 @@ globalThis.Worker = class {
 
 assert.equal((await runJsInWorker('console.log(Number(readline()) + 1)', '41\n')).stdout, '42');
 assert.equal((await runJsInWorker('const read = readline; console.log(read())')).needsInput, true);
+const twoPrompts = 'const first = prompt("First?"); const second = prompt("Second?"); console.log(JSON.stringify([first, second]));';
+const firstPrompt = await runJsInWorker(twoPrompts, '', false, 5000, { ended: false });
+assert.equal(firstPrompt.stdout, 'First?');
+assert.equal(firstPrompt.needsInput, true);
+const secondPrompt = await runJsInWorker(twoPrompts, 'Ada\n', false, 5000, { ended: false });
+assert.equal(secondPrompt.stdout, 'First?\nSecond?');
+assert.equal(secondPrompt.needsInput, true);
+const emptyAnswer = await runJsInWorker(twoPrompts, 'Ada\n\n', false, 5000, { ended: false });
+assert.equal(emptyAnswer.stdout, 'First?\nSecond?\n["Ada",""]');
+assert.equal(emptyAnswer.needsInput, false);
+const endInput = await runJsInWorker(twoPrompts, 'Ada\n', false, 5000, { ended: true });
+assert.equal(endInput.stdout, 'First?\nSecond?\n["Ada",null]');
 assert.equal((await runJsInWorker('Promise.resolve(42).then(x => console.log(x))')).stdout, '42');
 assert.equal((await runJsInWorker('console.log(await Promise.resolve(42))')).stdout, '42');
 assert.match((await runJsInWorker('await Promise.reject(new Error("audit error"))')).stderr, /audit error/);
@@ -98,5 +110,18 @@ if (process.env.PRISMCODE_TEST_PYODIDE_DIR) {
   const nextRun = messages.find((message) => message.id === 'python-stderr');
   assert.equal(nextRun.type, 'SUCCESS');
   assert.equal(nextRun.stderr, 'partial stderr');
-  console.log('Python partial output regression passed.');
+  const program = 'print("Name?", end=" ")\nname = input()\ncity = input("City? ")\nprint(f"{name} lives in {city}")';
+  await self.onmessage({ data: { type: 'RUN', id: 'python-prompt', code: program } });
+  const prompt = messages.find(message => message.id === 'python-prompt');
+  assert.equal(prompt.stdout, 'Name? ');
+  assert.match(prompt.error, /EOFError: EOF when reading a line/);
+  await self.onmessage({ data: { type: 'RUN', id: 'python-prompt-second', code: program, stdin: 'Ada 🌟\n' } });
+  const secondPrompt = messages.find(message => message.id === 'python-prompt-second');
+  assert.equal(secondPrompt.stdout, 'Name? City? ');
+  assert.match(secondPrompt.error, /EOFError: EOF when reading a line/);
+  await self.onmessage({ data: { type: 'RUN', id: 'python-prompt-answer', code: program, stdin: 'Ada 🌟\nParis\n' } });
+  const answer = messages.find(message => message.id === 'python-prompt-answer');
+  assert.equal(answer.type, 'SUCCESS');
+  assert.equal(answer.stdout, 'Name? City? Ada 🌟 lives in Paris\n');
+  console.log('Python partial output and input prompt regressions passed.');
 }

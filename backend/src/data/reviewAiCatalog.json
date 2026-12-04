@@ -268,5 +268,532 @@
         }
       ]
     }
+  },
+  {
+    "id": "rev-21",
+    "slug": "settings-import",
+    "title": "The Disappearing Zero",
+    "category": "ai_gen_audit",
+    "context": "An imported profile changes a zero reminder limit and turns notifications back on. Missing preferences should still get the defaults.",
+    "releaseBatch": 1,
+    "files": [
+      {
+        "path": "importSettings.js",
+        "language": "javascript",
+        "starter": "const defaults = require('./defaults').defaults;\n\nfunction importSettings(input) {\n  return {\n    reminderLimit: input.reminderLimit || defaults.reminderLimit,\n    notifications: input.notifications || defaults.notifications,\n  };\n}\n\nmodule.exports = { importSettings };\n"
+      },
+      {
+        "path": "defaults.js",
+        "language": "javascript",
+        "starter": "exports.defaults = { reminderLimit: 5, notifications: true };\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "importSettings.js",
+        "lines": [
+          5,
+          6
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "javascript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  const tests = [\n    async api => {\n      return api.importSettings({ reminderLimit: 0 }).reminderLimit === 0;\n    },\n    async api => {\n      return api.importSettings({ notifications: false }).notifications === false;\n    },\n    async api => {\n      return same(api.importSettings({}), { reminderLimit: 5, notifications: true });\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./importSettings.js\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "importSettings.js",
+          "content": "const defaults = require('./defaults').defaults;\n\nfunction importSettings(input) {\n  return {\n    reminderLimit: input.reminderLimit ?? defaults.reminderLimit,\n    notifications: input.notifications ?? defaults.notifications,\n  };\n}\n\nmodule.exports = { importSettings };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-22",
+    "slug": "export-pagination",
+    "title": "The Last Page Goes Missing",
+    "category": "multi_file_logic",
+    "context": "An export sometimes ends before all records appear. The API contract says a nonempty next cursor means more pages remain, even when this page is short or empty.",
+    "releaseBatch": 1,
+    "files": [
+      {
+        "path": "exporter.py",
+        "language": "python",
+        "starter": "from rows import copy_rows\n\ndef export_rows(fetch_page):\n    cursor = None\n    rows = []\n    while True:\n        page = fetch_page(cursor)\n        rows.extend(copy_rows(page))\n        cursor = page[\"next_cursor\"]\n        if len(page[\"items\"]) < 2 or not cursor:\n            return rows\n"
+      },
+      {
+        "path": "rows.py",
+        "language": "python",
+        "starter": "def copy_rows(page):\n    return list(page[\"items\"])\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "exporter.py",
+        "lines": [
+          9,
+          10
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "python",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "references": [
+        {
+          "path": "exporter.py",
+          "content": "from rows import copy_rows\n\ndef export_rows(fetch_page):\n    cursor = None\n    rows = []\n    while True:\n        page = fetch_page(cursor)\n        rows.extend(copy_rows(page))\n        cursor = page[\"next_cursor\"]\n        if not cursor:\n            return rows\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-23",
+    "slug": "search-late-results",
+    "title": "Search Results Jump Back",
+    "category": "async_concurrency",
+    "context": "A user types a second search before the first finishes. They briefly see the right results, then the results change back to the earlier search. Only the newest request should update the view, including repeated queries.",
+    "releaseBatch": 1,
+    "files": [
+      {
+        "path": "search.ts",
+        "language": "typescript",
+        "starter": "const { normalizeQuery } = require('./query');\n\nfunction createSearch(fetchResults: Function, render: Function) {\n  return async function search(query) {\n    const results = await fetchResults(normalizeQuery(query));\n    render(results);\n  };\n}\n\nmodule.exports = { createSearch };\n"
+      },
+      {
+        "path": "query.ts",
+        "language": "typescript",
+        "starter": "function normalizeQuery(value: string): string {\n  return value.trim().toLowerCase();\n}\n\nmodule.exports = { normalizeQuery };\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "search.ts",
+        "lines": [
+          5,
+          6
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "typescript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  function deferred() {\n    let resolve;\n    const promise = new Promise(done => { resolve = done; });\n    return { promise, resolve };\n  }\n  const tests = [\n    async api => {\n      const first = deferred(), second = deferred(), shown = [];\n      const search = api.createSearch(q => q === \"a\" ? first.promise : second.promise, rows => shown.push(rows));\n      const a = search(\"a\"), b = search(\"b\");\n      second.resolve([\"B\"]); await b;\n      first.resolve([\"A\"]); await a;\n      return same(shown, [[\"B\"]]);\n    },\n    async api => {\n      const first = deferred(), second = deferred(), shown = [];\n      const requests = [first, second];\n      const search = api.createSearch(() => requests.shift().promise, rows => shown.push(rows));\n      const a = search(\"same\"), b = search(\"same\");\n      second.resolve([\"new\"]); await b;\n      first.resolve([\"old\"]); await a;\n      return same(shown, [[\"new\"]]);\n    },\n    async api => {\n      const shown = [];\n      await api.createSearch(async q => [q], rows => shown.push(rows))(\"  ABC \");\n      return same(shown, [[\"abc\"]]);\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./search.ts\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "search.ts",
+          "content": "const { normalizeQuery } = require('./query');\n\nfunction createSearch(fetchResults: Function, render: Function) {\n  let latest = 0;\n  return async function search(query) {\n    const request = ++latest;\n    const results = await fetchResults(normalizeQuery(query));\n    if (request === latest) render(results);\n  };\n}\n\nmodule.exports = { createSearch };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-24",
+    "slug": "duplicate-receipts",
+    "title": "One Order, Two Receipts",
+    "category": "async_concurrency",
+    "context": "Two workers can receive the same order event. Successful deliveries of an event should share one receipt, failed deliveries should be retryable, and distinct event IDs represent distinct work.",
+    "releaseBatch": 1,
+    "files": [
+      {
+        "path": "receipts.js",
+        "language": "javascript",
+        "starter": "const { receiptFor } = require('./receipt');\n\nfunction createProcessor(send) {\n  const completed = new Map();\n  return async function process(event) {\n    if (completed.has(event.id)) return completed.get(event.id);\n    const receipt = receiptFor(event);\n    await send(receipt);\n    completed.set(event.id, receipt);\n    return receipt;\n  };\n}\n\nmodule.exports = { createProcessor };\n"
+      },
+      {
+        "path": "receipt.js",
+        "language": "javascript",
+        "starter": "exports.receiptFor = event => ({ orderId: event.orderId, eventId: event.id });\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "receipts.js",
+        "lines": [
+          6,
+          9
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "javascript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  function deferred() {\n    let resolve;\n    const promise = new Promise(done => { resolve = done; });\n    return { promise, resolve };\n  }\n  const tests = [\n    async api => {\n      const gate = deferred(), sent = [];\n      const process = api.createProcessor(receipt => { sent.push(receipt); return gate.promise; });\n      const event = { id: \"e\", orderId: \"o\" };\n      const one = process(event), two = process(event);\n      gate.resolve();\n      const receipts = await Promise.all([one, two]);\n      await process(event);\n      return sent.length === 1 && same(receipts, [sent[0], sent[0]]);\n    },\n    async api => {\n      let calls = 0;\n      const process = api.createProcessor(async () => { if (++calls === 1) throw Error(\"temporary\"); });\n      const event = { id: \"e\", orderId: \"o\" };\n      const results = await Promise.allSettled([process(event), process(event)]);\n      await process(event);\n      return calls === 2 && results.every(result => result.status === \"rejected\");\n    },\n    async api => {\n      const sent = [];\n      const process = api.createProcessor(async receipt => { sent.push(receipt.eventId); });\n      await Promise.all([process({id:\"a\",orderId:\"o\"}),process({id:\"b\",orderId:\"o\"})]);\n      return same(sent.sort(), [\"a\", \"b\"]);\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./receipts.js\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "receipts.js",
+          "content": "const { receiptFor } = require('./receipt');\n\nfunction createProcessor(send) {\n  const deliveries = new Map();\n  return async function process(event) {\n    if (!deliveries.has(event.id)) {\n      const receipt = receiptFor(event);\n      const delivery = Promise.resolve().then(() => send(receipt)).then(() => receipt).catch(error => {\n        deliveries.delete(event.id);\n        throw error;\n      });\n      deliveries.set(event.id, delivery);\n    }\n    return deliveries.get(event.id);\n  };\n}\n\nmodule.exports = { createProcessor };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-25",
+    "slug": "diagnostic-fields",
+    "title": "Sensitive Fields Appear in Logs",
+    "category": "security_audit",
+    "context": "An error log includes private form data from synthetic fixtures. The diagnostic record should contain only the request ID, status, and public error code and message.",
+    "releaseBatch": 1,
+    "files": [
+      {
+        "path": "diagnostic.ts",
+        "language": "typescript",
+        "starter": "const { summarize } = require('./publicError');\n\nfunction formatDiagnostic(requestId: string, status: number, error: Record<string, unknown>) {\n  return { requestId, status, error: { ...summarize(error), ...error } };\n}\n\nmodule.exports = { formatDiagnostic };\n"
+      },
+      {
+        "path": "publicError.ts",
+        "language": "typescript",
+        "starter": "function summarize(error: Record<string, unknown>) {\n  return { code: error.code, message: error.message };\n}\n\nmodule.exports = { summarize };\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "diagnostic.ts",
+        "lines": [
+          4,
+          4
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "typescript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  const tests = [\n    async api => {\n      const record = api.formatDiagnostic(\"r1\", 400, { code:\"INVALID\", message:\"Invalid input\", formDraft:\"synthetic\", detail:{ privateNote:\"fixture\" } });\n      return same(Object.keys(record.error).sort(), [\"code\",\"message\"]);\n    },\n    async api => {\n      const record = api.formatDiagnostic(\"r2\", 400, { code:\"INVALID\", message:\"Invalid input\", internalContext:[\"fixture\"] });\n      return same(Object.keys(record.error).sort(), [\"code\",\"message\"]);\n    },\n    async api => {\n      return same(api.formatDiagnostic(\"r3\", 503, {code:\"BUSY\",message:\"Try later\"}), {requestId:\"r3\",status:503,error:{code:\"BUSY\",message:\"Try later\"}});\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./diagnostic.ts\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "diagnostic.ts",
+          "content": "const { summarize } = require('./publicError');\n\nfunction formatDiagnostic(requestId: string, status: number, error: Record<string, unknown>) {\n  return { requestId, status, error: summarize(error) };\n}\n\nmodule.exports = { formatDiagnostic };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-26",
+    "slug": "reminder-local-day",
+    "title": "The Reminder Arrives a Day Early",
+    "category": "multi_file_logic",
+    "context": "A reminder appears on the wrong calendar day for some learners. Decide eligibility using the learner's IANA time zone and the supplied UTC instant.",
+    "releaseBatch": 2,
+    "files": [
+      {
+        "path": "schedule.py",
+        "language": "python",
+        "starter": "from datetime import date\nfrom clock import local_day\n\ndef due_today(instant, timezone_name, scheduled_day):\n    return instant.date() == date.fromisoformat(scheduled_day)\n"
+      },
+      {
+        "path": "clock.py",
+        "language": "python",
+        "starter": "from zoneinfo import ZoneInfo\n\ndef local_day(instant, timezone_name):\n    return instant.astimezone(ZoneInfo(timezone_name)).date()\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "schedule.py",
+        "lines": [
+          5,
+          5
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "python",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "references": [
+        {
+          "path": "schedule.py",
+          "content": "from datetime import date\nfrom clock import local_day\n\ndef due_today(instant, timezone_name, scheduled_day):\n    return local_day(instant, timezone_name) == date.fromisoformat(scheduled_day)\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-27",
+    "slug": "upload-retry",
+    "title": "The Retry That Never Happens",
+    "category": "ai_gen_audit",
+    "context": "A generated upload helper gives up after a temporary error. It should make at most maxAttempts calls (an integer of at least one), retry 429 and 503, and return every other response immediately.",
+    "releaseBatch": 2,
+    "files": [
+      {
+        "path": "upload.ts",
+        "language": "typescript",
+        "starter": "const { isTemporary } = require('./status');\n\nasync function upload(send: Function, maxAttempts: number) {\n  const response = await send();\n  return response;\n}\n\nmodule.exports = { upload };\n"
+      },
+      {
+        "path": "status.ts",
+        "language": "typescript",
+        "starter": "function isTemporary(status: number): boolean {\n  return status === 429 || status === 503;\n}\n\nmodule.exports = { isTemporary };\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "upload.ts",
+        "lines": [
+          4,
+          5
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "typescript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  const tests = [\n    async api => {\n      const responses = [{status:503},{status:429},{status:200}];\n      const result = await api.upload(async () => responses.shift(), 3);\n      return result.status === 200 && responses.length === 0;\n    },\n    async api => {\n      let calls = 0;\n      const result = await api.upload(async () => { calls++; return {status:503}; }, 2);\n      return calls === 2 && result.status === 503;\n    },\n    async api => {\n      let calls = 0;\n      const result = await api.upload(async () => { calls++; return {status:400}; }, 3);\n      return calls === 1 && result.status === 400;\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./upload.ts\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "upload.ts",
+          "content": "const { isTemporary } = require('./status');\n\nasync function upload(send: Function, maxAttempts: number) {\n  for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n    const response = await send();\n    if (!isTemporary(response.status) || attempt === maxAttempts) return response;\n  }\n}\n\nmodule.exports = { upload };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-28",
+    "slug": "report-customer-lookup",
+    "title": "A Report Gets Slower as It Grows",
+    "category": "performance_regression",
+    "context": "A sales report must preserve order and customer labels, including Unknown for missing customers. The customer source may be a one-pass iterable. Keep lookup work low even when many orders use different customer IDs.",
+    "releaseBatch": 2,
+    "files": [
+      {
+        "path": "report.py",
+        "language": "python",
+        "starter": "from row import report_row\n\ndef build_report(customers, orders):\n    customers = list(customers)\n    result = []\n    for order in orders:\n        customer = next((c for c in customers if c[\"id\"] == order[\"customer_id\"]), None)\n        result.append(report_row(order, customer))\n    return result\n"
+      },
+      {
+        "path": "row.py",
+        "language": "python",
+        "starter": "def report_row(order, customer):\n    return (order[\"id\"], customer[\"name\"] if customer is not None else \"Unknown\")\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "report.py",
+        "lines": [
+          4,
+          8
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "python",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": true
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "references": [
+        {
+          "path": "report.py",
+          "content": "from row import report_row\n\ndef build_report(customers, orders):\n    by_id = {}\n    for customer in customers:\n        by_id.setdefault(customer[\"id\"], customer)\n    return [report_row(order, by_id.get(order[\"customer_id\"])) for order in orders]\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-29",
+    "slug": "cache-rebuilds",
+    "title": "Twelve Requests, Twelve Rebuilds",
+    "category": "performance_regression",
+    "context": "Several requests arrive after a cache entry expires. Share pending work for the same key, keep each key independent, and let readers retry a failed rebuild. The injected clock returns milliseconds and an entry expires when its age reaches the configured lifetime.",
+    "releaseBatch": 2,
+    "files": [
+      {
+        "path": "cache.js",
+        "language": "javascript",
+        "starter": "const { fresh } = require('./expiry');\n\nfunction createCache(load, now, ttlMs) {\n  const entries = new Map();\n  return async function get(key) {\n    const entry = entries.get(key);\n    if (fresh(entry, now(), ttlMs)) return entry.value;\n    const value = await load(key);\n    entries.set(key, { value, savedAt: now() });\n    return value;\n  };\n}\n\nmodule.exports = { createCache };\n"
+      },
+      {
+        "path": "expiry.js",
+        "language": "javascript",
+        "starter": "exports.fresh = (entry, now, ttlMs) => entry !== undefined && now - entry.savedAt < ttlMs;\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "cache.js",
+        "lines": [
+          6,
+          10
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "javascript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  function deferred() {\n    let resolve;\n    const promise = new Promise(done => { resolve = done; });\n    return { promise, resolve };\n  }\n  const tests = [\n    async api => {\n      let time = 0, calls = 0;\n      const gate = deferred();\n      const get = api.createCache(() => ++calls === 1 ? \"initial\" : gate.promise, () => time, 10);\n      await get(\"a\"); time = 10;\n      const reads = Array.from({length:12}, () => get(\"a\"));\n      gate.resolve(\"fresh\");\n      return same(await Promise.all(reads), Array(12).fill(\"fresh\")) && calls === 2;\n    },\n    async api => {\n      let calls = 0;\n      const get = api.createCache(async () => { if (++calls === 1) throw Error(\"temporary\"); return \"ok\"; }, () => 0, 10);\n      const failed = await Promise.allSettled([get(\"a\"), get(\"a\")]);\n      return failed.every(x => x.status === \"rejected\") && await get(\"a\") === \"ok\" && calls === 2;\n    },\n    async api => {\n      const calls = [];\n      const get = api.createCache(async key => { calls.push(key); return key; }, () => 0, 10);\n      const pair = await Promise.all([get(\"a\"), get(\"b\")]);\n      return same(pair, [\"a\", \"b\"]) && await get(\"a\") === \"a\" && same(calls, [\"a\", \"b\"]);\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./cache.js\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "cache.js",
+          "content": "const { fresh } = require('./expiry');\n\nfunction createCache(load, now, ttlMs) {\n  const entries = new Map();\n  const pending = new Map();\n  return async function get(key) {\n    const entry = entries.get(key);\n    if (fresh(entry, now(), ttlMs)) return entry.value;\n    if (!pending.has(key)) {\n      const rebuild = Promise.resolve().then(() => load(key)).then(value => {\n        entries.set(key, { value, savedAt: now() });\n        return value;\n      }).finally(() => pending.delete(key));\n      pending.set(key, rebuild);\n    }\n    return pending.get(key);\n  };\n}\n\nmodule.exports = { createCache };\n"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rev-30",
+    "slug": "shipment-versions",
+    "title": "The Latest Status Gets Reverted",
+    "category": "async_concurrency",
+    "context": "A shipment dashboard sometimes jumps backward after delayed queue messages arrive. Versions are integers scoped to one shipment. Keep the highest version, ignore repeated versions, and publish only accepted updates.",
+    "releaseBatch": 2,
+    "files": [
+      {
+        "path": "tracker.ts",
+        "language": "typescript",
+        "starter": "const { snapshot } = require('./shipment');\n\nfunction createTracker(publish: Function) {\n  const shipments = new Map();\n  return {\n    apply(event) {\n      const next = snapshot(event);\n      shipments.set(next.id, next);\n      publish(next);\n    },\n    get(id) { return shipments.get(id); },\n  };\n}\n\nmodule.exports = { createTracker };\n"
+      },
+      {
+        "path": "shipment.ts",
+        "language": "typescript",
+        "starter": "function snapshot(event: { id: string; version: number; status: string }) {\n  return { id: event.id, version: event.version, status: event.status };\n}\n\nmodule.exports = { snapshot };\n"
+      }
+    ],
+    "plantedBugs": [
+      {
+        "path": "tracker.ts",
+        "lines": [
+          7,
+          9
+        ]
+      }
+    ],
+    "suite": {
+      "runtime": "typescript",
+      "tests": [
+        {
+          "id": "t1",
+          "regression": false
+        },
+        {
+          "id": "t2",
+          "regression": false
+        },
+        {
+          "id": "t3",
+          "regression": true
+        }
+      ],
+      "harness": "async function runTests(ctx) {\n  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n  const tests = [\n    async api => {\n      const changes = [];\n      const tracker = api.createTracker(x => changes.push(x.status));\n      tracker.apply({id:\"a\",version:2,status:\"delivered\"});\n      tracker.apply({id:\"a\",version:1,status:\"packed\"});\n      return tracker.get(\"a\").status === \"delivered\" && same(changes, [\"delivered\"]);\n    },\n    async api => {\n      const changes = [];\n      const tracker = api.createTracker(x => changes.push(x.status));\n      tracker.apply({id:\"a\",version:2,status:\"delivered\"});\n      tracker.apply({id:\"a\",version:2,status:\"unexpected\"});\n      return tracker.get(\"a\").status === \"delivered\" && same(changes, [\"delivered\"]);\n    },\n    async api => {\n      const changes = [];\n      const tracker = api.createTracker(x => changes.push(x.version));\n      tracker.apply({id:\"a\",version:7,status:\"packed\"});\n      tracker.apply({id:\"b\",version:1,status:\"packed\"});\n      tracker.apply({id:\"a\",version:8,status:\"delivered\"});\n      return tracker.get(\"b\").version === 1 && same(changes, [7, 1, 8]);\n    },\n  ];\n  const results = [];\n  for (const [index, test] of tests.entries()) {\n    const testId = \"t\" + (index + 1);\n    ctx.resetModules();\n    try {\n      const passed = await test(ctx.require(\"./tracker.ts\"));\n      results.push({ testId, passed, expected: \"Behavior matches the test contract\", actual: passed ? \"Matched\" : \"Mismatch\" });\n    } catch (error) {\n      results.push({ testId, passed: false, error: String(error) });\n    }\n  }\n  return results;\n}",
+      "references": [
+        {
+          "path": "tracker.ts",
+          "content": "const { snapshot } = require('./shipment');\n\nfunction createTracker(publish: Function) {\n  const shipments = new Map();\n  return {\n    apply(event) {\n      const next = snapshot(event);\n      const current = shipments.get(next.id);\n      if (current && next.version <= current.version) return;\n      shipments.set(next.id, next);\n      publish(next);\n    },\n    get(id) { return shipments.get(id); },\n  };\n}\n\nmodule.exports = { createTracker };\n"
+        }
+      ]
+    }
   }
 ]

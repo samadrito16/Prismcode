@@ -83,7 +83,7 @@ export interface ReviewScenario {
   title: string;
   category: ReviewCategory;
   difficulty: ReviewDifficulty;
-  company_tags: string[];
+  release_batch?: 1 | 2;
   estimated_minutes: number;
   context: string;
   files: ReviewFile[];
@@ -117,6 +117,7 @@ export interface ScenarioAttempt {
   referenceRevealed?: boolean;
   hintsUsed: Record<string, number>; // bug_id -> hint level (1, 2, or 3)
   startedAt: string;
+  firstBugTestPassed?: boolean;
   completedAt?: string;
   bestScore?: number;
 }

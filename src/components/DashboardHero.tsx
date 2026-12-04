@@ -51,7 +51,7 @@ export default function DashboardHero() {
 
         {/* Workspace Preview */}
         <div
-          className="overflow-hidden rounded-xl border"
+          className="hidden min-w-0 overflow-hidden rounded-xl border lg:block"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-editor-bg)' }}
         >
           <div

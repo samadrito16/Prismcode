@@ -35,6 +35,7 @@ function createPyodideWorkerScript(): string {
             var instance = await loadPyodide({
               indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/",
             });
+            pyodide = instance;
             self.postMessage({ type: 'STATUS', status: 'ready', message: 'Pyodide WebAssembly runtime ready.' });
             return instance;
           } catch (err) {
@@ -87,16 +88,15 @@ function createPyodideWorkerScript(): string {
           });
 
           // Set up sys.stdin using io.StringIO so input() and sys.stdin.read() work seamlessly
-          var setupPython = 
-            'import sys, io\\n' +
-            'sys.stdin = io.StringIO(' + JSON.stringify(stdin) + ')\\n';
-
-          await py.runPythonAsync(setupPython);
+          py.globals.set('_prism_stdin_value', stdin);
+          py.runPython('import sys, io\\nsys.stdin = io.StringIO(_prism_stdin_value)\\ndel _prism_stdin_value');
 
           var pyResult;
+          var scope = py.runPython('{"__name__": "__main__"}');
           try {
-            pyResult = await py.runPythonAsync(code);
+            pyResult = await py.runPythonAsync(code, { globals: scope });
           } finally {
+            scope.destroy();
             try {
               await py.runPythonAsync('import sys as _prism_sys\\n_prism_sys.stdout.flush()\\n_prism_sys.stderr.flush()\\ndel _prism_sys');
             } catch (_) {

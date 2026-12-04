@@ -15,6 +15,32 @@ import {
 
 const router = Router();
 
+const progressEventSchema = z.discriminatedUnion('event', [
+  z.object({ scenarioId: z.string().max(64), event: z.literal('started') }),
+  z.object({ scenarioId: z.string().max(64), event: z.literal('completed') }),
+  z.object({ scenarioId: z.string().max(64), event: z.literal('hint_used') }),
+  z.object({
+    scenarioId: z.string().max(64),
+    event: z.literal('first_bug_test_passed'),
+    elapsedSeconds: z.number().int().min(0).max(604800),
+  }),
+]);
+
+router.post('/progress-event', (req, res) => {
+  const event = progressEventSchema.safeParse(req.body);
+  if (!event.success) {
+    res.status(400).json({ error: { message: 'Invalid review progress event.' } });
+    return;
+  }
+  const studio = getStudioChallenge(event.data.scenarioId);
+  if (studio?.owner !== 'review' || studio.entry.id !== event.data.scenarioId || !studio.entry.releaseBatch) {
+    res.sendStatus(404);
+    return;
+  }
+  console.info(JSON.stringify({ type: 'review_progress', ...event.data }));
+  res.sendStatus(204);
+});
+
 const runReviewSchema = z.object({
   scenarioId: z.string().min(1).max(64),
   files: z

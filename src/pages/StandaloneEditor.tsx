@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import {
   Check,
-  ChevronDown,
   ChevronUp,
   Columns,
   Copy,
@@ -15,11 +14,9 @@ import {
   Play,
   RotateCcw,
   Rows,
-  Server,
   Terminal,
   Trash2,
   X,
-  Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { themePalettes } from '../data/themes';
@@ -29,7 +26,6 @@ import {
   getEngineDetails,
   prewarmLanguage,
   subscribeEngineStatus,
-  type ClientEngineType,
 } from '../services/clientExecution';
 import EditorSettingsPopover from '../components/EditorSettingsPopover';
 import Tooltip from '../components/ui/Tooltip';
@@ -42,8 +38,26 @@ import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
-import { reportsMissingInput, usesStandardInput } from '../lib/editorStdin';
+import { reportsMissingInput, usesBulkStandardInput, usesStandardInput } from '../lib/editorStdin';
 import { CODE_LANGUAGE_META } from '../lib/codeLanguages';
+
+type ConsoleInput = { kind: 'batch' | 'line'; stdin: string; code: string; language: EditorLanguage };
+
+const clampEditorWidth = (width: number) => Math.max(30, Math.min(70, width));
+
+function renderConsoleOutput(output: string, echoes: Array<{ prefix: string; line: string }>) {
+  let cursor = 0;
+  const sections: React.ReactNode[] = [];
+  for (const [index, { prefix, line }] of echoes.entries()) {
+    const position = output.startsWith(prefix) ? prefix.length : cursor;
+    const offset = Math.max(cursor, position);
+    sections.push(output.slice(cursor, offset));
+    sections.push(<span key={index} className="text-secondary">{'\n> ' + line + '\n'}</span>);
+    cursor = offset + (output[offset] === '\n' ? 1 : 0);
+  }
+  sections.push(output.slice(cursor));
+  return sections;
+}
 
 export type EditorLanguage =
   | 'python'
@@ -302,10 +316,9 @@ export default function StandaloneEditor() {
   // Code state per language
   const [code, setCode] = useState<string>(() => loadEditorCode(currentLangConfig));
 
-  // Stdin (input) state
-  const [stdin, setStdin] = useState<string>(() => {
-    return readStorage<string>('prismcode-editor-stdin', '');
-  });
+  const [inputDraft, setInputDraft] = useState('');
+  const [pendingInput, setPendingInput] = useState<ConsoleInput | null>(null);
+  const [inputEchoes, setInputEchoes] = useState<Array<{ prefix: string; line: string }>>([]);
 
   // Output console state
   const [output, setOutput] = useState<string>('');
@@ -313,14 +326,13 @@ export default function StandaloneEditor() {
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   useLivePageContext({ title: 'Code editor', language, code, result: isRunning ? undefined : output });
-  const [activeConsoleTab, setActiveConsoleTab] = useState<'output' | 'input' | 'preview'>('output');
-  const [waitingForInput, setWaitingForInput] = useState(false);
   const stdinRef = useRef<HTMLTextAreaElement>(null);
+  const outputBodyRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
 
 
   // Client execution engine state
   const [engineStatus, setEngineStatus] = useState<string>('');
-  const [activeEngine, setActiveEngine] = useState<ClientEngineType>(() => getEngineDetails(language).type);
 
   // Pre-warm Pyodide when Python is active and listen to runtime status
   useEffect(() => {
@@ -342,12 +354,21 @@ export default function StandaloneEditor() {
 
   // Layout preference: 'bottom' (docked drawer like Workspace) vs 'side' (side-by-side)
   const [splitLayout, setSplitLayout] = useState<'bottom' | 'side'>(() => {
-    return readStorage<'bottom' | 'side'>('prismcode-editor-layout-dock', 'bottom');
+    return readStorage<'bottom' | 'side'>('prismcode-editor-console-layout', 'side');
+  });
+  const [editorWidth, setEditorWidth] = useState(() => {
+    const saved = readStorage('prismcode-editor-width', 60);
+    return Number.isFinite(saved) ? clampEditorWidth(saved) : 60;
   });
   const [consoleCollapsed, setConsoleCollapsed] = useState<boolean>(false);
+  const activeInput = pendingInput?.code === code && pendingInput.language === language ? pendingInput : null;
   useEffect(() => {
-    if (waitingForInput && activeConsoleTab === 'input' && !consoleCollapsed) stdinRef.current?.focus();
-  }, [waitingForInput, activeConsoleTab, consoleCollapsed]);
+    if (activeInput && !consoleCollapsed) stdinRef.current?.focus();
+  }, [activeInput, consoleCollapsed]);
+  useEffect(() => {
+    const body = outputBodyRef.current;
+    if (body) body.scrollTop = body.scrollHeight;
+  }, [output, activeInput]);
   const [copied, setCopied] = useState<boolean>(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
@@ -433,15 +454,11 @@ export default function StandaloneEditor() {
     return () => clearTimeout(timer);
   }, [code, language]);
 
-  // Persist stdin
-  useEffect(() => {
-    writeStorage('prismcode-editor-stdin', stdin);
-  }, [stdin]);
-
   // Persist layout
   useEffect(() => {
-    writeStorage('prismcode-editor-layout-dock', splitLayout);
-  }, [splitLayout]);
+    writeStorage('prismcode-editor-console-layout', splitLayout);
+    writeStorage('prismcode-editor-width', editorWidth);
+  }, [splitLayout, editorWidth]);
 
   // Handle language change
   const handleSelectLanguage = (newLang: EditorLanguage) => {
@@ -449,11 +466,10 @@ export default function StandaloneEditor() {
     setLanguage(newLang);
     setFileName(config.defaultFile);
     prewarmLanguage(newLang);
-    setActiveEngine(getEngineDetails(newLang).type);
 
     setCode(loadEditorCode(config));
-    setWaitingForInput(false);
-    setActiveConsoleTab('output');
+    setPendingInput(null);
+    setInputDraft('');
     setSaveStatus('saved');
   };
 
@@ -491,39 +507,49 @@ export default function StandaloneEditor() {
   };
 
   // Main code runner handler
-  const handleRunCode = async (allowEmptyInput = false) => {
+  const handleRunCode = async (submitted?: { stdin: string; ended: boolean; line?: string }) => {
     if (isRunning) return;
     setConsoleCollapsed(false);
-    if (!allowEmptyInput && stdin === '' && usesStandardInput(code, language)) {
-      setWaitingForInput(true);
-      setActiveConsoleTab('input');
-      stdinRef.current?.focus();
+    const isBrowserRun = getEngineDetails(language).isClientSide;
+    const stdin = submitted?.stdin ?? '';
+    if (!submitted) {
+      setOutput('');
+      setInputEchoes([]);
+      setInputDraft('');
+      setExecutionTime(null);
+    }
+    const needsBatchInput = isBrowserRun
+      ? usesBulkStandardInput(code, language)
+      : usesStandardInput(code, language);
+    if (!submitted && needsBatchInput) {
+      setPendingInput({ kind: 'batch', stdin: '', code, language });
       return;
     }
-    setWaitingForInput(false);
+    if (submitted?.line !== undefined) {
+      const echo = { prefix: output, line: submitted.line };
+      setInputEchoes(previous => [...previous, echo]);
+    }
+    setPendingInput(null);
     setIsRunning(true);
-    setActiveConsoleTab('output');
-    setOutput('');
-    setExecutionTime(null);
 
     try {
       const res = await executeEditorCode({
         code,
         language,
         stdin,
+        inputMode: isBrowserRun ? { ended: submitted?.ended ?? false } : undefined,
         onStatus: (_status, msg) => {
           if (msg) setEngineStatus(msg);
         },
       });
 
-      if (!allowEmptyInput && stdin === '' && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
-        setWaitingForInput(true);
-        setActiveConsoleTab('input');
+      if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
+        setOutput(res.stdout);
+        setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code, language });
         return;
       }
 
       setExecutionTime(res.runtimeMs);
-      setActiveEngine(res.engine);
 
       const logs: string[] = [];
       if (res.stdout) logs.push(res.stdout);
@@ -549,6 +575,24 @@ export default function StandaloneEditor() {
       setOutputSource({ code, language });
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const submitConsoleInput = (ended: boolean) => {
+    if (!activeInput || isRunning) return;
+    setInputDraft('');
+    if (activeInput.kind === 'batch') {
+      setOutput('');
+      setInputEchoes([]);
+      setExecutionTime(null);
+      void handleRunCode({ stdin: inputDraft, ended: true });
+    } else {
+      const line = inputDraft.replace(/\r?\n/g, ' ');
+      void handleRunCode({
+        stdin: ended ? activeInput.stdin : activeInput.stdin + line + '\n',
+        ended,
+        line: ended ? undefined : line,
+      });
     }
   };
 
@@ -610,7 +654,7 @@ export default function StandaloneEditor() {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [code, language, stdin, isRunning, shortcutsOpen, assistantOpen]);
+  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -711,12 +755,13 @@ export default function StandaloneEditor() {
       ────────────────────────────────────────────────────────────── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
         <div
+          ref={splitRef}
           className={`flex-1 flex overflow-hidden min-h-0 min-w-0 ${
-            splitLayout === 'side' ? 'flex-row' : 'flex-col'
+            splitLayout === 'side' && !consoleCollapsed ? 'flex-col md:flex-row' : 'flex-col'
           }`}
         >
         {/* Monaco Editor Stage */}
-        <div className="workspace-editor-stage flex-1 relative min-h-0 overflow-hidden" data-lenis-prevent>
+        <div className="workspace-editor-stage flex-1 relative min-h-0 min-w-0 overflow-hidden" data-lenis-prevent>
           <Editor
             height="100%"
             path={`personal-workspace/${language}/${fileName}`}
@@ -753,18 +798,44 @@ export default function StandaloneEditor() {
           />
         </div>
 
-        {/* ───────────────────────────────────────────────────────────
-            3. CONSOLE SECTION (Output & Input tabs with light & dark theme)
-        ──────────────────────────────────────────────────────────── */}
+        {splitLayout === 'side' && !consoleCollapsed && (
+          <div
+            role="separator"
+            aria-label="Resize editor and output"
+            aria-orientation="vertical"
+            aria-valuemin={30}
+            aria-valuemax={70}
+            aria-valuenow={editorWidth}
+            tabIndex={0}
+            className="standalone-editor-divider hidden md:block"
+            onPointerDown={event => {
+              if (event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              event.currentTarget.focus();
+            }}
+            onPointerMove={event => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId) || !splitRef.current) return;
+              const rect = splitRef.current.getBoundingClientRect();
+              const offset = event.clientX - rect.left;
+              setEditorWidth(clampEditorWidth(Math.round(offset / rect.width * 100)));
+            }}
+            onKeyDown={event => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              event.preventDefault();
+              const towardRight = event.key === 'ArrowRight';
+              setEditorWidth(width => clampEditorWidth(width + (towardRight ? 5 : -5)));
+            }}
+          />
+        )}
         <section
           className={`workspace-console ${
             consoleCollapsed ? 'workspace-console-collapsed' : ''
           } ${
-            splitLayout === 'side'
-              ? 'w-full md:w-[420px] lg:w-[480px] xl:w-[540px] border-t-0 border-l flex flex-col h-full'
+            splitLayout === 'side' && !consoleCollapsed
+              ? 'standalone-side-console border-t flex flex-col'
               : 'border-t flex flex-col'
           }`}
-          style={{ borderColor: 'var(--ca-border)' }}
+          style={{ '--console-width': `${100 - editorWidth}%` } as React.CSSProperties}
         >
           {consoleCollapsed ? (
           <div
@@ -794,7 +865,7 @@ export default function StandaloneEditor() {
                 type="button"
                 onClick={() => void handleRunCode()}
                 disabled={isRunning}
-                className="btn-primary h-7 px-3 text-xs font-medium gap-1.5 flex items-center"
+                className="standalone-run-beam h-7 px-3 text-xs font-medium gap-1.5 flex items-center"
                 title="Run code (Ctrl+Enter)"
               >
                 {isRunning ? (
@@ -812,68 +883,23 @@ export default function StandaloneEditor() {
             </div>
           </div>
           ) : (
-            /* Expanded console with tabs and action buttons */
+            /* Expanded console */
             <>
               <div className="workspace-console-header">
-                {/* Left: Console Tabs (Output, Input, Preview) & Layout Controls */}
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <div className="workspace-console-tabs" role="tablist" aria-label="Console tabs">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeConsoleTab === 'output'}
-                      onClick={() => setActiveConsoleTab('output')}
-                      className={`workspace-console-tab ${
-                        activeConsoleTab === 'output' ? 'workspace-console-tab-active' : ''
-                      }`}
-                    >
-                      <Terminal size={13} />
-                      <span>Output</span>
-                      {executionTime !== null && (
-                        <span className="workspace-console-count tabular-nums inline-flex items-center gap-1">
-                          {activeEngine !== 'server' ? (
-                            <Zap size={10} className="text-amber-400 fill-current" />
-                          ) : (
-                            <Server size={10} className="text-violet-400" />
-                          )}
-                          {executionTime}ms
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeConsoleTab === 'input'}
-                      onClick={() => setActiveConsoleTab('input')}
-                      className={`workspace-console-tab ${
-                        activeConsoleTab === 'input' ? 'workspace-console-tab-active' : ''
-                      }`}
-                    >
-                      <FileCode2 size={13} />
-                      <span>Input (stdin)</span>
-                      {stdin.trim() && (
-                        <span className="workspace-console-alert-dot" title="Input provided" />
-                      )}
-                    </button>
+                  <div className="standalone-output-label">
+                    <Terminal size={13} aria-hidden="true" />
+                    <span>Output</span>
+                    {executionTime !== null && (
+                      <span className="workspace-console-count tabular-nums">{executionTime}ms</span>
+                    )}
                   </div>
-
-                  {/* Collapse drawer button */}
-                  <button
-                    type="button"
-                    onClick={() => setConsoleCollapsed(true)}
-                    className="workspace-icon-button h-7 w-7"
-                    aria-expanded={true}
-                    title="Collapse console (Alt+J)"
-                  >
-                    <ChevronDown size={13} />
-                  </button>
 
                   {/* Switch between Bottom Console and Side Console */}
                   <button
                     type="button"
                     onClick={() => setSplitLayout((p) => (p === 'bottom' ? 'side' : 'bottom'))}
-                    className="workspace-icon-button h-7 w-7 hidden sm:inline-flex"
+                    className="workspace-icon-button h-7 w-7 hidden md:inline-flex"
                     title={
                       splitLayout === 'bottom'
                         ? 'Switch to side console layout'
@@ -884,13 +910,14 @@ export default function StandaloneEditor() {
                   </button>
                 </div>
 
-                {/* Right: Clear Output & Themed Run Button */}
+                {/* Console actions */}
                 <div className="flex items-center gap-2">
-                  {output && activeConsoleTab === 'output' && (
+                  {(output || inputEchoes.length > 0) && !activeInput && !isRunning && (
                     <button
                       type="button"
                       onClick={() => {
                         setOutput('');
+                        setInputEchoes([]);
                         setExecutionTime(null);
                       }}
                       className="workspace-icon-button h-7 w-7"
@@ -905,7 +932,7 @@ export default function StandaloneEditor() {
                     type="button"
                     onClick={() => void handleRunCode()}
                     disabled={isRunning}
-                    className="btn-primary workspace-run-button flex items-center gap-1.5"
+                    className="standalone-run-beam workspace-run-button flex items-center gap-1.5"
                     title="Run code (Ctrl+Enter)"
                   >
                     {isRunning ? (
@@ -929,79 +956,45 @@ export default function StandaloneEditor() {
               {/* Console Body: Fully styled with theme variables for light and dark modes */}
               <div
                 className={`workspace-console-body ${
-                  splitLayout === 'side' ? 'flex-1 max-h-none overflow-y-auto' : ''
+                  splitLayout === 'side' ? 'standalone-console-body' : ''
                 }`}
               >
-                {/* 1. Output Tab */}
-                {activeConsoleTab === 'output' &&
-                  (output ? (
-                    <pre
-                      className="p-4 rounded-xl font-mono text-xs leading-relaxed whitespace-pre-wrap break-words border select-text transition-colors"
-                      style={{
-                        background: 'var(--ca-surface)',
-                        borderColor: 'var(--ca-border)',
-                        color: 'var(--ca-text)',
-                      }}
-                    >
-                      {output}
-                    </pre>
-                  ) : (
-                    <div className="workspace-console-idle">
-                      <span className="workspace-console-prompt">$</span>
-                      <span className="min-w-0 truncate">
-                        Ready when you are. Click Run or press Ctrl+Enter to execute.
-                      </span>
-                      <span className="terminal-cursor" />
-                    </div>
-                  ))}
-
-                {/* 2. Input (stdin) Tab */}
-                {activeConsoleTab === 'input' && (
-                  <div className="flex flex-col gap-2 py-1">
-                    {waitingForInput && (
-                      <p id="editor-input-required" role="status" className="text-sm text-secondary">
-                        This program expects input. Enter it below, then select Run with input.
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="text-xs font-medium"
-                        style={{ color: 'color-mix(in srgb, var(--ca-text) 65%, transparent)' }}
-                      >
-                        Standard input (stdin) passed to your program:
-                      </span>
-                      {stdin && (
-                        <button
-                          type="button"
-                          onClick={() => setStdin('')}
-                          className="text-xs text-muted hover:text-rose-500 transition-colors"
-                        >
-                          Clear stdin
-                        </button>
-                      )}
-                    </div>
+                {(output || inputEchoes.length > 0) && (
+                  <pre className="font-mono text-xs leading-relaxed whitespace-pre-wrap break-words select-text">
+                    {renderConsoleOutput(output, inputEchoes)}
+                  </pre>
+                )}
+                {activeInput && (
+                  <form className="flex flex-col gap-2 py-1" onSubmit={event => {
+                    event.preventDefault();
+                    submitConsoleInput(false);
+                  }}>
                     <textarea
                       ref={stdinRef}
                       aria-label="Standard input (stdin)"
-                      aria-describedby={waitingForInput ? 'editor-input-required' : undefined}
-                      value={stdin}
-                      onChange={(e) => setStdin(e.target.value)}
-                      placeholder="Standard input (stdin)"
-                      rows={splitLayout === 'side' ? 12 : 5}
-                      className="w-full p-3 rounded-xl text-xs font-mono outline-hidden transition border resize-y focus:ring-1 focus:ring-indigo-500"
-                      style={{
-                        background: 'var(--ca-surface)',
-                        borderColor: 'var(--ca-border)',
-                        color: 'var(--ca-text)',
+                      value={inputDraft}
+                      onChange={event => setInputDraft(event.target.value)}
+                      onKeyDown={event => {
+                        if (activeInput.kind === 'line' && event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                          event.preventDefault();
+                          submitConsoleInput(false);
+                        }
                       }}
+                      placeholder={activeInput.kind === 'batch' ? 'Enter program input' : 'Type a line and press Enter'}
+                      rows={activeInput.kind === 'batch' ? 4 : 1}
+                      className="w-full select-text rounded-md border border-[var(--ca-border)] bg-transparent px-2 py-1.5 text-xs font-mono text-primary"
                     />
-                    {waitingForInput && (
-                      <button type="button" className="btn-primary self-start px-3 py-2"
-                        onClick={() => void handleRunCode(true)}>
-                        {stdin === '' ? 'Run without input' : 'Run with input'}
+                    <div className="flex items-center gap-3">
+                      <button type="submit" className="btn-secondary px-2 py-1 text-xs">
+                        {activeInput.kind === 'batch' ? 'Run with input' : 'Send'}
                       </button>
-                    )}
-                  </div>
+                      {activeInput.kind === 'line' && (
+                        <button type="button" className="text-xs text-muted" onClick={() => submitConsoleInput(true)}>
+                          End input
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 )}
               </div>
             </>

@@ -1,3 +1,5 @@
+import { INTERVIEW_PYTHON_HARNESSES } from './interviewPythonHarnesses.js';
+
 export interface ReviewInputFile {
   filename: string;
   content: string;
@@ -603,15 +605,14 @@ print(__SENTINEL__ + json.dumps(results))
 };
 
 export function isSupportedPythonReviewScenario(scenarioId: string): boolean {
-  return Boolean(SCENARIO_HARNESSES[scenarioId]);
+  return Object.hasOwn(INTERVIEW_PYTHON_HARNESSES, scenarioId) || Object.hasOwn(SCENARIO_HARNESSES, scenarioId);
 }
 
 export function buildPythonReviewProgram(
   scenarioId: string,
   files: ReviewInputFile[],
 ): string {
-  const spec = SCENARIO_HARNESSES[scenarioId];
-  if (!spec) {
+  if (!isSupportedPythonReviewScenario(scenarioId)) {
     throw new Error(`No server test harness found for scenario: ${scenarioId}`);
   }
 
@@ -622,5 +623,6 @@ export function buildPythonReviewProgram(
 
   const encodedFiles = Buffer.from(JSON.stringify(fileMap), 'utf8').toString('base64');
   const prelude = HARNESS_PRELUDE.replace('__FILES_B64__', () => encodedFiles);
-  return `${prelude}\n${spec.body}`;
+  const body = INTERVIEW_PYTHON_HARNESSES[scenarioId] ?? SCENARIO_HARNESSES[scenarioId].body;
+  return `${prelude}\n${body}`;
 }

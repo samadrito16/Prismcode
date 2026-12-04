@@ -61,6 +61,46 @@
     {
       "id": "rev-017",
       "taskKey": "ts-event-listener-memory-leak-spa"
+    },
+    {
+      "id": "rev-21",
+      "taskKey": "settings-import"
+    },
+    {
+      "id": "rev-22",
+      "taskKey": "export-pagination"
+    },
+    {
+      "id": "rev-23",
+      "taskKey": "search-late-results"
+    },
+    {
+      "id": "rev-24",
+      "taskKey": "duplicate-receipts"
+    },
+    {
+      "id": "rev-25",
+      "taskKey": "diagnostic-fields"
+    },
+    {
+      "id": "rev-26",
+      "taskKey": "reminder-local-day"
+    },
+    {
+      "id": "rev-27",
+      "taskKey": "upload-retry"
+    },
+    {
+      "id": "rev-28",
+      "taskKey": "report-customer-lookup"
+    },
+    {
+      "id": "rev-29",
+      "taskKey": "cache-rebuilds"
+    },
+    {
+      "id": "rev-30",
+      "taskKey": "shipment-versions"
     }
   ],
   "practical": [

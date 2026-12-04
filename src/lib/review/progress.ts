@@ -5,10 +5,25 @@ import {
   ReviewTestResult,
   ScenarioAttempt,
 } from '../../types/review';
-import { reviewCatalog } from './catalog';
+import { getReviewScenarioBySlug, reviewCatalog } from './catalog';
+import { apiRequest } from '../api';
 
 const STORAGE_KEY = 'prism_review_progress_v2';
 const EVENT_NAME = 'prism-review-progress-changed';
+
+type ReviewProgressEvent =
+  | { event: 'started' | 'completed' | 'hint_used' }
+  | { event: 'first_bug_test_passed'; elapsedSeconds: number };
+
+function reportProgress(scenarioId: string, event: ReviewProgressEvent) {
+  if (!getReviewScenarioBySlug(scenarioId)?.release_batch) return;
+  void apiRequest('/review/progress-event', {
+    method: 'POST',
+    body: JSON.stringify({ scenarioId, ...event }),
+    silent: true,
+    keepalive: true,
+  }).catch(() => {});
+}
 
 const DEFAULT_ATTEMPT = (scenarioId: string): ScenarioAttempt => ({
   scenarioId,
@@ -37,6 +52,7 @@ function readStore(): ReviewProgressStore {
         referenceRevealed: Boolean(a.referenceRevealed),
         hintsUsed: a.hintsUsed || {},
         startedAt: a.startedAt || new Date().toISOString(),
+        firstBugTestPassed: a.firstBugTestPassed,
         completedAt: a.completedAt,
         bestScore: a.bestScore,
       };
@@ -82,6 +98,15 @@ export function useReviewProgress() {
     },
     [store],
   );
+
+  const startAttempt = useCallback((scenarioId: string) => {
+    if (!getReviewScenarioBySlug(scenarioId)?.release_batch) return;
+    const current = readStore();
+    if (current.attempts[scenarioId]) return;
+    current.attempts[scenarioId] = DEFAULT_ATTEMPT(scenarioId);
+    writeStore(current);
+    reportProgress(scenarioId, { event: 'started' });
+  }, []);
 
   const saveEditedFile = useCallback(
     (scenarioId: string, filename: string, content: string) => {
@@ -130,6 +155,7 @@ export function useReviewProgress() {
       const attempt = current.attempts[scenarioId] || DEFAULT_ATTEMPT(scenarioId);
       const currentLevel = attempt.hintsUsed[bugId] || 0;
       if (level > currentLevel) {
+        const firstHint = Object.keys(attempt.hintsUsed).length === 0;
         current.attempts[scenarioId] = {
           ...attempt,
           hintsUsed: {
@@ -138,6 +164,7 @@ export function useReviewProgress() {
           },
         };
         writeStore(current);
+        if (firstHint) reportProgress(scenarioId, { event: 'hint_used' });
       }
     },
     [],
@@ -158,6 +185,10 @@ export function useReviewProgress() {
 
       const prevBest = attempt.bestScore || 0;
       const wasFixed = Boolean(attempt.verifiedFixed);
+      const bugTests = getReviewScenarioBySlug(scenarioId)?.testSuite?.testCases
+        .filter(test => !test.isRegressionCheck);
+      const firstBugTestPassed = !attempt.firstBugTestPassed &&
+        results.some(result => result.passed && bugTests?.some(test => test.id === result.testId));
 
       current.attempts[scenarioId] = {
         ...attempt,
@@ -169,8 +200,16 @@ export function useReviewProgress() {
         maxScore,
         bestScore: Math.max(prevBest, allPassed ? maxScore : earnedScore),
         completedAt: allPassed ? attempt.completedAt || new Date().toISOString() : attempt.completedAt,
+        firstBugTestPassed: attempt.firstBugTestPassed || firstBugTestPassed,
       };
       writeStore(current);
+      if (firstBugTestPassed) {
+        const elapsedSeconds = Math.round((Date.now() - Date.parse(attempt.startedAt)) / 1000);
+        if (elapsedSeconds >= 0 && elapsedSeconds <= 604800) {
+          reportProgress(scenarioId, { event: 'first_bug_test_passed', elapsedSeconds });
+        }
+      }
+      if (allPassed && !wasFixed) reportProgress(scenarioId, { event: 'completed' });
     },
     [],
   );
@@ -240,6 +279,7 @@ export function useReviewProgress() {
   return {
     store,
     getAttempt,
+    startAttempt,
     saveEditedFile,
     saveEditedFilesBatch,
     resetEditedFiles,

@@ -63,6 +63,7 @@ function PrivacyToggle({
       <button
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className="apple-switch"
@@ -78,6 +79,10 @@ export default function Settings() {
   const {
     theme,
     setTheme,
+    blueLightFilter,
+    setBlueLightFilter,
+    screenWarmth,
+    setScreenWarmth,
     palette,
     setPalette,
     fontFamily,
@@ -158,6 +163,33 @@ export default function Settings() {
                   }`}
                 />
               </button>
+            </div>
+
+            <div className="mt-3">
+              <PrivacyToggle
+                label="Blue light filter"
+                description="Warm the colors across PrismCode."
+                checked={blueLightFilter}
+                onChange={setBlueLightFilter}
+                icon={Sun}
+              />
+              {blueLightFilter && (
+                <div className="mt-3 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
+                  <label htmlFor="screen-warmth" className="flex justify-between gap-4 text-xs font-medium text-primary">
+                    Screen warmth <span className="tabular-nums text-muted">{screenWarmth}%</span>
+                  </label>
+                  <input
+                    id="screen-warmth"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={screenWarmth}
+                    aria-valuetext={`${screenWarmth}% warmth`}
+                    onChange={event => setScreenWarmth(event.currentTarget.valueAsNumber)}
+                    className="mt-3 w-full accent-[var(--ca-accent-solid)]"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Small Theme Options */}

@@ -199,7 +199,7 @@ html.dark[data-palette='crimson'] {
   }
   html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
     text-rendering: optimizeLegibility;
   }
   html[data-font-size='compact'] { font-size: 14px; }
@@ -210,7 +210,7 @@ html.dark[data-palette='crimson'] {
     margin: 0;
     min-width: 320px;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     background: var(--ca-canvas);
     color: var(--ca-text);
     font-family: var(--ca-font-sans);
@@ -493,6 +493,17 @@ html:not(.dark) .panel-card {
   overflow-x: clip;
 }
 
+html.screen-warmth-enabled body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: #ffb857;
+  mix-blend-mode: multiply;
+  opacity: var(--screen-warmth-opacity, 0);
+}
+
 .bg-app-canvas { background: var(--ca-canvas); }
 .mobile-drawer { background: var(--ca-surface); border-right: 1px solid var(--ca-border); }
 .text-primary { color: var(--ca-text) !important; }
@@ -531,15 +542,39 @@ html:not(.dark) .panel-card {
   width: 100%;
   background: transparent;
   border-bottom: 1px solid transparent;
-  transition: background-color 180ms var(--ca-ease), border-color 180ms var(--ca-ease), backdrop-filter 180ms var(--ca-ease);
+  transition: border-color 180ms var(--ca-ease);
   user-select: none;
 }
 
+.top-navbar-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ca-canvas);
+  opacity: 0;
+  transition: opacity 180ms var(--ca-ease);
+}
 .top-navbar-root.is-scrolled {
-  background: color-mix(in srgb, var(--ca-canvas) 86%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-bottom-color: var(--ca-border);
+}
+.top-navbar-root.is-scrolled::before {
+  opacity: 1;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top-navbar-root.is-scrolled::before {
+    background: color-mix(in srgb, var(--ca-canvas) 62%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(115%);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .top-navbar-root.is-scrolled::before {
+    background: var(--ca-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @layer components {
@@ -2670,6 +2705,71 @@ html.dark .apple-switch[aria-checked="true"] .apple-switch-thumb {
 
 @keyframes ai-composer-border-beam {
   to { --ai-beam-angle: 360deg; }
+}
+
+.standalone-editor-divider {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 40%, var(--ca-border) 40% 60%, transparent 60%);
+}
+.standalone-editor-divider:hover,
+.standalone-editor-divider:focus-visible {
+  background: var(--ca-accent-solid);
+}
+.standalone-side-console .workspace-console-header {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 48rem) {
+  .standalone-side-console {
+    width: var(--console-width);
+    min-width: 0;
+    min-height: 0;
+    border-top: 0;
+  }
+  .standalone-side-console .standalone-console-body {
+    flex: 1;
+    max-height: none;
+  }
+}
+
+.standalone-output-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--ca-border);
+  border-radius: 7px;
+  background: var(--ca-surface-muted);
+  color: var(--ca-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.standalone-run-beam {
+  --run-fill: color-mix(in srgb, var(--ca-accent-solid) 15%, var(--ca-surface));
+  --run-edge: color-mix(in srgb, var(--ca-accent-solid) 24%, var(--ca-border));
+  --run-light: color-mix(in srgb, #60a5fa 72%, var(--ca-accent-solid));
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ca-text);
+  cursor: pointer;
+  background: linear-gradient(var(--run-fill), var(--run-fill)) padding-box,
+    conic-gradient(from var(--ai-beam-angle), var(--run-edge) 0deg 270deg,
+      var(--run-light) 334deg, var(--run-edge) 360deg) border-box;
+  animation: ai-composer-border-beam 2.8s linear infinite;
+}
+.standalone-run-beam:hover:not(:disabled) {
+  --run-fill: color-mix(in srgb, var(--ca-accent-solid) 23%, var(--ca-surface));
+}
+.standalone-run-beam:disabled { opacity: .65; cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .standalone-run-beam {
+    animation: none;
+    border-color: var(--run-edge);
+    background: var(--run-fill);
+  }
 }
 
 .ai-composer-box {

@@ -108,6 +108,12 @@ The seed command inserts missing bundled paths and preserves existing drafts, pu
 
 Published learning path edits take effect through the API without a website rebuild. GitHub Actions runs builds and PostgreSQL publishing checks on pushes and pull requests. Once the remaining persistence moves to PostgreSQL, the cloud web service can deploy from `main` after checks pass.
 
+## Debugging Arena rollout
+
+All 15 scenarios are available by default. Review application logs for `review_progress` events from the ten expansion exercises. Per scenario, divide `completed` and `hint_used` counts by `started` counts and compare the median `elapsedSeconds` of `first_bug_test_passed` events. These signals are best effort and count browser attempts. The timer excludes starter tests that already pass.
+
+Python exercises use the existing isolated runner and the reminder exercise requires IANA time zone data.
+
 ## Useful commands
 
 Run these commands from the project root.

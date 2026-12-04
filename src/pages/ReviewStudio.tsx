@@ -24,7 +24,10 @@ import { useLivePageContext } from '../hooks/useLivePageContext';
 
 export default function ReviewStudio() {
   const { slug } = useParams<{ slug: string }>();
+  return <ReviewScenarioWorkspace key={slug} slug={slug} />;
+}
 
+function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
   const scenario = useMemo(() => {
     return slug ? getReviewScenarioBySlug(slug) : undefined;
   }, [slug]);
@@ -35,6 +38,7 @@ export default function ReviewStudio() {
 
   const {
     getAttempt,
+    startAttempt,
     saveEditedFile,
     saveEditedFilesBatch,
     resetEditedFiles,
@@ -66,6 +70,7 @@ export default function ReviewStudio() {
   // Sync local editor buffers when navigating between scenarios
   useEffect(() => {
     if (!scenario) return;
+    startAttempt(scenario.id);
     const primary = scenario.files.find((f) => f.is_primary);
     setActiveFilename(primary ? primary.filename : scenario.files[0]?.filename || '');
 
@@ -297,24 +302,6 @@ export default function ReviewStudio() {
               </div>
             )}
 
-            {scenario.company_tags.length > 0 && (
-              <div
-                className="flex flex-wrap items-center gap-1.5 pt-2 border-t text-xs"
-                style={{ borderColor: 'var(--ca-border)' }}
-              >
-                <span className="text-xs font-medium text-muted mr-1">
-                  Interview context:
-                </span>
-                {scenario.company_tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded-sm font-mono text-xs font-medium bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
           </section>
 
           {/* End-to-End Test Runner & Verification */}

@@ -35,11 +35,11 @@ const manifests = {
       },
     })),
   'reviewAiCatalog.json': review.scenarios.filter(scenario => sections.review.some(row => row.id === scenario.id))
-    .map(({ id, slug, title, category, context, files, planted_bugs }) => {
+    .map(({ id, slug, title, category, context, files, planted_bugs, release_batch }) => {
       const suite = getReviewTestSuite(id);
       if (!suite) throw new Error('Missing Review test suite for ' + id);
       return {
-        id, slug, title, category, context,
+        id, slug, title, category, context, releaseBatch: release_batch,
         files: files.map(({ filename, language, content }) => ({ path: filename, language, starter: content })),
         plantedBugs: planted_bugs.map(({ file, line_range }) => ({ path: file, lines: line_range })),
         suite: {

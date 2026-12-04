@@ -82,7 +82,7 @@ export function subscribeEngineStatus(
 export async function executeEditorCode(
   options: ClientExecutionOptions
 ): Promise<ClientExecutionResult> {
-  const { code, language, stdin = '', timeoutMs, onStatus } = options;
+  const { code, language, stdin = '', inputMode, timeoutMs, onStatus } = options;
 
   // 1. Python In-Browser Execution via Pyodide WebAssembly
   if (language === 'python') {
@@ -90,13 +90,10 @@ export async function executeEditorCode(
   }
 
   // 2. JavaScript In-Browser Execution via Isolated Web Worker
-  if (language === 'javascript') {
-    return runJsInWorker(code, stdin, false, timeoutMs || 5000);
-  }
-
-  // 3. TypeScript In-Browser Execution via Isolated Web Worker
-  if (language === 'typescript') {
-    return runJsInWorker(code, stdin, true, timeoutMs || 5000);
+  if (language === 'javascript' || language === 'typescript') {
+    return inputMode
+      ? runJsInWorker(code, stdin, language === 'typescript', timeoutMs || 5000, inputMode)
+      : runJsInWorker(code, stdin, language === 'typescript', timeoutMs || 5000);
   }
 
   // 4. HTML Preview

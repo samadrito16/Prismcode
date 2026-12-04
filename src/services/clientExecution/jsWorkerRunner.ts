@@ -79,17 +79,27 @@ function createWorkerScript(): string {
 
       // Stdin reader helpers
       var stdinLines = stdin ? stdin.split(/\\r?\\n/) : [];
+      if (data.interactive && stdin.charCodeAt(stdin.length - 1) === 10) stdinLines.pop();
       var stdinIndex = 0;
       var needsInput = false;
+      var inputPending = {};
       function readline() {
         if (stdinIndex < stdinLines.length) {
           return stdinLines[stdinIndex++];
         }
-        if (!stdin) needsInput = true;
+        if (data.interactive && !data.inputEnded) {
+          needsInput = true;
+          throw inputPending;
+        }
+        if (!data.interactive && !stdin) needsInput = true;
         return null;
       }
       function readAll() {
-        if (!stdin) needsInput = true;
+        if (!stdin && data.interactive && !data.inputEnded) {
+          needsInput = true;
+          throw inputPending;
+        }
+        if (!stdin && !data.interactive) needsInput = true;
         return stdin;
       }
       function prompt(msg) {
@@ -125,7 +135,7 @@ function createWorkerScript(): string {
           success: false,
           needsInput: needsInput,
           logs: logs,
-          error: (err && (err.message || String(err))) || 'Unknown runtime error',
+          error: err === inputPending ? undefined : (err && (err.message || String(err))) || 'Unknown runtime error',
           stack: err && err.stack,
           runtimeMs: elapsed
         });
@@ -142,7 +152,8 @@ export async function runJsInWorker(
   code: string,
   stdin: string = '',
   isTypeScript: boolean = false,
-  timeoutMs: number = 5000
+  timeoutMs: number = 5000,
+  inputMode?: { ended: boolean },
 ): Promise<ClientExecutionResult> {
   let executableCode = code;
   if (isTypeScript) {
@@ -266,6 +277,8 @@ export async function runJsInWorker(
       id: runId,
       code: executableCode,
       stdin,
+      interactive: Boolean(inputMode),
+      inputEnded: inputMode?.ended,
     });
   });
 }

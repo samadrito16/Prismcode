@@ -68,6 +68,10 @@ interface AppContextValue {
   setTheme: (theme: ThemeMode) => void;
   palette: PaletteId;
   setPalette: (palette: PaletteId) => void;
+  blueLightFilter: boolean;
+  setBlueLightFilter: (enabled: boolean) => void;
+  screenWarmth: number;
+  setScreenWarmth: (warmth: number) => void;
   fontFamily: string;
   setFontFamily: (fontId: string) => void;
   fontSize: FontSize;
@@ -185,6 +189,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   useEffect(() => writeStorage('prismcode-live-deeper-reasoning', liveCoachDeeperReasoning), [liveCoachDeeperReasoning]);
   const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('prismcode-theme', 'dark') === 'light' ? 'light' : 'dark');
+  const [blueLightFilter, setBlueLightFilter] = useState(() => readStorage<unknown>('prismcode-blue-light-filter', false) === true);
+  const [screenWarmth, setScreenWarmth] = useState(() => {
+    const saved = readStorage('prismcode-screen-warmth', 35);
+    return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 35;
+  });
   const [palette, setPalette] = useState<PaletteId>(() => {
     const stored = readStorage<unknown>('prismcode-palette', defaultPalette);
     // Migrate legacy or retired palette selections to the refreshed atmospheric collection.
@@ -344,6 +353,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     writeStorage('prismcode-theme', theme);
   }, [theme]);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('screen-warmth-enabled', blueLightFilter);
+    root.style.setProperty('--screen-warmth-opacity', String(screenWarmth * 0.006));
+    writeStorage('prismcode-blue-light-filter', blueLightFilter);
+    writeStorage('prismcode-screen-warmth', screenWarmth);
+    return () => {
+      root.classList.remove('screen-warmth-enabled');
+      root.style.removeProperty('--screen-warmth-opacity');
+    };
+  }, [blueLightFilter, screenWarmth]);
   useLayoutEffect(() => {
     document.documentElement.dataset.palette = palette;
     writeStorage('prismcode-palette', palette);
@@ -580,6 +600,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     theme,
     setTheme,
     palette,
+    blueLightFilter,
+    setBlueLightFilter,
+    screenWarmth,
+    setScreenWarmth,
     setPalette,
     fontFamily,
     setFontFamily,
@@ -622,7 +646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordSpacedReviewOutcome,
     snoozeSpacedReview,
     dismissSpacedReview,
-  }), [theme, palette, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, setLiveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, verifiedSolvedIds, unverifiedSolvedIds, progressSyncStatus, progressSyncError, syncProgress, learnerRoute, updateLearnerRoute, resetLearnerRoute, pendingNewAccountOnboarding, dismissNewAccountOnboarding, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
+  }), [theme, palette, blueLightFilter, screenWarmth, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, setLiveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, verifiedSolvedIds, unverifiedSolvedIds, progressSyncStatus, progressSyncError, syncProgress, learnerRoute, updateLearnerRoute, resetLearnerRoute, pendingNewAccountOnboarding, dismissNewAccountOnboarding, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

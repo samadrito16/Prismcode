@@ -11,11 +11,23 @@ const readers: Record<EditorLanguage, RegExp> = {
   go: /\bfmt\s*\.\s*Scan(?:f|ln)?\s*\(|\bos\s*\.\s*Stdin\b/,
 };
 
-export function usesStandardInput(code: string, language: EditorLanguage): boolean {
+function withoutCommentsAndStrings(code: string, language: EditorLanguage): string {
   const nonCode = language === 'python'
     ? /#[^\r\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g
     : /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`/g;
-  return readers[language]?.test(code.replace(nonCode, (match) => match.replace(/[^\r\n]/g, ' '))) ?? false;
+  return code.replace(nonCode, (match) => match.replace(/[^\r\n]/g, ' '));
+}
+
+export function usesStandardInput(code: string, language: EditorLanguage): boolean {
+  return readers[language].test(withoutCommentsAndStrings(code, language));
+}
+
+export function usesBulkStandardInput(code: string, language: EditorLanguage): boolean {
+  const source = withoutCommentsAndStrings(code, language);
+  if (language === 'python') {
+    return /\bsys\s*\.\s*stdin\b|\bstdin\s*\.\s*(?:read\w*|buffer)\b|\bfileinput\s*\.\s*input\s*\(/.test(source);
+  }
+  return (language === 'javascript' || language === 'typescript') && /\bstdin\b|\breadAll\s*\(/.test(source);
 }
 
 export function reportsMissingInput(error: string): boolean {

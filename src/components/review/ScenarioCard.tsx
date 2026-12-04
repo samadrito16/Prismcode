@@ -83,22 +83,6 @@ export default function ScenarioCard({ scenario, attempt }: ScenarioCardProps) {
           {scenario.context}
         </p>
 
-        {/* Company Tags */}
-        {scenario.company_tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 mt-4">
-            <span className="text-xs font-medium text-muted/80 mr-1">
-              Asked at:
-            </span>
-            {scenario.company_tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded-md text-xs font-medium font-mono bg-black/5 dark:bg-white/5 text-muted border border-black/5 dark:border-white/5"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     </Link>
   );

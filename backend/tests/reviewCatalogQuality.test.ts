@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { getAllReviewScenarios } from '../../src/lib/review/catalog';
+import { getAllReviewScenarios, getReviewScenarioBySlug } from '../../src/lib/review/catalog';
 import { buildClientJsReviewProgram } from '../../src/lib/review/testRunner';
 import { buildPythonReviewProgram } from '../src/services/review/pythonHarnesses';
+import { REVIEW_PARTIAL_FIXES } from './reviewPartialFixes';
+import { getStudioChallenge } from '../src/services/ai/catalogLoader';
 
-for (const scenario of getAllReviewScenarios()) {
+const scenarios = getAllReviewScenarios();
+assert.equal(scenarios.length, 15);
+
+for (const scenario of scenarios) {
+  assert.equal(getReviewScenarioBySlug(scenario.slug)?.id, scenario.id);
+  const studio = getStudioChallenge(scenario.slug);
+  assert.ok(studio?.owner === 'review' && studio.entry.id === scenario.id);
+  assert.ok(!Object.hasOwn(scenario, 'company_tags'));
+  assert.ok(!Object.hasOwn(scenario, 'interview_style'));
   const suite = scenario.testSuite;
   assert.ok(suite, 'Missing tests for ' + scenario.id);
   const original = Object.fromEntries(scenario.files.map(file => [file.filename, file.content]));
@@ -30,5 +40,19 @@ for (const scenario of getAllReviewScenarios()) {
   assert.equal(after.length, suite.testCases.length);
   assert.ok(before.some(passed => !passed), 'Review starter unexpectedly passed: ' + scenario.id);
   assert.ok(after.every(Boolean), 'Review reference failed: ' + scenario.id);
+  if (scenario.release_batch) {
+    assert.ok(scenario.files.length >= 2 && scenario.files.length <= 4);
+    assert.ok(suite.testCases.some((test, index) => !test.isRegressionCheck && !before[index]),
+      'Starter must expose a failing bug test: ' + scenario.id);
+    assert.ok(suite.testCases.some((test, index) => test.isRegressionCheck && before[index]),
+      'Starter must pass an existing behavior check: ' + scenario.id);
+    const partial = REVIEW_PARTIAL_FIXES[scenario.id];
+    assert.ok(partial, 'Missing partial fix: ' + scenario.id);
+    const filename = suite.solutionFiles[0].filename;
+    assert.ok(fixed[filename].includes(partial.from));
+    const midway = await run({ ...fixed, [filename]: fixed[filename].replace(partial.from, partial.to) });
+    assert.ok(midway.some(Boolean) && midway.some(passed => !passed),
+      'Suite must distinguish the partial fix from a full fix: ' + scenario.id);
+  }
   console.log('Verified review exercise', scenario.id);
 }

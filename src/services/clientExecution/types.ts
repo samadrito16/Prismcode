@@ -4,6 +4,7 @@ export interface ClientExecutionOptions {
   code: string;
   language: string;
   stdin?: string;
+  inputMode?: { ended: boolean };
   timeoutMs?: number;
   onStatus?: (status: PyodideStatus, message?: string) => void;
 }
