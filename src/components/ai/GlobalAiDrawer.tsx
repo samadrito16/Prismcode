@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, Search, ShieldCheck, Square } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, ShieldCheck, Square } from 'lucide-react';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
 import { useLearningPaths, useProblems } from '../../hooks/useDataServices';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
@@ -12,6 +12,7 @@ import {
 } from '../../lib/aiAutocompleteSuggestions';
 import { requestTopicSuggestions, streamCoach, type CoachResult } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
+import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
 import {
   AiCloseButton,
   AiCreditsPill,
@@ -37,12 +38,12 @@ const STARTER_PROMPTS: Record<Mode, string[]> = {
 };
 
 export function GlobalAiDrawer() {
-  const { drawerOpen, closeDrawer, drawerLaunch } = useAi();
+  const { drawerOpen, closeDrawer, drawerLaunch, liveCoach } = useAi();
   if (!drawerOpen) return null;
-  return <Drawer launch={drawerLaunch} close={closeDrawer} />;
+  return <Drawer launch={drawerLaunch} close={closeDrawer} visible={!liveCoach.open} />;
 }
 
-function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void }) {
+function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () => void; visible: boolean }) {
   const { status, statusError, canUseMode, refreshStatus, liveCoach } = useAi();
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
@@ -58,6 +59,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
   const input = useRef<HTMLTextAreaElement>(null);
   const lastTurn = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController>();
+  const lastLaunch = useRef(launch);
   const allowed = mode === 'site_help' ? !status?.disabledModes.site_help : canUseMode('concept');
 
   const voice = useVoiceDictation({
@@ -89,8 +91,8 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
   useEffect(() => {
     const trimmed = question.trim();
     setServerOffTopic(false);
-    if (!allowed || trimmed.length < 2 || isClearlyOffTopicQuery(trimmed)) {
-      setAiSuggestions([]);
+    setAiSuggestions([]);
+    if (!visible || !allowed || trimmed.length < 2 || isClearlyOffTopicQuery(trimmed)) {
       setSuggestLoading(false);
       return;
     }
@@ -123,7 +125,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [allowed, mode, question]);
+  }, [allowed, mode, question, visible]);
 
   const suggestions = useMemo(() => {
     if (offTopicBlocked) return [];
@@ -139,17 +141,31 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
     return merged;
   }, [aiSuggestions, localSuggestions, offTopicBlocked]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!visible) return;
     const element = dialog.current;
     const focused = document.activeElement;
     element?.showModal();
     input.current?.focus();
     return () => {
-      request.current?.abort();
       element?.close();
       if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
     };
-  }, []);
+  }, [visible]);
+
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (!visible && (voice.listening || voice.processing)) voice.stop();
+  }, [visible, voice.listening, voice.processing, voice.stop]);
+
+  useEffect(() => {
+    if (lastLaunch.current === launch) return;
+    lastLaunch.current = launch;
+    if (!launch) return;
+    switchMode(launch.mode);
+    if (launch.question !== undefined) setQuestion(launch.question);
+    if (launch.study !== undefined) setStudy(launch.study);
+  });
 
   useEffect(() => {
     if (turns.length || pending?.question || pending?.answer) {
@@ -228,10 +244,54 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
     void sendPrompt(question);
   }
 
-  const showIntroAutocomplete =
-    turns.length === 0 && !pending && (suggestions.length > 0 || suggestLoading || offTopicBlocked);
-  const showFollowupAutocomplete =
-    (turns.length > 0 || Boolean(pending)) && suggestions.length > 0 && !offTopicBlocked;
+  const searching = question.trim().length >= 2;
+  const chips = searching
+    ? suggestions
+    : STARTER_PROMPTS[mode].map(prompt => ({ id: prompt, label: prompt, prompt }));
+  const showFollowupSuggestions = turns.length > 0 && !pending && searching
+    && (chips.length > 0 || suggestLoading || offTopicBlocked);
+
+  useEffect(() => {
+    if (visible && showFollowupSuggestions) lastTurn.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [visible, showFollowupSuggestions]);
+
+  const suggestionCard = (
+    <div className="rounded-2xl border border-[var(--ca-border)] p-5"
+      style={{ background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)' }}>
+      <h3 className="text-sm font-semibold tracking-tight text-primary">
+        {mode === 'concept' ? 'What would you like to learn?' : 'How can we help you find your way?'}
+      </h3>
+      <p className="mt-1.5 text-xs leading-relaxed text-secondary">
+        {mode === 'concept'
+          ? 'Ask about a programming concept, data structure, complexity trade-off, or algorithm.'
+          : 'Find a PrismCode feature, workspace shortcut, or learn how platform tools work.'}
+      </p>
+      {offTopicBlocked ? (
+        <p role="status" className="mt-4 flex items-start gap-2 text-xs text-secondary">
+          <ShieldCheck size={15} strokeWidth={1.5} className="shrink-0 text-muted" />
+          PrismCode AI only suggests and answers computer science, coding, and platform topics.
+        </p>
+      ) : (
+        <>
+          {chips.length > 0 && (
+            <div role="region" aria-label="Search suggestions" className="mt-4 flex flex-wrap gap-1.5">
+              {chips.map(item => (
+                <button key={item.id} type="button" disabled={!allowed || voice.listening || voice.processing}
+                  onClick={() => void sendPrompt(item.prompt)} className="ai-action-chip text-left h-auto py-1.5">
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {searching && suggestLoading && chips.length === 0 && (
+            <p role="status" className="mt-4 flex items-center gap-1.5 text-xs text-muted">
+              <LoaderCircle size={12} className="animate-spin" /> Finding suggestions…
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   return (
     <dialog
@@ -274,40 +334,10 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="apple-segmented grid-cols-3 w-full" aria-label="AI workspace mode" role="group">
-              <button
-                type="button"
-                aria-pressed={mode === 'concept'}
-                className="apple-segmented-btn"
-                onClick={() => switchMode('concept')}
-              >
-                Ask
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === 'site_help'}
-                className="apple-segmented-btn"
-                onClick={() => switchMode('site_help')}
-              >
-                Guide
-              </button>
-              <button
-                type="button"
-                aria-pressed={false}
-                className="apple-segmented-btn"
-                title="Live voice & screen coach (Alt+Shift+L)"
-                onClick={() => {
-                  handleClose();
-                  liveCoach.show();
-                }}
-              >
-                <Mic size={12} strokeWidth={1.75} />
-                <span>Live</span>
-                <kbd className="ca-kbd ml-0.5 hidden sm:inline text-[10px] opacity-75">⌥⇧L</kbd>
-              </button>
-            </div>
-          </div>
+          <AiWorkspaceSwitcher mode={mode} onChange={next => {
+            if (next === 'live') liveCoach.show();
+            else switchMode(next);
+          }} />
 
           {study && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)]/80 px-3 py-1.5 text-xs">
@@ -326,99 +356,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4" aria-live="polite" aria-relevant="additions">
-          {turns.length === 0 && !pending && (
-            <div className="space-y-3 pt-1">
-              <div
-                className="rounded-2xl border p-5"
-                style={{
-                  borderColor: 'var(--ca-border)',
-                  background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
-                }}
-              >
-                <p className="text-sm font-semibold tracking-tight text-primary">
-                  {mode === 'concept' ? 'What would you like to learn?' : 'How can we help you find your way?'}
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-                  {mode === 'concept'
-                    ? 'Ask about a programming concept, data structure, complexity trade-off, or algorithm.'
-                    : 'Find a PrismCode feature, workspace shortcut, or learn how platform tools work.'}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {STARTER_PROMPTS[mode].map(sample => (
-                    <button
-                      key={sample}
-                      type="button"
-                      disabled={!allowed}
-                      onClick={() => void sendPrompt(sample)}
-                      className="ai-action-chip text-left h-auto py-1.5"
-                    >
-                      {sample}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {showIntroAutocomplete && (
-                offTopicBlocked ? (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-2xl border p-4 text-xs text-secondary"
-                    style={{
-                      borderColor: 'var(--ca-border)',
-                      background: 'var(--ca-surface)',
-                    }}
-                  >
-                    <ShieldCheck size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-muted" />
-                    <span>
-                      PrismCode AI only suggests and answers computer science, coding, and platform topics.
-                    </span>
-                  </div>
-                ) : (
-                  <div
-                    role="region"
-                    aria-label="Search suggestions"
-                    className="rounded-2xl border p-2 shadow-xs"
-                    style={{
-                      borderColor: 'var(--ca-border)',
-                      background: 'var(--ca-surface)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between px-2.5 py-1">
-                      <p className="text-xs font-medium text-muted">Suggestions</p>
-                      {suggestLoading && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                          <LoaderCircle size={12} className="animate-spin" />
-                          <span>Finding CS topics…</span>
-                        </span>
-                      )}
-                    </div>
-                    {suggestions.length > 0 && (
-                      <ul className="space-y-0.5">
-                        {suggestions.map(item => (
-                          <li key={item.id}>
-                            <button
-                              type="button"
-                              disabled={!allowed}
-                              onClick={() => void sendPrompt(item.prompt)}
-                              className="apple-press flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--ca-surface-muted)] disabled:opacity-50"
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                <Search size={13} strokeWidth={1.5} className="shrink-0 text-muted" />
-                                <span className="truncate font-medium text-primary">{item.label}</span>
-                              </span>
-                              <span className="shrink-0 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-1.5 py-0.5 text-xs font-medium text-muted">
-                                {item.category}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
-          )}
+          {!turns.length && !pending && suggestionCard}
 
           {[...turns, ...(pending ? [pending] : [])].map((turn, index) => {
             const isStreaming = Boolean(pending && turn === pending);
@@ -473,6 +411,7 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
               </div>
             );
           })}
+          {showFollowupSuggestions && suggestionCard}
           <div ref={lastTurn} />
         </div>
 
@@ -480,27 +419,6 @@ function Drawer({ launch, close }: { launch?: DrawerLaunch; close: () => void })
           className="apple-sheet-chrome space-y-2.5 border-t border-[var(--ca-border)] px-5 py-4"
           onSubmit={submit}
         >
-          {showFollowupAutocomplete && (
-            <div
-              role="region"
-              aria-label="Quick suggestions"
-              className="flex flex-wrap gap-1.5"
-            >
-              {suggestions.slice(0, 3).map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={!allowed}
-                  onClick={() => void sendPrompt(item.prompt)}
-                  className="ai-action-chip h-auto py-1 text-xs"
-                >
-                  <Search size={11} strokeWidth={1.5} className="text-muted" />
-                  <span className="truncate max-w-44">{item.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
           {mode === 'concept' && !allowed && (
             <p className="text-xs text-muted">
               {statusError ||

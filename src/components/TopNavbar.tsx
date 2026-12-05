@@ -40,7 +40,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const location = useLocation();
   const { openCommandPalette } = useUi();
   const { user } = useAuth();
-  const { drawerAvailable, openDrawer, closeDrawer, liveCoach } = useAi();
+  const { drawerAvailable, openDrawer, liveCoach } = useAi();
   const { theme, setTheme } = useApp();
 
   const [openMenu, setOpenMenu] = useState<NavDropdown>(null);
@@ -112,7 +112,6 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     const onShortcut = (event: KeyboardEvent) => {
       if (drawerAvailable && !event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
         event.preventDefault();
-        closeDrawer();
         liveCoach.show();
       } else if (!event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyI') {
         event.preventDefault();
@@ -121,7 +120,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     };
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [drawerAvailable, closeDrawer, liveCoach]);
+  }, [drawerAvailable, liveCoach]);
 
   const isLearnActive =
     location.pathname.startsWith('/mastery') ||

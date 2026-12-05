@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { LiveMediaClient } from '../lib/ai/liveMediaClient';
+import type { EditorAgentAction } from '../services/aiService';
 
 export type LiveDebriefScope = { roundId: string } | { assessmentId: string; completionReceipt: string } | { contestId: string };
 export interface LivePageContext {
@@ -9,7 +10,11 @@ export interface LivePageContext {
   language?: string;
   code?: string;
   result?: string;
+  pendingInputPrompt?: string;
+  editorRevision?: string;
 }
+export type LiveEditorActionResult = { ok: boolean; message: string };
+type LiveEditorActionHandler = (action: EditorAgentAction, revision: string, signal: AbortSignal) => Promise<LiveEditorActionResult>;
 interface LaunchOptions {
   problemId?: string;
   debriefScope?: LiveDebriefScope;
@@ -38,6 +43,8 @@ type ServerEvent =
   | { type: 'audio'; data: string }
   | { type: 'caption'; role: Caption['role']; text: string; finished?: boolean; id?: number; replace?: boolean }
   | { type: 'speech_end'; id: number }
+  | { type: 'editor_action'; id: string; revision: string; action: EditorAgentAction }
+  | { type: 'editor_action_cancel'; id: string }
   | { type: 'interaction_status'; status: 'IN_PROGRESS' | 'IDLE' }
   | { type: 'interrupted' | 'utterance_complete' | 'turn_complete' };
 interface Connection {
@@ -47,6 +54,7 @@ interface Connection {
   ready: boolean;
   screenPaid: boolean;
   screenPending: boolean;
+  editorActions: Map<string, AbortController>;
   closeMessage?: string;
 }
 
@@ -83,6 +91,13 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   const [screen, setScreen] = useState<MediaStream>();
   const [screenPending, setScreenPending] = useState(false);
   const [sharePage, setSharePage] = useState(true);
+  const editorRoute = route.split('?')[0].replace(/\/$/, '') === '/editor';
+  const acceptsEditorActions = useRef(false);
+  const editorHandler = useRef<LiveEditorActionHandler>();
+  const setLiveEditorActionHandler = useCallback((handler: LiveEditorActionHandler) => {
+    editorHandler.current = handler;
+    return () => { if (editorHandler.current === handler) editorHandler.current = undefined; };
+  }, []);
   const [pageContext, setPageContext] = useState<{ route: string; data: LivePageContext }>();
   const lastPageSend = useRef<{ payload: string; time: number }>();
 
@@ -91,6 +106,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     if (!active) return false;
     connection.current = undefined;
     active.abort.abort();
+    for (const action of active.editorActions.values()) action.abort();
     active.media.dispose();
     active.socket?.close();
     return active.ready;
@@ -119,6 +135,12 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   // debrief launch can open on the former, and its scope is verified again on the server.
   const hasDebriefScope = Boolean(launch?.debriefScope && launch.route === route);
   const locked = (accountLocked || routeLocked) && !hasDebriefScope;
+  acceptsEditorActions.current = editorRoute && sharePage && !locked && !launch?.debriefScope;
+  useLayoutEffect(() => {
+    if (!acceptsEditorActions.current) {
+      for (const action of connection.current?.editorActions.values() ?? []) action.abort();
+    }
+  }, [editorRoute, sharePage, locked, launch?.debriefScope]);
   useLayoutEffect(() => {
     if (launch && (locked || launch.userId !== userId || (launch.debriefScope && launch.route !== route))) {
       stop();
@@ -162,7 +184,9 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
       setMessage(error instanceof Error ? error.message : 'The microphone could not be initialized.');
       return;
     }
-    const active: Connection = { abort: new AbortController(), media, ready: false, screenPaid: false, screenPending: false };
+    const active: Connection = {
+      abort: new AbortController(), media, ready: false, screenPaid: false, screenPending: false, editorActions: new Map(),
+    };
     connection.current = active;
     setPhase('connecting');
     try {
@@ -173,7 +197,10 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
       const problemId = launch.route === route ? launch.problemId
         ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
       const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
-        method: 'POST', body: JSON.stringify({ voice, deeperReasoning, problemId, sharePage, debriefScope: launch.debriefScope }),
+        method: 'POST', body: JSON.stringify({
+          voice, deeperReasoning, problemId, sharePage, debriefScope: launch.debriefScope,
+          editor: editorRoute && !launch.debriefScope && !problemId ? true : undefined,
+        }),
         signal: active.abort.signal, silent: true,
       });
       if (connection.current !== active) return;
@@ -215,6 +242,25 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
           case 'speech_end':
             setCaptions(previous => previous.map(turn => turn.role === 'user' && turn.id === data.id
               ? { ...turn, finished: true } : turn));
+            break;
+          case 'editor_action': {
+            const handler = editorHandler.current;
+            if (!acceptsEditorActions.current || !handler) {
+              send({ type: 'editor_action_result', id: data.id, ok: false, message: 'The standalone editor is unavailable.' });
+              break;
+            }
+            if (active.editorActions.has(data.id)) break;
+            const controller = new AbortController();
+            active.editorActions.set(data.id, controller);
+            void handler(data.action, data.revision, controller.signal).catch(() => ({
+              ok: false, message: 'The editor could not apply the action.',
+            })).then(result => {
+              if (connection.current === active) send({ type: 'editor_action_result', id: data.id, ...result });
+            }).finally(() => active.editorActions.delete(data.id));
+            break;
+          }
+          case 'editor_action_cancel':
+            active.editorActions.get(data.id)?.abort();
             break;
           case 'caption':
             if (data.text) setCaptions(previous => {
@@ -315,7 +361,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   return {
     open, show, collapse: () => setOpen(false), reopen: () => setOpen(true), start, stop,
     phase, message, billing, voice: currentVoice ?? voice, deeperReasoning, thinking, expiresAt, captions, muted, micLevel,
-    screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage,
+    screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage, setLiveEditorActionHandler,
     locked, debrief: Boolean(launch?.debriefScope),
     sendText: (text: string) => send({ type: 'text', text }),
   };

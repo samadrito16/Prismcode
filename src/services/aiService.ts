@@ -151,6 +151,60 @@ export function sendCoachFeedback(feedback: {
   return apiRequest('/ai/feedback', { method: 'POST', body: JSON.stringify(feedback), silent: true });
 }
 
+export interface EditorDiagnostic {
+  lineNumber: number;
+  severity: 'error' | 'warning';
+  comment: string;
+}
+
+export interface EditorRewrite {
+  startLine: number;
+  endLine: number;
+  oldText: string;
+  newText: string;
+  explanation: string;
+  lineNotes?: { lineNumber: number; comment: string }[];
+}
+
+export type EditorAgentAction =
+  | { type: 'debug'; diagnostics: EditorDiagnostic[] }
+  | { type: 'rewrite'; edits: EditorRewrite[]; autoRun?: boolean; stdin?: string }
+  | { type: 'execute'; stdin?: string; appendToPending?: boolean };
+
+export interface EditorAgentRequest {
+  prompt: string;
+  code: string;
+  language: string;
+  consoleOutput?: string;
+  consoleError?: string;
+  pendingInputPrompt?: string;
+  history: { role: 'user' | 'assistant'; text: string }[];
+  trackedMarkers: Pick<EditorDiagnostic, 'lineNumber' | 'severity'>[];
+}
+
+interface EditorAgentResult {
+  summary: string;
+  actions: EditorAgentAction[];
+  maskedSecrets: string[];
+  status: 'ok' | 'refused';
+}
+
+export async function streamEditorAgent(
+  request: EditorAgentRequest,
+  signal: AbortSignal,
+  { onDelta, onAction }: { onDelta: (text: string) => void; onAction: (action: EditorAgentAction) => void },
+): Promise<EditorAgentResult> {
+  const response = await apiFetch('/ai/editor/agent', {
+    method: 'POST', headers: { Accept: 'text/event-stream' }, body: JSON.stringify(request), signal, silent: true,
+  });
+  for await (const { event, data } of readCoachEvents(response)) {
+    if (event === 'delta') onDelta((data as { delta: string }).delta);
+    if (event === 'action') onAction(data as EditorAgentAction);
+    if (event === 'done') return data as EditorAgentResult;
+  }
+  throw new Error('The editor assistant stream ended early. Please try again.');
+}
+
 export async function streamCoach(
   mode: AiMode,
   request: CoachRequest,
@@ -173,7 +227,15 @@ export async function streamCoach(
     }
     throw new Error(payload?.error?.message || payload?.text || 'AI coaching is temporarily unavailable.');
   }
-  if (!response.body || !contentType.includes('text/event-stream')) {
+  for await (const { event, data } of readCoachEvents(response)) {
+    if (event === 'delta') onDelta((data as { text: string }).text);
+    if (event === 'done') return data as CoachResult;
+  }
+  throw new Error('The coaching stream ended early. Please try again.');
+}
+
+async function* readCoachEvents(response: Response) {
+  if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
     throw new Error('The server did not return a coaching stream.');
   }
 
@@ -182,7 +244,7 @@ export async function streamCoach(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) throw new Error('The coaching stream ended early. Please try again.');
+      if (done) return;
       buffer += value;
       let boundary = /\r?\n\r?\n/.exec(buffer);
       while (boundary) {
@@ -191,12 +253,13 @@ export async function streamCoach(
         const lines = frame.split(/\r?\n/);
         const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim();
         const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-        if (event === 'delta') onDelta((JSON.parse(data) as { text: string }).text);
-        if (event === 'error') {
-          const parsed = JSON.parse(data) as { message?: string };
-          throw new Error(parsed.message || 'AI coaching failed mid-stream. Please try again.');
+        if (event && data) {
+          const parsed: unknown = JSON.parse(data);
+          if (event === 'error') {
+            throw new Error((parsed as { message?: string }).message || 'AI coaching failed mid-stream. Please try again.');
+          }
+          yield { event, data: parsed };
         }
-        if (event === 'done') return JSON.parse(data) as CoachResult;
         boundary = /\r?\n\r?\n/.exec(buffer);
       }
     }

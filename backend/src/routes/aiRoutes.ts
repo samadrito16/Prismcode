@@ -20,6 +20,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { createLiveTicket, liveAvailability, liveRequestSchema } from '../services/ai/liveAccess.js';
 import { listLiveVoices, liveVoiceQuery } from '../services/ai/liveVoices.js';
 import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
+import { editorAgentRequestSchema, executeEditorAgent } from '../services/ai/editorAgent.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -321,6 +322,41 @@ router.post('/feedback', aiMinuteLimiter, async (req: Request, res: Response, ne
     res.status(201).json(saved);
   } catch (err) {
     next(err);
+  }
+});
+
+router.post('/editor/agent', aiMinuteLimiter, aiConcurrencyLimiter(2), async (req, res, next) => {
+  const disconnect = new AbortController();
+  res.once('close', () => { if (!res.writableEnded) disconnect.abort(); });
+  const signal = AbortSignal.any([disconnect.signal, AbortSignal.timeout(65_000)]);
+  const send = (event: string, data: unknown) => {
+    if (res.destroyed || res.writableEnded) return;
+    if (!res.headersSent) {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'private, no-store, no-transform');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders();
+    }
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  try {
+    const body = editorAgentRequestSchema.parse(req.body);
+    const result = await executeEditorAgent(body, {
+      user: req.user, catalogUserId: getCatalogUser(req, res), signal,
+      onDelta: delta => send('delta', { delta }), onAction: action => send('action', action),
+    });
+    signal.throwIfAborted();
+    send('done', result);
+    res.end();
+  } catch (error) {
+    if (disconnect.signal.aborted) return;
+    const reply = error instanceof AppError ? error : new AppError('The editor assistant is temporarily unavailable.', 503, 'AI_UNAVAILABLE');
+    if (res.headersSent) {
+      send('error', { message: reply.message });
+      res.end();
+    } else {
+      next(error instanceof z.ZodError ? error : reply);
+    }
   }
 });
 

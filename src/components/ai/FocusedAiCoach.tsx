@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, GitCompare, MessageSquare, Mic, MicOff, Square } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import { useVoiceDictation } from '../../hooks/useVoiceDictation';
+import type { EditorAgentControls } from '../../hooks/useEditorAgent';
 import { streamCoach, type CoachRequest, type CoachResult } from '../../services/aiService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
+import { EditorAgentChat } from './EditorAgentChat';
 import {
   AiCloseButton,
   AiCreditsPill,
@@ -27,6 +29,7 @@ type Props = {
   logs?: string;
   onApply?: (code: string) => void;
   onClose?: () => void;
+  editorAgent?: EditorAgentControls;
 } & (
   | { mode: 'editor' | 'placement_practice' | 'explain_trace'; scope?: never }
   | { mode: 'debrief'; scope: Scope }
@@ -35,6 +38,7 @@ type Props = {
 export function FocusedAiCoach(props: Props) {
   const { isProctoredRoute } = useAi();
   if (isProctoredRoute && props.mode !== 'debrief') return null;
+  if (props.mode === 'editor' && props.editorAgent) return <EditorAgentChat {...props} agent={props.editorAgent} />;
   return <CoachRequestPanel {...props} />;
 }
 

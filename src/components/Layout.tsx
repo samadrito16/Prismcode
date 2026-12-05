@@ -228,7 +228,7 @@ function GlobalAiControls() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerAvailable, drawerOpen, commandPaletteOpen, closeCommandPalette, openDrawer, liveCoach.open]);
   return <>
-    {drawerAvailable && !liveCoach.open && <GlobalAiDrawer />}
+    {drawerAvailable && <GlobalAiDrawer />}
     <LiveCoachPanel />
     <LiveCoachFloatingBar />
   </>;

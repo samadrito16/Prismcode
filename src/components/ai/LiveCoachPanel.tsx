@@ -17,6 +17,7 @@ import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 import { AiCloseButton, AiCreditsPill, AiHeaderIcon } from './AiUiPrimitives';
+import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
 
 export function LiveCoachPanel() {
   const { liveCoach } = useAi();
@@ -24,7 +25,7 @@ export function LiveCoachPanel() {
 }
 
 function LiveDialog() {
-  const { liveCoach: live, status } = useAi();
+  const { liveCoach: live, status, drawerAvailable, openDrawer } = useAi();
   const { setLiveCoachDeeperReasoning } = useApp();
   const { user } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -125,6 +126,15 @@ function LiveDialog() {
               {ready ? <Minus size={15} strokeWidth={1.75} /> : <X size={15} strokeWidth={1.75} />}
             </AiCloseButton>
           </div>
+
+          {drawerAvailable && !live.debrief && (
+            <AiWorkspaceSwitcher mode="live" onChange={mode => {
+              if (mode === 'live') return;
+              if (live.phase !== 'idle') live.stop();
+              live.collapse();
+              openDrawer({ mode });
+            }} />
+          )}
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary">
             <span

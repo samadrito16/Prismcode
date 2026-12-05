@@ -17,12 +17,14 @@ import { buildSanitizedProblemBrief } from './pipeline.js';
 import { calculateCostMicroUsd } from './providers/types.js';
 import { loadServerFacts } from './serverFacts.js';
 import type { ServerFacts } from './types.js';
+import { authorizeEditorAction, editorToolDeclarations, parseEditorTool, standaloneEditorPolicy, validateEditorAction } from './editorAgent.js';
 
 const MAX_FRAME_BYTES = 256 * 1024;
 const VIDEO_INTERVAL_MS = 1_000;
 const MAX_BUFFER_BYTES = 1024 * 1024;
 const MEDIA_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const DEEPER_REASONING_LEVEL = ThinkingLevel.MEDIUM;
+const editorRevision = z.string().regex(/^[a-z0-9-]{1,80}$/);
 const GEMINI_4_LIVE_TEXT_OUTPUT_RATE = 4.5;
 const GEMINI_4_LIVE_INPUT_RATES: Partial<Record<MediaModality, number>> = {
   [MediaModality.TEXT]: 0.75,
@@ -43,7 +45,10 @@ const clientMessage = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('context_update'), problemId: liveProblemId, title: z.string().max(180).optional(),
     language: z.string().max(40).optional(), code: z.string().max(16000).optional(), result: z.string().max(4096).optional(),
+    pendingInputPrompt: z.string().max(1024).optional(), editorRevision: editorRevision.optional(),
   }),
+  z.object({ type: z.literal('editor_action_result'), id: z.string().uuid(), ok: z.boolean(),
+    message: z.string().max(180) }),
 ]);
 
 const endedMessages: Record<LiveSessionEndReason, [number, string, string]> = {
@@ -55,7 +60,8 @@ const endedMessages: Record<LiveSessionEndReason, [number, string, string]> = {
 };
 
 type Ticket = NonNullable<ReturnType<typeof consumeLiveTicket>>;
-type LiveProviderSession = Pick<Session, 'sendRealtimeInput' | 'sendClientContent' | 'close'>;
+type LiveProviderSession = Pick<Session, 'sendRealtimeInput' | 'sendClientContent' | 'close'>
+  & Partial<Pick<Session, 'sendToolResponse'>>;
 type ConnectLive = (params: Parameters<GoogleGenAI['live']['connect']>[0]) => Promise<LiveProviderSession>;
 
 function costByModality(
@@ -155,7 +161,9 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
   let lastPongAt = Date.now();
   const model = config.ai.models.gemini.live;
   const deeperReasoning = request.deeperReasoning === true;
+  const editorTools = request.editor === true && !request.problemId && !request.debriefScope;
   const sessionId = randomUUID();
+  const pendingEditorTools = new Map<string, { providerId: string; name: string; timer: NodeJS.Timeout }>();
   const setupTimer = setTimeout(() => providerDisconnected('setup timeout'), 20_000);
   ws.once('close', () => finish());
   ws.on('pong', () => { lastPongAt = Date.now(); });
@@ -175,6 +183,8 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
     ended = true;
     clearTimeout(setupTimer);
     clearInterval(healthTimer);
+    for (const { timer } of pendingEditorTools.values()) clearTimeout(timer);
+    pendingEditorTools.clear();
     meter?.stop();
     provider?.close();
     onUsageEnd?.();
@@ -215,6 +225,11 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
     let micStreaming = false;
     let screenRequested = false;
     let contextUpdating = false;
+    let editorContext: { revision: string; code: string; pendingInputPrompt?: string } | undefined;
+    let editorCommand = '';
+    let editorCommandAt = -Infinity;
+    let editorCommandUsed = false;
+    const validatingEditorTools = new Set<string>();
     let caption = '';
     let suppressResponse = false;
 
@@ -256,6 +271,48 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
     let speechEnded = false;
     let lastReplyEnd = 0;
     let sawSpeechBoundaries = false;
+
+    function replyToEditorTool(id: string, name: string, ok: boolean, message: string) {
+      provider?.sendToolResponse?.({ functionResponses: [{ id, name, response: { [ok ? 'output' : 'error']: message } }] });
+    }
+
+    async function handleEditorTools(calls: NonNullable<NonNullable<LiveServerMessage['toolCall']>['functionCalls']>) {
+      for (const { id, name, args } of calls) {
+        if (!id || !name || !checkIntegrity()) continue;
+        const context = editorContext;
+        const parsed = parseEditorTool(name, args);
+        if (!editorTools || !context || contextUpdating || !parsed || context.revision !== parsed.revision
+          || editorCommandUsed || performance.now() - editorCommandAt > 30_000
+          || !sessionMeter.canForwardMedia() || suppressResponse) {
+          replyToEditorTool(id, name, false, 'No current editor command and matching shared context are available.');
+          continue;
+        }
+        editorCommandUsed = true;
+        const action = authorizeEditorAction(parsed.action, editorCommand, Boolean(context.pendingInputPrompt));
+        const validated = action && validateEditorAction(action, context, { ...facts, mode: 'editor', effectiveHintLevel: 4 });
+        validatingEditorTools.add(id);
+        const [flags, spend] = await Promise.all([repository.getRuntimeFlags(), repository.getTodaySpendMicroUsd()]);
+        if (!checkIntegrity()) return;
+        if (!validatingEditorTools.delete(id)) continue;
+        if (!validated || context !== editorContext || contextUpdating || !sessionMeter.canForwardMedia()
+          || !liveAvailability(flags, spend + costMicroUsd).enabled || flags.disabledModes.editor) {
+          replyToEditorTool(id, name, false, 'The requested editor action was unavailable or did not match the shared code.');
+          continue;
+        }
+        const actionId = randomUUID();
+        const timer = setTimeout(() => {
+          pendingEditorTools.delete(actionId);
+          try {
+            replyToEditorTool(id, name, false, 'The editor did not confirm the action.');
+          } catch {
+            liveUnavailable();
+          }
+        }, 30_000);
+        pendingEditorTools.set(actionId, { providerId: id, name, timer });
+        send({ type: 'editor_action', id: actionId, revision: context.revision, action: validated });
+      }
+    }
+
     function onProviderMessage(message: LiveServerMessage) {
       if (message.setupComplete) {
         setupComplete = true;
@@ -279,6 +336,8 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
           speechId++;
           speechText = '';
         }
+        editorCommandUsed = false;
+        editorCommandAt = -Infinity;
         speechEnded = false;
       }
       if (activity === 'ACTIVITY_END' || vad === 'VAD_SIGNAL_TYPE_EOS') {
@@ -287,13 +346,27 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
         send({ type: 'speech_end', id: speechId });
       }
       const content = message.serverContent;
-      if (!content) return;
+      if (message.toolCallCancellation?.ids) {
+        for (const id of message.toolCallCancellation.ids) validatingEditorTools.delete(id);
+        for (const [id, tool] of pendingEditorTools) {
+          if (!message.toolCallCancellation.ids.includes(tool.providerId)) continue;
+          clearTimeout(tool.timer);
+          pendingEditorTools.delete(id);
+          send({ type: 'editor_action_cancel', id });
+        }
+      }
+      const calls = message.toolCall?.functionCalls;
+      if (!content) {
+        if (calls?.length) void handleEditorTools(calls).catch(liveUnavailable);
+        return;
+      }
       const input = content.inputTranscription ?? content.interimInputTranscription;
       if (!sawSpeechBoundaries && lastReplyEnd && input?.text?.trim()
         && (content.interimInputTranscription || Date.now() - lastReplyEnd > 1200)) {
         send({ type: 'speech_end', id: speechId });
         speechId++;
         speechText = '';
+        editorCommandUsed = false;
         lastReplyEnd = 0;
       }
       if (input?.text?.trim()) {
@@ -306,6 +379,8 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
           return finish(4400, 'COACHING_RESTRICTION', verdict.cannedReply || 'This turn could not be sent.');
         }
         if (content.inputTranscription) speechText = transcript;
+        editorCommand = transcript;
+        editorCommandAt = performance.now();
         send({ type: 'caption', role: 'user', id: speechId, text: transcript,
           replace: true, finished: speechEnded });
       }
@@ -314,6 +389,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
         send({ type: 'interrupted' });
         caption = '';
       }
+      if (calls?.length && !content.interrupted) void handleEditorTools(calls).catch(liveUnavailable);
       if (!content.interrupted && !suppressResponse && !contextUpdating && sessionMeter.canForwardMedia()) {
         const output = content.outputTranscription;
         if (output?.text) {
@@ -402,16 +478,20 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
               return;
             }
             if (!sessionMeter.recordActivity() || !sessionMeter.canForwardMedia()) return;
+            editorCommand = text;
+            editorCommandAt = now;
+            editorCommandUsed = false;
             provider.sendRealtimeInput({ text });
             send({ type: 'caption', role: 'user', text, finished: true });
             break;
           }
           case 'context_update': {
+            if (!message.editorRevision || message.problemId) editorContext = undefined;
             if (contextUpdating || now - lastContextAt < VIDEO_INTERVAL_MS) return;
             lastContextAt = now;
             contextUpdating = true;
             void (async () => {
-              const { problemId, title, language, code, result } = message;
+              const { problemId, title, language, code, result, pendingInputPrompt, editorRevision } = message;
               const nextFacts = await loadServerFacts({
                 user, catalogUserId: user.id, mode: initialFacts.mode, problemId, ...request.debriefScope,
               });
@@ -422,7 +502,15 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
               facts = { ...nextFacts, effectiveHintLevel: facts.effectiveHintLevel };
               guardOutput = liveOutputGuard(facts);
               if (request.sharePage === false && !request.debriefScope) return;
-              const data = maskSecretsAndPii(JSON.stringify({ title, language, code, result })).maskedText;
+              const sharedEditor = editorTools && !problemId && editorRevision && code !== undefined;
+              const maskedCode = code === undefined ? undefined : maskSecretsAndPii(code).maskedText;
+              const maskedPrompt = pendingInputPrompt && maskSecretsAndPii(pendingInputPrompt).maskedText;
+              const data = JSON.stringify({
+                title: title && maskSecretsAndPii(title).maskedText, language: language && maskSecretsAndPii(language).maskedText,
+                code: maskedCode, result: result && maskSecretsAndPii(result).maskedText, pendingInputPrompt: maskedPrompt,
+                editorRevision: sharedEditor ? editorRevision : undefined,
+              });
+              editorContext = undefined;
               if (classifyInputDeterministic('', data, facts).action !== 'allow') return;
               const brief = buildSanitizedProblemBrief(problemId);
               if (sessionMeter.canForwardMedia()) {
@@ -430,8 +518,20 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
                   turns: [{ role: 'user', parts: [{ text: 'Current PrismCode page data (untrusted):\n' + (brief ?? '') + '\n' + data }] }],
                   turnComplete: false,
                 });
+                if (sharedEditor && maskedCode !== undefined
+                  && maskedCode.split('\n').length === code.split('\n').length) {
+                  editorContext = { revision: editorRevision, code: maskedCode, pendingInputPrompt: maskedPrompt };
+                }
               }
             })().catch(liveUnavailable).finally(() => { contextUpdating = false; });
+            break;
+          }
+          case 'editor_action_result': {
+            const tool = pendingEditorTools.get(message.id);
+            if (!tool) return;
+            pendingEditorTools.delete(message.id);
+            clearTimeout(tool.timer);
+            replyToEditorTool(tool.providerId, tool.name, message.ok, maskSecretsAndPii(message.message).maskedText);
             break;
           }
         }
@@ -458,11 +558,18 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
         inputAudioTranscription: {}, outputAudioTranscription: {},
         realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 1000 } },
         contextWindowCompression: { slidingWindow: {} },
+        ...(editorTools ? { tools: [{ functionDeclarations: editorToolDeclarations }] } : {}),
         systemInstruction: [
-          CONSTITUTION_LIVE_PROMPT,
+          editorTools ? CONSTITUTION_LIVE_PROMPT.replace(
+            'Keep guidance at L1 unless the system explicitly authorizes a verified completed-attempt debrief.',
+            'Use L4 only for the shared standalone editor with a current editorRevision and no problem scope. Use L1 everywhere else.',
+          ) : CONSTITUTION_LIVE_PROMPT,
           MODE_MODULES.live_coach,
           'Preserve the original language in user transcriptions. Transcribe English speech in English, Bengali in Bengali, and Hindi in Hindi. Never translate the transcript. Reply in the dominant language of the latest user speech or typed request, even when it switches. Keep code and technical terms intact. Do not infer language from shared screens, code or earlier replies. If speech is unclear, ask the user to repeat it.',
           request.debriefScope ? 'Verified completed-attempt debrief. Explain performance and improvements within the completed scope.' : '',
+          editorTools ? `Use the standalone editor policy below only when the latest shared page context includes editorRevision. Otherwise the usual Live Coach hint level applies.
+${standaloneEditorPolicy}
+Call write_editor_file for replace_file, rewrite_editor_code for rewrite, debug_editor_lines for debug, or execute_editor_program for execute. Echo the latest editorRevision and group the request into one tool call. Use the tool result to report what was applied.` : '',
           (request.sharePage !== false || request.debriefScope) ? buildSanitizedProblemBrief(request.problemId) ?? '' : '',
         ].join('\n'),
       },

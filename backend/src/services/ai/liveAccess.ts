@@ -22,6 +22,7 @@ export const liveRequestSchema = z.object({
   deeperReasoning: z.boolean().optional(),
   problemId: liveProblemId,
   sharePage: z.boolean().optional(),
+  editor: z.literal(true).optional(),
   debriefScope: debriefScope.optional(),
 }).strict();
 

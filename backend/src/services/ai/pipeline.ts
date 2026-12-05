@@ -99,7 +99,7 @@ export interface PipelineDeps {
 
 const inFlightRequests = new Map<string, Promise<AiPipelineResult>>();
 
-async function emitTextStream(
+export async function emitTextStream(
   text: string,
   onDelta?: (chunk: string) => void,
   signal?: AbortSignal,

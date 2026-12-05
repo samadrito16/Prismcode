@@ -59,6 +59,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   const validOrigin = 'http://localhost:5174';
   const sentInputs: Parameters<Session['sendRealtimeInput']>[0][] = [];
   const sentContext: Parameters<Session['sendClientContent']>[0][] = [];
+  const toolResponses: Parameters<Session['sendToolResponse']>[0][] = [];
   const connections: Parameters<GoogleGenAI['live']['connect']>[0][] = [];
   attachLiveAiWebSocketServer(server, value => value === validOrigin, async params => {
     connections.push(params);
@@ -66,6 +67,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
     return {
       sendRealtimeInput(input) { sentInputs.push(input); },
       sendClientContent(input) { sentContext.push(input); },
+      sendToolResponse(input) { toolResponses.push(input); },
       close() {},
     };
   });
@@ -177,6 +179,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal(initial.creditsUsedInSession, 1);
   assert.equal(connections[0].config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName, 'Aoede');
   assert.equal(connections[0].config?.thinkingConfig, undefined);
+  assert.equal(connections[0].config?.tools, undefined);
   assert.equal((await once(open(start.data.token), 'close'))[0], 4401);
 
   const caption = receive(socket, 'caption');
@@ -319,6 +322,59 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   await repo.setRuntimeFlags({ dailySpendCapMicroUsd: 2_860 }, user.id);
   assert.equal((await preflight({})).data.error?.code, 'LIVE_UNAVAILABLE');
   await repo.setRuntimeFlags({ dailySpendCapMicroUsd: 25_000_000 }, user.id);
+
+  const editorTicket = await preflight({ editor: true, sharePage: true });
+  assert.equal(editorTicket.status, 201);
+  const editorSocket = open(editorTicket.data.token);
+  await receive(editorSocket, 'ready');
+  const editorTool = connections[2].config?.tools?.[0];
+  assert.ok(editorTool && 'functionDeclarations' in editorTool);
+  assert.deepEqual(editorTool.functionDeclarations?.map(tool => tool.name),
+    ['debug_editor_lines', 'rewrite_editor_code', 'write_editor_file', 'execute_editor_program']);
+  const previousContexts = sentContext.length;
+  editorSocket.send(JSON.stringify({
+    type: 'context_update', language: 'python', code: 'print(input("Name?"))',
+    result: 'Name?', pendingInputPrompt: 'Name?', editorRevision: 'revision-1',
+  }));
+  for (let attempt = 0; attempt < 20 && sentContext.length === previousContexts; attempt++) await delay(10);
+  assert.match(JSON.stringify(sentContext.at(-1)), /pendingInputPrompt.+revision-1/);
+  const editorMessage = (message: Partial<LiveServerMessage>) =>
+    connections[2].callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+  const provideInput = {
+    name: 'execute_editor_program', args: { stdin: 'Alice', appendToPending: true, revision: 'revision-1' },
+  };
+  editorMessage({ toolCall: { functionCalls: [{ ...provideInput, id: 'no-command' }] } });
+  const blocked = toolResponses.at(-1)?.functionResponses;
+  assert.ok(Array.isArray(blocked) && blocked[0].response?.error);
+  const spoken = receive(editorSocket, 'caption');
+  editorMessage({ serverContent: { inputTranscription: { text: 'Pass Alice', finished: true } } });
+  await spoken;
+  const dispatched = receive(editorSocket, 'editor_action');
+  editorMessage({ toolCall: { functionCalls: [{ ...provideInput, id: 'provide-input' }] } });
+  const dispatch = await dispatched;
+  assert.deepEqual(dispatch.action, { type: 'execute', stdin: 'Alice', appendToPending: true });
+  assert.equal(dispatch.revision, 'revision-1');
+  assert.equal(toolResponses.length, 1);
+  editorSocket.send(JSON.stringify({ type: 'editor_action_result', id: dispatch.id, ok: true, message: 'Ran with stdin' }));
+  for (let attempt = 0; attempt < 20 && toolResponses.length === 1; attempt++) await delay(10);
+  assert.deepEqual(toolResponses.at(-1)?.functionResponses, [
+    { id: 'provide-input', name: 'execute_editor_program', response: { output: 'Ran with stdin' } },
+  ]);
+  const writeCommand = receive(editorSocket, 'caption');
+  editorSocket.send(JSON.stringify({ type: 'text', text: 'Write a complete greeting program and run it.' }));
+  await writeCommand;
+  const fullFile = receive(editorSocket, 'editor_action');
+  editorMessage({ toolCall: { functionCalls: [{ id: 'write-file', name: 'write_editor_file',
+    args: { revision: 'revision-1', code: 'print("Hello")', explanation: 'Use a standalone greeting.',
+      lineNotes: [{ lineNumber: 1, comment: 'Print greeting text without requiring input.' },
+        { lineNumber: 2, comment: 'This line is outside the replacement.' }] } }] } });
+  const write = await fullFile;
+  assert.deepEqual(write.action, { type: 'rewrite', autoRun: true, edits: [
+    { startLine: 1, endLine: 1, oldText: 'print(input("Name?"))', newText: 'print("Hello")',
+      explanation: 'Use a standalone greeting.', lineNotes: [{ lineNumber: 1, comment: 'Print greeting text without requiring input.' }] },
+  ] });
+  editorSocket.close();
+  await once(editorSocket, 'close');
 
   const assessmentId = assessments[0].id;
   const attempt = await db.startPlacementAttempt(user.id, assessmentId, 10);

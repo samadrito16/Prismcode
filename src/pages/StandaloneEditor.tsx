@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
+import type { editor as monacoEditor } from 'monaco-editor';
 import {
   Check,
   ChevronUp,
@@ -37,11 +38,14 @@ import { useEditorPreferences } from '../hooks/useEditorPreferences';
 import { useAiInlineAutocomplete } from '../hooks/useAiInlineAutocomplete';
 import { FocusedAiCoach } from '../components/ai/FocusedAiCoach';
 import { useLivePageContext } from '../hooks/useLivePageContext';
+import { useEditorAgent } from '../hooks/useEditorAgent';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 import { reportsMissingInput, usesBulkStandardInput, usesStandardInput } from '../lib/editorStdin';
 import { CODE_LANGUAGE_META } from '../lib/codeLanguages';
 
 type ConsoleInput = { kind: 'batch' | 'line'; stdin: string; code: string; language: EditorLanguage };
+type RunSubmission = { stdin: string; ended: boolean; lines?: string[]; fresh?: boolean };
+let editorRevision = 0;
 
 const clampEditorWidth = (width: number) => Math.max(30, Math.min(70, width));
 
@@ -288,12 +292,12 @@ func main() {
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
 
 function loadEditorCode(config: LanguageConfig): string {
-  const saved = readStorage<string>(`prismcode-editor-code-${config.id}`, '');
+  const saved = readStorage<string | null>(`prismcode-editor-code-${config.id}`, null);
   // Replace the old Java starter only when the saved draft is identical to it.
   if (config.id === 'java' && saved === config.defaultCode.replace('import java.util.stream.IntStream;\n', '')) {
     return config.defaultCode;
   }
-  return saved || config.defaultCode;
+  return saved ?? config.defaultCode;
 }
 
 export default function StandaloneEditor() {
@@ -322,10 +326,10 @@ export default function StandaloneEditor() {
 
   // Output console state
   const [output, setOutput] = useState<string>('');
-  const [outputSource, setOutputSource] = useState<{ code: string; language: EditorLanguage }>();
+  const [runContext, setRunContext] = useState<{ code: string; language: EditorLanguage; stdout: string; stderr?: string }>();
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  useLivePageContext({ title: 'Code editor', language, code, result: isRunning ? undefined : output });
+  const runningRef = useRef(false);
   const stdinRef = useRef<HTMLTextAreaElement>(null);
   const outputBodyRef = useRef<HTMLDivElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
@@ -363,7 +367,7 @@ export default function StandaloneEditor() {
   const [consoleCollapsed, setConsoleCollapsed] = useState<boolean>(false);
   const activeInput = pendingInput?.code === code && pendingInput.language === language ? pendingInput : null;
   useEffect(() => {
-    if (activeInput && !consoleCollapsed) stdinRef.current?.focus();
+    if (activeInput && !consoleCollapsed && !document.activeElement?.closest('#editor-ai-drawer')) stdinRef.current?.focus();
   }, [activeInput, consoleCollapsed]);
   useEffect(() => {
     const body = outputBodyRef.current;
@@ -391,13 +395,27 @@ export default function StandaloneEditor() {
     aiAutocomplete.enabled,
   );
 
-  const editorRef = useRef<any>(null);
-  const monacoRef = useRef<any>(null);
+  const editorRef = useRef<monacoEditor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<typeof import('monaco-editor') | null>(null);
+  const currentRun = runContext?.code === code && runContext.language === language ? runContext : undefined;
+  const pendingInputPrompt = activeInput
+    ? currentRun?.stdout.trim().split('\n').pop()?.slice(-1024) || 'Program is waiting for standard input.'
+    : undefined;
+  const revision = useMemo(() => (++editorRevision).toString(36), [language, code, activeInput, isRunning, runContext]);
+  const agent = useEditorAgent({
+    code, language, revision, running: isRunning, pendingInputPrompt,
+    consoleOutput: currentRun?.stdout, consoleError: currentRun?.stderr,
+    execute: executeFromAi,
+  });
+  useLivePageContext({
+    title: 'Code editor', language, code, pendingInputPrompt,
+    result: !isRunning && currentRun ? output : undefined, editorRevision: agent.editing || isRunning ? undefined : revision,
+  });
 
   // Monaco theme registration matching Workspace.tsx
   const editorThemeName = `prismcode-${palette}-${theme}`;
 
-  const registerEditorTheme = (monaco: any) => {
+  const registerEditorTheme = (monaco: typeof import('monaco-editor')) => {
     monacoRef.current = monaco;
     themePalettes.forEach((colors) => {
       (['light', 'dark'] as const).forEach((mode) => {
@@ -446,13 +464,14 @@ export default function StandaloneEditor() {
 
   // Debounced auto-save code to storage
   useEffect(() => {
+    if (agent.editing) return;
     setSaveStatus('saving');
     const timer = setTimeout(() => {
-      writeStorage(`prismcode-editor-code-${language}`, code);
+      writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
       setSaveStatus('saved');
     }, 450);
     return () => clearTimeout(timer);
-  }, [code, language]);
+  }, [code, language, agent.draftForStorage, agent.editing]);
 
   // Persist layout
   useEffect(() => {
@@ -462,6 +481,8 @@ export default function StandaloneEditor() {
 
   // Handle language change
   const handleSelectLanguage = (newLang: EditorLanguage) => {
+    if (agent.editing || newLang === language) return;
+    writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
     const config = SUPPORTED_LANGUAGES.find((l) => l.id === newLang) || SUPPORTED_LANGUAGES[0];
     setLanguage(newLang);
     setFileName(config.defaultFile);
@@ -475,10 +496,12 @@ export default function StandaloneEditor() {
 
   // Reset to default starter template
   const handleResetClick = () => {
+    if (agent.editing) return;
     setConfirmResetOpen(true);
   };
 
   const confirmResetCode = () => {
+    if (agent.editing) return;
     setCode(currentLangConfig.defaultCode);
     setConfirmResetOpen(false);
     setSaveStatus('saved');
@@ -507,34 +530,37 @@ export default function StandaloneEditor() {
   };
 
   // Main code runner handler
-  const handleRunCode = async (submitted?: { stdin: string; ended: boolean; line?: string }) => {
-    if (isRunning) return;
+  async function handleRunCode(submitted?: RunSubmission, fromAgent = false) {
+    if (runningRef.current || (agent.editing && !fromAgent)) return 'busy';
+    const source = editorRef.current?.getValue() ?? code;
     setConsoleCollapsed(false);
     const isBrowserRun = getEngineDetails(language).isClientSide;
     const stdin = submitted?.stdin ?? '';
-    if (!submitted) {
+    if (!submitted || submitted.fresh) {
       setOutput('');
+      setRunContext(undefined);
       setInputEchoes([]);
       setInputDraft('');
       setExecutionTime(null);
     }
     const needsBatchInput = isBrowserRun
-      ? usesBulkStandardInput(code, language)
-      : usesStandardInput(code, language);
+      ? usesBulkStandardInput(source, language)
+      : usesStandardInput(source, language);
     if (!submitted && needsBatchInput) {
-      setPendingInput({ kind: 'batch', stdin: '', code, language });
-      return;
+      setPendingInput({ kind: 'batch', stdin: '', code: source, language });
+      return 'waiting';
     }
-    if (submitted?.line !== undefined) {
-      const echo = { prefix: output, line: submitted.line };
-      setInputEchoes(previous => [...previous, echo]);
+    const lines = submitted?.lines;
+    if (lines) {
+      setInputEchoes(previous => [...previous, ...lines.map(line => ({ prefix: output, line }))]);
     }
     setPendingInput(null);
+    runningRef.current = true;
     setIsRunning(true);
 
     try {
       const res = await executeEditorCode({
-        code,
+        code: source,
         language,
         stdin,
         inputMode: isBrowserRun ? { ended: submitted?.ended ?? false } : undefined,
@@ -543,10 +569,12 @@ export default function StandaloneEditor() {
         },
       });
 
+      const cleanCode = res.success && !res.needsInput ? agent.completeRun(source, language, !res.stderr?.trim()) : source;
+      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: res.stderr || (res.success ? undefined : res.details || res.verdict) });
       if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
         setOutput(res.stdout);
-        setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code, language });
-        return;
+        setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code: source, language });
+        return 'waiting';
       }
 
       setExecutionTime(res.runtimeMs);
@@ -569,32 +597,49 @@ export default function StandaloneEditor() {
       }
 
       setOutput(logs.join('\n'));
-      setOutputSource({ code, language });
-    } catch (err: any) {
-      setOutput(`[Execution Exception]\n${err?.message || err}`);
-      setOutputSource({ code, language });
+      return res.success ? 'finished' : 'error';
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setOutput(`[Execution Exception]\n${message}`);
+      setRunContext({ code: source, language, stdout: '', stderr: message });
+      return 'error';
     } finally {
+      runningRef.current = false;
       setIsRunning(false);
     }
-  };
+  }
 
-  const submitConsoleInput = (ended: boolean) => {
-    if (!activeInput || isRunning) return;
+  function submitConsoleInput(ended: boolean, supplied?: string) {
+    if (!activeInput || runningRef.current || (agent.editing && supplied === undefined)) return;
     setInputDraft('');
-    if (activeInput.kind === 'batch') {
+    if (activeInput.kind === 'batch' && supplied === undefined) {
       setOutput('');
       setInputEchoes([]);
       setExecutionTime(null);
-      void handleRunCode({ stdin: inputDraft, ended: true });
-    } else {
-      const line = inputDraft.replace(/\r?\n/g, ' ');
-      void handleRunCode({
-        stdin: ended ? activeInput.stdin : activeInput.stdin + line + '\n',
-        ended,
-        line: ended ? undefined : line,
-      });
+      return handleRunCode({ stdin: activeInput.stdin + inputDraft, ended: true });
     }
-  };
+    const input = supplied?.replace(/\r\n?/g, '\n') ?? inputDraft.replace(/\r?\n/g, ' ');
+    const addition = input.endsWith('\n') ? input : input + '\n';
+    return handleRunCode({
+      stdin: ended ? activeInput.stdin : activeInput.stdin + addition,
+      ended,
+      lines: ended ? undefined : addition.slice(0, -1).split('\n'),
+    }, supplied !== undefined);
+  }
+
+  async function executeFromAi({ stdin, appendToPending }: { stdin?: string; appendToPending?: boolean }) {
+    const waiting = activeInput && activeInput.code === (editorRef.current?.getValue() ?? code);
+    if (appendToPending && (!waiting || stdin === undefined)) {
+      return { ok: false, message: 'The console is no longer waiting for that input.' };
+    }
+    const outcome = await (waiting && stdin !== undefined
+      ? submitConsoleInput(false, stdin)
+      : handleRunCode(stdin === undefined ? undefined : { stdin, ended: false, fresh: true }, true));
+    if (!outcome || outcome === 'busy') return { ok: false, message: 'The editor or console is busy.' };
+    if (outcome === 'waiting') return { ok: true, message: stdin === undefined ? 'Waiting for stdin' : 'Sent stdin · Waiting for more input' };
+    if (outcome === 'error') return { ok: true, message: stdin === undefined ? 'Run reported an error' : 'Run with stdin reported an error' };
+    return { ok: true, message: stdin === undefined ? 'Ran code' : 'Ran with stdin' };
+  }
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -608,6 +653,11 @@ export default function StandaloneEditor() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+      if (e.key === 'Escape' && agent.canStop && agent.stop()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (e.key === 'Escape' && actionsRef.current?.open) {
         actionsRef.current.open = false;
         actionsRef.current.querySelector('summary')?.focus();
@@ -620,8 +670,10 @@ export default function StandaloneEditor() {
       }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        writeStorage(`prismcode-editor-code-${language}`, code);
-        setSaveStatus('saved');
+        if (!agent.editing) {
+          writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
+          setSaveStatus('saved');
+        }
         return;
       }
       if (e.altKey && !mod && e.key.toLowerCase() === 'j') {
@@ -654,11 +706,12 @@ export default function StandaloneEditor() {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output]);
+  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output, agent.editing, agent.canStop, agent.stop, agent.draftForStorage]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    agent.mount(editor, monaco);
     aiAutocomplete.onMount(editor, monaco);
   };
 
@@ -683,6 +736,7 @@ export default function StandaloneEditor() {
           <input
             type="text"
             value={fileName}
+            readOnly={agent.editing}
             onChange={(e) => setFileName(e.target.value)}
             className="bg-transparent border-none outline-hidden text-xs font-medium text-primary truncate hover:bg-black/5 dark:hover:bg-white/5 rounded px-1 -mx-1 font-mono transition-colors"
             title="Click to rename active file"
@@ -762,11 +816,13 @@ export default function StandaloneEditor() {
         >
         {/* Monaco Editor Stage */}
         <div className="workspace-editor-stage flex-1 relative min-h-0 min-w-0 overflow-hidden" data-lenis-prevent>
+          {/* The wrapper uses setValue for read-only updates, which clears decorations and undo history. */}
           <Editor
             height="100%"
-            path={`personal-workspace/${language}/${fileName}`}
+            path={`personal-workspace/${language}/${currentLangConfig.defaultFile}`}
             language={currentLangConfig.monacoLang}
-            value={code}
+            defaultValue={code}
+            value={agent.editing ? undefined : code}
             loading={<EditorLoadingSkeleton />}
             onChange={(val) => setCode(val ?? '')}
             onMount={handleEditorDidMount}
@@ -796,6 +852,19 @@ export default function StandaloneEditor() {
               bracketPairColorization: { enabled: true },
             }}
           />
+          {agent.editing && (
+            <div className="absolute right-3 top-2 z-10 flex items-center gap-2 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-1.5 text-xs text-primary shadow-sm">
+              <LoaderCircle size={13} aria-hidden="true" className="animate-spin themed-link" />
+              <span role="status">AI editing live…</span>
+              <button type="button" className="font-semibold themed-link" onClick={agent.stop}>Stop (Esc)</button>
+            </div>
+          )}
+          {!agent.editing && (agent.hasMarkers || agent.canRevert) && (
+            <div className="absolute right-3 top-2 z-10 flex gap-1.5">
+              {agent.canRevert && <button type="button" disabled={agent.busy} className="ai-action-chip" onClick={agent.revert}>Revert AI edit</button>}
+              {agent.hasMarkers && <button type="button" disabled={agent.busy} className="ai-action-chip" onClick={agent.clear}>Clear debug markers</button>}
+            </div>
+          )}
         </div>
 
         {splitLayout === 'side' && !consoleCollapsed && (
@@ -864,7 +933,7 @@ export default function StandaloneEditor() {
               <button
                 type="button"
                 onClick={() => void handleRunCode()}
-                disabled={isRunning}
+                disabled={isRunning || agent.editing}
                 className="standalone-run-beam h-7 px-3 text-xs font-medium gap-1.5 flex items-center"
                 title="Run code (Ctrl+Enter)"
               >
@@ -917,6 +986,7 @@ export default function StandaloneEditor() {
                       type="button"
                       onClick={() => {
                         setOutput('');
+                        setRunContext(undefined);
                         setInputEchoes([]);
                         setExecutionTime(null);
                       }}
@@ -931,7 +1001,7 @@ export default function StandaloneEditor() {
                   <button
                     type="button"
                     onClick={() => void handleRunCode()}
-                    disabled={isRunning}
+                    disabled={isRunning || agent.editing}
                     className="standalone-run-beam workspace-run-button flex items-center gap-1.5"
                     title="Run code (Ctrl+Enter)"
                   >
@@ -1015,21 +1085,11 @@ export default function StandaloneEditor() {
               className="apple-docked-pane-enter fixed inset-y-3 right-3 z-[60] flex w-[min(25rem,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl apple-glass-sheet lg:static lg:inset-auto lg:z-auto lg:h-full lg:w-[380px] xl:w-[420px] lg:shrink-0 lg:rounded-none lg:border-0 lg:border-l lg:border-[var(--ca-border)] lg:bg-[var(--ca-surface)] lg:backdrop-blur-none lg:shadow-none"
             >
               <FocusedAiCoach
-                key={language}
                 mode="editor"
                 title="AI Assistant"
-                code={code}
-                language={language}
-                logs={outputSource?.code === code && outputSource.language === language ? output : undefined}
-                onApply={setCode}
+                editorAgent={agent}
                 onClose={() => setAssistantOpen(false)}
-                actions={[
-                  { label: 'Explain code', prompt: 'Explain what this code does and identify the main decisions.' },
-                  { label: 'Dry-run', prompt: 'Walk through this code with a small illustrative input. Label assumptions and do not claim execution.' },
-                  { label: 'Debug output', prompt: 'Diagnose the issue in the code and visible execution output. Separate observations from hypotheses.' },
-                  { label: 'Review code', prompt: 'Review correctness, readability, and complexity. Prioritize changes with concrete reasons.' },
-                  { label: 'Suggest a minimal diff', prompt: 'Suggest a minimal edit for the most relevant issue in this code.', patch: true },
-                ]}
+                actions={[]}
               />
             </aside>
           </>
