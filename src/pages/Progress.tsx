@@ -60,6 +60,11 @@ import {
 import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
 
 type TopicFilter = 'all' | 'strong' | 'needs_focus';
+const difficultyChartColors: Record<Difficulty, string> = {
+  Easy: 'var(--ca-chart-1, #10b981)',
+  Medium: 'var(--ca-chart-3, #f59e0b)',
+  Hard: 'var(--ca-chart-5, #f43f5e)',
+};
 
 export default function Progress() {
   const { user, status: authStatus } = useAuth();
@@ -587,11 +592,6 @@ export default function Progress() {
           />
           <div className="space-y-4">
             {difficultyStats.items.map((tier) => {
-              const barColor = tier.difficulty === 'Easy'
-                ? 'bg-emerald-500'
-                : tier.difficulty === 'Medium'
-                  ? 'bg-amber-500'
-                  : 'bg-rose-500';
               const badgeClass = tier.difficulty === 'Easy'
                 ? 'difficulty-easy'
                 : tier.difficulty === 'Medium'
@@ -612,7 +612,8 @@ export default function Progress() {
                     </div>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
-                    <div className={`h-full rounded-full ${barColor} transition-[width] duration-300`} style={{ width: `${tier.completionPct}%` }}/>
+                    <div className="h-full rounded-full transition-[width] duration-300"
+                      style={{ width: `${tier.completionPct}%`, background: difficultyChartColors[tier.difficulty] }}/>
                   </div>
                 </div>
               );
@@ -1168,12 +1169,6 @@ function DifficultyDonut({
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
   const denom = Math.max(1, totalProblems);
-  const colors: Record<Difficulty, string> = {
-    Easy: '#10b981',
-    Medium: '#f59e0b',
-    Hard: '#f43f5e',
-  };
-
   let offset = 0;
   return (
     <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
@@ -1198,7 +1193,7 @@ function DifficultyDonut({
               cy="70"
               r={radius}
               fill="none"
-              stroke={colors[item.difficulty]}
+              stroke={difficultyChartColors[item.difficulty]}
               strokeWidth="12"
               strokeLinecap="butt"
               strokeDasharray={`${segmentLength} ${circumference}`}

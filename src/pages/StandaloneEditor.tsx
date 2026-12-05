@@ -444,6 +444,7 @@ export default function StandaloneEditor() {
             'editorWidget.background': isDark ? (colors.darkSurface ?? '#172033') : '#FFFFFF',
             'editorSuggestWidget.background': isDark ? (colors.darkSurface ?? '#172033') : '#FFFFFF',
             'editorGutter.background': isDark ? colors.editorDark : colors.editorLight,
+            ...colors.editorColors?.[mode],
           },
         });
       });

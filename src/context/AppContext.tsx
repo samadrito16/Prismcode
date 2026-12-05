@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { defaultFontId, fontOptions } from '../data/fonts';
-import { defaultPalette, themePalettes } from '../data/themes';
+import { defaultPalette, getPalette, themePalettes } from '../data/themes';
 import {
   clearLearnerRouteProfile,
   clearNewAccountOnboardingPending,
@@ -370,11 +370,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [palette]);
   useLayoutEffect(() => {
     const selected = fontOptions.find((item) => item.id === fontFamily) ?? fontOptions[0];
-    document.documentElement.style.setProperty('--ca-font-sans', selected.fontFamily);
-    document.documentElement.style.setProperty('--ca-font-display', selected.fontFamily);
+    const typography = getPalette(palette).typography;
+    document.documentElement.style.setProperty('--ca-font-sans', typography?.body ?? selected.fontFamily);
+    document.documentElement.style.setProperty('--ca-font-display', typography?.headings ?? selected.fontFamily);
     document.documentElement.dataset.font = selected.id;
     writeStorage('prismcode-font', selected.id);
-  }, [fontFamily]);
+  }, [fontFamily, palette]);
   useLayoutEffect(() => {
     document.documentElement.dataset.fontSize = fontSize;
     writeStorage('prismcode-font-size', fontSize);

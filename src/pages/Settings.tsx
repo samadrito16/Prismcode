@@ -28,7 +28,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { fontOptions } from '../data/fonts';
-import { themePalettes } from '../data/themes';
+import { getPalette, themePalettes } from '../data/themes';
 import { LiveCoachVoicePicker } from '../components/ai/LiveCoachVoicePicker';
 
 function PrivacyToggle({
@@ -96,6 +96,7 @@ export default function Settings() {
   } = useApp();
 
   const isPrivate = privacySettings.profileVisibility === 'private';
+  const paletteTypography = getPalette(palette).typography;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-12 animate-in fade-in">
@@ -198,7 +199,7 @@ export default function Settings() {
                 const selected = palette === item.id;
                 const isDark = theme === 'dark';
                 const panelBg = isDark ? (item.darkSurface ?? item.colors[0]) : item.colors[0];
-                const accentBg = isDark ? (item.darkPrimary ?? item.primary) : item.primary;
+                const accentBg = isDark ? (item.darkColors?.[3] ?? item.primary) : item.primary;
 
                 return (
                   <button
@@ -316,11 +317,22 @@ export default function Settings() {
               <div className="mb-3">
                 <p className="text-xs font-medium text-primary">Typography</p>
                 <p className="text-xs text-muted leading-relaxed">
-                  Choose a typeface for the interface, content, and controls.
+                  {paletteTypography ? 'Nova uses a separate typeface for body text and headings.' : 'Choose a typeface for the interface, content, and controls.'}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              {paletteTypography ? (
+                <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="panel-card px-3 py-2.5">
+                    <dt className="text-xs text-muted">Body text</dt>
+                    <dd className="text-base font-medium text-primary" style={{ fontFamily: paletteTypography.body }}>DM Sans</dd>
+                  </div>
+                  <div className="panel-card px-3 py-2.5">
+                    <dt className="text-xs text-muted">Headings</dt>
+                    <dd className="text-base font-medium text-primary" style={{ fontFamily: paletteTypography.headings }}>Lora</dd>
+                  </div>
+                </dl>
+              ) : <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                 {fontOptions.map((item) => {
                   const selected = fontFamily === item.id;
                   return (
@@ -367,7 +379,7 @@ export default function Settings() {
                     </button>
                   );
                 })}
-              </div>
+              </div>}
             </div>
           </div>
         </section>

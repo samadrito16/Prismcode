@@ -11,27 +11,32 @@
     <script>
       (function() {
         try {
-          var theme = localStorage.getItem('prismcode-theme') || localStorage.getItem('codearena-theme');
+          function readPreference(name) {
+            var value = localStorage.getItem('prismcode-' + name) || localStorage.getItem('codearena-' + name);
+            try { return JSON.parse(value); } catch (_) { return value; }
+          }
+          var theme = readPreference('theme');
           if (theme === 'light') {
             document.documentElement.classList.remove('dark');
           } else {
             document.documentElement.classList.add('dark');
           }
 
-          var palette = localStorage.getItem('prismcode-palette') || localStorage.getItem('codearena-palette');
-          var validPalettes = ['onyx', 'frost', 'copper', 'crimson', 'dune'];
+          var palette = readPreference('palette');
+          var validPalettes = ['onyx', 'frost', 'copper', 'crimson', 'nova'];
+          if (palette === 'dune') palette = 'copper';
           if (palette && validPalettes.indexOf(palette) !== -1) {
             document.documentElement.setAttribute('data-palette', palette);
           } else {
             document.documentElement.setAttribute('data-palette', 'onyx');
           }
 
-          var font = localStorage.getItem('prismcode-font') || localStorage.getItem('codearena-font');
+          var font = readPreference('font');
           if (font) {
             document.documentElement.setAttribute('data-font', font);
           }
 
-          var fontSize = localStorage.getItem('prismcode-font-size') || localStorage.getItem('codearena-font-size');
+          var fontSize = readPreference('font-size');
           if (fontSize) {
             document.documentElement.setAttribute('data-font-size', fontSize);
           }
@@ -46,6 +51,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Lora:wght@400..700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

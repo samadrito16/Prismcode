@@ -90,7 +90,7 @@ export default function ConfirmDialog({
       : 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300';
 
   const confirmClass = tone === 'danger'
-    ? 'inline-flex min-h-9 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-rose-700'
+    ? 'confirm-danger inline-flex min-h-9 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-rose-700'
     : tone === 'warning'
       ? 'inline-flex min-h-9 items-center justify-center rounded-xl bg-amber-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-amber-700'
       : 'btn-primary py-2 text-xs';

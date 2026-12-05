@@ -1,4 +1,4 @@
-import type { PaletteId } from '../types';
+import type { PaletteId, ThemeMode } from '../types';
 
 export interface ThemePalette {
   id: PaletteId;
@@ -14,6 +14,8 @@ export interface ThemePalette {
   darkPrimary?: string;
   darkSecondary?: string;
   darkColors?: [string, string, string, string, string];
+  typography?: { body: string; headings: string };
+  editorColors?: Record<ThemeMode, Record<string, string>>;
   /** Coolors palette page, when the colors came from a published Coolors palette. */
   sourceUrl?: string;
 }
@@ -83,6 +85,41 @@ export const themePalettes: ThemePalette[] = [
     darkPrimary: '#FB7185',
     darkSecondary: '#A8A0A4',
     darkColors: ['#131113', '#1A1719', '#242023', '#FB7185', '#A8A0A4'],
+  },
+  {
+    id: 'nova',
+    name: 'Nova',
+    description: 'Orange on taupe with compact spacing, DM Sans body text, and Lora headings',
+    colors: ['#F2F0EF', '#FBFAF9', '#E7E2E0', '#9F2D00', '#635853'],
+    primary: '#9F2D00',
+    secondary: '#635853',
+    editorDark: '#0C0A09',
+    editorLight: '#FBFAF9',
+    darkCanvas: '#0C0A09',
+    darkSurface: '#1D1816',
+    darkPrimary: '#FF6900',
+    darkSecondary: '#ABA09C',
+    darkColors: ['#0C0A09', '#1D1816', '#2B2422', '#9F2D00', '#ABA09C'],
+    typography: {
+      body: "'DM Sans', ui-sans-serif, system-ui, sans-serif",
+      headings: "'Lora', Georgia, ui-serif, serif",
+    },
+    editorColors: {
+      light: {
+        'editor.foreground': '#211A17',
+        'editorLineNumber.foreground': '#786B66',
+        'editorIndentGuide.background': '#E7E2E0',
+        'editorWidget.background': '#FBFAF9',
+        'editorSuggestWidget.background': '#FBFAF9',
+        'editorSuggestWidget.selectedBackground': '#E7E2E0',
+      },
+      dark: {
+        'editor.foreground': '#FBFAF9',
+        'editorLineNumber.foreground': '#ABA09C',
+        'editorIndentGuide.background': '#2B2422',
+        'editorSuggestWidget.selectedBackground': '#2B2422',
+      },
+    },
   },
 ];
 
