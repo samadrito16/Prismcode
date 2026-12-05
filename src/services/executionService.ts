@@ -1,4 +1,5 @@
 import { apiRequest } from '../lib/api';
+import type { ComplexityProfile, DiagnosticRequest, StressReport } from '../../backend/src/shared/stressTester/types';
 
 export interface TestCaseResult {
   caseNumber: number;
@@ -85,4 +86,18 @@ export function runStandaloneCode(options: { code: string; language: string; std
 
 export async function getExecutionQuota(): Promise<QuotaResponse> {
   return apiRequest<QuotaResponse>('/submissions/quota');
+}
+
+export function stressTest(options: DiagnosticRequest) {
+  return apiRequest<StressReport>('/submissions/stress-test', {
+    method: 'POST',
+    body: JSON.stringify(options),
+  });
+}
+
+export function measureComplexity(options: DiagnosticRequest) {
+  return apiRequest<ComplexityProfile>('/submissions/profile-complexity', {
+    method: 'POST',
+    body: JSON.stringify(options),
+  });
 }

@@ -143,7 +143,7 @@
     "slug": "customer-churn-sql",
     "title": "Customer Cohort Churn & Retention Analysis",
     "track": "sql_pipeline",
-    "description": "Write a SQL query analyzing customer cohort retention. Identify users who signed up in 2026, track whether they made repeat purchases in their first 30 days vs 60 days, and calculate the overall 30-day retention percentage.",
+    "description": "Write a SQL query analyzing customer cohort retention. Identify users who signed up in 2026, track whether they made repeat purchases in their first 30 days, and calculate the overall 30-day retention percentage.",
     "requirements": [
       "Join the `users` and `orders` tables on `users.id = orders.user_id`.",
       "Filter for users registered between `2026-01-01` and `2026-12-31`.",
@@ -161,7 +161,7 @@
     "references": [
       {
         "path": "query.sql",
-        "content": "SELECT\n  DATE_TRUNC('month', u.signup_date) AS cohort_month,\n  COUNT(DISTINCT u.id) AS total_users,\n  ROUND(\n    COUNT(DISTINCT CASE WHEN o.created_at <= u.signup_date + INTERVAL '30 days' AND o.order_num >= 2 THEN u.id END)::DECIMAL \n    / NULLIF(COUNT(DISTINCT u.id), 0) * 100, \n    2\n  ) AS retention_rate_30d\nFROM users u\nLEFT JOIN (\n  SELECT \n    user_id, \n    created_at,\n    ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at) AS order_num\n  FROM orders\n) o ON u.id = o.user_id\nGROUP BY 1\nORDER BY cohort_month;"
+        "content": "SELECT\n  DATE_TRUNC('month', u.signup_date) AS cohort_month,\n  COUNT(DISTINCT u.id) AS total_users,\n  ROUND(\n    COUNT(DISTINCT CASE WHEN o.created_at <= u.signup_date + INTERVAL '30 days' AND o.order_num >= 2 THEN u.id END)::DECIMAL \n    / NULLIF(COUNT(DISTINCT u.id), 0) * 100, \n    2\n  ) AS retention_rate_30d\nFROM users u\nLEFT JOIN (\n  SELECT \n    user_id, \n    created_at,\n    ROW_NUMBER() OVER (PARTITION BY orders.user_id ORDER BY orders.created_at, orders.id) AS order_num\n  FROM orders\n  JOIN users customer ON customer.id = orders.user_id AND orders.created_at >= customer.signup_date\n) o ON u.id = o.user_id\nWHERE u.signup_date >= DATE '2026-01-01' AND u.signup_date < DATE '2027-01-01'\nGROUP BY 1\nORDER BY cohort_month;"
       }
     ]
   },

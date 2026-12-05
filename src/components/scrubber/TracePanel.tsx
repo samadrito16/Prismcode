@@ -1,45 +1,64 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Play, Loader2, MessageSquare, Terminal, Info, RefreshCw } from 'lucide-react';
 import { VisualScrubber } from './VisualScrubber';
 import { VisualMemoryHeap } from './VisualMemoryHeap';
+import { decorateTraceStep } from './traceStructures';
+import { supportsVisualTrace } from '../../services/clientExecution/jsTraceRunner';
 import { CallStackInspector } from './CallStackInspector';
 import { useVisualScrubber } from '../../hooks/useVisualScrubber';
 import type { ExecutionTraceResult, TraceStep } from '../../types/scrubber';
 
+const EMPTY_STEPS: TraceStep[] = [];
+
 interface TracePanelProps {
+  language: string;
   traceResult: ExecutionTraceResult | null;
   isLoading: boolean;
   onRunTrace: (customInput?: string) => void;
   defaultInput?: string;
+  replayInput?: string;
   onActiveLineChange?: (line: number | null) => void;
   onExplainTrace?: () => void;
 }
 
 export const TracePanel: React.FC<TracePanelProps> = ({
+  language,
   traceResult,
   isLoading,
   onRunTrace,
   defaultInput = '',
+  replayInput,
   onActiveLineChange,
   onExplainTrace,
 }) => {
   const [customInput, setCustomInput] = useState<string>(defaultInput);
   const [showInputConfig, setShowInputConfig] = useState<boolean>(false);
 
-  const steps = traceResult?.steps || [];
+  const [inputEdited, setInputEdited] = useState(false);
+  useEffect(() => {
+    setCustomInput(replayInput ?? defaultInput);
+    setInputEdited(replayInput !== undefined);
+    if (replayInput !== undefined) setShowInputConfig(true);
+  }, [defaultInput, replayInput]);
+  const steps = traceResult?.steps ?? EMPTY_STEPS;
+  const supported = supportsVisualTrace(language);
 
-  const handleStepChange = (step: TraceStep | null) => {
+  const handleStepChange = useCallback((step: TraceStep | null) => {
     if (step && typeof step.line === 'number') {
       onActiveLineChange?.(step.line);
     } else {
       onActiveLineChange?.(null);
     }
-  };
+  }, [onActiveLineChange]);
 
   const scrubber = useVisualScrubber({
     steps,
     onStepChange: handleStepChange,
   });
+
+  const previous = scrubber.currentIndex > 0 ? steps[scrubber.currentIndex - 1] : undefined;
+  const active = scrubber.currentStep ? decorateTraceStep(scrubber.currentStep, previous) : null;
+  const label = ({ python: 'Python 3', javascript: 'JavaScript', typescript: 'TypeScript' } as Record<string, string>)[language];
 
   return (
     <div className="space-y-4">
@@ -54,12 +73,12 @@ export const TracePanel: React.FC<TracePanelProps> = ({
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium text-primary flex items-center gap-1.5">
               <Terminal size={16} strokeWidth={1.5} className="text-muted" />
-              Python visual scrubber
+              Visual execution scrubber
             </h3>
-            <span className="tag-pill">Deterministic</span>
+            {label && <span className="tag-pill">{label}</span>}
           </div>
           <p className="text-xs text-muted">
-            Step through execution frames with pointer positions, heap arrays, and call stacks.
+            {supported ? 'Step through pointer positions, heap changes, and call stacks.' : 'Select Python, JavaScript, or TypeScript to trace execution.'}
           </p>
         </div>
 
@@ -78,8 +97,8 @@ export const TracePanel: React.FC<TracePanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onRunTrace(customInput)}
-            disabled={isLoading}
+            onClick={() => onRunTrace(inputEdited ? customInput : undefined)}
+            disabled={isLoading || !supported}
             className="btn-primary text-xs"
           >
             {isLoading ? (
@@ -109,7 +128,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
             <span className="font-medium text-primary">Test case input (parameters / JSON):</span>
             <button
               type="button"
-              onClick={() => setCustomInput(defaultInput)}
+              onClick={() => { setCustomInput(defaultInput); setInputEdited(false); }}
               className="inline-flex items-center gap-1 text-xs hover:text-primary"
             >
               <RefreshCw size={12} strokeWidth={1.5} /> Reset to example
@@ -118,7 +137,8 @@ export const TracePanel: React.FC<TracePanelProps> = ({
           <input
             type="text"
             value={customInput}
-            onChange={(e) => setCustomInput(e.target.value)}
+            aria-label="Test case input"
+            onChange={(e) => { setCustomInput(e.target.value); setInputEdited(true); }}
             placeholder="e.g. nums = [2, 7, 11, 15], target = 9"
             className="w-full px-3 py-2 rounded-lg font-mono text-xs border text-primary focus:outline-hidden"
             style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
@@ -135,11 +155,13 @@ export const TracePanel: React.FC<TracePanelProps> = ({
         </div>
       )}
 
+      {traceResult?.truncated && <p role="status" className="text-xs text-amber-500">Trace stopped at its step limit.</p>}
+
       {steps.length > 0 && (
         <VisualScrubber
           currentIndex={scrubber.currentIndex}
           totalSteps={scrubber.totalSteps}
-          currentStep={scrubber.currentStep}
+          currentStep={active}
           isPlaying={scrubber.isPlaying}
           playbackSpeed={scrubber.playbackSpeed}
           canStepForward={scrubber.canStepForward}
@@ -154,7 +176,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
         />
       )}
 
-      {scrubber.currentStep && (
+      {active && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-4">
             <VisualMemoryHeap currentStep={scrubber.currentStep} />
@@ -162,11 +184,11 @@ export const TracePanel: React.FC<TracePanelProps> = ({
 
           <div className="space-y-4">
             <CallStackInspector
-              callStack={scrubber.currentStep.callStack}
-              currentLine={scrubber.currentStep.line}
+              callStack={active.callStack}
+              currentLine={active.line}
             />
 
-            {scrubber.currentStep.stdout && (
+            {active.stdout && (
               <div
                 className="p-3 rounded-xl border space-y-1.5"
                 style={{
@@ -179,7 +201,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
                   <span>Program output (stdout)</span>
                 </div>
                 <pre className="p-2.5 rounded-lg font-mono text-xs text-emerald-600 dark:text-emerald-400 whitespace-pre-wrap overflow-x-auto max-h-32 border" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
-                  {scrubber.currentStep.stdout}
+                  {active.stdout}
                 </pre>
               </div>
             )}

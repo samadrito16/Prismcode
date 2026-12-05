@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Clock,
   Cpu,
+  Activity,
   FileCode2,
   FlaskConical,
   Keyboard,
@@ -33,9 +34,13 @@ import { getSlowThreshold, SPACED_INTERVALS_DAYS } from '../lib/spacedRepetition
 import { themePalettes } from '../data/themes';
 import { apiRequest } from '../lib/api';
 import { useAsyncResource } from '../hooks/useAsyncResource';
-import { runCode, submitCode, type ExecutionResponse } from '../services/executionService';
+import { measureComplexity, runCode, stressTest, submitCode, type ExecutionResponse } from '../services/executionService';
 import { requestExecutionTrace } from '../services';
+import { runJsTrace, supportsVisualTrace } from '../services/clientExecution/jsTraceRunner';
 import type { ExecutionTraceResult } from '../types/scrubber';
+import type { ComplexityProfile, Counterexample, StressReport } from '../../backend/src/shared/stressTester/types';
+import { estimateComplexity } from '../lib/stressTester/complexityEstimator';
+import { StressTestPanel } from '../components/workspace/StressTestPanel';
 import { TracePanel } from '../components/scrubber/TracePanel';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 import AiAutocompleteStatus from '../components/ai/AiAutocompleteStatus';
@@ -71,7 +76,7 @@ import { MAX_SPLIT_PERCENT, MIN_SPLIT_PERCENT, useWorkspaceLayout } from '../hoo
 import { CODE_LANGUAGES, CODE_LANGUAGE_META, isCodeLanguage } from '../lib/codeLanguages';
 import { WORKSPACE_AUTOCOMPLETE_LANGUAGES } from '../lib/editorSnippets';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
-import type { CodeLanguage } from '../lib/draftStorage';
+import { extractJsSignature, type CodeLanguage } from '../lib/draftStorage';
 import {
   MIN_PRACTICE_SESSION_SECONDS,
   PRACTICE_IDLE_THRESHOLD_MINUTES,
@@ -82,7 +87,7 @@ import type { Problem } from '../types';
 
 type RunnerAction = 'run' | 'submit';
 type RunnerState = 'idle' | 'running' | 'completed' | 'error';
-type ConsoleTab = 'testcases' | 'console' | 'scrubber';
+type ConsoleTab = 'testcases' | 'console' | 'scrubber' | 'stress';
 
 function summarizeTrace(trace: ExecutionTraceResult): string {
   const sample = Array.from({ length: Math.min(7, trace.steps.length) }, (_, index) =>
@@ -299,12 +304,21 @@ function WorkspaceSession({
   });
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
+  const traceEpoch = useRef(0);
   const [traceResult, setTraceResult] = useState<ExecutionTraceResult | null>(null);
   const [coachTraceRequested, setCoachTraceRequested] = useState(false);
   const coachTrace = useMemo(() => language === 'python' && traceResult?.steps.length
     ? { code: traceResult.code, summary: summarizeTrace(traceResult) }
     : undefined, [language, traceResult]);
   const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
+  const [traceReplayInput, setTraceReplayInput] = useState<string>();
+  const [stressReport, setStressReport] = useState<StressReport | null>(null);
+  const [scalingProfile, setScalingProfile] = useState<ComplexityProfile | null>(null);
+  const [diagnosticBusy, setDiagnosticBusy] = useState<'stress' | 'profile' | null>(null);
+  const [diagnosticError, setDiagnosticError] = useState('');
+  const diagnosticEpoch = useRef(0);
+  const showDiagnostics = !isContestMode && !isProctoredRoute
+    && (problem.owner === 'practice' || problem.owner === 'daily');
   const [isTracing, setIsTracing] = useState<boolean>(false);
   const [activeTracedLine, setActiveTracedLine] = useState<number | null>(null);
   const editorRef = useRef<any>(null);
@@ -386,6 +400,18 @@ function WorkspaceSession({
     setTraceResult(null);
     setActiveTracedLine(null);
   }, [problem.id]);
+
+  useEffect(() => {
+    traceEpoch.current++;
+    diagnosticEpoch.current++;
+    setStressReport(null);
+    setScalingProfile(null);
+    setDiagnosticError('');
+    setTraceReplayInput(undefined);
+    setTraceResult(null);
+    setIsTracing(false);
+    setActiveTracedLine(null);
+  }, [problem.id, language, code]);
 
   // In contest mode: force console tab and enforce fullscreen exit proctoring (3 strikes auto-submits)
   useEffect(() => {
@@ -590,39 +616,84 @@ function WorkspaceSession({
   }, [activeTracedLine, consoleTab]);
 
   const handleRunTrace = useCallback(async (customInput?: string) => {
+    if (isContestMode || isProctoredRoute || !supportsVisualTrace(language)) return;
+    const request = ++traceEpoch.current;
     setIsTracing(true);
+    setTraceResult(null);
+    setActiveTracedLine(null);
     setConsoleTab('scrubber');
     setConsoleCollapsed(false);
-    announce('Tracing Python execution step-by-step…');
+    announce('Tracing execution…');
 
+    const options = {
+      problemId: problem.id, code, language,
+      input: (customInput ?? selectedCase?.input ?? problem.examples?.[0]?.input ?? '').trim(),
+      functionNameHint: language === 'python'
+        ? (problem as Problem & { functionName?: string }).functionName ?? problem.id.replace(/-/g, '_')
+        : extractJsSignature(problem).name,
+    };
     try {
-      const inputToUse = (
-        customInput ||
-        (selectedCase ? selectedCase.input : problem.examples?.[0]?.input || '')
-      ).trim();
-
-      const res = await requestExecutionTrace({
-        problemId: problem.id,
-        code,
-        language,
-        input: inputToUse,
-        functionNameHint: (problem as any).functionName || problem.id.replace(/-/g, '_'),
-      });
-
+      const res = await (language === 'python' ? requestExecutionTrace(options) : runJsTrace(options));
+      if (request !== traceEpoch.current) return;
       setTraceResult(res);
-      if (res.steps && res.steps.length > 0) {
-        setActiveTracedLine(res.steps[0].line);
-        announce(`Trace recorded: ${res.steps.length} steps.`);
-      } else if (!res.success) {
-        announce(`Trace failed: ${res.error}`);
-      }
-    } catch (err: unknown) {
-      console.error('Trace error:', err);
-      announce('Failed to execute trace.');
+      if (res.steps.length) setActiveTracedLine(res.steps[0].line);
+      announce(res.success ? 'Trace recorded: ' + res.steps.length + ' steps.' : 'Trace failed: ' + res.error);
+    } catch (error) {
+      if (request !== traceEpoch.current) return;
+      const message = error instanceof Error ? error.message : 'Failed to execute trace.';
+      setTraceResult({ code, error: message, success: false, steps: [], totalSteps: 0, truncated: false });
+      announce(message);
     } finally {
-      setIsTracing(false);
+      if (request === traceEpoch.current) setIsTracing(false);
     }
-  }, [announce, code, language, problem.examples, problem.id, selectedCase]);
+  }, [announce, code, isContestMode, isProctoredRoute, language, problem, selectedCase]);
+
+  const runDiagnostic = useCallback(async (kind: 'stress' | 'profile') => {
+    if (!showDiagnostics || diagnosticBusy || !code.trim()) return;
+    const epoch = ++diagnosticEpoch.current;
+    setDiagnosticBusy(kind);
+    setDiagnosticError('');
+    const request = { problemId: problem.id, code, language };
+    try {
+      if (kind === 'stress') {
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+        const report = await stressTest({ ...request, seed });
+        if (epoch !== diagnosticEpoch.current) return;
+        setStressReport(report);
+        announce(report.failingCase ? 'Counterexample found.' : 'No difference found in these cases.');
+      } else {
+        const profile = await measureComplexity(request);
+        if (epoch !== diagnosticEpoch.current) return;
+        setScalingProfile(profile);
+        if (language === 'javascript' || language === 'typescript') {
+          const local = await import('../services/clientExecution/complexityWorkerRunner')
+            .then(worker => worker.countScalingSteps(problem, code, language, extractJsSignature(problem).name))
+            .catch(() => []);
+          if (epoch !== diagnosticEpoch.current) return;
+          const counts = new Map(local.map(point => [point.size, point.operations]));
+          const points = profile.points.map(point => ({ ...point, operations: counts.get(point.size) }));
+          setScalingProfile({ ...profile, points, estimate: estimateComplexity(points) ?? profile.estimate });
+        }
+        announce('Scaling measurement ready.');
+      }
+    } catch (error) {
+      if (epoch !== diagnosticEpoch.current) return;
+      setDiagnosticError(error instanceof Error ? error.message : 'The diagnostic could not finish.');
+    } finally {
+      setDiagnosticBusy(null);
+    }
+  }, [announce, code, diagnosticBusy, language, problem, showDiagnostics]);
+
+  const saveCounterexample = (failure: Counterexample) => {
+    addCustomCase({ name: 'Counterexample', input: failure.input, expectedOutput: failure.expected });
+    setConsoleTab('testcases');
+    announce('Counterexample saved to Custom Cases.');
+  };
+
+  const debugCounterexample = (failure: Counterexample) => {
+    setTraceReplayInput(failure.input);
+    void handleRunTrace(failure.input);
+  };
 
   // Sensible workspace keyboard shortcuts (capture phase so Ctrl+S / Ctrl+Enter work inside Monaco).
   useEffect(() => {
@@ -1297,7 +1368,7 @@ function WorkspaceSession({
               </button>
 
               <div className="flex items-center gap-2">
-                {!isContestMode && language === 'python' && (
+                {!isContestMode && !isProctoredRoute && supportsVisualTrace(language) && (
                   <button
                     type="button"
                     onClick={() => handleRunTrace()}
@@ -1356,7 +1427,7 @@ function WorkspaceSession({
                     <span>Console</span>
                     {runnerState === 'error' && <span className="workspace-console-alert-dot" aria-hidden="true"/>}
                   </button>
-                  {!isContestMode && (
+                  {!isContestMode && !isProctoredRoute && (
                     <button
                       type="button"
                       role="tab"
@@ -1369,6 +1440,14 @@ function WorkspaceSession({
                       {traceResult && traceResult.steps.length > 0 && (
                         <span className="workspace-console-count tabular-nums">{traceResult.steps.length}</span>
                       )}
+                    </button>
+                  )}
+                  {showDiagnostics && (
+                    <button type="button" role="tab" aria-selected={consoleTab === 'stress'}
+                      className={'workspace-console-tab' + (consoleTab === 'stress' ? ' workspace-console-tab-active' : '')}
+                      onClick={() => { setConsoleTab('stress'); setConsoleCollapsed(false); }}>
+                      <Activity size={14} strokeWidth={1.5} />
+                      <span>Stress &amp; Complexity</span>
                     </button>
                   )}
                 </div>
@@ -1384,7 +1463,7 @@ function WorkspaceSession({
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                {!isContestMode && language === 'python' && (
+                {!isContestMode && !isProctoredRoute && supportsVisualTrace(language) && (
                   <button
                     type="button"
                     onClick={() => handleRunTrace()}
@@ -1430,13 +1509,21 @@ function WorkspaceSession({
                   onDeleteCustomCase={deleteCustomCase}
                   onCloneSample={cloneSampleToCustom}
                 />
-              ) : !isContestMode && consoleTab === 'scrubber' ? (
+              ) : showDiagnostics && consoleTab === 'stress' ? (
+                <StressTestPanel report={stressReport} profile={scalingProfile} busy={diagnosticBusy} error={diagnosticError}
+                  canDebug={supportsVisualTrace(language) && !isTracing} canRun={Boolean(code.trim())}
+                  onStress={() => void runDiagnostic('stress')} onProfile={() => void runDiagnostic('profile')}
+                  onSave={saveCounterexample} onDebug={debugCounterexample} />
+              ) : !isContestMode && !isProctoredRoute && consoleTab === 'scrubber' ? (
                 <TracePanel
+                  key={problem.id + ':' + language}
+                  language={language}
                   traceResult={traceResult}
                   isLoading={isTracing}
                   onRunTrace={handleRunTrace}
+                  replayInput={traceReplayInput}
                   defaultInput={selectedCase?.input || problem.examples?.[0]?.input || ''}
-                  onActiveLineChange={(line) => setActiveTracedLine(line)}
+                  onActiveLineChange={setActiveTracedLine}
                   onExplainTrace={hasAiCoach && language === 'python' ? () => {
                     setCoachTraceRequested(true);
                     handleTabSelect('AI Coach');

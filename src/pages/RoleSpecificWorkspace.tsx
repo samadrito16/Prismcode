@@ -37,7 +37,9 @@ import {
 import { PRACTICAL_CHALLENGES } from '../data/practical/canonicalChallenges';
 import { PracticalChallenge, PracticalFile, TestAssertionResult } from '../types/practicalCoding';
 import { bundlePreviewHtml } from '../lib/practical/previewBundler';
-import { executeChallengeTests } from '../lib/practical/domTestRunner';
+import { SqlResults, SqlSchemaExplorer } from '../components/practical/SqlResults';
+import type { SqlExecutionReport, SqlTable } from '../services/clientExecution/sqlWasmRunner';
+import { executeChallengeTests, runPracticalSql } from '../lib/practical/domTestRunner';
 import { useApp } from '../context/AppContext';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 import { useLivePageContext } from '../hooks/useLivePageContext';
@@ -69,6 +71,12 @@ export default function RoleSpecificWorkspace() {
   });
   const [mentorChallengeId, setMentorChallengeId] = useState<string>();
 
+  const [entryFile, setEntryFile] = useState<string>();
+  const [fileError, setFileError] = useState('');
+  const [sqlReport, setSqlReport] = useState<SqlExecutionReport>();
+  const [sqlTables, setSqlTables] = useState<SqlTable[]>([]);
+  const [schemaError, setSchemaError] = useState('');
+  const runEpoch = useRef(0);
   const [testResults, setTestResults] = useState<TestAssertionResult[]>([]);
   const [isRunningTests, setIsRunningTests] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
@@ -82,13 +90,29 @@ export default function RoleSpecificWorkspace() {
   useEffect(() => {
     if (challenge) {
       setFiles(challenge.files.map((f) => ({ ...f })));
-      setActiveFileName(challenge.files[0]?.name || '');
+      setActiveFileName(challenge.files[0]?.name ?? "");
+      setEntryFile(challenge.track === "backend_api" ? challenge.files.find(file => /\.(ts|js)$/.test(file.name))?.name : undefined);
+      setFileError("");
+      setSqlReport(undefined);
+      setIsRunningTests(false);
+      runEpoch.current++;
       setTestResults([]);
       setTestError(null);
       setPreviewError(null);
       setActiveDeckTab(challenge.track === 'frontend_ui' ? 'preview' : 'tests');
       setIframeKey((k) => k + 1);
     }
+  }, [challenge]);
+
+  useEffect(() => {
+    setSqlTables([]);
+    setSchemaError('');
+    if (challenge?.track !== 'sql_pipeline') return;
+    let active = true;
+    runPracticalSql(challenge)
+      .then(report => { if (active) setSqlTables(report.previews); })
+      .catch(error => { if (active) setSchemaError(error.message); });
+    return () => { active = false; };
   }, [challenge]);
 
   // Listen for iframe preview runtime errors
@@ -116,6 +140,37 @@ export default function RoleSpecificWorkspace() {
     problemId: challenge?.id, title: challenge?.title, code: activeFile?.content,
     result: testResults.length ? `${testResults.filter(test => test.passed).length}/${testResults.length} checks passed` : undefined,
   });
+
+  const editFileName = (rename: boolean) => {
+    const current = rename ? activeFile : undefined;
+    const allowed = challenge?.track === 'backend_api' ? ['ts', 'js', 'json'] : ['html', 'css', 'js', 'ts'];
+    const value = window.prompt(rename ? 'Rename file. Update imports that refer to it.' : 'New file path (' + allowed.join(', ') + ')',
+      current?.name ?? '');
+    if (value === null || value.trim() === current?.name) return;
+    const name = value.trim();
+    const extension = name.split('.').pop() ?? '';
+    const languages = { ts: 'typescript', js: 'javascript', json: 'json', html: 'html', css: 'css' } as const;
+    if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(name) || name.length > 160
+      || name.split('/').some(part => part === '.' || part === '..') || !allowed.includes(extension)) {
+      setFileError('Provide a relative file path ending in ' + allowed.join(', ') + '.');
+      return;
+    }
+    if (current?.name === entryFile && extension === 'json') {
+      setFileError('The test entry file must use .ts or .js.');
+      return;
+    }
+    if (files.some(file => file.name === name)) {
+      setFileError('A file with this path already exists.');
+      return;
+    }
+    const next: PracticalFile = { name, language: languages[extension as keyof typeof languages],
+      content: current?.content ?? (extension === 'json' ? '{}' : '') };
+    setFiles(prev => current ? prev.map(file => file.name === current.name ? next : file) : [...prev, next]);
+    if (current && current.name === entryFile) setEntryFile(name);
+    setActiveFileName(name);
+    setFileError('');
+    setTestResults([]);
+  };
 
   const handleCodeChange = (newContent: string | undefined) => {
     if (newContent === undefined) return;
@@ -153,6 +208,13 @@ export default function RoleSpecificWorkspace() {
       });
 
       setFiles(updated);
+      setActiveFileName(updated[0]?.name ?? "");
+      setEntryFile(challenge.track === "backend_api" ? updated[0]?.name : undefined);
+      setSqlReport(undefined);
+      setTestResults([]);
+      setTestError(null);
+      setIsRunningTests(false);
+      runEpoch.current++;
       setIframeKey((k) => k + 1);
       setActiveDeckTab('tests');
     }
@@ -170,19 +232,23 @@ export default function RoleSpecificWorkspace() {
 
   const handleRunTests = useCallback(async () => {
     if (!challenge || isRunningTests) return;
+    const run = ++runEpoch.current;
     setIsRunningTests(true);
+    setSqlReport(undefined);
     setTestError(null);
     setActiveDeckTab('tests');
 
     try {
-      const results = await executeChallengeTests(challenge, files, theme === 'dark' ? 'dark' : 'light');
-      setTestResults(results);
+      const results = await executeChallengeTests(challenge, files, theme === 'dark' ? 'dark' : 'light', {
+        entry: entryFile, onSqlReport: report => { if (runEpoch.current === run) setSqlReport(report); },
+      });
+      if (runEpoch.current === run) setTestResults(results);
     } catch (err: unknown) {
-      setTestError(err instanceof Error ? err.message : String(err));
+      if (runEpoch.current === run) setTestError(err instanceof Error ? err.message : String(err));
     } finally {
-      setIsRunningTests(false);
+      if (runEpoch.current === run) setIsRunningTests(false);
     }
-  }, [challenge, files, isRunningTests, theme]);
+  }, [challenge, entryFile, files, isRunningTests, theme]);
 
   // Keyboard shortcut: Ctrl + Enter to run tests
   useEffect(() => {
@@ -414,10 +480,16 @@ export default function RoleSpecificWorkspace() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                {challenge.track !== 'sql_pipeline' && <>
+                  <button type="button" className="px-2 text-primary" onClick={() => editFileName(false)} disabled={isRunningTests}>New file</button>
+                  <button type="button" className="px-2 text-primary" onClick={() => editFileName(true)}
+                    disabled={isRunningTests || !activeFile || activeFile.readOnly}>Rename</button>
+                </>}
                 <span className="text-xs font-mono text-muted">{activeFile?.language}</span>
               </div>
             </div>
 
+            {fileError && <p role="alert" className="px-3 py-1 text-xs text-rose-500">{fileError}</p>}
             {/* Monaco Editor Container */}
             <div className="flex-1 overflow-hidden relative">
               <Editor
@@ -629,6 +701,12 @@ export default function RoleSpecificWorkspace() {
               {/* SUBTAB 2: TEST RUNNER ASSERTIONS */}
               {activeDeckTab === 'tests' && (
                 <div className="h-full overflow-y-auto space-y-3">
+                  {challenge.track === 'sql_pipeline' && <section aria-label="Schema Explorer" className="space-y-2">
+                    <h3 className="text-xs font-medium">Schema Explorer</h3>
+                    {schemaError ? <p role="alert" className="text-xs text-rose-500">{schemaError}</p>
+                      : sqlTables.length ? <SqlSchemaExplorer tables={sqlTables} /> : <p className="text-xs text-muted">Loading tables…</p>}
+                    {sqlReport && <SqlResults report={sqlReport} />}
+                  </section>}
                   {testError && <p role="alert" className="text-xs text-rose-500">{testError}</p>}
                   {testResults.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">

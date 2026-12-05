@@ -28,6 +28,7 @@ import aiRoutes from './routes/aiRoutes.js';
 import { placementRouter } from './routes/placementRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { adminLearningPathRouter, learningPathRouter } from './routes/learningPathRoutes.js';
+import { adaptiveRouter, interactiveInterviewRouter, projectRouter } from './routes/platformStateRoutes.js';
 import { CONSTITUTION_VERSION, computeConstitutionSha256 } from './ai/constitution.js';
 import { getAiRepository } from './services/ai/repository.js';
 import { attachLiveAiWebSocketServer } from './services/ai/liveRelay.js';
@@ -113,6 +114,9 @@ app.use('/api/review', reviewRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/placement', placementRouter);
+app.use('/api/projects', projectRouter);
+app.use('/api/adaptive', adaptiveRouter);
+app.use('/api/interviews/interactive', interactiveInterviewRouter);
 app.use('/api', peerSolutionRoutes);
 
 // In production, serve the Vite app from the same origin as the API. This keeps

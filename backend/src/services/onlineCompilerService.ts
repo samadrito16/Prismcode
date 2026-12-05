@@ -26,6 +26,8 @@ export interface RunOptions {
   orderInvariant?: boolean;
   functionNameHint?: string;
   isolatedOnly?: boolean;
+  measureDuration?: boolean;
+  captureCaseErrors?: boolean;
 }
 
 export const STANDALONE_COMPILER_LANGUAGES = ['c', 'cpp', 'java', 'rust', 'go'] as const;
@@ -73,6 +75,7 @@ export async function runTestCases(
       earlyExit: options.earlyExit,
       orderInvariant: options.orderInvariant,
       functionNameHint: options.functionNameHint,
+      measureDuration: options.measureDuration,
     },
   );
 
@@ -230,6 +233,7 @@ export async function runTestCases(
           runtimeMs: res.runtimeMs,
           stdout: caseOut.userStdout || undefined,
           stderr: caseOut.error,
+          ...(options.captureCaseErrors ? { caseError: true } : {}),
         });
         continue;
       }
@@ -244,6 +248,7 @@ export async function runTestCases(
         actual: actualValue,
         passed,
         runtimeMs: res.runtimeMs,
+        ...(options.measureDuration && caseOut.measuredRuntimeMs !== undefined ? { measuredRuntimeMs: caseOut.measuredRuntimeMs } : {}),
         stdout: caseOut.userStdout || undefined,
       });
 

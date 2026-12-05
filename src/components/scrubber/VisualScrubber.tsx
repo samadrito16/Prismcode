@@ -70,6 +70,14 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
   return (
     <div
       className="p-3 sm:p-4 rounded-xl border space-y-3"
+      tabIndex={0}
+      aria-label="Trace playback"
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return;
+        const action = event.key === 'ArrowLeft' ? onStepBackward
+          : event.key === 'ArrowRight' ? onStepForward : event.key === ' ' ? onTogglePlay : undefined;
+        if (action) { event.preventDefault(); action(); }
+      }}
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
@@ -118,6 +126,7 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
       <div className="space-y-1">
         <div className="relative flex items-center">
           <input
+            aria-label="Trace step"
             type="range"
             min={0}
             max={Math.max(0, totalSteps - 1)}
@@ -127,7 +136,7 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
           />
         </div>
         <div className="flex justify-between text-xs font-mono text-muted px-0.5 tabular-nums">
-          <span>Start (line 1)</span>
+          <span>First step</span>
           <span className="text-muted hidden sm:inline">← / → to step · Space to play</span>
           <span>End (step {totalSteps})</span>
         </div>

@@ -13,7 +13,7 @@ export interface DraftEntry {
 const DRAFTS_STORAGE_KEY = 'prismcode-code-drafts';
 const LANGUAGES_STORAGE_KEY = 'prismcode-problem-languages';
 
-function extractJsSignature(problem: Problem): { name: string; params: string[] } {
+export function extractJsSignature(problem: Problem): { name: string; params: string[] } {
   const jsCode = problem.starterCode?.javascript ?? starterCodeByProblemId[problem.id]?.javascript ?? '';
   const matches = [...jsCode.matchAll(/^function\s+([A-Za-z_$][\w$]*)\(([^)]*)\)/gm)];
   const match = matches.length > 0 ? matches[matches.length - 1] : undefined;

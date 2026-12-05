@@ -217,6 +217,8 @@ export interface SqlSchemaTable {
 }
 
 export interface SqlPracticeQuestion {
+  seedSql?: string;
+  hiddenSeedSql?: string;
   id: string;
   title: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';

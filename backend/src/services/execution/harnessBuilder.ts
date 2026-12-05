@@ -13,6 +13,7 @@ import {
   SENTINEL_ERROR_START,
   SENTINEL_ERROR_END,
   SENTINEL_CASE_DELIMITER,
+  SENTINEL_RUNTIME,
   type TestCaseInput,
 } from './types.js';
 
@@ -25,6 +26,7 @@ export interface BatchHarnessOptions {
   earlyExit?: boolean;
   orderInvariant?: boolean;
   functionNameHint?: string;
+  measureDuration?: boolean;
 }
 
 /**
@@ -617,7 +619,7 @@ def _run_batch_driver():
         real_stdout = sys.stdout
         sys.stdout = user_stdout_buffer
 
-        case_start = time.perf_counter()
+        ${options.measureDuration ? "case_start = None" : ""}
         failed = False
         err_msg = ""
         res = None
@@ -658,6 +660,7 @@ def _run_batch_driver():
             if param_names and param_names[0] == 'self':
                 param_names = param_names[1:]
 
+            ${options.measureDuration ? 'case_start = time.perf_counter()' : ''}
             if kwargs:
                 call_args = []
                 for p in param_names:
@@ -677,6 +680,7 @@ def _run_batch_driver():
             import traceback
             err_msg = traceback.format_exc()
         finally:
+            ${options.measureDuration ? 'case_finish = time.perf_counter()' : ''}
             sys.stdout = real_stdout
             user_logs = user_stdout_buffer.getvalue()
 
@@ -703,6 +707,7 @@ def _run_batch_driver():
                     sys.stdout.write(str(res))
             sys.stdout.write("\\n${SENTINEL_END}\\n")
 
+        ${options.measureDuration ? `if not failed and case_start is not None:\n            sys.stdout.write(f"${SENTINEL_RUNTIME} {(case_finish - case_start) * 1000:.9f}\\n")` : ""}
         sys.stdout.write(f"${SENTINEL_CASE_END} {c_num}\\n")
 
         if failed and early_exit:
@@ -796,6 +801,7 @@ ${trimmed}
     let failed = false;
     let errMsg = '';
     let result = undefined;
+    ${options.measureDuration ? 'let caseStart = 0, caseDuration = 0;' : ''}
 
     try {
       const { args, kwargs } = parseInput(cInput);
@@ -846,6 +852,7 @@ ${trimmed}
 
       if (!fn) throw new Error("Could not find a valid solution function or class method.");
 
+      ${options.measureDuration ? 'caseStart = performance.now();' : ''}
       if (kwargs && Object.keys(kwargs).length > 0) {
         const fnStr = fn.toString();
         const paramMatch = fnStr.match(/\\(([^)]*)\\)/);
@@ -861,6 +868,7 @@ ${trimmed}
       } else {
         result = fn();
       }
+      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
     } catch (err) {
       failed = true;
       errMsg = err && err.stack ? err.stack : String(err);
@@ -885,6 +893,7 @@ ${trimmed}
       process.stdout.write("\\n${SENTINEL_END}\\n");
     }
 
+    ${options.measureDuration ? `if (!failed) process.stdout.write("${SENTINEL_RUNTIME} " + caseDuration.toFixed(9) + "\\n");` : ""}
     process.stdout.write("${SENTINEL_CASE_END} " + cNum + "\\n");
 
     if (failed && earlyExit) {
@@ -1064,6 +1073,7 @@ ${trimmed}
     let failed = false;
     let errMsg = '';
     let result: unknown = undefined;
+    ${options.measureDuration ? "let caseStart = 0, caseDuration = 0;" : ""}
 
     try {
       const { args, kwargs } = __caParseInput(cInput);
@@ -1123,6 +1133,7 @@ ${trimmed}
         throw new Error('Could not find a valid TypeScript solution function.');
       }
 
+      ${options.measureDuration ? "caseStart = performance.now();" : ""}
       const kwEntries = Object.entries(kwargs);
       if (kwEntries.length > 0) {
         const normalizedKwargs: Record<string, unknown> = {};
@@ -1145,6 +1156,7 @@ ${trimmed}
       } else {
         result = fn();
       }
+      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
     } catch (err) {
       failed = true;
       errMsg = err instanceof Error ? (err.stack || err.message) : String(err);
@@ -1166,6 +1178,7 @@ ${trimmed}
       __caWriteStdout("${SENTINEL_START}\\n" + serialized + "\\n${SENTINEL_END}\\n");
     }
 
+    ${options.measureDuration ? `if (!failed) __caWriteStdout("${SENTINEL_RUNTIME} " + caseDuration.toFixed(9) + "\\n");` : ""}
     __caWriteStdout("${SENTINEL_CASE_END} " + cNum + "\\n");
 
     if (failed && earlyExit) {

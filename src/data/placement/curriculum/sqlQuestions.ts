@@ -1,6 +1,6 @@
 import { SqlPracticeQuestion } from '../../../types/placement';
 
-export const SQL_PRACTICE_QUESTIONS: SqlPracticeQuestion[] = [
+const questions: SqlPracticeQuestion[] = [
   {
     id: 'sql-001',
     title: 'Second Highest Employee Salary',
@@ -264,3 +264,23 @@ WHERE rnk <= 3;`,
   },
 ];
 
+
+const edgeData: Record<string, string> = {
+  'sql-001': "TRUNCATE Employee; INSERT INTO Employee VALUES (9,'Isha',71000,1),(10,'Ravi',71000,1);",
+  'sql-002': "INSERT INTO Employee VALUES (11,'Isha',92000,1),(12,'Ravi',60000,2);",
+  'sql-003': "INSERT INTO Customers VALUES (10,'Isha'); INSERT INTO Orders VALUES (110,2,1200),(111,10,3200),(112,NULL,500);",
+  'sql-004': "INSERT INTO Candidate VALUES (10,'student1@college.edu'),(11,'new@college.edu'),(12,'new@college.edu');",
+  'sql-005': "INSERT INTO Employee VALUES (11,'Isha',90000,1),(12,'Ravi',80000,1),(13,'Lia',78000,1),(14,'Sam',1000,1);",
+};
+const quote = (value: unknown) => value == null ? 'NULL'
+  : typeof value === 'number' ? String(value) : "'" + String(value).replace(/'/g, "''") + "'";
+
+export const SQL_PRACTICE_QUESTIONS = questions.map(question => ({
+  ...question,
+  seedSql: question.schemaTables.map(({ tableName, columns, rows }) =>
+    'CREATE TABLE ' + tableName + ' (' + columns.map(col => col.name + ' ' + col.type + (col.isKey ? ' PRIMARY KEY' : '')).join(', ') + ');'
+    + (rows.length ? ' INSERT INTO ' + tableName + ' VALUES ' + rows.map(row =>
+      '(' + columns.map(col => quote(row[col.name])).join(', ') + ')').join(', ') + ';' : '')
+  ).join('\n'),
+  hiddenSeedSql: edgeData[question.id],
+}));

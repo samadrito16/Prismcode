@@ -9,12 +9,18 @@ export const sqlChallenges: PracticalChallenge[] = [
     slug: 'customer-churn-sql',
     title: 'Customer Cohort Churn & Retention Analysis',
     track: 'sql_pipeline',
+    seedSql: `CREATE TABLE users(id INT PRIMARY KEY, name VARCHAR, signup_date DATE); CREATE TABLE orders(id INT PRIMARY KEY, user_id INT REFERENCES users(id), amount DECIMAL, created_at DATE);
+INSERT INTO users VALUES (1,'Mina','2026-01-01'),(2,'Raj','2026-01-05'),(3,'Asha','2026-02-10'),(4,'Dev','2026-02-01');
+INSERT INTO orders VALUES (1,1,19,'2026-01-03'),(2,1,25,'2026-01-31'),(3,2,9,'2026-01-20'),(4,2,14,'2026-02-06'),(5,3,32,'2026-02-11');`,
+    hiddenSeedSql: `INSERT INTO users VALUES(5,'Kim','2025-12-31'),(6,'Noor','2026-03-10'),(7,'Lee','2026-03-10');
+INSERT INTO orders VALUES(6,6,20,'2026-03-01'),(7,6,30,'2026-03-12'),(8,7,30,'2026-03-10'),(9,7,30,'2026-04-09');`,
+    sqlOrdered: true,
     difficulty: 'Intermediate',
     roleTarget: 'Data Engineer / Analyst',
     estimatedMinutes: 30,
     tags: ['SQL', 'Window Functions', 'Analytics', 'Joins', 'Cohorts'],
     description:
-      'Write a SQL query analyzing customer cohort retention. Identify users who signed up in 2026, track whether they made repeat purchases in their first 30 days vs 60 days, and calculate the overall 30-day retention percentage.',
+      'Write a SQL query analyzing customer cohort retention. Identify users who signed up in 2026, track whether they made repeat purchases in their first 30 days, and calculate the overall 30-day retention percentage.',
     requirements: [
       'Join the `users` and `orders` tables on `users.id = orders.user_id`.',
       'Filter for users registered between `2026-01-01` and `2026-12-31`.',
@@ -58,23 +64,16 @@ ORDER BY cohort_month;
         title: 'Groups by monthly signup cohorts correctly',
         description: 'Verifies DATE_TRUNC month aggregation on user signups',
         assertionType: 'sql_output',
+        columns: ['cohort_month','total_users'],
       },
       {
         id: 'tc-sql-window',
         title: 'Accurately partitions order sequences',
         description: 'Verifies window partition on user orders sequence',
         assertionType: 'sql_output',
+        columns: ['cohort_month','retention_rate_30d'],
       },
     ],
-    testRunnerScript: `(async function testSql(query) {
-  const results = [];
-  const clean = query.toLowerCase();
-  const hasTrunc = clean.includes('date_trunc') || clean.includes('month');
-  const hasWindow = clean.includes('row_number') || clean.includes('partition by');
-  results.push({ testId: 'tc-sql-cohort', title: 'Groups by monthly signup cohorts', passed: hasTrunc });
-  results.push({ testId: 'tc-sql-window', title: 'Accurately partitions order sequences', passed: hasWindow });
-  return results;
-})`,
     solutionFiles: [
       {
         name: 'query.sql',
@@ -92,9 +91,11 @@ LEFT JOIN (
   SELECT 
     user_id, 
     created_at,
-    ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at) AS order_num
+    ROW_NUMBER() OVER (PARTITION BY orders.user_id ORDER BY orders.created_at, orders.id) AS order_num
   FROM orders
+  JOIN users customer ON customer.id = orders.user_id AND orders.created_at >= customer.signup_date
 ) o ON u.id = o.user_id
+WHERE u.signup_date >= DATE '2026-01-01' AND u.signup_date < DATE '2027-01-01'
 GROUP BY 1
 ORDER BY cohort_month;`,
       },
@@ -113,6 +114,11 @@ ORDER BY cohort_month;`,
     slug: 'ecommerce-funnel-dropoff-sql',
     title: 'E-Commerce Multi-Stage Funnel Drop-off Analysis',
     track: 'sql_pipeline',
+    seedSql: `CREATE TABLE events(event_id INT PRIMARY KEY,user_id INT,event_type VARCHAR,created_at TIMESTAMP,session_id VARCHAR);
+INSERT INTO events VALUES (1,1,'page_view','2026-01-01 09:00','a'),(2,1,'product_view','2026-01-01 09:05','a'),
+(3,1,'add_to_cart','2026-01-01 09:06','a'),(4,1,'checkout_start','2026-01-01 09:08','a'),(5,1,'purchase','2026-01-01 09:09','a'),
+(6,2,'page_view','2026-01-01 10:00','b'),(7,2,'product_view','2026-01-01 10:05','b'),(8,2,'product_view','2026-01-01 10:07','b'),(9,3,'page_view','2026-01-01 11:00','c');`,
+    hiddenSeedSql: `TRUNCATE events; INSERT INTO events VALUES (11,5,'page_view','2026-02-02 11:00','x'),(12,5,'page_view','2026-02-02 11:05','x');`,
     difficulty: 'Intermediate',
     roleTarget: 'Data Engineer / Analyst',
     estimatedMinutes: 30,
@@ -164,51 +170,16 @@ FROM funnel_counts;
         title: 'Measures unique users at all 5 funnel stages',
         description: 'Verifies conditional aggregation for page_view, product_view, add_to_cart, checkout_start, and purchase',
         assertionType: 'sql_output',
+        columns: ['stage1_visitors','stage2_viewers','stage3_cart_adders','stage4_checkout_starters','stage5_buyers'],
       },
       {
         id: 'tc-funnel-conversion-rate',
         title: 'Computes stage conversion rates with NULLIF safety',
         description: 'Verifies calculation of conversion percentages with round and zero-division protection',
         assertionType: 'sql_output',
+        columns: ['view_conversion_pct','cart_conversion_pct','checkout_conversion_pct','purchase_conversion_pct','overall_funnel_conversion_pct'],
       },
     ],
-    testRunnerScript: `(async function testFunnelSql(query) {
-  const results = [];
-  const clean = query.toLowerCase();
-
-  const hasAllStages =
-    clean.includes('page_view') &&
-    clean.includes('product_view') &&
-    clean.includes('add_to_cart') &&
-    clean.includes('checkout_start') &&
-    clean.includes('purchase');
-
-  const hasDistinctUsers = clean.includes('count(distinct') || clean.includes('count (distinct');
-  const passesStages = hasAllStages && hasDistinctUsers;
-
-  results.push({
-    testId: 'tc-funnel-stages',
-    title: 'Measures unique users at all 5 funnel stages',
-    passed: passesStages,
-    expected: 'COUNT(DISTINCT CASE WHEN event_type = ... THEN user_id END) for all 5 stages',
-    actual: passesStages ? 'All 5 stages detected with distinct user aggregation' : 'Missing stage types or distinct aggregation'
-  });
-
-  const hasNullif = clean.includes('nullif');
-  const hasRound = clean.includes('round');
-  const hasConversionMath = clean.includes('/') && clean.includes('100');
-  const passesConversion = hasNullif && (hasRound || hasConversionMath);
-
-  results.push({
-    testId: 'tc-funnel-conversion-rate',
-    title: 'Computes stage conversion rates with NULLIF safety',
-    passed: passesConversion,
-    expected: 'Stage ratio calculation with NULLIF division protection and ROUND',
-    actual: passesConversion ? 'NULLIF protection and conversion ratios validated' : 'Missing NULLIF zero-division guard or conversion math'
-  });
-
-  return results;
-})`,
     solutionFiles: [
       {
         name: 'query.sql',
@@ -262,6 +233,10 @@ In enterprise analytics (Mixpanel/Amplitude style), you can extend this query by
     slug: 'rolling-avg-anomaly-sql',
     title: 'Rolling 7-Day Moving Average & Transaction Anomalies',
     track: 'sql_pipeline',
+    seedSql: `CREATE TABLE daily_metrics(metric_date DATE PRIMARY KEY,daily_volume NUMERIC);
+INSERT INTO daily_metrics SELECT DATE '2026-01-01' + (day - 1)::INT, volume FROM unnest(ARRAY[100,101,98,99,103,102,100,240,104,97]) WITH ORDINALITY AS readings(volume, day);`,
+    hiddenSeedSql: `INSERT INTO daily_metrics VALUES ('2026-01-11',0),('2026-01-12',100.25),('2026-01-18',80),('2026-01-19',100);`,
+    sqlOrdered: true,
     difficulty: 'Advanced',
     roleTarget: 'Data Engineer / Analyst',
     estimatedMinutes: 35,
@@ -302,49 +277,16 @@ ORDER BY metric_date ASC;
         title: 'Applies 7-day rolling window frame',
         description: 'Verifies ROWS BETWEEN 6 PRECEDING AND CURRENT ROW window frame for average and stddev',
         assertionType: 'sql_output',
+        columns: ['metric_date','daily_volume','rolling_avg_7d','rolling_stddev_7d'],
       },
       {
         id: 'tc-sql-anomaly-threshold',
         title: 'Flags statistical anomalies at +2 standard deviations',
         description: 'Verifies anomaly boolean flag based on 2 * stddev deviation threshold',
         assertionType: 'sql_output',
+        columns: ['metric_date','is_anomaly'],
       },
     ],
-    testRunnerScript: `(async function testRollingAvgSql(query) {
-  const results = [];
-  const clean = query.toLowerCase();
-
-  const hasWindowFrame =
-    clean.includes('rows between 6 preceding and current row') ||
-    clean.includes('range between interval') ||
-    (clean.includes('avg(') && clean.includes('over'));
-
-  const hasStddev = clean.includes('stddev') || clean.includes('stddev_samp');
-
-  const passesWindow = hasWindowFrame && hasStddev;
-  results.push({
-    testId: 'tc-sql-rolling-window',
-    title: 'Applies 7-day rolling window frame',
-    passed: passesWindow,
-    expected: 'AVG and STDDEV with OVER (ORDER BY metric_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)',
-    actual: passesWindow ? 'Rolling window frame and STDDEV detected' : 'Missing 6 PRECEDING frame or STDDEV function'
-  });
-
-  const hasAnomalyCondition =
-    clean.includes('case when') ||
-    clean.includes('is_anomaly') ||
-    clean.includes('>') && clean.includes('2 *');
-
-  results.push({
-    testId: 'tc-sql-anomaly-threshold',
-    title: 'Flags statistical anomalies at +2 standard deviations',
-    passed: hasAnomalyCondition,
-    expected: 'CASE WHEN daily_volume > rolling_avg + (2 * rolling_stddev) THEN true ELSE false END',
-    actual: hasAnomalyCondition ? 'Anomaly threshold logic verified' : 'Missing anomaly comparison condition'
-  });
-
-  return results;
-})`,
     solutionFiles: [
       {
         name: 'query.sql',
@@ -403,6 +345,10 @@ During the first row of execution ($N = 1$), sample standard deviation (\`STDDEV
     slug: 'user-sessionization-sql',
     title: 'Clickstream User Sessionization & Inactivity Windowing',
     track: 'sql_pipeline',
+    seedSql: `CREATE TABLE web_events(event_id INT PRIMARY KEY,user_id INT,event_timestamp TIMESTAMP,page_url VARCHAR);
+INSERT INTO web_events VALUES (1,1,'2026-01-01 09:00','/'),(2,1,'2026-01-01 09:30','/products'),(3,1,'2026-01-01 10:05','/cart'),(4,2,'2026-01-01 09:10','/'),(5,2,'2026-01-01 09:15','/account');`,
+    hiddenSeedSql: `INSERT INTO web_events VALUES (6,3,'2026-02-01 23:45','/'),(7,3,'2026-02-02 00:15','/topics'),(8,3,'2026-02-02 00:45:01','/practice'),(9,4,'2026-02-02 00:00','/');`,
+    sqlOrdered: true,
     difficulty: 'Advanced',
     roleTarget: 'Data Engineer / Analyst',
     estimatedMinutes: 35,
@@ -447,65 +393,23 @@ SELECT * FROM event_intervals;
         title: 'Detects 30-minute inactivity thresholds with LAG',
         description: 'Verifies LAG window partition on user_id order by event_timestamp and 30-minute interval check',
         assertionType: 'sql_output',
+        columns: ['user_id','session_start','session_end'],
       },
       {
         id: 'tc-session-cum-sum',
         title: 'Generates session IDs via cumulative sum window',
         description: 'Verifies cumulative SUM(is_new_session) OVER (PARTITION BY user_id ORDER BY event_timestamp)',
         assertionType: 'sql_output',
+        columns: ['user_id','session_id'],
       },
       {
         id: 'tc-session-summary',
         title: 'Aggregates session duration and page views',
         description: 'Verifies MIN, MAX, duration calculation, and COUNT(*) page views per session',
         assertionType: 'sql_output',
+        columns: ['session_duration_minutes','total_pages_viewed'],
       },
     ],
-    testRunnerScript: `(async function testSessionizationSql(query) {
-  const results = [];
-  const clean = query.toLowerCase();
-
-  const hasLag = clean.includes('lag(') && clean.includes('partition by user_id');
-  const hasInterval = clean.includes('30') && (clean.includes('minute') || clean.includes('1800') || clean.includes('interval'));
-  const passesLag = hasLag && hasInterval;
-
-  results.push({
-    testId: 'tc-session-lag-gap',
-    title: 'Detects 30-minute inactivity thresholds with LAG',
-    passed: passesLag,
-    expected: 'LAG(event_timestamp) OVER (PARTITION BY user_id ORDER BY event_timestamp) with 30 minute condition',
-    actual: passesLag ? 'LAG and 30-minute gap threshold detected' : 'Missing LAG partition or 30-minute idle check'
-  });
-
-  const hasCumSum =
-    clean.includes('sum(') &&
-    clean.includes('over') &&
-    clean.includes('partition by user_id') &&
-    clean.includes('order by event_timestamp');
-
-  results.push({
-    testId: 'tc-session-cum-sum',
-    title: 'Generates session IDs via cumulative sum window',
-    passed: hasCumSum,
-    expected: 'SUM(is_new_session) OVER (PARTITION BY user_id ORDER BY event_timestamp)',
-    actual: hasCumSum ? 'Cumulative window sum for session clustering verified' : 'Missing cumulative window sum for session ID'
-  });
-
-  const hasAggregates =
-    clean.includes('min(') &&
-    clean.includes('max(') &&
-    (clean.includes('count(') || clean.includes('count (*)'));
-
-  results.push({
-    testId: 'tc-session-summary',
-    title: 'Aggregates session duration and page views',
-    passed: hasAggregates,
-    expected: 'MIN(session_start), MAX(session_end), and COUNT(*) page views grouped by session',
-    actual: hasAggregates ? 'Session aggregation queries verified' : 'Missing MIN/MAX/COUNT aggregates'
-  });
-
-  return results;
-})`,
     solutionFiles: [
       {
         name: 'query.sql',

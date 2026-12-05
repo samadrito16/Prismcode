@@ -154,3 +154,43 @@ model AiRuntimeFlag {
 
   @@map("ai_runtime_flag")
 }
+
+model AdaptiveSkillState {
+  userId     String   @id @map("user_id")
+  skillRadar Json     @map("skill_radar")
+  queueItems Json     @map("queue_items")
+  spacedItems Json    @map("spaced_items")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("adaptive_skill_state")
+}
+
+model ProjectProgress {
+  userId              String   @map("user_id")
+  projectId           String   @map("project_id")
+  unlockedMilestone   Int      @default(0) @map("unlocked_milestone")
+  completedMilestones Json     @map("completed_milestones")
+  filesSnapshot       Json     @map("files_snapshot")
+  reviewReports       Json     @map("review_reports")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@id([userId, projectId])
+  @@map("project_progress")
+}
+
+model InteractiveInterviewSession {
+  id           String    @id
+  userId       String    @map("user_id")
+  kind         String
+  presetId     String    @map("preset_id")
+  status       String
+  problemId    String?   @map("problem_id")
+  transcript   Json
+  canvasState  Json?     @map("canvas_state")
+  rubricReport Json?     @map("rubric_report")
+  startedAt    DateTime  @default(now()) @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@map("interactive_interview_session")
+}

@@ -4,6 +4,7 @@ export const SENTINEL_CASE_START = '__CODEARENA_CASE_START__';
 export const SENTINEL_CASE_END = '__CODEARENA_CASE_END__';
 export const SENTINEL_ERROR_START = '__CODEARENA_ERROR_START__';
 export const SENTINEL_ERROR_END = '__CODEARENA_ERROR_END__';
+export const SENTINEL_RUNTIME = '__CODEARENA_RUNTIME_MS__';
 export const SENTINEL_CASE_DELIMITER = '<<<__CODEARENA_CASE__>>>';
 
 export interface TestCaseInput {
@@ -20,15 +21,18 @@ export interface TestCaseEvaluation {
   actual: string;
   passed: boolean;
   runtimeMs?: number;
+  measuredRuntimeMs?: number;
   stdout?: string;
   stderr?: string;
   notRun?: boolean;
+  caseError?: boolean;
 }
 
 export interface BatchCaseOutput {
   caseNumber: number;
   userStdout?: string;
   resultValue?: string;
+  measuredRuntimeMs?: number;
   error?: string;
 }
 

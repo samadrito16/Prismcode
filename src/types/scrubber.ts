@@ -7,7 +7,7 @@ export interface VariableValue {
 
 export interface HeapObject {
   id: string;
-  type: 'list' | 'tuple' | 'dict' | 'set' | 'object';
+  type: 'list' | 'tuple' | 'dict' | 'map' | 'set' | 'object';
   items?: VariableValue[];
   entries?: Array<{ key: VariableValue; value: VariableValue }>;
   fields?: Record<string, VariableValue>;
@@ -28,7 +28,12 @@ export interface StackFrame {
   line: number;
 }
 
+export type InferredStructure = 'array' | 'linked_list' | 'binary_tree' | 'graph' | 'matrix';
+
 export interface TraceStep {
+  changedVariables?: string[];
+  changedHeapIds?: string[];
+  inferredStructure?: InferredStructure;
   stepNumber: number;
   line: number;
   event: 'line' | 'call' | 'return' | 'exception';

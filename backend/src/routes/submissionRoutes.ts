@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { getEntryPoint } from '../data/questionCatalog.js';
+import { getEntryPoint, type CatalogProblem } from '../data/questionCatalog.js';
 import { db } from '../db/database.js';
 import { requireAuth } from '../middleware/auth.js';
 import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rateLimiter.js';
@@ -10,6 +10,9 @@ import { executeStandaloneCode, runTestCases, STANDALONE_COMPILER_LANGUAGES, typ
 import { canGradePlacementProblem, signPlacementGrade } from './placementRoutes.js';
 import { canUseInterviewQuestion, getCatalogUser } from './catalogRoutes.js';
 import { executeTrace } from '../services/execution/traceEngine.js';
+import { findCounterexample, profileComplexity } from '../services/execution/stressTester.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { normalizeLanguageId } from '../services/languageRegistry.js';
 
 const router = Router();
 
@@ -61,6 +64,16 @@ const traceSchema = z.object({
   maxSteps: z.number().min(10).max(500).optional(),
 });
 
+const diagnosticSchema = z.object({
+  problemId: z.string().min(1).max(100),
+  language: z.string().min(1).max(30),
+  code: z.string().trim().min(1).max(65_536),
+  maxCases: z.number().int().min(1).max(40).default(40),
+  seed: z.number().int().min(0).max(2 ** 32 - 1).optional(),
+}).strict();
+const diagnosticLanguages = new Set(['python', 'javascript', 'typescript', ...STANDALONE_COMPILER_LANGUAGES]);
+const runningDiagnostics = new Set<string>();
+
 function canUseCatalogQuestion(
   problem: NonNullable<ReturnType<typeof db.getProblemForExecution>>,
   req: Request,
@@ -81,6 +94,70 @@ function canUseCatalogQuestion(
       && contest.problems.some(entry => entry.problemId === problem.id));
   }
   return true;
+}
+
+function diagnosticAccess(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (db.hasActiveAiProctorSession(getCatalogUser(req, res), Date.now())) {
+      throw new AppError('Diagnostics are disabled during proctored sessions.', 403, 'INTEGRITY_LOCK');
+    }
+    const input = diagnosticSchema.parse(req.body);
+    const language = normalizeLanguageId(input.language);
+    if (!language || !diagnosticLanguages.has(language)) {
+      throw new AppError('This language does not support workspace diagnostics.', 422, 'UNSUPPORTED_LANGUAGE');
+    }
+    const problem = db.getProblemForExecution(input.problemId);
+    if (problem && ['contest', 'interview', 'placement'].includes(problem.owner)) {
+      throw new AppError('Diagnostics are disabled for proctored questions.', 403, 'INTEGRITY_LOCK');
+    }
+    if (!problem || !['practice', 'daily'].includes(problem.owner) || !canUseCatalogQuestion(problem, req, res)) {
+      throw new AppError('Question is unavailable in this session.', 404, 'NOT_FOUND');
+    }
+    res.locals.diagnostic = { input: { ...input, language }, problem };
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+for (const [endpoint, run] of [
+  ['/stress-test', findCounterexample], ['/profile-complexity', profileComplexity],
+] as const) {
+  router.post(endpoint, requireAuth, diagnosticAccess, executionLimiter, dailyExecutionQuotaLimiter,
+    async (req: Request, res: Response, next: NextFunction) => {
+      const { problem, input } = res.locals.diagnostic as { problem: CatalogProblem; input: z.output<typeof diagnosticSchema> };
+      const user = req.user!;
+      if (runningDiagnostics.has(user.id)) {
+        next(new AppError('Wait for the current diagnostic to finish.', 429, 'DIAGNOSTIC_IN_PROGRESS'));
+        return;
+      }
+      const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+      runningDiagnostics.add(user.id);
+      try {
+        let usageRecorded = false;
+        const runCharged: typeof runTestCases = async (...args) => {
+          if (db.hasActiveAiProctorSession(getCatalogUser(req, res), Date.now())) {
+            throw new AppError('Diagnostics are disabled during proctored sessions.', 403, 'INTEGRITY_LOCK');
+          }
+          if (!usageRecorded) {
+            await db.incrementExecutionUsage(user.id, clientIp);
+            usageRecorded = true;
+          }
+          return runTestCases(...args);
+        };
+        const report = await run(problem, input, runCharged);
+        if (db.hasActiveAiProctorSession(getCatalogUser(req, res), Date.now())) {
+          throw new AppError('Diagnostics are disabled during proctored sessions.', 403, 'INTEGRITY_LOCK');
+        }
+        const { limit, remaining, resetAt } = db.checkExecutionQuota(user.id, clientIp, user.role, user.plan);
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.json({ ...report, quota: { limit, remaining, resetAt } });
+      } catch (error) {
+        next(error);
+      } finally {
+        runningDiagnostics.delete(user.id);
+      }
+    });
 }
 
 // GET /api/submissions (requires auth)

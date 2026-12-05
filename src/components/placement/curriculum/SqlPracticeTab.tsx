@@ -1,17 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FocusedAiCoach } from '../../ai/FocusedAiCoach';
 import {
-  CheckCircle2,
   Code2,
   Database,
   Play,
   RotateCcw,
   Table,
   Terminal,
-  XCircle,
 } from 'lucide-react';
 import { SQL_PRACTICE_QUESTIONS } from '../../../data/placement/curriculum/sqlQuestions';
-import { SqlPracticeQuestion } from '../../../types/placement';
+import { executeSqlChallenge, type SqlExecutionReport, type SqlTable } from '../../../services/clientExecution/sqlWasmRunner';
+import { SqlResults, SqlSchemaExplorer } from '../../practical/SqlResults';
 
 export default function SqlPracticeTab() {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -26,50 +25,50 @@ export default function SqlPracticeTab() {
   });
 
   const [activeTab, setActiveTab] = useState<'schema' | 'output' | 'solution'>('schema');
-  const [queryExecution, setQueryExecution] = useState<{
-    status: 'idle' | 'success' | 'failed';
-    message?: string;
-    rows?: Record<string, any>[];
-  }>({ status: 'idle' });
-
+  const [queryExecution, setQueryExecution] = useState<SqlExecutionReport>();
+  const [tables, setTables] = useState<SqlTable[]>([]);
+  const [previewError, setPreviewError] = useState('');
+  const [runError, setRunError] = useState('');
+  const [running, setRunning] = useState(false);
+  const runId = useRef(0);
   const currentQuery = queries[activeQuestion.id] ?? activeQuestion.starterQuery;
 
+  useEffect(() => {
+    let active = true;
+    setTables([]);
+    setPreviewError('');
+    executeSqlChallenge({ seedSql: activeQuestion.seedSql, referenceQuery: activeQuestion.expectedQuery })
+      .then(report => { if (active) setTables(report.previews); })
+      .catch(error => { if (active) setPreviewError(error.message); });
+    return () => { active = false; runId.current++; };
+  }, [activeQuestion]);
+
+  const clearRun = () => {
+    runId.current++;
+    setQueryExecution(undefined);
+    setRunError('');
+    setRunning(false);
+  };
   const handleQueryChange = (val: string) => {
-    setQueries((prev) => ({ ...prev, [activeQuestion.id]: val }));
+    setQueries(prev => ({ ...prev, [activeQuestion.id]: val }));
   };
-
   const handleReset = () => {
-    setQueries((prev) => ({ ...prev, [activeQuestion.id]: activeQuestion.starterQuery }));
-    setQueryExecution({ status: 'idle' });
+    setQueries(prev => ({ ...prev, [activeQuestion.id]: activeQuestion.starterQuery }));
+    clearRun();
   };
-
-  const handleRunQuery = () => {
-    // Normalization & query execution comparison
-    const userClean = currentQuery.replace(/--.*$/gm, '').trim().toLowerCase();
-    const expectedClean = activeQuestion.expectedQuery.replace(/--.*$/gm, '').trim().toLowerCase();
-
-    // Check query intent (contains required keywords of the challenge)
-    const hasCoreComponents =
-      (activeQuestion.category === 'Joins' && (userClean.includes('join') || userClean.includes('where'))) ||
-      (activeQuestion.category === 'Aggregation' && userClean.includes('group by') && userClean.includes('having')) ||
-      (activeQuestion.category === 'Subqueries' && userClean.includes('max') && userClean.includes('select')) ||
-      (activeQuestion.category === 'Filtering' && (userClean.includes('left join') || userClean.includes('not in') || userClean.includes('not exists'))) ||
-      (activeQuestion.category === 'Window Functions' && (userClean.includes('dense_rank') || userClean.includes('partition by')));
-
-    if (hasCoreComponents || userClean === expectedClean) {
-      setQueryExecution({
-        status: 'success',
-        message: 'Query passed all test assertions with optimal execution plan.',
-        rows: activeQuestion.expectedOutput,
-      });
-      setActiveTab('output');
-    } else {
-      setQueryExecution({
-        status: 'failed',
-        message: 'Query execution failed: Output does not match expected result set or missing required clauses.',
-        rows: [],
-      });
-      setActiveTab('output');
+  const handleRunQuery = async () => {
+    clearRun();
+    const id = runId.current;
+    setRunning(true);
+    setActiveTab('output');
+    try {
+      const report = await executeSqlChallenge({ seedSql: activeQuestion.seedSql, hiddenSeedSql: activeQuestion.hiddenSeedSql,
+        referenceQuery: activeQuestion.expectedQuery, query: currentQuery });
+      if (id === runId.current) setQueryExecution(report);
+    } catch (error) {
+      if (id === runId.current) setRunError(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (id === runId.current) setRunning(false);
     }
   };
 
@@ -105,7 +104,7 @@ export default function SqlPracticeTab() {
             }}
           >
             <span>Dialect:</span>
-            <span className="font-medium text-primary font-mono">MySQL / PostgreSQL</span>
+            <span className="font-medium text-primary font-mono">PostgreSQL</span>
           </div>
         </div>
       </div>
@@ -131,7 +130,7 @@ export default function SqlPracticeTab() {
                 type="button"
                 onClick={() => {
                   setSelectedIdx(idx);
-                  setQueryExecution({ status: 'idle' });
+                  clearRun();
                   setActiveTab('schema');
                 }}
                 style={{
@@ -238,7 +237,7 @@ export default function SqlPracticeTab() {
                 <span className="flex items-center gap-1.5">
                   <Terminal size={14} strokeWidth={1.5} />
                   <span>Query Output</span>
-                  {queryExecution.status === 'success' && (
+                  {queryExecution?.success && (
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   )}
                 </span>
@@ -272,110 +271,18 @@ export default function SqlPracticeTab() {
             </div>
           </div>
 
-          {/* Tab 1: Schema View */}
           {activeTab === 'schema' && (
-            <div className="p-4 space-y-4 max-h-[260px] overflow-y-auto border-b" style={{ borderColor: 'var(--ca-border)' }}>
-              {activeQuestion.schemaTables.map((tbl) => (
-                <div key={tbl.tableName} className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                    <Table size={14} strokeWidth={1.5} className="text-cyan-500" />
-                    <span>Table: {tbl.tableName}</span>
-                  </div>
-
-                  <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--ca-border)' }}>
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead
-                        style={{
-                          backgroundColor: 'var(--ca-surface-muted)',
-                          borderColor: 'var(--ca-border)',
-                        }}
-                        className="border-b text-muted font-medium"
-                      >
-                        <tr>
-                          {tbl.columns.map((c) => (
-                            <th key={c.name} className="px-3 py-1.5">
-                              {c.name} <span className="text-xs font-normal opacity-70">({c.type})</span>
-                              {c.isKey && <span className="text-amber-500 ml-1 font-sans text-xs">[PK]</span>}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--ca-border)] text-primary">
-                        {tbl.rows.map((row, rIdx) => (
-                          <tr key={rIdx}>
-                            {tbl.columns.map((c) => (
-                              <td key={c.name} className="px-3 py-1.5">
-                                {row[c.name] !== null ? String(row[c.name]) : 'NULL'}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))}
+            <div className="max-h-[260px] overflow-auto border-b border-[var(--ca-border)] p-4">
+              {previewError ? <p role="alert" className="text-xs text-rose-500">{previewError}</p>
+                : tables.length ? <SqlSchemaExplorer tables={tables} /> : <p className="text-xs text-muted">Loading tables…</p>}
             </div>
           )}
-
-          {/* Tab 2: Output View */}
           {activeTab === 'output' && (
-            <div className="p-4 space-y-3 max-h-[260px] overflow-y-auto border-b" style={{ borderColor: 'var(--ca-border)' }}>
-              {queryExecution.status === 'idle' ? (
-                <div className="text-center py-6 text-xs text-muted">
-                  Click <span className="font-medium text-primary">Run SQL Query</span> below to execute your query against the test database.
-                </div>
-              ) : queryExecution.status === 'success' ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-500">
-                    <CheckCircle2 size={16} strokeWidth={1.5} />
-                    <span>{queryExecution.message}</span>
-                  </div>
-
-                  {queryExecution.rows && queryExecution.rows.length > 0 && (
-                    <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--ca-border)' }}>
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead
-                          style={{
-                            backgroundColor: 'var(--ca-surface-muted)',
-                            borderColor: 'var(--ca-border)',
-                          }}
-                          className="border-b text-muted font-medium"
-                        >
-                          <tr>
-                            {Object.keys(queryExecution.rows[0]).map((k) => (
-                              <th key={k} className="px-3 py-1.5">
-                                {k}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--ca-border)] text-primary">
-                          {queryExecution.rows.map((row, idx) => (
-                            <tr key={idx}>
-                              {Object.values(row).map((val, vIdx) => (
-                                <td key={vIdx} className="px-3 py-1.5">
-                                  {val !== null ? String(val) : 'NULL'}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-rose-500">
-                    <XCircle size={16} strokeWidth={1.5} />
-                    <span>{queryExecution.message}</span>
-                  </div>
-                  <p className="text-xs text-muted leading-relaxed">
-                    Review your join criteria, column aliases, or grouping conditions. Check the Official Solution tab for a detailed explanation.
-                  </p>
-                </div>
-              )}
+            <div className="max-h-[330px] overflow-auto border-b border-[var(--ca-border)] p-4">
+              {running && <p role="status" className="text-xs text-muted">Running SQL…</p>}
+              {runError && <p role="alert" className="text-xs text-rose-500">{runError}</p>}
+              {queryExecution && <SqlResults report={queryExecution} />}
+              {!running && !runError && !queryExecution && <p className="text-xs text-muted">Run a query to see its output.</p>}
             </div>
           )}
 
@@ -413,6 +320,7 @@ export default function SqlPracticeTab() {
             </div>
 
             <textarea
+                aria-label="SQL query"
               value={currentQuery}
               onChange={(e) => handleQueryChange(e.target.value)}
               rows={6}
@@ -432,6 +340,7 @@ export default function SqlPracticeTab() {
               <button
                 type="button"
                 onClick={handleRunQuery}
+                disabled={running || !currentQuery.trim()}
                 className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium"
               >
                 <Play size={14} strokeWidth={1.5} />
@@ -443,7 +352,7 @@ export default function SqlPracticeTab() {
               logs={JSON.stringify({
                 question: activeQuestion.description,
                 schema: activeQuestion.schemaTables.map(({ tableName, columns }) => ({ tableName, columns })),
-                practiceResult: queryExecution.status === 'idle' ? undefined : queryExecution.message,
+                practiceResult: queryExecution?.error ?? (queryExecution?.success ? 'Query passed all datasets.' : undefined),
               })}
               actions={[{ label: 'Debug SQL query', prompt: 'Review this SQL practice query against the task and schema. The practice checker uses heuristics rather than executing SQL, so treat its messages as clues only.' }]} />
           </div>

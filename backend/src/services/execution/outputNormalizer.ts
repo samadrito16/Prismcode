@@ -5,6 +5,7 @@ import {
   SENTINEL_CASE_END,
   SENTINEL_ERROR_START,
   SENTINEL_ERROR_END,
+  SENTINEL_RUNTIME,
   type BatchCaseOutput,
 } from './types.js';
 
@@ -68,6 +69,7 @@ export function parseBatchCasesOutput(rawStdout: string | undefined): Map<number
     let userStdout = '';
     let resultValue: string | undefined = undefined;
     let error: string | undefined = undefined;
+    let measuredRuntimeMs: number | undefined;
 
     const resStartIdx = caseBody.indexOf(SENTINEL_START);
     const resEndIdx = caseBody.indexOf(SENTINEL_END);
@@ -82,6 +84,11 @@ export function parseBatchCasesOutput(rawStdout: string | undefined): Map<number
     } else if (resStartIdx !== -1 && resEndIdx !== -1 && resEndIdx > resStartIdx) {
       const beforeRes = caseBody.slice(0, resStartIdx).trim();
       resultValue = caseBody.slice(resStartIdx + SENTINEL_START.length, resEndIdx).trim();
+      const timing = caseBody.slice(resEndIdx + SENTINEL_END.length).trim();
+      if (timing.startsWith(SENTINEL_RUNTIME + ' ')) {
+        const ms = Number(timing.slice(SENTINEL_RUNTIME.length + 1));
+        if (Number.isFinite(ms) && ms >= 0) measuredRuntimeMs = ms;
+      }
       userStdout = beforeRes;
     } else {
       userStdout = caseBody.trim();
@@ -91,6 +98,7 @@ export function parseBatchCasesOutput(rawStdout: string | undefined): Map<number
       caseNumber: caseNum,
       userStdout,
       resultValue,
+      ...(measuredRuntimeMs !== undefined ? { measuredRuntimeMs } : {}),
       error,
     });
   }

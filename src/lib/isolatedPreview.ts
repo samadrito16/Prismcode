@@ -4,8 +4,8 @@ const PREVIEW_POLICY = [
   "form-action 'none'", "base-uri 'none'",
 ].join('; ');
 
-export function restrictPreviewHtml(html: string): string {
-  const policy = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_POLICY}">`;
+export function restrictPreviewHtml(html: string, allowBlobWorker = false): string {
+  const policy = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_POLICY}${allowBlobWorker ? "; worker-src blob:" : ""}">`;
   const doctype = /^\s*<!doctype\s+html\s*>/i.exec(html);
   return doctype ? doctype[0] + policy + html.slice(doctype[0].length) : policy + html;
 }
@@ -16,7 +16,7 @@ export function scriptLiteral(value: unknown): string {
 }
 
 /** Reports from browser-only exercises are for local feedback, never server verification. */
-export function runIsolatedPreview<T>(program: string, html = '<!doctype html><html><body></body></html>'): Promise<T> {
+export function runIsolatedPreview<T>(program: string, html = '<!doctype html><html><body></body></html>', allowBlobWorker = false): Promise<T> {
   return new Promise((resolve, reject) => {
     const iframe = document.createElement('iframe');
     const requestId = crypto.randomUUID();
@@ -55,7 +55,7 @@ export function runIsolatedPreview<T>(program: string, html = '<!doctype html><h
     window.addEventListener('message', handleResult);
     // Register before learner scripts run so they cannot replace the listener or report channel.
     const doctype = /^\s*<!doctype\s+html\s*>/i.exec(html)?.[0] ?? '';
-    iframe.srcdoc = restrictPreviewHtml(doctype + script + html.slice(doctype.length));
+    iframe.srcdoc = restrictPreviewHtml(doctype + script + html.slice(doctype.length), allowBlobWorker);
     document.body.append(iframe);
   });
 }

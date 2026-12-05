@@ -8,7 +8,7 @@ export type PracticalRoleTarget =
 
 export interface PracticalFile {
   name: string;
-  language: 'html' | 'css' | 'javascript' | 'typescript' | 'sql';
+  language: 'html' | 'css' | 'javascript' | 'typescript' | 'sql' | 'json';
   content: string;
   readOnly?: boolean;
 }
@@ -17,6 +17,7 @@ export interface PracticalTestCase {
   id: string;
   title: string;
   description: string;
+  columns?: string[];
   assertionType: 'dom_element' | 'dom_event' | 'http_status' | 'sql_output' | 'js_return';
 }
 
@@ -44,7 +45,10 @@ export interface PracticalChallenge {
   tags: string[];
   files: PracticalFile[];
   testCases: PracticalTestCase[];
-  testRunnerScript: string;
+  testRunnerScript?: string;
+  seedSql?: string;
+  hiddenSeedSql?: string;
+  sqlOrdered?: boolean;
   solutionFiles: PracticalFile[];
   editorialMarkdown: string;
 }
