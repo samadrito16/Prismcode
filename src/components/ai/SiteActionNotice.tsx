@@ -2,7 +2,16 @@ import { useAi } from '../../context/AiContext';
 import type { ActionSource } from '../../hooks/useSiteActions';
 
 export function SiteActionNotice({ source }: { source: ActionSource }) {
-  const { siteActions, liveCoach } = useAi();
+  const ai = useAi() as ReturnType<typeof useAi> & {
+    siteActions?: {
+      receipt?: { source: ActionSource; text: string };
+      proposal?: { source: ActionSource; action: { type: string } };
+      run: (decision: 'confirm' | 'cancel', source: ActionSource, speak?: unknown) => void;
+    };
+    liveCoach: { speakSiteAction?: unknown };
+  };
+  const { siteActions, liveCoach } = ai;
+  if (!siteActions) return null;
   const receipt = source === 'chat' && siteActions.receipt?.source === source ? siteActions.receipt : undefined;
   const confirm = siteActions.proposal?.source === source && siteActions.proposal.action.type === 'visibility';
   if (!receipt && !confirm) return null;

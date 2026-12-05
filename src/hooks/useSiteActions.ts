@@ -17,7 +17,9 @@ type PendingAction = {
 };
 
 export function useSiteActions(scope: string, signedIn: boolean, enabled: boolean) {
-  const { setTheme, setBlueLightFilter, setAccountVisibility } = useApp();
+  const { setTheme, setBlueLightFilter, updatePrivacySettings, setAccountVisibility } = useApp() as ReturnType<typeof useApp> & {
+    setAccountVisibility?: (value: 'public' | 'private') => Promise<void>;
+  };
   const navigate = useNavigate();
   const pending = useRef<PendingAction>();
   const activeScope = useRef(scope);
@@ -99,7 +101,10 @@ export function useSiteActions(scope: string, signedIn: boolean, enabled: boolea
         const { value } = current.action;
         clear(source);
         report('Saving profile visibility…', '');
-        void setAccountVisibility(value).then(() => {
+        const saveVisibility = setAccountVisibility
+          ? setAccountVisibility(value)
+          : Promise.resolve(updatePrivacySettings({ profileVisibility: value }));
+        void saveVisibility.then(() => {
           report(`Your account profile is now ${value}.`);
         }).catch(() => report('Could not confirm the profile change. Check Settings before trying again.'));
         return true;
