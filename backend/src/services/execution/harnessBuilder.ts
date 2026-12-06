@@ -68,6 +68,7 @@ export interface BatchHarnessOptions {
   orderInvariant?: boolean;
   functionNameHint?: string;
   measureDuration?: boolean;
+  preserveNullReturn?: boolean;
 }
 
 /**
@@ -818,7 +819,7 @@ def _run_batch_driver():
             sys.stdout.write("${SENTINEL_START}\\n")
             if res is None and user_logs.strip():
                 sys.stdout.write(user_logs.strip())
-            elif res is None and isinstance(first_arg_ref, (list, dict)):
+            elif res is None and isinstance(first_arg_ref, (list, dict)) and not ${options.preserveNullReturn ? 'True' : 'False'}:
                 sys.stdout.write(json.dumps(first_arg_ref, separators=(',', ':')))
             elif isinstance(res, bool):
                 sys.stdout.write("true" if res else "false")

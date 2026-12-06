@@ -24,6 +24,7 @@ import {
   togglePeerSolutionUpvote,
 } from '../lib/peerSolutionStorage';
 import ShareSolutionModal from './ShareSolutionModal';
+import IntuitionWalkthrough from './IntuitionWalkthrough';
 import ErrorAlert from './ui/ErrorAlert';
 import { CardSkeleton } from './ui/LoadingSkeleton';
 
@@ -466,6 +467,8 @@ export default function SolutionsPanel({
                   ))}
                 </ol>
               </section>
+
+              <IntuitionWalkthrough editorial={editorial} problemId={problem.id} />
 
               {editorial.pitfalls.length > 0 && (
                 <section className="workspace-editorial-card">

@@ -31,6 +31,31 @@ export interface ProblemEditorial {
     language: string;
     code: string;
   };
+  intuitionWalkthrough?: IntuitionWalkthrough;
+}
+
+export interface IntuitionSnapshot {
+  explanation: string;
+  values: Array<string | number | boolean | null>;
+  pointers?: Record<string, number>;
+  variables?: Record<string, string | number | boolean | null>;
+}
+
+export interface IntuitionWalkthrough {
+  bruteForce: {
+    title: string;
+    timeComplexity: string;
+    spaceComplexity: string;
+    summary: string;
+    steps: IntuitionSnapshot[];
+  };
+  optimal: {
+    title: string;
+    timeComplexity: string;
+    spaceComplexity: string;
+    summary: string;
+    steps: IntuitionSnapshot[];
+  };
 }
 
 export interface Problem {

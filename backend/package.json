@@ -38,6 +38,8 @@
     "ai:verify-prompt-cache": "tsx scripts/verifyPromptCache.ts",
     "start": "node dist/index.js",
     "test:catalog": "npm run build && node tests/questionCatalog.test.mjs && node tests/catalogIntegration.test.mjs",
+    "catalog:verify-import": "tsx scripts/verifyAndImportCatalog.ts",
+    "catalog:import-verified": "tsx scripts/verifyAndImportCatalog.ts --import-verified",
     "test:catalog:references": "npm run build && node tests/questionCatalog.test.mjs --references",
     "test:catalog:review": "tsx tests/reviewCatalogQuality.test.ts"
   },

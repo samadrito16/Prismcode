@@ -1571,7 +1571,7 @@
               -1
             ]
           },
-          "expected_output": 1999999999,
+          "expected_output": 2000000000,
           "why_it_matters": "The running sum must avoid 32-bit overflow."
         }
       ],
@@ -4211,7 +4211,7 @@
               7
             ]
           },
-          "expected_output": 2.0,
+          "expected_output": 2,
           "why_it_matters": "The median comes entirely from the second array."
         },
         {
@@ -4254,7 +4254,7 @@
               7
             ]
           },
-          "expected_output": 4,
+          "expected_output": 4.5,
           "why_it_matters": "The partition search must handle very different lengths."
         },
         {
@@ -5195,7 +5195,7 @@
             ],
             "m": 2
           },
-          "expected_output": 1000000000,
+          "expected_output": 1000000001,
           "why_it_matters": "The answer may be dominated by a single element."
         },
         {
@@ -5317,7 +5317,7 @@
             ],
             "k": 5
           },
-          "expected_output": 5,
+          "expected_output": 4,
           "why_it_matters": "A rectangle equal to k must be accepted."
         },
         {
@@ -6053,7 +6053,7 @@
             ],
             "target": -3
           },
-          "expected_output": 1,
+          "expected_output": 2,
           "why_it_matters": "Negative sums must be counted correctly."
         },
         {
@@ -6068,7 +6068,7 @@
             ],
             "target": 2
           },
-          "expected_output": 1,
+          "expected_output": 2,
           "why_it_matters": "The problem reduces to counting target-sum subarrays for one row."
         }
       ],
@@ -7412,7 +7412,7 @@
               ]
             ]
           },
-          "expected_output": 0,
+          "expected_output": 1,
           "why_it_matters": "The smallest index must be returned for a tie."
         },
         {
@@ -7433,7 +7433,7 @@
               ]
             ]
           },
-          "expected_output": 1,
+          "expected_output": 0,
           "why_it_matters": "The least-negative total is the maximum."
         },
         {
@@ -9883,7 +9883,9 @@
               ]
             ]
           },
-          "expected_output": [],
+          "expected_output": [
+            3
+          ],
           "why_it_matters": "A matrix may contain no value satisfying both conditions."
         },
         {

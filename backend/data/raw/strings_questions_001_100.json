@@ -661,8 +661,8 @@
           "input": {
             "text": "abcDEF"
           },
-          "expected_output": 0,
-          "why_it_matters": "Same-case neighboring letters do not count."
+          "expected_output": 1,
+          "why_it_matters": "The c-to-D boundary changes case."
         },
         {
           "case": "Digits between letters",
@@ -1600,8 +1600,8 @@
             "min_len": 3,
             "max_len": 4
           },
-          "expected_output": 2,
-          "why_it_matters": "four and six qualify."
+          "expected_output": 3,
+          "why_it_matters": "All three words qualify."
         },
         {
           "case": "No length qualifies",
@@ -3462,8 +3462,8 @@
           "output": [
             "b",
             "ba",
-            "aa",
-            "ab"
+            "ab",
+            "aa"
           ],
           "explanation": "The custom order places b before a."
         },
@@ -3838,7 +3838,7 @@
           "input": {
             "text": "aaaa"
           },
-          "output": 5,
+          "output": 7,
           "explanation": "Only windows of lengths one and two qualify: four plus three."
         }
       ],
@@ -6884,7 +6884,7 @@
             },
             {
               "character": "c",
-              "start_index": 4,
+              "start_index": 5,
               "length": 4
             }
           ],
@@ -7625,9 +7625,9 @@
       "input_format": {
         "source": "string",
         "target": "string",
-        "insert_cost": "array indexed by target gap",
-        "delete_cost": "array indexed by source character",
-        "substitute_cost": "matrix source length x target length"
+        "insert_cost": "integer array indexed by target position",
+        "delete_cost": "integer array indexed by source position",
+        "substitute_cost": "integer matrix indexed by source and target positions"
       },
       "output_format": "A 64-bit minimum cost.",
       "constraints": [
@@ -7797,7 +7797,7 @@
           "why_it_matters": "A free substitution is the cheapest transformation."
         }
       ],
-      "function_signature": "weightedEditDistance(source, target, costs) -> long",
+      "function_signature": "weightedEditDistance(source: string, target: string, insert_cost: int[], delete_cost: int[], substitute_cost: int[][]) -> long",
       "expected_time_complexity": "O(n*m)",
       "expected_space_complexity": "O(min(n,m)) when costs are accessible by index",
       "originality_note": "Independently authored practice problem using a familiar algorithmic pattern; independently authored original problem formulation."
@@ -8883,8 +8883,8 @@
               "worm"
             ]
           },
-          "output": 2,
-          "explanation": "Two shortest paths are cold→cord→card→ward→warm and cold→cord→word→worm→warm."
+          "output": 3,
+          "explanation": "Three distinct shortest paths use cord, card, and ward; cord, word, and worm; or cord, word, and ward."
         },
         {
           "input": {
@@ -8970,7 +8970,7 @@
           "why_it_matters": "The two standard shortest paths are counted separately."
         }
       ],
-      "function_signature": "countShortestWordTransformations(begin_word, end_word, dictionary) -> int",
+      "function_signature": "countShortestWordTransformations(begin_word: string, end_word: string, dictionary: string[]) -> int",
       "expected_time_complexity": "O(N*L*alphabet + edges)",
       "expected_space_complexity": "O(N*L)",
       "originality_note": "Independently authored practice problem using a familiar algorithmic pattern; independently authored original problem formulation."
@@ -9220,7 +9220,8 @@
         {
           "case": "No deletion",
           "input": {
-            "text": "aaaa"
+            "text": "aaaa",
+            "k": 0
           },
           "expected_output": 2,
           "why_it_matters": "The encoding is a4, length two."
@@ -9385,11 +9386,11 @@
             ]
           },
           "output": {
-            "substring": "zab",
-            "start_index": 6,
-            "length": 3
+            "substring": "yzab",
+            "start_index": 5,
+            "length": 4
           },
-          "explanation": "The first forbidden occurrence ends early; the best valid substring has length two."
+          "explanation": "Starting after x avoids the full xyz pattern and gives a longer valid window."
         },
         {
           "input": {
@@ -9475,11 +9476,11 @@
             ]
           },
           "expected_output": {
-            "substring": "ab",
+            "substring": "abX",
             "start_index": 0,
-            "length": 2
+            "length": 3
           },
-          "why_it_matters": "The leftmost window wins a tie."
+          "why_it_matters": "A window may include one X as long as it excludes the forbidden XX pattern."
         }
       ],
       "function_signature": "longestSubstringAvoidingPatterns(text: string, forbidden: string[]) -> object",

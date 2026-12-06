@@ -28,6 +28,7 @@ export interface RunOptions {
   isolatedOnly?: boolean;
   measureDuration?: boolean;
   captureCaseErrors?: boolean;
+  preserveNullReturn?: boolean;
 }
 
 export const STANDALONE_COMPILER_LANGUAGES = ['c', 'cpp', 'java', 'rust', 'go'] as const;
@@ -76,6 +77,7 @@ export async function runTestCases(
       orderInvariant: options.orderInvariant,
       functionNameHint: options.functionNameHint,
       measureDuration: options.measureDuration,
+      preserveNullReturn: options.preserveNullReturn,
     },
   );
 
