@@ -8,6 +8,7 @@ import {
   SENTINEL_RUNTIME,
   type BatchCaseOutput,
 } from './types.js';
+import { parseFlexibleLiteral, splitTopLevelInputParts } from './inputParser.js';
 
 export interface SplitOutput {
   userStdout: string;
@@ -112,25 +113,91 @@ export function parseBatchCasesOutput(rawStdout: string | undefined): Map<number
 export function parseCanonical(str: string | undefined): unknown {
   if (str === undefined || str === null) return '';
   const trimmed = str.replace(/\r\n/g, '\n').trim();
+  if (!trimmed) return '';
 
-  // Boolean normalization
-  if (trimmed === 'true' || trimmed === 'True') return true;
-  if (trimmed === 'false' || trimmed === 'False') return false;
-  if (trimmed === 'null' || trimmed === 'None') return null;
+  // Case-insensitive boolean / null normalization
+  const lower = trimmed.toLowerCase();
+  if (lower === 'true') return true;
+  if (lower === 'false') return false;
+  if (lower === 'null' || lower === 'none' || lower === 'nil' || lower === 'undefined') return null;
 
-  // Number normalization
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+  // Number normalization (including scientific notation)
+  if (/^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
     const num = Number(trimmed);
-    if (!Number.isNaN(num)) return num;
+    if (Number.isFinite(num)) return Object.is(num, -0) ? 0 : num;
   }
 
-  // JSON normalization
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    // If not JSON, check if it's bracketed array without strict quotes e.g. [0, 1]
-    return trimmed;
+  const flexible = parseFlexibleLiteral(trimmed);
+  if (flexible.parsedAsStructured) {
+    return flexible.value;
   }
+  return trimmed;
+}
+
+function valuesMatch(exp: unknown, act: unknown, orderInvariant: boolean): boolean {
+  if (exp === act) return true;
+  if (typeof exp === 'number' && typeof act === 'number') {
+    return Math.abs(exp - act) < 1e-5;
+  }
+  if (typeof exp === 'string' && typeof act === 'string') {
+    return exp.trim() === act.trim();
+  }
+  if (Array.isArray(exp) && Array.isArray(act)) {
+    if (exp.length !== act.length) return false;
+    if (orderInvariant) {
+      const sortedExp = deepSortCanonical(exp) as unknown[];
+      const sortedAct = deepSortCanonical(act) as unknown[];
+      return sortedExp.every((item, idx) => valuesMatch(item, sortedAct[idx], true));
+    }
+    return exp.every((item, idx) => valuesMatch(item, act[idx], false));
+  }
+  if (
+    typeof exp === 'object' &&
+    exp !== null &&
+    typeof act === 'object' &&
+    act !== null &&
+    !Array.isArray(exp) &&
+    !Array.isArray(act)
+  ) {
+    const expObj = exp as Record<string, unknown>;
+    const actObj = act as Record<string, unknown>;
+    const expKeys = Object.keys(expObj).sort();
+    const actKeys = Object.keys(actObj).sort();
+    if (expKeys.length !== actKeys.length) return false;
+    return expKeys.every((key, idx) => key === actKeys[idx] && valuesMatch(expObj[key], actObj[key], orderInvariant));
+  }
+  return false;
+}
+
+function tryParseStdoutAsArray(raw: string): unknown[] | null {
+  let text = raw.trim();
+  if (!text) return null;
+  if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('(') && text.endsWith(')'))) {
+    text = text.slice(1, -1).trim();
+    if (!text) return [];
+  }
+  const hasStructuredDelims = /["'\[{(]/.test(text);
+  const tokens = hasStructuredDelims
+    ? splitTopLevelInputParts(text)
+    : text.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length === 0) return null;
+  return tokens.map((tok) => parseCanonical(tok));
+}
+
+function tryParseStdoutAsMatrix(raw: string): unknown[][] | null {
+  const lines = raw
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  const rows: unknown[][] = [];
+  for (const line of lines) {
+    const row = tryParseStdoutAsArray(line);
+    if (!row) return null;
+    rows.push(row);
+  }
+  return rows;
 }
 
 /**
@@ -179,10 +246,11 @@ export function normalizeOutput(str: string | undefined): string {
 }
 
 /**
- * Compares expected vs actual output using standard competitive matching rules:
- * 1. Strict normalized equality
- * 2. Floating-point precision (epsilon 1e-5)
- * 3. Automatic sorted comparison (order invariance)
+ * Compares expected vs actual output using competitive matching rules:
+ * 1. Strict normalized equality & format-tolerant canonical parsing
+ * 2. Floating-point precision (epsilon 1e-5) including inside arrays/objects
+ * 3. Order-sensitive array comparison by default; deep-sorted when orderInvariant=true
+ * 4. Plain-text stdout projection (space/newline-delimited lists and matrices)
  */
 export function compareOutputs(
   expected: string | undefined,
@@ -198,43 +266,31 @@ export function compareOutputs(
   // 1. Strict normalized equality
   if (expNorm === actNorm) return true;
 
-  // 2. Parse values for semantic comparison
+  // 2. Parse values for semantic comparison (handles floats, order sensitivity, nested structures)
   const parsedExp = parseCanonical(expected);
   const parsedAct = parseCanonical(actual);
 
-  // Floating point comparison
-  if (typeof parsedExp === 'number' && typeof parsedAct === 'number') {
-    return Math.abs(parsedExp - parsedAct) < 1e-5;
+  if (valuesMatch(parsedExp, parsedAct, orderInvariant)) {
+    return true;
   }
 
-  // 3. Array or collection comparison
-  if (Array.isArray(parsedExp) && Array.isArray(parsedAct)) {
-    if (parsedExp.length !== parsedAct.length) return false;
-
-    // Try sorted canonical comparison (order-invariant)
-    const sortedExp = deepSortCanonical(parsedExp);
-    const sortedAct = deepSortCanonical(parsedAct);
-
-    if (JSON.stringify(sortedExp) === JSON.stringify(sortedAct)) {
-      return true;
+  // 3. Plain-text stdout projections when user printed space/newline-delimited items
+  if (Array.isArray(parsedExp) && typeof parsedAct === 'string') {
+    const isMatrixExpected = parsedExp.length > 0 && parsedExp.every((item) => Array.isArray(item));
+    if (isMatrixExpected) {
+      const projectedMatrix = tryParseStdoutAsMatrix(actual);
+      if (projectedMatrix && valuesMatch(parsedExp, projectedMatrix, orderInvariant)) {
+        return true;
+      }
+    } else {
+      const projectedArray = tryParseStdoutAsArray(actual);
+      if (projectedArray && valuesMatch(parsedExp, projectedArray, orderInvariant)) {
+        return true;
+      }
     }
   }
 
-  // 4. Object comparison with sorted keys
-  if (
-    typeof parsedExp === 'object' &&
-    parsedExp !== null &&
-    typeof parsedAct === 'object' &&
-    parsedAct !== null
-  ) {
-    const sortedExp = deepSortCanonical(parsedExp);
-    const sortedAct = deepSortCanonical(parsedAct);
-    if (JSON.stringify(sortedExp) === JSON.stringify(sortedAct)) {
-      return true;
-    }
-  }
-
-  // 5. Line-by-line order-invariant comparison (e.g. for SQL query result sets)
+  // 4. Line-by-line order-invariant comparison (e.g. for SQL query result sets)
   if (orderInvariant) {
     const expLines = expNorm.split('\n').map((l) => l.trim()).filter(Boolean).sort();
     const actLines = actNorm.split('\n').map((l) => l.trim()).filter(Boolean).sort();

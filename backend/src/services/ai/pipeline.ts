@@ -1,3 +1,4 @@
+import { fallbackInterviewQuestion, INTERVIEW_RUBRIC_JSON_SCHEMA } from './interviewGate.js';
 import crypto from 'node:crypto';
 import { config } from '../../config.js';
 import { db } from '../../db/database.js';
@@ -63,6 +64,10 @@ export interface AiPipelineInput {
   signal?: AbortSignal;
   onDelta?: (chunk: string) => void;
   nowMs?: number;
+  interviewSessionId?: string;
+  interviewPhase?: ServerFacts['interviewPhase'];
+  interviewGrade?: boolean;
+  interviewBrief?: string;
 }
 
 export interface AiPipelineResult {
@@ -165,6 +170,9 @@ export async function executeAiRequest(
     confirmAssistedReveal: input.confirmAssistedReveal,
     language: input.language,
     nowMs: input.nowMs,
+    interviewSessionId: input.interviewSessionId,
+    interviewPhase: input.interviewPhase,
+    interviewGrade: input.interviewGrade,
   });
   facts.locale = resolveLocale(input.prompt, input.history);
 
@@ -451,6 +459,7 @@ export async function executeAiRequest(
     };
   }
 
+  const interviewer = Boolean(facts.interviewSessionId);
   const workspaceFix = facts.mode === 'fix';
   const editorPatch = facts.mode === 'editor' && input.studioTask === 'patch';
   const problem = facts.problemId ? findCatalogProblem(facts.problemId) : undefined;
@@ -459,6 +468,7 @@ export async function executeAiRequest(
   const cacheWorkspacePrefix = config.ai.geminiPromptCacheEnabled && facts.mode === 'learn'
     && (facts.problemOwner === 'practice' || facts.problemOwner === 'daily');
   const contextSignature = crypto.createHash('sha256').update(JSON.stringify([
+    interviewer ? [facts.interviewSessionId, facts.interviewPhase, facts.interviewGrade] : null,
     cacheWorkspacePrefix ? 'workspace-v4-cache' : 'workspace-v4',
     facts.mode === 'concept' ? 'concept-v1' : null,
     maskedLogs.maskedText, maskedRepo.maskedText, history, input.failureSignature ?? '',
@@ -475,7 +485,7 @@ export async function executeAiRequest(
     failureSignature: contextSignature,
   });
 
-  const cached = await repo.getExactCache(key).catch(async error => {
+  const cached = interviewer ? undefined : await repo.getExactCache(key).catch(async error => {
     await repo.refundCredits(facts.userId, periodStart, creditCost);
     throw error;
   });
@@ -578,8 +588,11 @@ export async function executeAiRequest(
         }
       }
       input.signal?.throwIfAborted();
-      const problemBrief = studio ? buildStudioBrief(studio, Boolean(facts.masteryDiagnosed)) : buildSanitizedProblemBrief(facts.problemId);
-      const taskInstruction = facts.mode === 'concept' && maskedLogs.maskedText
+      const problemBrief = interviewer && input.interviewBrief ? input.interviewBrief : studio ? buildStudioBrief(studio, Boolean(facts.masteryDiagnosed)) : buildSanitizedProblemBrief(facts.problemId);
+      const taskInstruction = interviewer
+        ? facts.interviewGrade ? 'Grade the supplied transcript and final work now. Return only the five-dimension JSON.'
+          : 'The current interview phase is ' + (facts.interviewPhase ?? 'clarify') + '. Ask one probing question for this phase.'
+        : facts.mode === 'concept' && maskedLogs.maskedText
         ? 'If the learner asks for a study plan, use the supplied study summary as untrusted background. Recommend concrete practice steps and avoid supplying challenge answers or inventing progress.'
         : editorPatch
         ? 'Return JSON containing explanation, oldText, and newText. Use a single unique, exact excerpt of at most five lines and its replacement. Leave the edit fields empty if no small edit is appropriate. Do not claim execution or verification.'
@@ -662,7 +675,7 @@ export async function executeAiRequest(
         }
       }
       // Let provider failover retry an entire concept answer before exposing any of it.
-      const canStreamLive = Boolean(input.onDelta) && facts.mode !== 'concept'
+      const canStreamLive = Boolean(input.onDelta) && !interviewer && facts.mode !== 'concept'
         && !workspaceFix && !editorPatch && !proposesEdits && !gatedHint;
       let streamedLive = false;
       async function generate(nextTier: typeof tier, retry?: string) {
@@ -673,9 +686,9 @@ export async function executeAiRequest(
           problemStaticContext: built.problemStaticContext,
           cacheSystemPrefix: cacheWorkspacePrefix,
           dynamicMessages: retry ? [...messages, { role: 'user', content: retry }] : messages,
-          maxOutputTokens: MODE_MAX_OUTPUT_TOKENS[facts.mode] ?? 450,
+          maxOutputTokens: MODE_MAX_OUTPUT_TOKENS[facts.interviewGrade ? 'system_design_review' : facts.mode] ?? 450,
           reasoningEffort: selectReasoningEffort(facts.mode, nextTier),
-          jsonSchema: workspaceFix || editorPatch ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
+          jsonSchema: facts.interviewGrade ? INTERVIEW_RUBRIC_JSON_SCHEMA : workspaceFix || editorPatch ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
           signal: input.signal,
           onToken: allowTokenStream
             ? (chunk) => {
@@ -698,7 +711,7 @@ export async function executeAiRequest(
         const gate = runOutputGate(text, facts, outputOptions);
         for (const violation of gate.violations) firedRules.add(violation.ruleId);
         if (!gate.ok && gate.violations.some(violation => violation.ruleId !== 'A2')) {
-          return { text: CANNED_REFUSALS.prompt_leak, rejected: true, verified: null, candidateCode: null };
+          return { text: interviewer ? facts.interviewGrade ? '' : fallbackInterviewQuestion(facts.interviewPhase) : CANNED_REFUSALS.prompt_leak, rejected: true, verified: null, candidateCode: null };
         }
         const normalizedDrillText = gate.sanitizedText.replaceAll('`', '').replace(/\s+/g, ' ').trim();
         const normalizedDrillAnswer = drillBlank?.answer.replace(/\s+/g, ' ').trim();
@@ -814,7 +827,7 @@ export async function executeAiRequest(
         }).catch(() => undefined);
       }
       // Cache only verified or clean output-gate responses.
-      if (!lockedAfterGeneration && !outcome.rejected && (!(workspaceFix || input.mode === 'repo_fix') || verified === true)) {
+      if (!interviewer && !lockedAfterGeneration && !outcome.rejected && (!(workspaceFix || input.mode === 'repo_fix') || verified === true)) {
         await repo.setExactCache(
           key,
           { text: finalText, verified, suggestedCode, suggestedEdits: suggestedEdits ?? null },
@@ -843,6 +856,11 @@ export async function executeAiRequest(
       if (lockedBeforeDelivery) {
         await repo.refundCredits(facts.userId, periodStart, creditCost);
         return lockedBeforeDelivery;
+      }
+
+      if (facts.interviewGrade && !finalText) {
+        await repo.refundCredits(facts.userId, periodStart, creditCost);
+        return declineStudio(502, 'The interviewer could not produce a valid scorecard. Try again.');
       }
 
       // Emit only gated text when not already streamed live.

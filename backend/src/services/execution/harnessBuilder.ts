@@ -6,6 +6,11 @@ import {
   rustValueCodec,
 } from './valueCodecs.js';
 import {
+  parseTestCaseInput,
+  toCamelCaseKey,
+  toSnakeCaseKey,
+} from './inputParser.js';
+import {
   SENTINEL_START,
   SENTINEL_END,
   SENTINEL_CASE_START,
@@ -16,6 +21,42 @@ import {
   SENTINEL_RUNTIME,
   type TestCaseInput,
 } from './types.js';
+
+function resolveHintName(candidates: string[], hint?: string): string | undefined {
+  if (candidates.length === 0) return undefined;
+  if (hint) {
+    const exact = candidates.find((c) => c === hint);
+    if (exact) return exact;
+    const camel = toCamelCaseKey(hint);
+    const snake = toSnakeCaseKey(hint);
+    const matched = candidates.find((c) => c === camel || c === snake || c.toLowerCase() === hint.toLowerCase());
+    if (matched) return matched;
+  }
+  return candidates.at(-1);
+}
+
+function normalizeCasesForCompiledStdin(testCases: TestCaseInput[]): TestCaseInput[] {
+  return testCases.map((tc) => {
+    const parsed = parseTestCaseInput(tc.input);
+    if (parsed.isRawStdinOnly || parsed.args.length === 0) {
+      return tc;
+    }
+    return {
+      ...tc,
+      input: parsed.args.map((arg) => arg.jsonLiteral).join(', '),
+    };
+  });
+}
+
+function projectStdinCases(testCases: TestCaseInput[]): TestCaseInput[] {
+  return testCases.map((tc) => {
+    const parsed = parseTestCaseInput(tc.input);
+    return {
+      ...tc,
+      input: parsed.stdinLines,
+    };
+  });
+}
 
 export interface HarnessResult {
   code: string;
@@ -139,7 +180,8 @@ function parseCEntrySignature(userCode: string, hint?: string): CSigInfo | null 
   }
 
   if (matches.length === 0) return null;
-  const chosen = (hint ? matches.find((m) => m.fnName === hint) : undefined) ?? matches[0];
+  const chosenName = resolveHintName(matches.map((m) => m.fnName), hint);
+  const chosen = matches.find((m) => m.fnName === chosenName) ?? matches[0];
 
   const rawList = splitTopLevelParams(chosen.rawParams)
     .map(splitCTypeAndName)
@@ -317,7 +359,16 @@ function buildCInvocationBlock(sig: CSigInfo | null): string {
 
   let printResultStmt = '';
   const ret = sig.returnType;
-  if (ret === 'int**') {
+  if (ret === 'void') {
+    const first = inputParams[0];
+    if (first?.kind === 'int_array') printResultStmt = `ca_print_int_array(ca_arg_0, ca_arg_0_sz);`;
+    else if (first?.kind === 'char_array') printResultStmt = `ca_print_char_array(ca_arg_0, ca_arg_0_sz);`;
+    else if (first?.kind === 'string_array') printResultStmt = `ca_print_string_array(ca_arg_0, ca_arg_0_sz);`;
+    else if (first?.kind === 'opt_int_array') printResultStmt = `ca_print_opt_int_array(ca_arg_0, ca_arg_0_sz);`;
+    else if (first?.kind === 'int_matrix') printResultStmt = `ca_print_int_matrix(ca_arg_0, ca_arg_0_rows, ca_arg_0_cols);`;
+    else if (first?.kind === 'string') printResultStmt = `ca_print_json_string(ca_arg_0);`;
+    else printResultStmt = `printf("null");`;
+  } else if (ret === 'int**') {
     printResultStmt = `ca_print_int_matrix(ca_res, ca_retSize, ca_retColSizes);`;
   } else if (ret === 'int*') {
     printResultStmt = `ca_print_int_array(ca_res, ca_retSize);`;
@@ -350,7 +401,7 @@ function buildCInvocationBlock(sig: CSigInfo | null): string {
         int ca_retSize = 0;
         int* ca_retColSizes = NULL;
         ${declarations.join('\n        ')}
-        ${ret} ca_res = ${sig.fnName}(${callArgs.join(', ')});
+        ${ret === 'void' ? `${sig.fnName}(${callArgs.join(', ')});` : `${ret} ca_res = ${sig.fnName}(${callArgs.join(', ')});`}
         fflush(stdout);
         printf("\\n${SENTINEL_START}\\n");
         ${printResultStmt}
@@ -385,7 +436,7 @@ function prepareGoUserSource(userCode: string, hint?: string): {
   const fnMatches = [...body.matchAll(/^\s*func\s+([A-Za-z_]\w*)\s*\(/gm)]
     .map((m) => m[1])
     .filter((name) => name !== 'main');
-  const entryFn = (hint && fnMatches.includes(hint) ? hint : fnMatches[0]) ?? null;
+  const entryFn = resolveHintName(fnMatches, hint) ?? null;
 
   return {
     userImports: importBlocks.join('\n'),
@@ -404,21 +455,29 @@ interface RustParam {
 interface RustSigInfo {
   fnName: string;
   params: RustParam[];
+  inImplSolution: boolean;
+  isUnitReturn: boolean;
 }
 
 function parseRustEntrySignature(userCode: string, hint?: string): RustSigInfo | null {
-  const fnRegex = /^\s*(?:pub\s+)?fn\s+([A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*\(([^)]*)\)/gm;
-  const candidates: Array<{ fnName: string; rawParams: string }> = [];
+  const inImplSolution = /\bimpl\s+Solution\b/.test(userCode);
+  const fnRegex = /^\s*(?:pub\s+)?fn\s+([A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*\(([^)]*)\)\s*(->\s*([^{]+))?\s*\{/gm;
+  const candidates: Array<{ fnName: string; rawParams: string; isUnitReturn: boolean }> = [];
   let match: RegExpExecArray | null;
   while ((match = fnRegex.exec(userCode)) !== null) {
     const fnName = match[1];
     if (fnName === 'main') continue;
-    candidates.push({ fnName, rawParams: match[2].trim() });
+    const retText = (match[4] || '').trim();
+    const isUnitReturn = !match[3] || retText === '()';
+    candidates.push({ fnName, rawParams: match[2].trim(), isUnitReturn });
   }
   if (candidates.length === 0) return null;
-  const chosen = (hint ? candidates.find((c) => c.fnName === hint) : undefined) ?? candidates[0];
+  const chosenName = resolveHintName(candidates.map((c) => c.fnName), hint);
+  const chosen = candidates.find((c) => c.fnName === chosenName) ?? candidates[0];
 
-  const params: RustParam[] = splitTopLevelParams(chosen.rawParams).map((decl) => {
+  const params: RustParam[] = splitTopLevelParams(chosen.rawParams)
+    .filter((decl) => decl !== 'self' && decl !== '&self' && decl !== '&mut self')
+    .map((decl) => {
     const colonIdx = decl.indexOf(':');
     const rawType = colonIdx >= 0 ? decl.slice(colonIdx + 1).trim() : 'i32';
     const compact = rawType.replace(/\s+/g, ' ').trim();
@@ -442,7 +501,7 @@ function parseRustEntrySignature(userCode: string, hint?: string): RustSigInfo |
     return { passMode: 'owned', parseType: compact };
   });
 
-  return { fnName: chosen.fnName, params };
+  return { fnName: chosen.fnName, params, inImplSolution, isUnitReturn: chosen.isUnitReturn };
 }
 
 function buildRustInvocationBlock(sig: RustSigInfo | null): string {
@@ -492,14 +551,15 @@ function buildRustInvocationBlock(sig: RustSigInfo | null): string {
             }
         }));
         let __ca_outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            ${sig.fnName}(${callArgs.join(', ')})
+            ${sig.inImplSolution ? `Solution::${sig.fnName}` : sig.fnName}(${callArgs.join(', ')})
         }));
         std::panic::set_hook(__ca_prev_hook);
 
         match __ca_outcome {
             Ok(__ca_res) => {
                 let _ = std::io::Write::flush(&mut std::io::stdout());
-                println!("\\n${SENTINEL_START}\\n{}\\n${SENTINEL_END}", __ca_codec::write(&__ca_res));
+                let __ca_serialized = ${sig.isUnitReturn && sig.params.length > 0 ? '__ca_codec::write(&__ca_arg_0)' : '__ca_codec::write(&__ca_res)'};
+                println!("\\n${SENTINEL_START}\\n{}\\n${SENTINEL_END}", __ca_serialized);
                 true
             }
             Err(_) => {
@@ -531,40 +591,148 @@ export function buildBatchExecutionSource(
 
   // 1. Python Batch Driver Harness
   if (lang === 'python' || lang === 'python_pandas') {
-    if (
-      (trimmed.includes('sys.stdin') || trimmed.includes('input(')) &&
-      (trimmed.includes('__main__') || trimmed.includes('def main') || trimmed.includes('input('))
-    ) {
-      return {
-        code: userCode,
-        stdin: cases.map((c) => c.input).join('\n'),
-      };
-    }
+    const usesStdinMain =
+      trimmed.includes('sys.stdin') ||
+      /\binput\s*\(/.test(trimmed) ||
+      /if\s+__name__\s*==\s*['"]__main__['"]/.test(trimmed);
 
     const stdinPayload = JSON.stringify({
       earlyExit: Boolean(options.earlyExit),
-      cases: cases.map((c) => ({
-        caseNumber: c.caseNumber,
-        input: c.input,
-        expected: options.earlyExit ? c.expected : undefined,
-      })),
+      cases: cases.map((c) => {
+        const parsed = parseTestCaseInput(c.input);
+        return {
+          caseNumber: c.caseNumber,
+          input: c.input,
+          parsedArgs: parsed.args.map((a) => a.rawValue),
+          parsedKwargs: parsed.isNamed ? parsed.kwargs : undefined,
+          isJsonArgArray: parsed.isJsonArgArray || undefined,
+          stdinLines: parsed.stdinLines,
+          expected: options.earlyExit ? c.expected : undefined,
+        };
+      }),
     });
+
+    const pythonUserSection = usesStdinMain
+      ? `_CA_USER_SOURCE = ${JSON.stringify(trimmed)}`
+      : trimmed;
+
+    const pythonExecBlock = usesStdinMain
+      ? `
+            real_stdin = sys.stdin
+            sys.stdin = io.StringIO(tc.get("stdinLines", c_input))
+            try:
+                ns = {"__name__": "__main__"}
+                ${options.measureDuration ? 'case_start = time.perf_counter()' : ''}
+                exec(compile(_CA_USER_SOURCE, "<solution>", "exec"), ns)
+                if "main" in ns and callable(ns["main"]) and "if __name__" not in _CA_USER_SOURCE:
+                    try:
+                        if len(inspect.signature(ns["main"]).parameters) == 0:
+                            ns["main"]()
+                    except Exception:
+                        pass
+            finally:
+                sys.stdin = real_stdin
+            res = None
+      `
+      : `
+            args, kwargs = _parse_py_input(tc)
+
+            fn = None
+            if has_solution_class:
+                try:
+                    sol = globals()['Solution']()
+                    methods = [m for m in dir(sol) if not m.startswith('_') and callable(getattr(sol, m))]
+                    for cand in candidates:
+                        if hasattr(sol, cand) and callable(getattr(sol, cand)):
+                            fn = getattr(sol, cand)
+                            break
+                    if fn is None and methods:
+                        fn = getattr(sol, methods[-1])
+                except Exception:
+                    pass
+
+            if fn is None:
+                for cand in candidates:
+                    if cand in globals() and callable(globals()[cand]):
+                        fn = globals()[cand]
+                        break
+
+            if fn is None:
+                reserved = {'sys', 'json', 're', 'inspect', 'io', 'time', 'ast', '_to_camel', '_to_snake', '_parse_py_input', '_run_batch_driver', 'Solution'}
+                user_fns = [val for name, val in list(globals().items())
+                            if callable(val) and not name.startswith('_') and name not in reserved]
+                if user_fns:
+                    fn = user_fns[-1]
+
+            if fn is None:
+                raise RuntimeError("Could not find a valid solution method or function to execute.")
+
+            sig = inspect.signature(fn)
+            param_names = list(sig.parameters.keys())
+            if param_names and param_names[0] == 'self':
+                param_names = param_names[1:]
+
+            ${options.measureDuration ? 'case_start = time.perf_counter()' : ''}
+            first_arg_ref = None
+            if kwargs:
+                norm_kwargs = {}
+                for k, v in kwargs.items():
+                    norm_kwargs[k] = v
+                    norm_kwargs[_to_camel(k)] = v
+                    norm_kwargs[_to_snake(k)] = v
+                call_args = []
+                for p in param_names:
+                    if p in norm_kwargs:
+                        call_args.append(norm_kwargs[p])
+                    elif _to_camel(p) in norm_kwargs:
+                        call_args.append(norm_kwargs[_to_camel(p)])
+                    elif _to_snake(p) in norm_kwargs:
+                        call_args.append(norm_kwargs[_to_snake(p)])
+                if len(call_args) == len(param_names):
+                    first_arg_ref = call_args[0] if call_args else None
+                    res = fn(*call_args)
+                else:
+                    vals = list(kwargs.values())
+                    first_arg_ref = vals[0] if vals else None
+                    res = fn(*vals)
+            elif args is not None:
+                if tc.get("isJsonArgArray") and len(param_names) == 1 and len(args) != 1:
+                    first_arg_ref = args
+                    res = fn(args)
+                elif len(args) > 0:
+                    first_arg_ref = args[0]
+                    res = fn(*args)
+                else:
+                    res = fn()
+            else:
+                res = fn()
+      `;
 
     const pythonHarness = `
 # -*- coding: utf-8 -*-
 import sys, json, re, inspect, io, time, ast
 
-${trimmed}
+${pythonUserSection}
 
-def _parse_py_input(raw):
+def _to_camel(key):
+    return re.sub(r'_([a-zA-Z0-9])', lambda m: m.group(1).upper(), key)
+
+def _to_snake(key):
+    s = re.sub(r'([a-z0-9])([A-Z])', r'\\1_\\2', key)
+    return re.sub(r'__+', '_', s).lower()
+
+def _parse_py_input(tc):
+    if isinstance(tc.get("parsedKwargs"), dict):
+        return [], tc["parsedKwargs"]
+    if isinstance(tc.get("parsedArgs"), list):
+        return tc["parsedArgs"], {}
+    raw = tc.get("input", "")
     if not raw:
         return [], {}
     raw = raw.strip()
 
     try:
         data = json.loads(raw)
-        if isinstance(data, list):
-            return data, {}
         return [data], {}
     except Exception:
         pass
@@ -599,16 +767,16 @@ def _run_batch_driver():
     early_exit = bool(batch_payload.get("earlyExit", False))
     test_cases = batch_payload.get("cases", [])
 
+    hint = ${JSON.stringify(options.functionNameHint || '')}
     candidates = [
-        ${JSON.stringify(options.functionNameHint || '')},
+        hint, _to_snake(hint) if hint else '', _to_camel(hint) if hint else '',
         'two_sum', 'twoSum', 'is_valid', 'isValid',
         'length_of_longest_substring', 'lengthOfLongestSubstring',
         'max_area', 'maxArea', 'find_median_sorted_arrays',
         'findMedianSortedArrays', 'solution', 'solve'
     ]
-    candidates = [c for c in candidates if c]
+    candidates = [c for c in dict.fromkeys(candidates) if c]
 
-    hint = ${JSON.stringify(options.functionNameHint || '')}
     has_solution_class = 'Solution' in globals() and isinstance(globals()['Solution'], type)
 
     for tc in test_cases:
@@ -623,58 +791,10 @@ def _run_batch_driver():
         failed = False
         err_msg = ""
         res = None
+        first_arg_ref = None
 
         try:
-            args, kwargs = _parse_py_input(c_input)
-
-            fn = None
-            if has_solution_class:
-                try:
-                    sol = globals()['Solution']()
-                    methods = [m for m in dir(sol) if not m.startswith('_') and callable(getattr(sol, m))]
-                    if hint and hasattr(sol, hint):
-                        fn = getattr(sol, hint)
-                    elif methods:
-                        fn = getattr(sol, methods[0])
-                except Exception:
-                    pass
-
-            if fn is None:
-                for cand in candidates:
-                    if cand in globals() and callable(globals()[cand]):
-                        fn = globals()[cand]
-                        break
-
-            if fn is None:
-                reserved = {'sys', 'json', 're', 'inspect', 'io', 'time', '_parse_py_input', '_run_batch_driver', 'Solution'}
-                for name, val in list(globals().items()):
-                    if callable(val) and not name.startswith('_') and name not in reserved:
-                        fn = val
-                        break
-
-            if fn is None:
-                raise RuntimeError("Could not find a valid solution method or function to execute.")
-
-            sig = inspect.signature(fn)
-            param_names = list(sig.parameters.keys())
-            if param_names and param_names[0] == 'self':
-                param_names = param_names[1:]
-
-            ${options.measureDuration ? 'case_start = time.perf_counter()' : ''}
-            if kwargs:
-                call_args = []
-                for p in param_names:
-                    if p in kwargs:
-                        call_args.append(kwargs[p])
-                if len(call_args) == len(param_names):
-                    res = fn(*call_args)
-                else:
-                    res = fn(*list(kwargs.values()))
-            elif args:
-                res = fn(*args)
-            else:
-                res = fn()
-
+            ${pythonExecBlock}
         except Exception as e:
             failed = True
             import traceback
@@ -685,7 +805,7 @@ def _run_batch_driver():
             user_logs = user_stdout_buffer.getvalue()
 
         sys.stdout.write(f"${SENTINEL_CASE_START} {c_num}\\n")
-        if user_logs:
+        if user_logs and not (${usesStdinMain ? 'True' : 'False'} or (res is None and user_logs.strip())):
             sys.stdout.write(user_logs)
             if not user_logs.endswith('\\n'):
                 sys.stdout.write('\\n')
@@ -696,7 +816,11 @@ def _run_batch_driver():
             sys.stdout.write("\\n${SENTINEL_ERROR_END}\\n")
         else:
             sys.stdout.write("${SENTINEL_START}\\n")
-            if isinstance(res, bool):
+            if res is None and user_logs.strip():
+                sys.stdout.write(user_logs.strip())
+            elif res is None and isinstance(first_arg_ref, (list, dict)):
+                sys.stdout.write(json.dumps(first_arg_ref, separators=(',', ':')))
+            elif isinstance(res, bool):
                 sys.stdout.write("true" if res else "false")
             elif res is None:
                 sys.stdout.write("null")
@@ -721,39 +845,191 @@ if __name__ == '__main__':
 
   // 2. JavaScript Batch Driver Harness
   if (lang === 'javascript' || lang === 'node' || lang === 'js') {
-    if (
+    const usesStdinMain =
       trimmed.includes('readFileSync(0') ||
       trimmed.includes('process.stdin') ||
-      (trimmed.includes('fs') && trimmed.includes('readFileSync'))
-    ) {
-      return {
-        code: userCode,
-        stdin: cases.map((c) => c.input).join('\n'),
-      };
-    }
+      (trimmed.includes('fs') && trimmed.includes('readFileSync'));
 
     const stdinPayload = JSON.stringify({
       earlyExit: Boolean(options.earlyExit),
-      cases: cases.map((c) => ({
-        caseNumber: c.caseNumber,
-        input: c.input,
-        expected: options.earlyExit ? c.expected : undefined,
-      })),
+      cases: cases.map((c) => {
+        const parsed = parseTestCaseInput(c.input);
+        return {
+          caseNumber: c.caseNumber,
+          input: c.input,
+          parsedArgs: parsed.args.map((a) => a.rawValue),
+          parsedKwargs: parsed.isNamed ? parsed.kwargs : undefined,
+          isJsonArgArray: parsed.isJsonArgArray || undefined,
+          stdinLines: parsed.stdinLines,
+          expected: options.earlyExit ? c.expected : undefined,
+        };
+      }),
     });
 
+    const jsUserSection = usesStdinMain
+      ? `const __caUserSrc = ${JSON.stringify(trimmed)};`
+      : trimmed;
+
+    const jsExecBlock = usesStdinMain
+      ? `
+      const caseStdin = typeof tc.stdinLines === 'string' ? tc.stdinLines : cInput;
+      const mockFs = Object.assign({}, fs, {
+        readFileSync: function(fd, enc) {
+          if (fd === 0 || fd === '/dev/stdin') return enc ? caseStdin : Buffer.from(caseStdin);
+          return fs.readFileSync(fd, enc);
+        }
+      });
+      const mockRequire = function(mod) { return mod === 'fs' ? mockFs : require(mod); };
+      const mockProcess = Object.assign({}, process, {
+        stdin: Object.assign({}, process.stdin, { read: () => caseStdin }),
+        stdout: { write: (chunk) => { caseLogs.push(String(chunk).replace(/\\n$/, '')); return true; } }
+      });
+      const runner = new Function('require', 'process', 'console', __caUserSrc);
+      ${options.measureDuration ? 'caseStart = performance.now();' : ''}
+      runner(mockRequire, mockProcess, console);
+      ${options.measureDuration ? 'caseDuration = performance.now() - caseStart;' : ''}
+      `
+      : `
+      const { args, kwargs } = parseInput(tc);
+
+      let fn = null;
+      const toCamel = (k) => k.replace(/_([a-zA-Z0-9])/g, (_, ch) => ch.toUpperCase());
+      const toSnake = (k) => k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/__+/g, '_').toLowerCase();
+      const hint = ${JSON.stringify(options.functionNameHint || '')};
+      const candidates = Array.from(new Set([
+        hint, hint ? toCamel(hint) : '', hint ? toSnake(hint) : '',
+        'twoSum', 'two_sum', 'isValid', 'is_valid',
+        'lengthOfLongestSubstring', 'maxArea', 'findMedianSortedArrays',
+        'solution', 'solve'
+      ].filter(Boolean)));
+
+      if (typeof Solution === 'function') {
+        try {
+          const inst = new Solution();
+          const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(inst)).filter(m => m !== 'constructor');
+          for (const cand of candidates) {
+            if (typeof inst[cand] === 'function') {
+              fn = inst[cand].bind(inst);
+              break;
+            }
+          }
+          if (!fn && methods.length > 0) {
+            fn = inst[methods[methods.length - 1]].bind(inst);
+          }
+        } catch (_) {}
+      }
+
+      if (!fn) {
+        for (const name of candidates) {
+          try {
+            const cand = eval('typeof ' + name + ' === "function" ? ' + name + ' : null');
+            if (cand) { fn = cand; break; }
+          } catch (_) {}
+        }
+      }
+
+      if (!fn) {
+        const fnRegex = /(?:function\\s+([a-zA-Z_$][\\w$]*)|(?:const|let|var)\\s+([a-zA-Z_$][\\w$]*)\\s*=\\s*(?:function|\\([^)]*\\)\\s*=>|[a-zA-Z_$][\\w$]*\\s*=>))/g;
+        let match;
+        const found = [];
+        while ((match = fnRegex.exec(${JSON.stringify(trimmed)})) !== null) {
+          const declaredName = match[1] || match[2];
+          if (declaredName && declaredName !== 'require' && declaredName !== 'parseInput') {
+            found.push(declaredName);
+          }
+        }
+        for (let i = found.length - 1; i >= 0; i--) {
+          try {
+            const cand = eval('typeof ' + found[i] + ' === "function" ? ' + found[i] + ' : null');
+            if (cand) { fn = cand; break; }
+          } catch (_) {}
+        }
+      }
+
+      if (!fn) throw new Error("Could not find a valid solution function or class method.");
+
+      ${options.measureDuration ? 'caseStart = performance.now();' : ''}
+      const parsedArgsArr = Array.isArray(args) ? args : [];
+      const paramNamesForArgs = extractParamNames(fn);
+      if (kwargs && Object.keys(kwargs).length > 0) {
+        const normKw = {};
+        for (const [k, v] of Object.entries(kwargs)) {
+          normKw[k] = v;
+          normKw[toCamel(k)] = v;
+          normKw[toSnake(k)] = v;
+        }
+        if (paramNamesForArgs.length > 0 && paramNamesForArgs.every(p => Object.prototype.hasOwnProperty.call(normKw, p))) {
+          const callArgs = paramNamesForArgs.map(p => normKw[p]);
+          firstArgRef = callArgs[0];
+          result = fn(...callArgs);
+        } else {
+          const vals = Object.values(kwargs);
+          firstArgRef = vals[0];
+          result = fn(...vals);
+        }
+      } else if (tc.isJsonArgArray && paramNamesForArgs.length === 1 && parsedArgsArr.length !== 1) {
+        firstArgRef = parsedArgsArr;
+        result = fn(parsedArgsArr);
+      } else if (parsedArgsArr.length > 0) {
+        firstArgRef = parsedArgsArr[0];
+        result = fn(...parsedArgsArr);
+      } else {
+        result = fn();
+      }
+      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
+      `;
+
     const jsHarness = `
-${trimmed}
+${jsUserSection}
 
 (function() {
   const fs = require('fs');
 
-  function parseInput(raw) {
+  function extractParamNames(fn) {
+    const src = fn.toString().replace(/\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*/g, '');
+    const open = src.indexOf('(');
+    if (open === -1) return [];
+    let depth = 0, end = -1;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === '(') depth++;
+      else if (src[i] === ')') { depth--; if (depth === 0) { end = i; break; } }
+    }
+    if (end === -1) return [];
+    const inner = src.slice(open + 1, end).trim();
+    if (!inner) return [];
+    const names = [];
+    let pDepth = 0, bDepth = 0, cDepth = 0, start = 0;
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i];
+      if (ch === '(') pDepth++;
+      else if (ch === ')') pDepth--;
+      else if (ch === '[') bDepth++;
+      else if (ch === ']') bDepth--;
+      else if (ch === '{') cDepth++;
+      else if (ch === '}') cDepth--;
+      else if (ch === ',' && pDepth === 0 && bDepth === 0 && cDepth === 0) {
+        const name = inner.slice(start, i).trim().replace(/^\\.\\.\\./, '').split(/[\\s:=]/)[0];
+        if (name) names.push(name);
+        start = i + 1;
+      }
+    }
+    const tail = inner.slice(start).trim().replace(/^\\.\\.\\./, '').split(/[\\s:=]/)[0];
+    if (tail) names.push(tail);
+    return names;
+  }
+
+  function parseInput(tc) {
+    if (tc && tc.parsedKwargs && typeof tc.parsedKwargs === 'object') {
+      return { args: [], kwargs: tc.parsedKwargs };
+    }
+    if (tc && Array.isArray(tc.parsedArgs)) {
+      return { args: tc.parsedArgs, kwargs: {} };
+    }
+    let raw = tc && tc.input ? String(tc.input).trim() : '';
     if (!raw) return { args: [], kwargs: {} };
-    raw = raw.trim();
 
     try {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return { args: parsed, kwargs: {} };
       return { args: [parsed], kwargs: {} };
     } catch (_) {}
 
@@ -801,81 +1077,19 @@ ${trimmed}
     let failed = false;
     let errMsg = '';
     let result = undefined;
+    let firstArgRef = undefined;
     ${options.measureDuration ? 'let caseStart = 0, caseDuration = 0;' : ''}
 
     try {
-      const { args, kwargs } = parseInput(cInput);
-
-      let fn = null;
-      if (typeof Solution === 'function') {
-        try {
-          const inst = new Solution();
-          const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(inst)).filter(m => m !== 'constructor');
-          const hint = ${JSON.stringify(options.functionNameHint || '')};
-          if (hint && typeof inst[hint] === 'function') {
-            fn = inst[hint].bind(inst);
-          } else if (methods.length > 0) {
-            fn = inst[methods[0]].bind(inst);
-          }
-        } catch (_) {}
-      }
-
-      if (!fn) {
-        const candidates = [
-          ${JSON.stringify(options.functionNameHint || '')},
-          'twoSum', 'two_sum', 'isValid', 'is_valid',
-          'lengthOfLongestSubstring', 'maxArea', 'findMedianSortedArrays',
-          'solution', 'solve'
-        ].filter(Boolean);
-
-        for (const name of candidates) {
-          try {
-            const cand = eval('typeof ' + name + ' === "function" ? ' + name + ' : null');
-            if (cand) { fn = cand; break; }
-          } catch (_) {}
-        }
-      }
-
-      if (!fn) {
-        const fnRegex = /(?:function\\s+([a-zA-Z_$][\\w$]*)|(?:const|let|var)\\s+([a-zA-Z_$][\\w$]*)\\s*=\\s*(?:function|\\([^)]*\\)\\s*=>|[a-zA-Z_$][\\w$]*\\s*=>))/g;
-        let match;
-        while ((match = fnRegex.exec(${JSON.stringify(trimmed)})) !== null) {
-          const declaredName = match[1] || match[2];
-          if (declaredName && declaredName !== 'require' && declaredName !== 'parseInput') {
-            try {
-              const cand = eval('typeof ' + declaredName + ' === "function" ? ' + declaredName + ' : null');
-              if (cand) { fn = cand; break; }
-            } catch (_) {}
-          }
-        }
-      }
-
-      if (!fn) throw new Error("Could not find a valid solution function or class method.");
-
-      ${options.measureDuration ? 'caseStart = performance.now();' : ''}
-      if (kwargs && Object.keys(kwargs).length > 0) {
-        const fnStr = fn.toString();
-        const paramMatch = fnStr.match(/\\(([^)]*)\\)/);
-        if (paramMatch && paramMatch[1].trim()) {
-          const paramNames = paramMatch[1].split(',').map(s => s.trim().split(/[\\s:=]/)[0]);
-          const callArgs = paramNames.map(p => kwargs[p]);
-          result = fn(...callArgs);
-        } else {
-          result = fn(...Object.values(kwargs));
-        }
-      } else if (args && args.length > 0) {
-        result = fn(...args);
-      } else {
-        result = fn();
-      }
-      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
+      ${jsExecBlock}
     } catch (err) {
       failed = true;
       errMsg = err && err.stack ? err.stack : String(err);
     }
 
     process.stdout.write("${SENTINEL_CASE_START} " + cNum + "\\n");
-    if (caseLogs.length > 0) {
+    const stdoutIsResult = ${usesStdinMain ? 'true' : 'false'} || (result === undefined && caseLogs.length > 0 && !(Array.isArray(firstArgRef) || (firstArgRef && typeof firstArgRef === 'object')));
+    if (caseLogs.length > 0 && !stdoutIsResult) {
       process.stdout.write(caseLogs.join('\\n') + '\\n');
     }
 
@@ -885,7 +1099,11 @@ ${trimmed}
       process.stdout.write("${SENTINEL_ERROR_END}\\n");
     } else {
       process.stdout.write("${SENTINEL_START}\\n");
-      if (result === undefined) {
+      if (stdoutIsResult) {
+        process.stdout.write(caseLogs.join('\\n'));
+      } else if (result === undefined && (Array.isArray(firstArgRef) || (firstArgRef && typeof firstArgRef === 'object'))) {
+        process.stdout.write(JSON.stringify(firstArgRef));
+      } else if (result === undefined) {
         process.stdout.write("null");
       } else {
         process.stdout.write(JSON.stringify(result));
@@ -907,28 +1125,170 @@ ${trimmed}
 
   // 2b. TypeScript (Deno 2.9.7 / TypeScript) Batch Driver Harness
   if (lang === 'typescript' || lang === 'ts') {
-    if (
+    const usesStdinMain =
       trimmed.includes('Deno.stdin') ||
       trimmed.includes('readFileSync(0') ||
-      trimmed.includes('process.stdin')
-    ) {
-      return {
-        code: userCode,
-        stdin: cases.map((c) => c.input).join('\n'),
-      };
-    }
+      trimmed.includes('process.stdin');
 
     const stdinPayload = JSON.stringify({
       earlyExit: Boolean(options.earlyExit),
-      cases: cases.map((c) => ({
-        caseNumber: c.caseNumber,
-        input: c.input,
-        expected: options.earlyExit ? c.expected : undefined,
-      })),
+      cases: cases.map((c) => {
+        const parsed = parseTestCaseInput(c.input);
+        return {
+          caseNumber: c.caseNumber,
+          input: c.input,
+          parsedArgs: parsed.args.map((a) => a.rawValue),
+          parsedKwargs: parsed.isNamed ? parsed.kwargs : undefined,
+          isJsonArgArray: parsed.isJsonArgArray || undefined,
+          stdinLines: parsed.stdinLines,
+          expected: options.earlyExit ? c.expected : undefined,
+        };
+      }),
     });
 
+    let tsImports = '';
+    let tsBody = trimmed;
+    if (usesStdinMain) {
+      tsBody = trimmed.replace(/^\s*import\s+[\s\S]*?;\s*$/gm, (m) => {
+        tsImports += m + '\n';
+        return '';
+      });
+    }
+
+    const tsUserSection = usesStdinMain ? tsImports : trimmed;
+    const tsExecBlock = usesStdinMain
+      ? `
+      const caseStdin = typeof tc.stdinLines === 'string' ? tc.stdinLines : cInput;
+      const stdinBytes = new TextEncoder().encode(caseStdin);
+      let stdinOffset = 0;
+      const scopedDeno = {
+        stdin: {
+          readSync(buf: Uint8Array): number | null {
+            if (stdinOffset >= stdinBytes.length) return null;
+            const n = Math.min(buf.length, stdinBytes.length - stdinOffset);
+            buf.set(stdinBytes.subarray(stdinOffset, stdinOffset + n), 0);
+            stdinOffset += n;
+            return n;
+          },
+        },
+        stdout: {
+          writeSync(buf: Uint8Array): number {
+            caseLogs.push(new TextDecoder().decode(buf).replace(/\\n$/, ''));
+            return buf.length;
+          },
+        },
+      };
+      const scopedProc = {
+        stdin: { read: () => caseStdin },
+        stdout: { write: (chunk: unknown) => { caseLogs.push(String(chunk).replace(/\\n$/, '')); return true; } },
+      };
+      ${options.measureDuration ? "caseStart = performance.now();" : ""}
+      ((Deno: any, process: any) => {
+        ${tsBody}
+      })(scopedDeno, scopedProc);
+      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
+      `
+      : `
+      const { args, kwargs } = __caParseInput(tc);
+      let fn: ((...fnArgs: unknown[]) => unknown) | null = null;
+      const hint = ${JSON.stringify(options.functionNameHint || '')};
+
+      const candidates = Array.from(new Set([
+        hint,
+        hint ? __caToCamel(hint) : '',
+        hint ? __caToSnake(hint) : '',
+        'twoSum', 'two_sum', 'isValid', 'is_valid',
+        'lengthOfLongestSubstring', 'maxArea', 'findMedianSortedArrays',
+        'solution', 'solve',
+      ].filter(Boolean)));
+
+      for (const name of candidates) {
+        try {
+          const cand = eval('typeof ' + name + ' === "function" ? ' + name + ' : null');
+          if (typeof cand === 'function') {
+            fn = cand as (...fnArgs: unknown[]) => unknown;
+            break;
+          }
+        } catch (_) {}
+      }
+
+      if (!fn) {
+        try {
+          const SolCtor = eval('typeof Solution === "function" ? Solution : null');
+          if (typeof SolCtor === 'function') {
+            const inst = new SolCtor();
+            const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(inst)).filter((m) => m !== 'constructor');
+            for (const cand of candidates) {
+              if (typeof inst[cand] === 'function') {
+                fn = inst[cand].bind(inst);
+                break;
+              }
+            }
+            if (!fn && methods.length > 0 && typeof inst[methods[methods.length - 1]] === 'function') {
+              fn = inst[methods[methods.length - 1]].bind(inst);
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!fn) {
+        const fnRegex = /(?:function\\s+([a-zA-Z_$][\\w$]*)|(?:const|let|var)\\s+([a-zA-Z_$][\\w$]*)\\s*=\\s*(?:async\\s+)?(?:function|\\([^)]*\\)(?:\\s*:\\s*[^=]+)?\\s*=>|[a-zA-Z_$][\\w$]*\\s*=>))/g;
+        let m: RegExpExecArray | null;
+        const found: string[] = [];
+        while ((m = fnRegex.exec(${JSON.stringify(trimmed)})) !== null) {
+          const declared = m[1] || m[2];
+          if (declared && !declared.startsWith('__ca')) {
+            found.push(declared);
+          }
+        }
+        for (let i = found.length - 1; i >= 0; i -= 1) {
+          try {
+            const cand = eval('typeof ' + found[i] + ' === "function" ? ' + found[i] + ' : null');
+            if (typeof cand === 'function') {
+              fn = cand as (...fnArgs: unknown[]) => unknown;
+              break;
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (!fn) {
+        throw new Error('Could not find a valid TypeScript solution function.');
+      }
+
+      ${options.measureDuration ? "caseStart = performance.now();" : ""}
+      const kwEntries = Object.entries(kwargs);
+      const paramNamesForArgs = __caExtractParamNames(fn);
+      if (kwEntries.length > 0) {
+        const normalizedKwargs: Record<string, unknown> = {};
+        for (const [k, v] of kwEntries) {
+          normalizedKwargs[k] = v;
+          normalizedKwargs[__caToCamel(k)] = v;
+          normalizedKwargs[__caToSnake(k)] = v;
+        }
+        if (paramNamesForArgs.length > 0 && paramNamesForArgs.every((p) => Object.prototype.hasOwnProperty.call(normalizedKwargs, p))) {
+          const callArgs = paramNamesForArgs.map((p) => normalizedKwargs[p]);
+          firstArgRef = callArgs[0];
+          result = fn(...callArgs);
+        } else {
+          const vals = Object.values(kwargs);
+          firstArgRef = vals[0];
+          result = fn(...vals);
+        }
+      } else if (tc.isJsonArgArray && paramNamesForArgs.length === 1 && args.length !== 1) {
+        firstArgRef = args;
+        result = fn(args);
+      } else if (args.length > 0) {
+        firstArgRef = args[0];
+        result = fn(...args);
+      } else {
+        result = fn();
+      }
+      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
+      `;
+
     const tsHarness = `
-${trimmed}
+${tsUserSection}
 
 (() => {
   const __caReadStdin = (): string => {
@@ -1005,13 +1365,54 @@ ${trimmed}
   const __caToCamel = (key: string): string =>
     key.replace(/_([a-zA-Z0-9])/g, (_m, ch: string) => ch.toUpperCase());
 
-  const __caParseInput = (rawInput: string): { args: unknown[]; kwargs: Record<string, unknown> } => {
-    const raw = rawInput.trim();
+  const __caToSnake = (key: string): string =>
+    key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/__+/g, '_').toLowerCase();
+
+  const __caExtractParamNames = (fn: (...args: unknown[]) => unknown): string[] => {
+    const src = fn.toString().replace(/\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*/g, '');
+    const open = src.indexOf('(');
+    if (open === -1) return [];
+    let depth = 0, end = -1;
+    for (let i = open; i < src.length; i += 1) {
+      if (src[i] === '(') depth += 1;
+      else if (src[i] === ')') { depth -= 1; if (depth === 0) { end = i; break; } }
+    }
+    if (end === -1) return [];
+    const inner = src.slice(open + 1, end).trim();
+    if (!inner) return [];
+    const names: string[] = [];
+    let pDepth = 0, bDepth = 0, cDepth = 0, start = 0;
+    for (let i = 0; i < inner.length; i += 1) {
+      const ch = inner[i];
+      if (ch === '(') pDepth += 1;
+      else if (ch === ')') pDepth -= 1;
+      else if (ch === '[') bDepth += 1;
+      else if (ch === ']') bDepth -= 1;
+      else if (ch === '{') cDepth += 1;
+      else if (ch === '}') cDepth -= 1;
+      else if (ch === ',' && pDepth === 0 && bDepth === 0 && cDepth === 0) {
+        const name = inner.slice(start, i).trim().replace(/^\\.\\.\\./, '').split(/[\\s:=?]/)[0];
+        if (name) names.push(name);
+        start = i + 1;
+      }
+    }
+    const tail = inner.slice(start).trim().replace(/^\\.\\.\\./, '').split(/[\\s:=?]/)[0];
+    if (tail) names.push(tail);
+    return names;
+  };
+
+  const __caParseInput = (tc: { input?: string; parsedArgs?: unknown[]; parsedKwargs?: Record<string, unknown> }): { args: unknown[]; kwargs: Record<string, unknown> } => {
+    if (tc?.parsedKwargs && typeof tc.parsedKwargs === 'object') {
+      return { args: [], kwargs: tc.parsedKwargs };
+    }
+    if (Array.isArray(tc?.parsedArgs)) {
+      return { args: tc.parsedArgs, kwargs: {} };
+    }
+    const raw = (tc?.input ?? '').trim();
     if (!raw) return { args: [], kwargs: {} };
 
     try {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return { args: parsed, kwargs: {} };
       return { args: [parsed], kwargs: {} };
     } catch (_) {}
 
@@ -1041,7 +1442,7 @@ ${trimmed}
     rawAll = __caReadStdin().trim();
   } catch (_) {}
 
-  let batchPayload: { earlyExit?: boolean; cases?: Array<{ caseNumber?: number; input?: string }> };
+  let batchPayload: { earlyExit?: boolean; cases?: Array<{ caseNumber?: number; input?: string; parsedArgs?: unknown[]; parsedKwargs?: Record<string, unknown>; isJsonArgArray?: boolean; stdinLines?: string }> };
   try {
     batchPayload = JSON.parse(rawAll);
   } catch (_) {
@@ -1073,90 +1474,11 @@ ${trimmed}
     let failed = false;
     let errMsg = '';
     let result: unknown = undefined;
+    let firstArgRef: unknown = undefined;
     ${options.measureDuration ? "let caseStart = 0, caseDuration = 0;" : ""}
 
     try {
-      const { args, kwargs } = __caParseInput(cInput);
-      let fn: ((...fnArgs: unknown[]) => unknown) | null = null;
-      const hint = ${JSON.stringify(options.functionNameHint || '')};
-
-      const candidates = [
-        hint,
-        'twoSum', 'two_sum', 'isValid', 'is_valid',
-        'lengthOfLongestSubstring', 'maxArea', 'findMedianSortedArrays',
-        'solution', 'solve',
-      ].filter(Boolean);
-
-      for (const name of candidates) {
-        try {
-          const cand = eval('typeof ' + name + ' === "function" ? ' + name + ' : null');
-          if (typeof cand === 'function') {
-            fn = cand as (...fnArgs: unknown[]) => unknown;
-            break;
-          }
-        } catch (_) {}
-      }
-
-      if (!fn) {
-        try {
-          const SolCtor = eval('typeof Solution === "function" ? Solution : null');
-          if (typeof SolCtor === 'function') {
-            const inst = new SolCtor();
-            const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(inst)).filter((m) => m !== 'constructor');
-            if (hint && typeof inst[hint] === 'function') {
-              fn = inst[hint].bind(inst);
-            } else if (methods.length > 0 && typeof inst[methods[0]] === 'function') {
-              fn = inst[methods[0]].bind(inst);
-            }
-          }
-        } catch (_) {}
-      }
-
-      if (!fn) {
-        const fnRegex = /(?:function\\s+([a-zA-Z_$][\\w$]*)|(?:const|let|var)\\s+([a-zA-Z_$][\\w$]*)\\s*=\\s*(?:async\\s+)?(?:function|\\([^)]*\\)(?:\\s*:\\s*[^=]+)?\\s*=>|[a-zA-Z_$][\\w$]*\\s*=>))/g;
-        let m: RegExpExecArray | null;
-        while ((m = fnRegex.exec(${JSON.stringify(trimmed)})) !== null) {
-          const declared = m[1] || m[2];
-          if (declared && !declared.startsWith('__ca')) {
-            try {
-              const cand = eval('typeof ' + declared + ' === "function" ? ' + declared + ' : null');
-              if (typeof cand === 'function') {
-                fn = cand as (...fnArgs: unknown[]) => unknown;
-                break;
-              }
-            } catch (_) {}
-          }
-        }
-      }
-
-      if (!fn) {
-        throw new Error('Could not find a valid TypeScript solution function.');
-      }
-
-      ${options.measureDuration ? "caseStart = performance.now();" : ""}
-      const kwEntries = Object.entries(kwargs);
-      if (kwEntries.length > 0) {
-        const normalizedKwargs: Record<string, unknown> = {};
-        for (const [k, v] of kwEntries) {
-          normalizedKwargs[k] = v;
-          normalizedKwargs[__caToCamel(k)] = v;
-        }
-        const fnStr = fn.toString();
-        const paramMatch = fnStr.match(/\\(([^)]*)\\)/);
-        const paramNames = paramMatch && paramMatch[1].trim()
-          ? paramMatch[1].split(',').map((s) => s.trim().split(/[\\s:=?]/)[0]).filter(Boolean)
-          : [];
-        if (paramNames.length > 0 && paramNames.every((p) => Object.prototype.hasOwnProperty.call(normalizedKwargs, p))) {
-          result = fn(...paramNames.map((p) => normalizedKwargs[p]));
-        } else {
-          result = fn(...Object.values(kwargs));
-        }
-      } else if (args.length > 0) {
-        result = fn(...args);
-      } else {
-        result = fn();
-      }
-      ${options.measureDuration ? "caseDuration = performance.now() - caseStart;" : ""}
+      ${tsExecBlock}
     } catch (err) {
       failed = true;
       errMsg = err instanceof Error ? (err.stack || err.message) : String(err);
@@ -1167,14 +1489,21 @@ ${trimmed}
     }
 
     __caWriteStdout("${SENTINEL_CASE_START} " + cNum + "\\n");
-    if (caseLogs.length > 0) {
+    const stdoutIsResult = ${usesStdinMain ? 'true' : 'false'} || (result === undefined && caseLogs.length > 0 && !(Array.isArray(firstArgRef) || (firstArgRef !== null && typeof firstArgRef === 'object')));
+    if (caseLogs.length > 0 && !stdoutIsResult) {
       __caWriteStdout(caseLogs.join('\\n') + '\\n');
     }
 
     if (failed) {
       __caWriteStdout("${SENTINEL_ERROR_START}\\n" + errMsg + "\\n${SENTINEL_ERROR_END}\\n");
     } else {
-      const serialized = result === undefined ? 'null' : JSON.stringify(result);
+      const serialized = stdoutIsResult
+        ? caseLogs.join('\\n')
+        : result === undefined && (Array.isArray(firstArgRef) || (firstArgRef !== null && typeof firstArgRef === 'object'))
+        ? JSON.stringify(firstArgRef)
+        : result === undefined
+        ? 'null'
+        : JSON.stringify(result);
       __caWriteStdout("${SENTINEL_START}\\n" + serialized + "\\n${SENTINEL_END}\\n");
     }
 
@@ -1192,22 +1521,75 @@ ${trimmed}
 
   // 3. Java Batch Driver Harness
   if (lang === 'java') {
-    if (trimmed.includes('public static void main(')) {
-      return { code: userCode, stdin: cases.map((c) => c.input).join('\n') };
+    const hasMain = /\bpublic\s+static\s+void\s+main\s*\(/.test(trimmed);
+    const stdinCases = hasMain ? projectStdinCases(cases) : normalizeCasesForCompiledStdin(cases);
+    const stdinPayload = formatDelimitedCasesStdin(stdinCases);
+
+    let javaUserCode = trimmed;
+    if (hasMain) {
+      javaUserCode = javaUserCode.replace(/\bpublic\s+class\s+Main\b/g, 'class CaUserMain').replace(/\bclass\s+Main\b/g, 'class CaUserMain');
+    } else if (!/\bclass\s+Solution\b/.test(javaUserCode)) {
+      const javaImports: string[] = [];
+      const body = javaUserCode.replace(/^\s*import\s+[^;]+;\s*$/gm, (m) => {
+        javaImports.push(m.trim());
+        return '';
+      });
+      javaUserCode = `${javaImports.join('\n')}\nclass Solution {\n${body}\n}`;
     }
 
-    const stdinPayload = formatDelimitedCasesStdin(cases);
+    const javaCaseRunner = hasMain
+      ? `
+    private static boolean executeCase(Method target, int caseNum, String raw) {
+        ByteArrayOutputStream userLogStream = new ByteArrayOutputStream();
+        PrintStream originalOut = System.out;
+        InputStream originalIn = System.in;
+        System.setOut(new PrintStream(userLogStream));
+        System.setIn(new ByteArrayInputStream(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
-    const javaHarness = `
-import java.io.*;
-import java.util.*;
-import java.lang.reflect.*;
+        boolean failed = false;
+        String errMsg = "";
 
-${trimmed}
+        try {
+            target.setAccessible(true);
+            target.invoke(null, (Object) new String[0]);
+        } catch (InvocationTargetException ite) {
+            failed = true;
+            Throwable cause = ite.getCause() != null ? ite.getCause() : ite;
+            errMsg = cause.toString();
+        } catch (Exception ex) {
+            failed = true;
+            errMsg = ex.toString();
+        } finally {
+            System.setOut(originalOut);
+            System.setIn(originalIn);
+        }
 
-public class Main {
-    ${javaValueCodec}
+        System.out.println("${SENTINEL_CASE_START} " + caseNum);
+        String userLogs = userLogStream.toString().trim();
+        if (failed) {
+            System.out.println("${SENTINEL_ERROR_START}");
+            System.out.println(errMsg);
+            System.out.println("${SENTINEL_ERROR_END}");
+        } else {
+            System.out.println("${SENTINEL_START}");
+            System.out.println(userLogs);
+            System.out.println("${SENTINEL_END}");
+        }
+        System.out.println("${SENTINEL_CASE_END} " + caseNum);
+        return !failed;
+    }
 
+    private static Method resolveTarget() {
+        Class<?>[] candidates = new Class<?>[]{ CaUserMain.class, Solution.class };
+        for (Class<?> cls : candidates) {
+            try {
+                return cls.getDeclaredMethod("main", String[].class);
+            } catch (Throwable ignored) {}
+        }
+        throw new RuntimeException("No main(String[] args) method found.");
+    }
+      `
+      : `
     private static boolean executeCase(Method target, int caseNum, String raw) {
         ByteArrayOutputStream userLogStream = new ByteArrayOutputStream();
         PrintStream originalOut = System.out;
@@ -1216,6 +1598,7 @@ public class Main {
         boolean failed = false;
         String errMsg = "";
         Object res = null;
+        Object firstArgRef = null;
 
         try {
             Solution sol = new Solution();
@@ -1235,9 +1618,14 @@ public class Main {
                 String t = i < rawTokens.size() ? rawTokens.get(i) : "";
                 callArgs[i] = parseToken(t, paramTypes[i]);
             }
+            if (callArgs.length > 0) firstArgRef = callArgs[0];
 
             target.setAccessible(true);
-            res = target.invoke(sol, callArgs);
+            Object receiver = Modifier.isStatic(target.getModifiers()) ? null : sol;
+            res = target.invoke(receiver, callArgs);
+            if (target.getReturnType() == void.class) {
+                if (firstArgRef != null) res = firstArgRef;
+            }
         } catch (InvocationTargetException ite) {
             failed = true;
             Throwable cause = ite.getCause() != null ? ite.getCause() : ite;
@@ -1251,7 +1639,8 @@ public class Main {
 
         System.out.println("${SENTINEL_CASE_START} " + caseNum);
         String userLogs = userLogStream.toString();
-        if (!userLogs.isEmpty()) {
+        boolean stdoutIsResult = !failed && target.getReturnType() == void.class && firstArgRef == null && !userLogs.trim().isEmpty();
+        if (!userLogs.isEmpty() && !stdoutIsResult) {
             System.out.print(userLogs);
             if (!userLogs.endsWith("\\n")) System.out.println();
         }
@@ -1262,7 +1651,7 @@ public class Main {
             System.out.println("${SENTINEL_ERROR_END}");
         } else {
             System.out.println("${SENTINEL_START}");
-            System.out.println(serializeResult(res));
+            System.out.println(stdoutIsResult ? userLogs.trim() : serializeResult(res));
             System.out.println("${SENTINEL_END}");
         }
         System.out.println("${SENTINEL_CASE_END} " + caseNum);
@@ -1270,20 +1659,48 @@ public class Main {
         return !failed;
     }
 
-    public static void main(String[] args) {
-        try {
-            Solution sol = new Solution();
-            Method[] methods = Solution.class.getDeclaredMethods();
-            Method target = null;
-            String hint = ${JSON.stringify(options.functionNameHint || '')};
+    private static Method resolveTarget() {
+        Method[] methods = Solution.class.getDeclaredMethods();
+        Method target = null;
+        String hint = ${JSON.stringify(options.functionNameHint || '')};
+        String hintCamel = ${JSON.stringify(options.functionNameHint ? toCamelCaseKey(options.functionNameHint) : '')};
+        String hintSnake = ${JSON.stringify(options.functionNameHint ? toSnakeCaseKey(options.functionNameHint) : '')};
+        for (Method m : methods) {
+            String n = m.getName();
+            if (!hint.isEmpty() && (n.equals(hint) || n.equals(hintCamel) || n.equals(hintSnake) || n.equalsIgnoreCase(hint))) {
+                target = m;
+                break;
+            }
+        }
+        if (target == null) {
             for (Method m : methods) {
-                if ((hint.isEmpty() || m.getName().equals(hint)) && Modifier.isPublic(m.getModifiers()) && !Modifier.isStatic(m.getModifiers())) {
+                if (Modifier.isPublic(m.getModifiers()) && !m.getName().equals("main")) {
                     target = m;
-                    break;
                 }
             }
-            if (hint.isEmpty() && target == null && methods.length > 0) target = methods[0];
-            if (target == null) throw new RuntimeException("No callable method found on class Solution.");
+        }
+        if (target == null && methods.length > 0) target = methods[methods.length - 1];
+        if (target == null) throw new RuntimeException("No callable method found on class Solution.");
+        return target;
+    }
+      `;
+
+    const javaHarness = `
+import java.io.*;
+import java.util.*;
+import java.lang.reflect.*;
+
+${javaUserCode}
+
+${hasMain ? 'class CaUserMainPlaceholder {}' : ''}
+
+public class Main {
+    ${javaValueCodec}
+    ${javaCaseRunner}
+
+    public static void main(String[] args) {
+        try {
+            Method target = resolveTarget();
 
             BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
             String line;
@@ -1303,7 +1720,7 @@ public class Main {
                     try { currentCaseNum = Integer.parseInt(numStr); } catch (Exception e) { currentCaseNum = 1; }
                     hasCase = true;
                 } else {
-                    currentCaseInput.append(line).append(" ");
+                    currentCaseInput.append(line).append("\\n");
                 }
             }
 
@@ -1324,15 +1741,105 @@ public class Main {
 
   // 4. C++ Batch Driver Harness
   if (lang === 'cpp' || lang === 'c++') {
-    if (trimmed.includes('int main(') || trimmed.includes('main()')) {
-      return { code: userCode, stdin: cases.map((c) => c.input).join('\n') };
+    const hasMain = /\b(?:int|void)\s+main\s*\(/.test(trimmed);
+    const stdinCases = hasMain ? projectStdinCases(cases) : normalizeCasesForCompiledStdin(cases);
+    const stdinPayload = formatDelimitedCasesStdin(stdinCases);
+
+    if (hasMain) {
+      const cppMainHarness = `
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <cstdio>
+#ifdef __unix__
+#include <unistd.h>
+#endif
+
+#define main __ca_user_main
+${trimmed}
+#undef main
+
+int main() {
+    std::string line;
+    int currentCaseNum = 1;
+    std::string currentCaseInput;
+    bool hasCase = false;
+    bool earlyExit = ${Boolean(options.earlyExit)};
+
+    auto runMainCase = [](int caseNum, const std::string& raw) -> bool {
+        std::cout << "${SENTINEL_CASE_START} " << caseNum << "\\n";
+        std::cout.flush();
+        std::string outStr;
+        bool passed = true;
+        std::istringstream iss(raw);
+        std::ostringstream oss;
+        auto* oldCin = std::cin.rdbuf(iss.rdbuf());
+        auto* oldCout = std::cout.rdbuf(oss.rdbuf());
+#ifdef __unix__
+        int savedIn = dup(STDIN_FILENO);
+        FILE* tmpIn = tmpfile();
+        if (tmpIn) {
+            if (!raw.empty()) fwrite(raw.data(), 1, raw.size(), tmpIn);
+            rewind(tmpIn);
+            dup2(fileno(tmpIn), STDIN_FILENO);
+        }
+#endif
+        try {
+            __ca_user_main();
+        } catch (const std::exception& e) {
+            passed = false;
+            outStr = e.what();
+        }
+#ifdef __unix__
+        if (tmpIn) {
+            dup2(savedIn, STDIN_FILENO);
+            close(savedIn);
+            fclose(tmpIn);
+        }
+#endif
+        std::cin.rdbuf(oldCin);
+        std::cout.rdbuf(oldCout);
+        if (passed) {
+            outStr = oss.str();
+            while (!outStr.empty() && (outStr.back() == '\\n' || outStr.back() == '\\r')) outStr.pop_back();
+            std::cout << "${SENTINEL_START}\\n" << outStr << "\\n${SENTINEL_END}\\n";
+        } else {
+            std::cout << "${SENTINEL_ERROR_START}\\n" << outStr << "\\n${SENTINEL_ERROR_END}\\n";
+        }
+        std::cout << "${SENTINEL_CASE_END} " << caseNum << "\\n";
+        return passed;
+    };
+
+    while (std::getline(std::cin, line)) {
+        if (line.rfind("${SENTINEL_CASE_DELIMITER}", 0) == 0) {
+            if (hasCase) {
+                bool ok = runMainCase(currentCaseNum, currentCaseInput);
+                if (!ok && earlyExit) return 0;
+                currentCaseInput.clear();
+            }
+            try { currentCaseNum = std::stoi(line.substr(${SENTINEL_CASE_DELIMITER.length})); } catch (...) { currentCaseNum = 1; }
+            hasCase = true;
+        } else {
+            currentCaseInput += line + "\\n";
+        }
+    }
+    if (hasCase) runMainCase(currentCaseNum, currentCaseInput);
+    else if (!currentCaseInput.empty()) runMainCase(1, currentCaseInput);
+    return 0;
+}
+`;
+      return { code: cppMainHarness, stdin: stdinPayload };
     }
 
-    const stdinPayload = formatDelimitedCasesStdin(cases);
-
-    const method = options.functionNameHint || trimmed.match(/^\s*[\w:<>&* ]+\s+(\w+)\([^\n]*\)\s*\{/m)?.[1];
+    const hasClassSolution = /\bclass\s+Solution\b/.test(trimmed);
+    const fnMatches = [...trimmed.matchAll(/^\s*[\w:<>&*\s]+?\s+([A-Za-z_]\w*)\s*\([^\n;]*\)\s*\{/gm)]
+      .map((m) => m[1])
+      .filter((name) => name !== 'main' && name !== 'if' && name !== 'for' && name !== 'while' && name !== 'switch');
+    const method = resolveHintName(fnMatches, options.functionNameHint) || options.functionNameHint;
     const cppDispatchBody = method && /^[a-zA-Z_]\w*$/.test(method)
-      ? 'CodeArenaHelper::invoke(sol, &Solution::' + method + ', tokens);'
+      ? (hasClassSolution
+        ? 'Solution sol;\n            CodeArenaHelper::invoke(sol, &Solution::' + method + ', tokens);'
+        : 'CodeArenaHelper::invokeFree(&' + method + ', tokens);')
       : 'throw std::invalid_argument("No Solution entry point found");';
 
     const cppHarness = `
@@ -1382,7 +1889,6 @@ int main() {
         std::cout << "${SENTINEL_CASE_START} " << caseNum << "\\n";
         bool passed = true;
         try {
-            Solution sol;
             std::cout << "${SENTINEL_START}\\n";
             ${cppDispatchBody}
             std::cout << "${SENTINEL_END}\\n";
@@ -1426,11 +1932,104 @@ int main() {
 
   // 4b. C (GCC 15) Batch Driver Harness
   if (lang === 'c' || lang === 'gcc') {
-    if (/\b(?:int|void)\s+main\s*\(/.test(trimmed)) {
-      return { code: userCode, stdin: cases.map((c) => c.input).join('\n') };
+    const hasMain = /\b(?:int|void)\s+main\s*\(/.test(trimmed);
+    const stdinCases = hasMain ? projectStdinCases(cases) : normalizeCasesForCompiledStdin(cases);
+    const stdinPayload = formatDelimitedCasesStdin(stdinCases);
+
+    if (hasMain) {
+      const cMainHarness = `
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#ifdef __unix__
+#include <unistd.h>
+#endif
+
+#define main __ca_user_main
+${trimmed}
+#undef main
+
+static char* ca_read_all_stdin_main(void) {
+    size_t cap = 4096, len = 0;
+    char* buf = (char*)malloc(cap);
+    if (!buf) return NULL;
+    size_t n;
+    while ((n = fread(buf + len, 1, cap - len - 1, stdin)) > 0) {
+        len += n;
+        if (cap - len - 1 < 1024) { cap *= 2; buf = (char*)realloc(buf, cap); }
+    }
+    buf[len] = '\\0';
+    return buf;
+}
+
+static void ca_run_main_case(int caseNum, const char* raw) {
+    printf("${SENTINEL_CASE_START} %d\\n", caseNum);
+    fflush(stdout);
+    printf("${SENTINEL_START}\\n");
+    fflush(stdout);
+#ifdef __unix__
+    int savedIn = dup(STDIN_FILENO);
+    FILE* tmpIn = tmpfile();
+    if (tmpIn) {
+        fwrite(raw, 1, strlen(raw), tmpIn);
+        rewind(tmpIn);
+        dup2(fileno(tmpIn), STDIN_FILENO);
+    }
+#endif
+    __ca_user_main();
+    fflush(stdout);
+#ifdef __unix__
+    if (tmpIn) {
+        dup2(savedIn, STDIN_FILENO);
+        close(savedIn);
+        fclose(tmpIn);
+    }
+#endif
+    printf("\\n${SENTINEL_END}\\n${SENTINEL_CASE_END} %d\\n", caseNum);
+    fflush(stdout);
+}
+
+int main(void) {
+    char* all = ca_read_all_stdin_main();
+    if (!all) return 1;
+    const char* delim = "${SENTINEL_CASE_DELIMITER}";
+    size_t delimLen = strlen(delim);
+    int currentCaseNum = 1;
+    bool hasCase = false;
+    size_t cap = 1024, len = 0;
+    char* caseBuf = (char*)malloc(cap);
+    caseBuf[0] = '\\0';
+    char* cursor = all;
+    while (*cursor) {
+        char* nl = strchr(cursor, '\\n');
+        size_t lineLen = nl ? (size_t)(nl - cursor) : strlen(cursor);
+        if (lineLen >= delimLen && strncmp(cursor, delim, delimLen) == 0) {
+            if (hasCase) ca_run_main_case(currentCaseNum, caseBuf);
+            currentCaseNum = atoi(cursor + delimLen);
+            if (currentCaseNum <= 0) currentCaseNum = 1;
+            hasCase = true;
+            len = 0;
+            caseBuf[0] = '\\0';
+        } else {
+            if (len + lineLen + 2 >= cap) { while (len + lineLen + 2 >= cap) cap *= 2; caseBuf = (char*)realloc(caseBuf, cap); }
+            if (lineLen > 0) { memcpy(caseBuf + len, cursor, lineLen); len += lineLen; }
+            caseBuf[len++] = '\\n';
+            caseBuf[len] = '\\0';
+        }
+        if (!nl) break;
+        cursor = nl + 1;
+    }
+    if (hasCase) ca_run_main_case(currentCaseNum, caseBuf);
+    else if (len > 0) ca_run_main_case(1, caseBuf);
+    free(caseBuf);
+    free(all);
+    return 0;
+}
+`;
+      return { code: cMainHarness, stdin: stdinPayload };
     }
 
-    const stdinPayload = formatDelimitedCasesStdin(cases);
     const sig = parseCEntrySignature(trimmed, options.functionNameHint);
     const invocationBody = buildCInvocationBlock(sig);
 
@@ -1562,12 +2161,89 @@ int main(void) {
 
   // 4c. Go (Go 1.26) Batch Driver Harness
   if (lang === 'go' || lang === 'golang') {
-    if (/\bfunc\s+main\s*\(/.test(trimmed)) {
-      return { code: userCode, stdin: cases.map((c) => c.input).join('\n') };
-    }
-
-    const stdinPayload = formatDelimitedCasesStdin(cases);
+    const hasMain = /\bfunc\s+main\s*\(/.test(trimmed);
+    const stdinCases = hasMain ? projectStdinCases(cases) : normalizeCasesForCompiledStdin(cases);
+    const stdinPayload = formatDelimitedCasesStdin(stdinCases);
     const prepared = prepareGoUserSource(trimmed, options.functionNameHint);
+
+    if (hasMain) {
+      const goUserBody = prepared.userBody.replace(/\bfunc\s+main\s*\(/g, 'func __caUserMain(');
+      const goMainHarness = `
+package main
+
+${prepared.userImports}
+
+import (
+	__caBufio "bufio"
+	__caFmt "fmt"
+	__caIo "io"
+	__caOs "os"
+	__caStrconv "strconv"
+	__caStrings "strings"
+)
+
+${goUserBody}
+
+func caRunMainCase(caseNum int, raw string) bool {
+	__caFmt.Printf("${SENTINEL_CASE_START} %d\\n", caseNum)
+	oldIn := __caOs.Stdin
+	oldOut := __caOs.Stdout
+	inR, inW, _ := __caOs.Pipe()
+	outR, outW, _ := __caOs.Pipe()
+	_, _ = inW.WriteString(raw)
+	_ = inW.Close()
+	__caOs.Stdin = inR
+	__caOs.Stdout = outW
+	__caUserMain()
+	_ = outW.Close()
+	__caOs.Stdin = oldIn
+	__caOs.Stdout = oldOut
+	_ = inR.Close()
+	outBytes, _ := __caIo.ReadAll(outR)
+	_ = outR.Close()
+	__caFmt.Printf("${SENTINEL_START}\\n%s\\n${SENTINEL_END}\\n", __caStrings.TrimSpace(string(outBytes)))
+	__caFmt.Printf("${SENTINEL_CASE_END} %d\\n", caseNum)
+	return true
+}
+
+func main() {
+	reader := __caBufio.NewReaderSize(__caOs.Stdin, 65536)
+	currentCaseNum := 1
+	var currentInput __caStrings.Builder
+	hasCase := false
+	for {
+		line, err := reader.ReadString('\\n')
+		if len(line) > 0 {
+			clean := __caStrings.TrimRight(line, "\\r\\n")
+			if __caStrings.HasPrefix(clean, "${SENTINEL_CASE_DELIMITER}") {
+				if hasCase {
+					caRunMainCase(currentCaseNum, currentInput.String())
+					currentInput.Reset()
+				}
+				if parsedNum, convErr := __caStrconv.Atoi(__caStrings.TrimSpace(clean[${SENTINEL_CASE_DELIMITER.length}:])); convErr == nil {
+					currentCaseNum = parsedNum
+				} else {
+					currentCaseNum = 1
+				}
+				hasCase = true
+			} else {
+				currentInput.WriteString(clean)
+				currentInput.WriteByte('\\n')
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+	if hasCase {
+		caRunMainCase(currentCaseNum, currentInput.String())
+	} else if currentInput.Len() > 0 {
+		caRunMainCase(1, currentInput.String())
+	}
+}
+`;
+      return { code: goMainHarness, stdin: stdinPayload };
+    }
 
     const goInvokeBody = prepared.entryFn
       ? `
@@ -1606,6 +2282,8 @@ int main(void) {
 	serialized := "null"
 	if len(outs) > 0 {
 		serialized = caSerializeValue(outs[0])
+	} else if len(callArgs) > 0 {
+		serialized = caSerializeValue(callArgs[0])
 	}
 	__caFmt.Printf("\\n${SENTINEL_START}\\n%s\\n${SENTINEL_END}\\n", serialized)
 	__caFmt.Printf("${SENTINEL_CASE_END} %d\\n", caseNum)
@@ -1692,17 +2370,18 @@ func main() {
   // 4d. Rust (Rust 1.93) Batch Driver Harness
   if (lang === 'rust' || lang === 'rs') {
     if (/\bfn\s+main\s*\(/.test(trimmed)) {
-      return { code: userCode, stdin: cases.map((c) => c.input).join('\n') };
+      return { code: userCode, stdin: projectStdinCases(cases).map((c) => c.input).join('\n') };
     }
 
-    const stdinPayload = formatDelimitedCasesStdin(cases);
+    const stdinPayload = formatDelimitedCasesStdin(normalizeCasesForCompiledStdin(cases));
     const sig = parseRustEntrySignature(trimmed, options.functionNameHint);
     const invocationBody = buildRustInvocationBlock(sig);
+    const needsSolutionStruct = sig?.inImplSolution && !/\bstruct\s+Solution\b/.test(trimmed);
 
     const rustHarness = `
 #![allow(non_snake_case, unused_imports, dead_code, unused_variables, unused_mut)]
 
-${trimmed}
+${needsSolutionStruct ? 'struct Solution;\n' : ''}${trimmed}
 
 ${rustValueCodec}
 

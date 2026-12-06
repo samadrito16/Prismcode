@@ -368,7 +368,7 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const modeParam = req.params.mode as AiMode;
-      if (!VALID_MODES.has(modeParam) || modeParam === 'live_coach' || modeParam === 'autocomplete') {
+      if (!VALID_MODES.has(modeParam) || modeParam === 'live_coach' || modeParam === 'autocomplete' || modeParam === 'interview_turn' || modeParam === 'system_design_review') {
         res.status(404).json({
           error: { code: 'UNKNOWN_AI_MODE', message: `Unsupported AI mode '${req.params.mode}'.` },
         });

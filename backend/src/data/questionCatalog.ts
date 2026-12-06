@@ -48,17 +48,35 @@ export function publicQuestion(problem: CatalogProblem) {
 export function getEntryPoint(problem: CatalogProblem, language: string): string | undefined {
   const norm = language.toLowerCase().trim();
   const jsCode = problem.starterCode?.javascript;
-  const jsEntry = jsCode ? [...jsCode.matchAll(/^function\s+(\w+)\(/gm)].at(-1)?.[1] : undefined;
-
-  if (norm === 'javascript' || norm === 'typescript' || norm === 'c' || norm === 'go' || norm === 'rust') {
-    if (jsEntry) return jsEntry;
-  }
+  const jsEntry = jsCode ? [...jsCode.matchAll(/(?:^|\s)function\s+(\w+)\s*\(/gm)].at(-1)?.[1] : undefined;
 
   const code = problem.starterCode?.[norm as keyof NonNullable<Problem['starterCode']>];
   if (!code) return jsEntry;
-  if (norm === 'python') return [...code.matchAll(/^def\s+(\w+)\(/gm)].at(-1)?.[1];
-  if (norm === 'javascript' || norm === 'typescript') return [...code.matchAll(/^function\s+(\w+)\(/gm)].at(-1)?.[1];
-  if (norm === 'go') return code.match(/^\s*func\s+(\w+)\s*\(/m)?.[1];
-  if (norm === 'rust') return code.match(/^\s*(?:pub\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(/m)?.[1];
-  return code.match(/^\s*(?:public\s+)?[\w<>[\]:* ]+?\s+(\w+)\s*\([^\n]*\)\s*\{/m)?.[1];
+
+  if (norm === 'python') {
+    const defs = [...code.matchAll(/^\s*def\s+(\w+)\s*\(/gm)].map((m) => m[1]).filter((n) => n !== 'main' && !n.startsWith('__'));
+    return defs.at(-1) ?? jsEntry;
+  }
+  if (norm === 'javascript' || norm === 'typescript') {
+    const fns = [...code.matchAll(/(?:^|\s)function\s+(\w+)\s*\(/gm)].map((m) => m[1]).filter((n) => n !== 'main');
+    return fns.at(-1) ?? jsEntry;
+  }
+  if (norm === 'go') {
+    const fns = [...code.matchAll(/^\s*func\s+(\w+)\s*\(/gm)].map((m) => m[1]).filter((n) => n !== 'main');
+    return fns.at(-1) ?? jsEntry;
+  }
+  if (norm === 'rust') {
+    const fns = [...code.matchAll(/^\s*(?:pub\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(/gm)].map((m) => m[1]).filter((n) => n !== 'main');
+    return fns.at(-1) ?? jsEntry;
+  }
+  if (norm === 'c') {
+    const fns = [...code.matchAll(/^\s*[A-Za-z_][\w\s*]*?\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{/gm)]
+      .map((m) => m[1])
+      .filter((n) => n !== 'main');
+    return fns.at(-1) ?? jsEntry;
+  }
+  const cppOrJava = [...code.matchAll(/^\s*(?:public\s+|static\s+|private\s+|protected\s+)*[\w<>[\]:*&\s]+?\s+([A-Za-z_]\w*)\s*\([^\n]*\)\s*\{/gm)]
+    .map((m) => m[1])
+    .filter((n) => n !== 'main' && n !== 'Solution');
+  return cppOrJava.at(-1) ?? jsEntry;
 }

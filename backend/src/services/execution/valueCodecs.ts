@@ -84,19 +84,52 @@ export const cppValueCodec = String.raw`
     };
 
     template<class R, class... Args, size_t... I>
-    static void dispatch(Solution& solution, R (Solution::*method)(Args...),
-                         const std::vector<std::string>& tokens, std::index_sequence<I...>) {
+    static void dispatchMethod(Solution& solution, R (Solution::*method)(Args...),
+                               const std::vector<std::string>& tokens, std::index_sequence<I...>) {
         if (tokens.size() != sizeof...(Args)) throw std::invalid_argument("Wrong number of arguments");
         std::tuple<std::decay_t<Args>...> arguments{Codec<std::decay_t<Args>>::parse(tokens[I])...};
-        auto result = (solution.*method)(std::get<I>(arguments)...);
-        Codec<R>::write(result);
+        if constexpr (std::is_void_v<R>) {
+            (solution.*method)(std::get<I>(arguments)...);
+            if constexpr (sizeof...(Args) > 0) {
+                Codec<std::decay_t<std::tuple_element_t<0, std::tuple<Args...>>>>::write(std::get<0>(arguments));
+            } else {
+                std::cout << "null";
+            }
+        } else {
+            auto result = (solution.*method)(std::get<I>(arguments)...);
+            Codec<R>::write(result);
+        }
+        std::cout << '\n';
+    }
+
+    template<class R, class... Args, size_t... I>
+    static void dispatchFree(R (*fn)(Args...),
+                             const std::vector<std::string>& tokens, std::index_sequence<I...>) {
+        if (tokens.size() != sizeof...(Args)) throw std::invalid_argument("Wrong number of arguments");
+        std::tuple<std::decay_t<Args>...> arguments{Codec<std::decay_t<Args>>::parse(tokens[I])...};
+        if constexpr (std::is_void_v<R>) {
+            fn(std::get<I>(arguments)...);
+            if constexpr (sizeof...(Args) > 0) {
+                Codec<std::decay_t<std::tuple_element_t<0, std::tuple<Args...>>>>::write(std::get<0>(arguments));
+            } else {
+                std::cout << "null";
+            }
+        } else {
+            auto result = fn(std::get<I>(arguments)...);
+            Codec<R>::write(result);
+        }
         std::cout << '\n';
     }
 
     template<class R, class... Args>
     static void invoke(Solution& solution, R (Solution::*method)(Args...),
                        const std::vector<std::string>& tokens) {
-        dispatch(solution, method, tokens, std::index_sequence_for<Args...>{});
+        dispatchMethod(solution, method, tokens, std::index_sequence_for<Args...>{});
+    }
+
+    template<class R, class... Args>
+    static void invokeFree(R (*fn)(Args...), const std::vector<std::string>& tokens) {
+        dispatchFree(fn, tokens, std::index_sequence_for<Args...>{});
     }
 `;
 
@@ -871,6 +904,7 @@ mod __ca_codec {
         fn write_ca(&self) -> String;
     }
 
+    impl CaRet for () { fn write_ca(&self) -> String { "null".to_string() } }
     impl CaRet for i32 { fn write_ca(&self) -> String { self.to_string() } }
     impl CaRet for i64 { fn write_ca(&self) -> String { self.to_string() } }
     impl CaRet for isize { fn write_ca(&self) -> String { self.to_string() } }

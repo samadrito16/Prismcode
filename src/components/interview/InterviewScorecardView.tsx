@@ -1,3 +1,4 @@
+import { rubricDimensions, type StaffRubric } from '../../../backend/src/shared/interview/types';
 import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
@@ -449,4 +450,26 @@ export default function InterviewScorecardView({
       </div>
     </div>
   );
+}
+
+export function InteractiveInterviewScorecard({ rubric }: { rubric: StaffRubric }) {
+  const total = rubricDimensions.reduce((sum, { id }) => sum + rubric[id].score, 0);
+  return <section aria-label="Staff engineering rubric" className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 className="text-xl font-medium text-primary">Interview scorecard</h2>
+        <p className="mt-1 text-sm text-muted">AI feedback based on your transcript and submitted work.</p></div>
+      <div className="rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm font-mono text-primary">{total} / 25</div>
+    </div>
+    <div className="grid gap-3 md:grid-cols-2">
+      {rubricDimensions.map(({ id, label }) => <article key={id} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
+        <div className="flex justify-between gap-2"><h3 className="text-sm font-medium text-primary">{label}</h3>
+          <span className="shrink-0 text-sm font-mono text-primary">{rubric[id].score} / 5</span></div>
+        <meter className="mt-2 w-full" min={0} max={5} value={rubric[id].score} aria-label={label} />
+        <dl className="mt-3 space-y-3 text-sm">
+          <div><dt className="font-medium text-primary">Evidence</dt><dd className="mt-1 text-muted">{rubric[id].evidence}</dd></div>
+          <div><dt className="font-medium text-primary">Next practice step</dt><dd className="mt-1 text-muted">{rubric[id].improvement}</dd></div>
+        </dl>
+      </article>)}
+    </div>
+  </section>;
 }

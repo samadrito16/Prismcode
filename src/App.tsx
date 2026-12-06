@@ -28,10 +28,12 @@ import ReviewHub from './pages/ReviewHub';
 import ReviewStudio from './pages/ReviewStudio';
 import InterviewHub from './pages/InterviewHub';
 import InterviewStudio from './pages/InterviewStudio';
+import InteractiveInterviewStudio from './pages/InteractiveInterviewStudio';
 import PlacementHub from './pages/PlacementHub';
 import PlacementStudio from './pages/PlacementStudio';
 import YearPlanner from './pages/YearPlanner';
 import Projects from './pages/Projects';
+import ProjectWorkspace from './pages/ProjectWorkspace';
 import StandaloneEditor from './pages/StandaloneEditor';
 import PublicProfile from './pages/PublicProfile';
 import CertificateVerification from './pages/CertificateVerification';
@@ -208,6 +210,8 @@ export default function App() {
 
           {/* Protected Application Routes (Requires login; intercepts and redirects to login) */}
           <Route element={<RequireAuth />}>
+            <Route path="/interview/interactive/:sessionId" element={<InteractiveInterviewStudio />} />
+            <Route path="/interview/system-design/:sessionId" element={<InteractiveInterviewStudio />} />
             <Route path="/interview/:roundId" element={<InterviewStudio />} />
             <Route path="/review/:slug" element={<ReviewStudio />} />
             <Route path="/mastery" element={<MasteryHub />} />
@@ -219,6 +223,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/problems" element={<Problems />} />
             <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:projectId" element={<ProjectWorkspace />} />
             <Route path="/editor" element={<StandaloneEditor />} />
             <Route path="/year" element={<YearPlanner />} />
             <Route path="/workspace/:problemId" element={<Workspace />} />

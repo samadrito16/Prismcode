@@ -6,7 +6,7 @@ export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type AiLocale = 'en' | 'bn' | 'hi';
 
 export const AI_MODES = ['learn', 'fix', 'explain_trace', 'find_bug', 'repo_fix', 'mastery',
-  'role_specific', 'editor', 'placement_practice', 'debrief', 'concept', 'site_help', 'live_coach', 'autocomplete'] as const;
+  'role_specific', 'editor', 'placement_practice', 'debrief', 'concept', 'site_help', 'live_coach', 'autocomplete', 'interview_turn', 'system_design_review'] as const;
 export type AiMode = typeof AI_MODES[number];
 
 export type CacheStatus = 'miss' | 'exact_hit' | 'semantic_hit' | 'pregenerated' | 'canned_refusal';
@@ -23,6 +23,9 @@ export interface ServerFacts {
   contestId?: string;
   roundId?: string;
   assessmentId?: string;
+  interviewSessionId?: string;
+  interviewPhase?: import('../../shared/interview/types.js').InterviewPhase;
+  interviewGrade?: boolean;
   integrityLock: boolean;
   integrityReason?: string;
   allowedHintLevel: HintLevel;

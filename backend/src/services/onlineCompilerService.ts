@@ -238,7 +238,7 @@ export async function runTestCases(
         continue;
       }
 
-      const actualValue = caseOut.resultValue ?? '';
+      const actualValue = caseOut.resultValue ?? caseOut.userStdout ?? '';
       const passed = compareOutputs(tc.expected, actualValue, options.orderInvariant);
 
       evaluations.push({

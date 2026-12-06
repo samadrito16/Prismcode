@@ -1,3 +1,4 @@
+import { isInterviewTurn, parseInterviewRubric } from './interviewGate.js';
 import crypto from 'node:crypto';
 import { config } from '../../config.js';
 import { CANNED_REFUSALS, CONSTITUTION_CORE_PROMPT, type AiRuleId } from '../../ai/constitution.js';
@@ -387,7 +388,7 @@ function leaksPlantedBugLocation(
 
 export function runOutputGate(
   rawOutput: string,
-  facts: Pick<ServerFacts, 'mode' | 'problemId' | 'effectiveHintLevel' | 'masteryDiagnosed'>,
+  facts: Pick<ServerFacts, 'mode' | 'problemId' | 'effectiveHintLevel' | 'masteryDiagnosed' | 'interviewGrade'>,
   options: {
     canaries?: string[];
     masteryAvoidKeywords?: string[];
@@ -409,6 +410,11 @@ export function runOutputGate(
   }
 
   const sanitizedText = sanitizeAiMarkdown(maskSecretsAndPii(rawOutput).maskedText);
+
+  if (facts.mode === 'interview_turn' || facts.mode === 'system_design_review') {
+    const ok = facts.interviewGrade ? parseInterviewRubric(sanitizedText) : isInterviewTurn(sanitizedText);
+    if (!ok || /[\x60]|~~~/.test(rawOutput)) violations.push({ ruleId: 'N13', reason: 'Interview output failed the scoped format or solution guard.' });
+  }
 
   // Guard early hints, including existing drafts under review.
   if ((facts.mode === 'learn' || facts.mode === 'mastery') && facts.effectiveHintLevel <= 1) {

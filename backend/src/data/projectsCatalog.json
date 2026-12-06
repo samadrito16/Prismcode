@@ -1,0 +1,322 @@
+[
+  {
+    "id": "mini-redis-lite",
+    "title": "Mini Redis-Lite KV Engine",
+    "stack": "TypeScript",
+    "description": "Build a small key-value server, from its wire protocol to expiring keys and durable snapshots.",
+    "milestones": [
+      {
+        "id": "parser",
+        "title": "Parse the wire protocol",
+        "briefMarkdown": "Parse one RESP array of bulk strings. Return null for malformed or incomplete frames. Lengths count UTF-8 bytes. Empty strings are valid.",
+        "starterPatch": {
+          "index.ts": "export { parseCommand } from './protocol';",
+          "protocol.ts": "export function parseCommand(input: string): string[] | null {\n  return null;\n}"
+        },
+        "reviewChecklist": [
+          "Validate declared counts and byte lengths",
+          "Handle incomplete frames without throwing"
+        ],
+        "testIds": [
+          "RESP SET frame",
+          "UTF-8 and empty string",
+          "Incomplete frame"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"RESP SET frame\", passed: Boolean(await (async () => { return JSON.stringify(api.parseCommand(\"*3\\r\\n$3\\r\\nSET\\r\\n$1\\r\\na\\r\\n$1\\r\\nb\\r\\n\")) === '[\"SET\",\"a\",\"b\"]'; })()) }); } catch { rows.push({testId:\"RESP SET frame\", passed:false}); }\ntry { rows.push({ testId: \"UTF-8 and empty string\", passed: Boolean(await (async () => { return JSON.stringify(api.parseCommand(\"*2\\r\\n$2\\r\\né\\r\\n$0\\r\\n\\r\\n\")) === '[\"é\",\"\"]'; })()) }); } catch { rows.push({testId:\"UTF-8 and empty string\", passed:false}); }\ntry { rows.push({ testId: \"Incomplete frame\", passed: Boolean(await (async () => { return api.parseCommand(\"*1\\r\\n$4\\r\\nGET\\r\\n\") === null; })()) }); } catch { rows.push({testId:\"Incomplete frame\", passed:false}); }\nreturn rows; })",
+        "order": 0,
+        "entryFiles": [
+          "protocol.ts"
+        ]
+      },
+      {
+        "id": "expiry",
+        "title": "Store keys with TTL",
+        "briefMarkdown": "Implement GET, SET and DEL through Store. Expire keys at expiresAt <= now. Use a min-heap and handle overwritten deadlines. set takes an optional TTL followed by an injectable clock value.",
+        "starterPatch": {
+          "store.ts": "export class Store {\n  set(key: string, value: string, ttl?: number, now = Date.now()): void {}\n  get(key: string, now = Date.now()): string | null { return null; }\n  del(key: string, now = Date.now()): boolean { return false; }\n}"
+        },
+        "reviewChecklist": [
+          "Index expiry deadlines in a min-heap",
+          "Make overwritten deadlines harmless",
+          "Do not return expired entries"
+        ],
+        "testIds": [
+          "GET, SET and DEL",
+          "Expiry and overwrite"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"GET, SET and DEL\", passed: Boolean(await (async () => { const s = new api.Store(); s.set(\"a\",\"b\"); return s.get(\"a\")===\"b\" && s.del(\"a\") && s.get(\"a\")===null; })()) }); } catch { rows.push({testId:\"GET, SET and DEL\", passed:false}); }\ntry { rows.push({ testId: \"Expiry and overwrite\", passed: Boolean(await (async () => { const s = new api.Store(); s.set(\"a\",\"b\",10,0); s.set(\"a\",\"c\",50,2); return s.get(\"a\",10)===\"c\" && s.get(\"a\",52)===null; })()) }); } catch { rows.push({testId:\"Expiry and overwrite\", passed:false}); }\nreturn rows; })",
+        "order": 1,
+        "entryFiles": [
+          "protocol.ts",
+          "store.ts"
+        ]
+      },
+      {
+        "id": "persistence",
+        "title": "Snapshot and evict",
+        "briefMarkdown": "Add an LruStore with a capacity constructor, get and set methods, snapshot returning a JSON string, and restore(snapshot). Reads refresh recency. Preserve recency in snapshots.",
+        "starterPatch": {
+          "snapshot.ts": "export class LruStore {\n  constructor(capacity: number) {}\n  set(key: string, value: string): void {}\n  get(key: string): string | null { return null; }\n  snapshot(): string { return \"[]\"; }\n  restore(snapshot: string): void {}\n}"
+        },
+        "reviewChecklist": [
+          "Evict the least recently used entry",
+          "Preserve values and recency across restore"
+        ],
+        "testIds": [
+          "Read refreshes recency",
+          "Restore retains recency"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Read refreshes recency\", passed: Boolean(await (async () => { const s=new api.LruStore(2); s.set(\"a\",\"1\"); s.set(\"b\",\"2\"); s.get(\"a\"); s.set(\"c\",\"3\"); return s.get(\"b\")===null&&s.get(\"a\")===\"1\"; })()) }); } catch { rows.push({testId:\"Read refreshes recency\", passed:false}); }\ntry { rows.push({ testId: \"Restore retains recency\", passed: Boolean(await (async () => { const s=new api.LruStore(2); s.set(\"a\",\"1\"); s.set(\"b\",\"2\"); s.get(\"a\"); const t=new api.LruStore(2); t.restore(s.snapshot()); t.set(\"c\",\"3\"); return t.get(\"a\")===\"1\"&&t.get(\"b\")===null; })()) }); } catch { rows.push({testId:\"Restore retains recency\", passed:false}); }\nreturn rows; })",
+        "order": 2,
+        "entryFiles": [
+          "protocol.ts",
+          "store.ts",
+          "snapshot.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "adaptive-rate-limiter",
+    "title": "Adaptive Token-Bucket & Sliding-Window Rate Limiter",
+    "stack": "TypeScript",
+    "description": "Build defensive request throttling with fair client limits and retry guidance.",
+    "milestones": [
+      {
+        "id": "bucket",
+        "title": "Enforce burst and refill",
+        "briefMarkdown": "Build Bucket(capacity, tokensPerSecond). allow(key, nowMs) returns a boolean. Track each client independently.",
+        "starterPatch": {
+          "index.ts": "export { Bucket } from './bucket';",
+          "bucket.ts": "export class Bucket { constructor(capacity: number, rate: number) {}\n  allow(key: string, nowMs: number): boolean { return true; }\n}"
+        },
+        "reviewChecklist": [
+          "Enforce the initial burst",
+          "Cap token refill and isolate keys"
+        ],
+        "testIds": [
+          "Burst, refill and separate keys"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Burst, refill and separate keys\", passed: Boolean(await (async () => { const b=new api.Bucket(2,2); return b.allow(\"a\",0)&&b.allow(\"a\",0)&&!b.allow(\"a\",0)&&b.allow(\"b\",0)&&!b.allow(\"a\",499)&&b.allow(\"a\",500); })()) }); } catch { rows.push({testId:\"Burst, refill and separate keys\", passed:false}); }\nreturn rows; })",
+        "order": 0,
+        "entryFiles": [
+          "bucket.ts"
+        ]
+      },
+      {
+        "id": "window",
+        "title": "Add sliding windows and stable shards",
+        "briefMarkdown": "Implement Window(limit, widthMs).allow(key, nowMs) and shard(key, count). Events at or before now-width expire; map keys deterministically across shards.",
+        "starterPatch": {
+          "window.ts": "export class Window { constructor(limit: number, widthMs: number) {} allow(key: string, nowMs: number) { return true; } }\nexport function shard(key: string, count: number) { return 0; }"
+        },
+        "reviewChecklist": [
+          "Avoid fixed-window boundary bursts",
+          "Distribute client keys deterministically"
+        ],
+        "testIds": [
+          "Rolling boundary",
+          "Shard distribution"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Rolling boundary\", passed: Boolean(await (async () => { const w=new api.Window(2,1000); return w.allow(\"a\",0)&&w.allow(\"a\",999)&&!w.allow(\"a\",999)&&w.allow(\"a\",1000)&&!w.allow(\"a\",1001); })()) }); } catch { rows.push({testId:\"Rolling boundary\", passed:false}); }\ntry { rows.push({ testId: \"Shard distribution\", passed: Boolean(await (async () => { const keys=[\"red\",\"green\",\"blue\",\"cyan\",\"magenta\",\"yellow\"]; const a=keys.map(k=>api.shard(k,8)); return a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<8&&v===api.shard(keys[i],8))&&new Set(a).size>1; })()) }); } catch { rows.push({testId:\"Shard distribution\", passed:false}); }\nreturn rows; })",
+        "order": 1,
+        "entryFiles": [
+          "bucket.ts",
+          "window.ts"
+        ]
+      },
+      {
+        "id": "middleware",
+        "title": "Return Retry-After from middleware",
+        "briefMarkdown": "Implement createHandler(bucket, clock). Allow requests to return HTTP 204; rejected requests return 429 with a positive whole-second Retry-After. Read client key from x-client-id.",
+        "starterPatch": {
+          "middleware.ts": "export function createHandler(bucket: { allow(key: string, now: number): boolean }, clock: () => number) {\n  return (request: Request) => new Response(null, {status: 204});\n}"
+        },
+        "reviewChecklist": [
+          "Return standard HTTP status and headers",
+          "Use an injected clock for deterministic behavior"
+        ],
+        "testIds": [
+          "Middleware respects client limits"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Middleware respects client limits\", passed: Boolean(await (async () => { const handle=api.createHandler(new api.Bucket(1,1),()=>0); const a=await dispatchRequest(handle,{headers:{\"x-client-id\":\"a\"}}); const b=await dispatchRequest(handle,{headers:{\"x-client-id\":\"a\"}}); const c=await dispatchRequest(handle,{headers:{\"x-client-id\":\"b\"}}); return a.status===204&&b.status===429&&/^[1-9][0-9]*$/.test(b.headers[\"retry-after\"])&&c.status===204; })()) }); } catch { rows.push({testId:\"Middleware respects client limits\", passed:false}); }\nreturn rows; })",
+        "order": 2,
+        "entryFiles": [
+          "bucket.ts",
+          "window.ts",
+          "middleware.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "resilient-event-queue",
+    "title": "Resilient Event Queue & Dead-Letter Worker",
+    "stack": "TypeScript",
+    "description": "Build a queue that handles lost workers, retries, duplicate requests, and terminal failures.",
+    "milestones": [
+      {
+        "id": "visibility",
+        "title": "Manage visibility leases",
+        "briefMarkdown": "Implement Queue(visibilityMs) with enqueue(id, body), claim(now), and ack(id). An unacknowledged job is claimable when its visibility lease expires.",
+        "starterPatch": {
+          "index.ts": "export { Queue } from './queue';",
+          "queue.ts": "export class Queue { constructor(visibilityMs: number) {}\n  enqueue(id: string, body: string): void {}\n  claim(now: number): {id: string; body: string} | null { return null; }\n  ack(id: string): void {}\n}"
+        },
+        "reviewChecklist": [
+          "Track lease deadlines",
+          "Never redeliver an acknowledged job"
+        ],
+        "testIds": [
+          "Reclaim abandoned work",
+          "Acknowledge work"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Reclaim abandoned work\", passed: Boolean(await (async () => { const q=new api.Queue(10); q.enqueue(\"a\",\"payload\"); return q.claim(0)?.id===\"a\"&&q.claim(9)===null&&q.claim(10)?.body===\"payload\"; })()) }); } catch { rows.push({testId:\"Reclaim abandoned work\", passed:false}); }\ntry { rows.push({ testId: \"Acknowledge work\", passed: Boolean(await (async () => { const q=new api.Queue(10); q.enqueue(\"b\",\"sample\"); q.claim(0); q.ack(\"b\"); return q.claim(20)===null; })()) }); } catch { rows.push({testId:\"Acknowledge work\", passed:false}); }\nreturn rows; })",
+        "order": 0,
+        "entryFiles": [
+          "queue.ts"
+        ]
+      },
+      {
+        "id": "retries",
+        "title": "Schedule backoff and deduplicate",
+        "briefMarkdown": "Implement retryAt(now, attempt, base) using base × 2^(attempt−1). Implement Idempotency.accept(key) returning true only the first time.",
+        "starterPatch": {
+          "retries.ts": "export function retryAt(now: number, attempt: number, base: number) { return now; }\nexport class Idempotency { accept(key: string) { return true; } }"
+        },
+        "reviewChecklist": [
+          "Respect one-based attempt numbers",
+          "Identify duplicate keys without merging different jobs"
+        ],
+        "testIds": [
+          "Exponential delay",
+          "Idempotency keys"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Exponential delay\", passed: Boolean(await (async () => { return api.retryAt(100,1,10)===110&&api.retryAt(100,4,10)===180; })()) }); } catch { rows.push({testId:\"Exponential delay\", passed:false}); }\ntry { rows.push({ testId: \"Idempotency keys\", passed: Boolean(await (async () => { const i=new api.Idempotency(); return i.accept(\"a\")&&!i.accept(\"a\")&&i.accept(\"b\"); })()) }); } catch { rows.push({testId:\"Idempotency keys\", passed:false}); }\nreturn rows; })",
+        "order": 1,
+        "entryFiles": [
+          "queue.ts",
+          "retries.ts"
+        ]
+      },
+      {
+        "id": "dead-letter",
+        "title": "Capture terminal failures",
+        "briefMarkdown": "Implement Worker(maxAttempts).fail(job, reason) returning retry or dead-letter. A job has id and attempt. inspect() lists only terminal failures, including reason.",
+        "starterPatch": {
+          "worker.ts": "export class Worker { constructor(maxAttempts: number) {}\n  fail(job: {id: string; attempt: number}, reason: string): string { return \"retry\"; }\n  inspect(): {id: string; reason: string}[] { return []; }\n}"
+        },
+        "reviewChecklist": [
+          "Move exhausted jobs to the dead-letter queue",
+          "Retain the failure reason for inspection"
+        ],
+        "testIds": [
+          "Inspect terminal failures"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Inspect terminal failures\", passed: Boolean(await (async () => { const w=new api.Worker(3); return w.fail({id:\"a\",attempt:2},\"slow\")===\"retry\"&&w.fail({id:\"a\",attempt:3},\"timeout\")===\"dead-letter\"&&w.inspect().length===1&&w.inspect()[0].reason===\"timeout\"; })()) }); } catch { rows.push({testId:\"Inspect terminal failures\", passed:false}); }\nreturn rows; })",
+        "order": 2,
+        "entryFiles": [
+          "queue.ts",
+          "retries.ts",
+          "worker.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "saas-revenue-analytics",
+    "title": "SaaS Subscription & Revenue Analytics Pipeline",
+    "stack": "PostgreSQL + TypeScript",
+    "description": "Build a subscription schema, measure cohort revenue, and process duplicate webhook deliveries safely.",
+    "milestones": [
+      {
+        "id": "schema",
+        "title": "Create a normalized schema",
+        "briefMarkdown": "Create accounts(id integer primary key) and subscriptions(id integer primary key, account_id integer referencing accounts, started_on date, monthly_cents integer, status text). Prevent negative amounts and require populated fields.",
+        "starterPatch": {
+          "schema.sql": "-- Define the accounts and subscriptions tables.\n"
+        },
+        "reviewChecklist": [
+          "Use foreign keys and distinct primary keys",
+          "Reject negative monthly amounts"
+        ],
+        "testIds": [],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\n\nreturn rows; })",
+        "sql": {
+          "files": [
+            "schema.sql"
+          ],
+          "seedSql": "INSERT INTO accounts VALUES (1),(2); INSERT INTO subscriptions VALUES (1,1,'2026-01-03',1000,'active'),(2,2,'2026-01-09',500,'active'),(3,2,'2026-02-01',2000,'canceled');",
+          "query": "SELECT (SELECT count(*) FROM accounts) AS accounts, (SELECT count(*) FROM subscriptions) AS subscriptions",
+          "expected": [
+            {
+              "accounts": 2,
+              "subscriptions": 3
+            }
+          ],
+          "rejects": [
+            "INSERT INTO subscriptions VALUES (88,99,'2026-01-01',100,'active')",
+            "INSERT INTO subscriptions VALUES (88,1,'2026-01-01',-1,'active')",
+            "INSERT INTO subscriptions VALUES (1,1,'2026-01-01',100,'active')"
+          ]
+        },
+        "order": 0
+      },
+      {
+        "id": "cohorts",
+        "title": "Calculate monthly cohort revenue",
+        "briefMarkdown": "Create cohort_mrr with month (YYYY-MM text from started_on) and mrr_cents. Include active subscriptions only.",
+        "starterPatch": {
+          "cohorts.sql": "-- Define the cohort_mrr view.\n"
+        },
+        "reviewChecklist": [
+          "Group using the subscription start month",
+          "Exclude canceled subscriptions"
+        ],
+        "testIds": [],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\n\nreturn rows; })",
+        "sql": {
+          "files": [
+            "schema.sql",
+            "cohorts.sql"
+          ],
+          "seedSql": "INSERT INTO accounts VALUES (1),(2),(3); INSERT INTO subscriptions VALUES (1,1,'2026-01-03',1000,'active'),(2,2,'2026-01-09',500,'active'),(3,2,'2026-02-01',2000,'canceled'),(4,3,'2026-02-03',725,'active');",
+          "query": "SELECT month,mrr_cents FROM cohort_mrr ORDER BY month",
+          "expected": [
+            {
+              "month": "2026-01",
+              "mrr_cents": 1500
+            },
+            {
+              "month": "2026-02",
+              "mrr_cents": 725
+            }
+          ]
+        },
+        "order": 1
+      },
+      {
+        "id": "webhook",
+        "title": "Process webhook events once",
+        "briefMarkdown": "Implement createWebhook() returning a Request handler. POST JSON with id and monthlyCents. Return 202 for a valid new event, 200 for repeats, and 400 for malformed input or negative amounts.",
+        "starterPatch": {
+          "index.ts": "export { createWebhook } from './webhook';",
+          "webhook.ts": "export function createWebhook() { return async (_request: Request) => new Response(null, {status: 400}); }"
+        },
+        "reviewChecklist": [
+          "Validate input before accepting events",
+          "Deduplicate using event IDs"
+        ],
+        "testIds": [
+          "Accept and deduplicate deliveries",
+          "Reject negative amounts"
+        ],
+        "testScript": "(async (api, { dispatchRequest }) => { const rows = [];\ntry { rows.push({ testId: \"Accept and deduplicate deliveries\", passed: Boolean(await (async () => { const handle=api.createWebhook();const request={method:\"POST\",body:{id:\"evt-1\",monthlyCents:600}};return (await dispatchRequest(handle,request)).status===202&&(await dispatchRequest(handle,request)).status===200; })()) }); } catch { rows.push({testId:\"Accept and deduplicate deliveries\", passed:false}); }\ntry { rows.push({ testId: \"Reject negative amounts\", passed: Boolean(await (async () => { return (await dispatchRequest(api.createWebhook(),{method:\"POST\",body:{id:\"evt-2\",monthlyCents:-1}})).status===400; })()) }); } catch { rows.push({testId:\"Reject negative amounts\", passed:false}); }\nreturn rows; })",
+        "order": 2,
+        "entryFiles": [
+          "webhook.ts"
+        ]
+      }
+    ]
+  }
+]

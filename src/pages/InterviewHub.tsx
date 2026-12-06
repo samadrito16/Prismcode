@@ -19,10 +19,12 @@ import {
   saveStoredActiveRound,
 } from '../lib/interview/progress';
 import { ActiveInterviewRound, InterviewPresetId } from '../types/interview';
+import { InteractiveInterviewLaunch } from '../components/interview/InteractiveInterviewLaunch';
 import InterviewHistoryModal from '../components/interview/InterviewHistoryModal';
 
 export default function InterviewHub() {
   const navigate = useNavigate();
+  const [mode, setMode] = useState<'proctored' | 'coding_interactive' | 'system_design'>('proctored');
 
   const [selectedPreset, setSelectedPreset] = useState<InterviewPresetId>('faang_standard');
   const [launchError, setLaunchError] = useState('');
@@ -78,6 +80,15 @@ export default function InterviewHub() {
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-10 animate-in fade-in duration-300">
+      <nav aria-label="Interview modes" className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-1">
+        {([['proctored', 'Proctored Timed Rounds'], ['coding_interactive', 'Interactive AI Coding Interview'],
+          ['system_design', 'System Design Studio']] as const).map(([id, title]) =>
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
+            className={'rounded-lg px-3 py-2 text-sm ' + (mode === id ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary')}>
+            {title}
+          </button>)}
+      </nav>
+      {mode !== 'proctored' ? <InteractiveInterviewLaunch key={mode} kind={mode} /> : <>
       {launchError && <p role="alert" className="text-sm text-rose-500">{launchError}</p>}
       <div
         className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b"
@@ -207,6 +218,7 @@ export default function InterviewHub() {
         onClose={() => setIsHistoryModalOpen(false)}
         history={history}
       />
+      </>}
     </div>
   );
 }

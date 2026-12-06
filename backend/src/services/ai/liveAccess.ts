@@ -24,7 +24,9 @@ export const liveRequestSchema = z.object({
   sharePage: z.boolean().optional(),
   editor: z.literal(true).optional(),
   debriefScope: debriefScope.optional(),
-}).strict();
+  interviewSessionId: z.string().uuid().optional(),
+}).strict().refine(request => !request.interviewSessionId || !request.editor && !request.problemId && !request.debriefScope,
+  'An interactive interview uses only its saved session scope.');
 
 export type LiveRequest = z.infer<typeof liveRequestSchema>;
 interface LiveTicket {
@@ -52,12 +54,14 @@ export async function authorizeLiveSession(user: PublicUser | undefined, request
   if (!user) throw new AppError('Sign in to use Live Coach.', 401, 'SESSION_EXPIRED');
   const repository = getAiRepository();
   const facts = await loadServerFacts({
-    user, catalogUserId: user.id, mode: request.debriefScope ? 'debrief' : 'live_coach',
+    user, catalogUserId: user.id, mode: request.interviewSessionId ? 'interview_turn' : request.debriefScope ? 'debrief' : 'live_coach',
+    interviewSessionId: request.interviewSessionId,
     problemId: request.problemId, ...request.debriefScope,
   });
   if (facts.integrityLock) throw new AppError(facts.integrityReason || 'Live Coach is locked.', 403, 'INTEGRITY_LOCK');
   const [flags, spend] = await Promise.all([repository.getRuntimeFlags(), repository.getTodaySpendMicroUsd()]);
-  if (!liveAvailability(flags, spend).enabled || (request.debriefScope && flags.disabledModes.debrief)) {
+  if (!liveAvailability(flags, spend).enabled || (request.debriefScope && flags.disabledModes.debrief)
+    || (request.interviewSessionId && flags.disabledModes.interview_turn)) {
     throw new AppError('Live Coach is temporarily unavailable.', 503, 'LIVE_UNAVAILABLE');
   }
   if (request.deeperReasoning && !isGemini4Live()) {

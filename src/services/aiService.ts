@@ -20,7 +20,7 @@ export function getLiveCoachVoices(search: string, page: number, selected: strin
 }
 
 export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific';
-export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete';
+export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete' | 'interview_turn' | 'system_design_review';
 export interface InlineCompletionRequest {
   language: string;
   fileName?: string;
@@ -234,7 +234,7 @@ export async function streamCoach(
   throw new Error('The coaching stream ended early. Please try again.');
 }
 
-async function* readCoachEvents(response: Response) {
+export async function* readCoachEvents(response: Response) {
   if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
     throw new Error('The server did not return a coaching stream.');
   }

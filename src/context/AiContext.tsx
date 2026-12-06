@@ -29,9 +29,13 @@ export interface DrawerLaunch {
 const AiContext = createContext<AiContextValue | undefined>(undefined);
 const PROCTORED_PATHS = ['/contests/:contestId', '/interview/:roundId', '/placement/:assessmentId'];
 
+function isInteractiveInterviewPath(pathname: string) {
+  return Boolean(matchPath('/interview/interactive/:sessionId', pathname) || matchPath('/interview/system-design/:sessionId', pathname));
+}
+
 export function isAiProctoredRoute(pathname: string, search: string): boolean {
   const query = new URLSearchParams(search);
-  return PROCTORED_PATHS.some(path => matchPath({ path, end: false }, pathname) !== null)
+  return (!isInteractiveInterviewPath(pathname) && PROCTORED_PATHS.some(path => matchPath({ path, end: false }, pathname) !== null))
     || (['contestId', 'contest', 'roundId', 'assessmentId'].some(key => query.has(key))
       && matchPath('/workspace/:problemId', pathname) !== null);
 }
@@ -87,14 +91,14 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const status = current?.status;
   const liveCoach = useLiveCoach({
     route: pathname + search,
-    routeLocked: isProctoredRoute,
+    routeLocked: isProctoredRoute || isInteractiveInterviewPath(pathname),
     accountLocked: status?.isProctoredSession === true,
     userId: user?.id,
     voice: liveCoachVoice,
     deeperReasoning: liveCoachDeeperReasoning,
     onEnd: () => void refreshStatus(true),
   });
-  const drawerLocked = isProctoredRoute || status?.isProctoredSession === true;
+  const drawerLocked = isInteractiveInterviewPath(pathname) || isProctoredRoute || status?.isProctoredSession === true;
   const drawerAvailable = Boolean(account) && !drawerLocked;
   useEffect(() => {
     if (drawerLocked) {

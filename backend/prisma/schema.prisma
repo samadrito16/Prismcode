@@ -187,6 +187,7 @@ model InteractiveInterviewSession {
   problemId    String?   @map("problem_id")
   transcript   Json
   canvasState  Json?     @map("canvas_state")
+  codingWork   Json?     @map("coding_work")
   rubricReport Json?     @map("rubric_report")
   startedAt    DateTime  @default(now()) @map("started_at")
   completedAt  DateTime? @map("completed_at")

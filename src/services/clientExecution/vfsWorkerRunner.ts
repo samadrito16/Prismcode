@@ -1,3 +1,4 @@
+import { projectDispatcherSource } from '../../../backend/src/shared/projects/dispatcher';
 import type { PracticalFile, TestAssertionResult } from '../../types/practicalCoding';
 import { runIsolatedPreview } from '../../lib/isolatedPreview';
 
@@ -61,13 +62,7 @@ const workerProgram = (code: string, tests: string) => `
     construct: (target, args, type) => Reflect.construct(target, args.length ? args : [now], type),
     get: (target, key) => key === 'now' ? () => now : Reflect.get(target, key),
   });
-  async function dispatchRequest(handler, { path = '/', method = 'GET', headers, body } = {}) {
-    const request = new Request(new URL(path, 'https://workspace.invalid'), { method, headers,
-      body: body === undefined ? undefined : JSON.stringify(body) });
-    const response = await handler(request);
-    if (!(response instanceof Response)) throw new TypeError('Return a Response from the route handler.');
-    return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() };
-  }
+  ${projectDispatcherSource()}
   (async () => {
     try {
       const module = { exports: {} };

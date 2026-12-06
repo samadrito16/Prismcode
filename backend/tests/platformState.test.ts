@@ -11,7 +11,9 @@ import type { PlatformStateRepository } from '../src/services/platformStateRepos
 
 const { JsonPlatformStateRepository, PostgresPlatformStateRepository, getPlatformStateRepository } =
   await import('../src/services/platformStateRepository.js');
-const { adaptiveRouter, projectRouter, interactiveInterviewRouter } = await import('../src/routes/platformStateRoutes.js');
+const { adaptiveRouter } = await import('../src/routes/platformStateRoutes.js');
+const { projectRouter } = await import('../src/routes/projectRoutes.js');
+const { interactiveInterviewRouter } = await import('../src/routes/interactiveInterviewRoutes.js');
 const { attachUser } = await import('../src/middleware/auth.js');
 const { errorHandler } = await import('../src/middleware/errorHandler.js');
 const { apiLimiter } = await import('../src/middleware/rateLimiter.js');
@@ -51,6 +53,11 @@ async function verifyContract(t: TestContext, repo: PlatformStateRepository, reo
   assert.equal(saved.queueItems[0].problemId, 'two-sum');
   assert.equal(new Date(saved.updatedAt).toISOString(), saved.updatedAt);
   assert.equal(await repo.getAdaptiveState(other), null);
+  await Promise.all([
+    repo.mergeAdaptiveQueueItems(owner, [{ id: 'interview-1', score: 2 }]),
+    repo.mergeAdaptiveQueueItems(owner, [{ id: 'interview-1', score: 2 }, { id: 'interview-2', score: 3 }]),
+  ]);
+  assert.equal((await reopen().getAdaptiveState(owner))?.queueItems.length, 3);
   assert.equal(await repo.deleteAdaptiveState(owner), true);
   assert.equal(await repo.deleteAdaptiveState(owner), false);
 
@@ -79,10 +86,13 @@ async function verifyContract(t: TestContext, repo: PlatformStateRepository, reo
   assert.equal(await repo.updateInterviewSession(other, session.id, { complete: true }), null);
   assert.equal(await repo.deleteInterviewSession(other, session.id), false);
   const transcript = [{ role: 'learner', text: 'What traffic should I plan for?', timestamp: practiced, phase: 'clarify' }] as const;
-  await repo.updateInterviewSession(owner, session.id, { transcript: [...transcript], canvasState: { nodes: [{ id: 'client' }] } });
+  await repo.updateInterviewSession(owner, session.id, { transcript: [...transcript], canvasState: { nodes: [{ id: 'client' }] },
+    codingWork: { language: 'typescript', code: 'const value = 2;' } });
   const draft = await reopen().getInterviewSession(owner, session.id);
   assert.deepEqual(draft?.transcript, transcript);
+  assert.equal(draft?.codingWork?.code, 'const value = 2;');
   assert.deepEqual(draft?.canvasState, { nodes: [{ id: 'client' }] });
+  assert.equal(await repo.updateInterviewSession(owner, session.id, { previousTranscript: [], complete: true }), null);
   const attempts = await Promise.all([
     repo.updateInterviewSession(owner, session.id, { complete: true, rubricReport: { score: 80 } }),
     repo.updateInterviewSession(owner, session.id, { complete: true, rubricReport: { score: 75 } }),
@@ -192,7 +202,8 @@ test('platform APIs authenticate requests and protect ownership, server-owned fi
   assert.equal((await request(route, peer)).status, 404);
   assert.equal((await request(route + '/canvas', peer, 'PUT', { canvasState: {} })).status, 404);
   assert.equal((await request(route + '/canvas', owner, 'PUT', { canvasState: {}, rubricReport: { score: 100 } })).status, 400);
-  const layout = { nodes: [{ id: 'client' }], edges: [] };
+  const layout = { nodes: [{ id: 'client', kind: 'Client', label: 'Client', x: 10, y: 10, sla: '', rps: '' }], edges: [],
+    capacity: { dailyUsers: 1, readsPerUser: 1, writesPerUser: 1, payloadBytes: 1024, peakMultiplier: 5 } };
   const canvas = await request<{ canvasState: object }>(route + '/canvas', owner, 'PUT', { canvasState: layout });
   assert.deepEqual(canvas.body.canvasState, layout);
   await getPlatformStateRepository().updateInterviewSession(user.id, session.body.id, { complete: true });

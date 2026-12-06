@@ -18,6 +18,7 @@ type LiveEditorActionHandler = (action: EditorAgentAction, revision: string, sig
 interface LaunchOptions {
   problemId?: string;
   debriefScope?: LiveDebriefScope;
+  interviewSessionId?: string;
   page?: LivePageContext;
 }
 interface Launch extends LaunchOptions {
@@ -65,7 +66,7 @@ const pageTitles: Record<string, string> = {
   leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub', placement: 'Placement hub',
 };
 
-export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {
+export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd, interviewSessionId, onInterviewTurn }: {
   route: string;
   routeLocked: boolean;
   accountLocked: boolean;
@@ -73,10 +74,14 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   voice: string;
   deeperReasoning: boolean;
   onEnd: () => void;
+  interviewSessionId?: string;
+  onInterviewTurn?: () => void;
 }) {
   const connection = useRef<Connection>();
   const endCallback = useRef(onEnd);
   endCallback.current = onEnd;
+  const interviewTurnCallback = useRef(onInterviewTurn);
+  interviewTurnCallback.current = onInterviewTurn;
   const [launch, setLaunch] = useState<Launch>();
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'connecting' | 'ready'>('idle');
@@ -172,7 +177,8 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   }
 
   async function start() {
-    if (connection.current || !launch || locked || !userId) return;
+    if (connection.current || (!launch && !interviewSessionId) || locked || !userId) return;
+    const scope = launch ?? { route, userId, interviewSessionId };
     setMessage('');
     let media: LiveMediaClient;
     try {
@@ -194,12 +200,13 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
         if (connection.current === active && send({ type: 'audio', data })) setMicLevel(rms);
       });
       if (connection.current !== active) return;
-      const problemId = launch.route === route ? launch.problemId
+      const problemId = scope.interviewSessionId ? undefined : scope.route === route ? scope.problemId
         ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
       const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
         method: 'POST', body: JSON.stringify({
-          voice, deeperReasoning, problemId, sharePage, debriefScope: launch.debriefScope,
-          editor: editorRoute && !launch.debriefScope && !problemId ? true : undefined,
+          voice, deeperReasoning: scope.interviewSessionId ? false : deeperReasoning, problemId, sharePage: scope.interviewSessionId ? false : sharePage, debriefScope: scope.debriefScope,
+          interviewSessionId: scope.interviewSessionId,
+          editor: editorRoute && !scope.debriefScope && !scope.interviewSessionId && !problemId ? true : undefined,
         }),
         signal: active.abort.signal, silent: true,
       });
@@ -236,6 +243,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
             setThinking(data.status === 'IN_PROGRESS');
             break;
           case 'turn_complete':
+            if (scope.interviewSessionId) interviewTurnCallback.current?.();
           case 'utterance_complete':
             setCaptions(previous => previous.map(turn => turn.role === 'user' || turn.finished ? turn : { ...turn, finished: true }));
             break;

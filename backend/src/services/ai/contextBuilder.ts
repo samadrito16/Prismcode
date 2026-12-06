@@ -138,7 +138,7 @@ export function buildContextPrompt(params: {
   const sections: string[] = [buildTrustedServerFactsBlock(params.facts)];
 
   if (params.userCode && params.userCode.trim()) {
-    const trimmedCode = trimToTokenBudget(params.userCode, SECTION_TOKEN_BUDGETS.code);
+    const trimmedCode = trimToTokenBudget(params.userCode, params.facts.interviewGrade ? 10_000 : SECTION_TOKEN_BUDGETS.code);
     sections.push(wrapUntrustedBlock('learner_code', trimmedCode, nonce));
   }
 
@@ -148,7 +148,7 @@ export function buildContextPrompt(params: {
   }
 
   if (params.repoSlices && params.repoSlices.trim()) {
-    const trimmedRepo = trimToTokenBudget(params.repoSlices, SECTION_TOKEN_BUDGETS.repo);
+    const trimmedRepo = trimToTokenBudget(params.repoSlices, params.facts.interviewGrade ? 15_000 : SECTION_TOKEN_BUDGETS.repo);
     sections.push(wrapUntrustedBlock('repo_files', trimmedRepo, nonce));
   }
 

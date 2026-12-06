@@ -35,7 +35,7 @@ export interface ProjectProgress extends ProjectData {
 }
 
 export type ProjectProgressSummary = Omit<ProjectProgress, 'filesSnapshot' | 'reviewReports'>;
-export type InterviewSessionSummary = Omit<InteractiveInterviewSession, 'transcript' | 'canvasState' | 'rubricReport'>;
+export type InterviewSessionSummary = Omit<InteractiveInterviewSession, 'transcript' | 'canvasState' | 'rubricReport' | 'codingWork'>;
 
 interface InterviewStart {
   kind: InterviewKind;
@@ -54,24 +54,28 @@ export interface InteractiveInterviewSession {
     role: 'learner' | 'interviewer';
     text: string;
     timestamp: string;
+    work?: JsonObject;
     phase: 'clarify' | 'approach' | 'coding_or_design' | 'follow_up';
   }[];
   canvasState: JsonObject | null;
+  codingWork: JsonObject | null;
   rubricReport: JsonObject | null;
   startedAt: string;
   completedAt: string | null;
 }
 
-type InterviewUpdate = Partial<Pick<InteractiveInterviewSession, 'transcript' | 'canvasState' | 'rubricReport'>>
-  & { complete?: boolean };
+type InterviewUpdate = Partial<Pick<InteractiveInterviewSession, 'transcript' | 'canvasState' | 'rubricReport' | 'codingWork'>>
+  & { complete?: boolean; previousTranscript?: InteractiveInterviewSession['transcript'] };
 
 export interface PlatformStateRepository {
   getAdaptiveState(userId: string): Promise<AdaptiveSkillState | null>;
   saveAdaptiveState(userId: string, patch: Partial<AdaptiveData>): Promise<AdaptiveSkillState>;
+  mergeAdaptiveQueueItems(userId: string, items: (JsonObject & { id: string })[]): Promise<void>;
   deleteAdaptiveState(userId: string): Promise<boolean>;
   listProjectProgress(userId: string): Promise<ProjectProgressSummary[]>;
   getProjectProgress(userId: string, projectId: string): Promise<ProjectProgress | null>;
   saveProjectProgress(userId: string, projectId: string, patch: Partial<ProjectData>): Promise<ProjectProgress>;
+  commitProjectReview(userId: string, projectId: string, order: number, data: ProjectData): Promise<ProjectProgress | null>;
   deleteProjectProgress(userId: string, projectId: string): Promise<boolean>;
   createInterviewSession(userId: string, input: InterviewStart): Promise<InteractiveInterviewSession>;
   listInterviewSessions(userId: string): Promise<InterviewSessionSummary[]>;
@@ -84,6 +88,10 @@ const emptyAdaptive = (): AdaptiveData => ({ skillRadar: {}, queueItems: [], spa
 const emptyProject = (): ProjectData => ({
   unlockedMilestone: 0, completedMilestones: [], filesSnapshot: {}, reviewReports: [],
 });
+function mergeQueue(queue: JsonObject[], items: (JsonObject & { id: string })[]) {
+  const keys = new Set(queue.map(item => item.id));
+  return [...queue, ...items.filter(item => !keys.has(item.id))];
+}
 const interviewListLimit = 50;
 const timestamp = () => new Date().toISOString();
 const byKey = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
@@ -158,6 +166,15 @@ export class JsonPlatformStateRepository implements PlatformStateRepository {
       { userId, ...emptyAdaptive(), updatedAt: '' }, { ...patch, updatedAt: timestamp() }));
   }
 
+  async mergeAdaptiveQueueItems(userId: string, items: (JsonObject & { id: string })[]) {
+    await this.mutate(state => {
+      const previous = state.adaptive.find(row => row.userId === userId);
+      const queueItems = mergeQueue(previous?.queueItems ?? [], items);
+      return replaceRow(state.adaptive, row => row.userId === userId,
+        { userId, ...emptyAdaptive(), updatedAt: '' }, { queueItems, updatedAt: timestamp() });
+    });
+  }
+
   deleteAdaptiveState(userId: string) {
     return this.mutate(state => deleteRow(state.adaptive, row => row.userId === userId));
   }
@@ -176,6 +193,16 @@ export class JsonPlatformStateRepository implements PlatformStateRepository {
       { userId, projectId, ...emptyProject(), updatedAt: '' }, { ...patch, updatedAt: timestamp() }));
   }
 
+  commitProjectReview(userId: string, projectId: string, order: number, data: ProjectData) {
+    return this.mutate(state => {
+      const match = (row: ProjectProgress) => row.userId === userId && row.projectId === projectId;
+      const existing = state.projects.find(match);
+      if ((existing?.unlockedMilestone ?? 0) !== order) return null;
+      return replaceRow(state.projects, match, { userId, projectId, ...emptyProject(), updatedAt: '' },
+        { ...data, updatedAt: timestamp() });
+    });
+  }
+
   deleteProjectProgress(userId: string, projectId: string) {
     return this.mutate(state => deleteRow(state.projects, row => row.userId === userId && row.projectId === projectId));
   }
@@ -184,7 +211,7 @@ export class JsonPlatformStateRepository implements PlatformStateRepository {
     return this.mutate(state => {
       const session: InteractiveInterviewSession = {
         ...input, id: randomUUID(), userId, status: 'active', problemId: input.problemId ?? null,
-        transcript: [], canvasState: null, rubricReport: null, startedAt: timestamp(), completedAt: null,
+        transcript: [], canvasState: null, codingWork: null, rubricReport: null, startedAt: timestamp(), completedAt: null,
       };
       state.interviews.push(session);
       return session;
@@ -194,18 +221,20 @@ export class JsonPlatformStateRepository implements PlatformStateRepository {
   async listInterviewSessions(userId: string) {
     return (await this.read()).interviews.filter(row => row.userId === userId)
       .sort((a, b) => byKey(b.startedAt, a.startedAt) || byKey(b.id, a.id)).slice(0, interviewListLimit)
-      .map(({ transcript, canvasState, rubricReport, ...summary }) => summary);
+      .map(({ transcript, canvasState, codingWork, rubricReport, ...summary }) => summary);
   }
 
   async getInterviewSession(userId: string, id: string) {
-    return (await this.read()).interviews.find(row => row.userId === userId && row.id === id) ?? null;
+    const row = (await this.read()).interviews.find(row => row.userId === userId && row.id === id);
+    return row ? { ...row, codingWork: row.codingWork ?? null } : null;
   }
 
-  updateInterviewSession(userId: string, id: string, { complete, ...patch }: InterviewUpdate) {
+  updateInterviewSession(userId: string, id: string, { complete, previousTranscript, ...patch }: InterviewUpdate) {
     return this.mutate(state => {
       const session = state.interviews.find(row => row.userId === userId && row.id === id && row.status === 'active');
-      if (!session) return null;
+      if (!session || previousTranscript && JSON.stringify(session.transcript) !== JSON.stringify(previousTranscript)) return null;
       Object.assign(session, patch);
+      session.codingWork ??= null;
       if (complete) {
         session.status = 'completed';
         session.completedAt = timestamp();
@@ -240,7 +269,7 @@ function serializeInterview<Row extends { kind: string; status: string; startedA
 function serializeFullInterview(row: DbInterviewSession): InteractiveInterviewSession {
   return {
     ...serializeInterview(row), transcript: row.transcript as InteractiveInterviewSession['transcript'],
-    canvasState: row.canvasState as JsonObject | null, rubricReport: row.rubricReport as JsonObject | null,
+    canvasState: row.canvasState as JsonObject | null, codingWork: row.codingWork as JsonObject | null, rubricReport: row.rubricReport as JsonObject | null,
   };
 }
 
@@ -261,6 +290,15 @@ export class PostgresPlatformStateRepository implements PlatformStateRepository 
       where: { userId }, create: { ...emptyAdaptive(), ...patch, userId }, update: { ...patch, updatedAt: new Date() },
     });
     return serializeAdaptive(row);
+  }
+
+  async mergeAdaptiveQueueItems(userId: string, items: (JsonObject & { id: string })[]) {
+    await this.db.$transaction(async tx => {
+      await tx.adaptiveSkillState.createMany({ data: { userId, ...emptyAdaptive() }, skipDuplicates: true });
+      const [locked] = await tx.$queryRaw<{ queue_items: JsonObject[] }[]>
+        `SELECT queue_items FROM adaptive_skill_state WHERE user_id = ${userId} FOR UPDATE`;
+      await tx.adaptiveSkillState.update({ where: { userId }, data: { queueItems: mergeQueue(locked.queue_items, items) } });
+    });
   }
 
   async deleteAdaptiveState(userId: string) {
@@ -286,6 +324,14 @@ export class PostgresPlatformStateRepository implements PlatformStateRepository 
       create: { ...emptyProject(), ...patch, userId, projectId }, update: { ...patch, updatedAt: new Date() },
     });
     return serializeUpdated(row) as ProjectProgress;
+  }
+
+  async commitProjectReview(userId: string, projectId: string, order: number, data: ProjectData) {
+    return this.db.$transaction(async tx => {
+      await tx.projectProgress.createMany({ data: { userId, projectId, ...emptyProject() }, skipDuplicates: true });
+      const [row] = await tx.projectProgress.updateManyAndReturn({ where: { userId, projectId, unlockedMilestone: order }, data });
+      return row ? serializeUpdated(row) as ProjectProgress : null;
+    });
   }
 
   async deleteProjectProgress(userId: string, projectId: string) {
@@ -314,10 +360,12 @@ export class PostgresPlatformStateRepository implements PlatformStateRepository 
 
   async updateInterviewSession(userId: string, id: string, update: InterviewUpdate) {
     const [row] = await this.db.interactiveInterviewSession.updateManyAndReturn({
-      where: { id, userId, status: 'active' },
+      where: { id, userId, status: 'active',
+        ...(update.previousTranscript && { transcript: { equals: update.previousTranscript } }) },
       data: {
         transcript: update.transcript,
         canvasState: jsonOrNull(update.canvasState),
+        codingWork: jsonOrNull(update.codingWork),
         rubricReport: jsonOrNull(update.rubricReport),
         ...(update.complete ? { status: 'completed', completedAt: new Date() } : { status: 'active' }),
       },

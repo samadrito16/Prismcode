@@ -9,7 +9,11 @@ import type { AiMode, HintLevel, ServerFacts } from './types.js';
 import { getStudioChallenge } from './catalogLoader.js';
 import { normalizeLanguageId } from '../languageRegistry.js';
 
-export const CONSTITUTION_VERSION = '1.0.0';
+import { CONSTITUTION_VERSION } from '../../ai/constitution.js';
+import { getPlatformStateRepository } from '../platformStateRepository.js';
+import type { InterviewPhase } from '../../shared/interview/types.js';
+
+export { CONSTITUTION_VERSION };
 
 const L2_UNLOCK_MINUTES = 5;
 
@@ -28,6 +32,9 @@ export interface ServerFactsInput {
   masteryDiagnosed?: boolean;
   language?: string;
   nowMs?: number;
+  interviewSessionId?: string;
+  interviewPhase?: InterviewPhase;
+  interviewGrade?: boolean;
 }
 
 /**
@@ -41,8 +48,8 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   const isAdmin = input.user?.role === 'admin';
   const userId = input.user?.id || input.catalogUserId;
   const studio = getStudioChallenge(input.problemId);
-  const problemId = studio?.entry.id ?? input.problemId;
-  const problemOwner = studio?.owner ?? (problemId ? findCatalogProblem(problemId)?.owner : undefined);
+  let problemId = studio?.entry.id ?? input.problemId;
+  let problemOwner = studio?.owner ?? (problemId ? findCatalogProblem(problemId)?.owner : undefined);
 
   let integrityLock = false;
   let integrityReason: string | undefined;
@@ -120,6 +127,20 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     integrityReason = 'Finish your active proctored session before requesting AI help.';
   }
 
+  const interviewer = input.mode === 'interview_turn' || input.mode === 'system_design_review';
+  if (!integrityLock && interviewer) {
+    const session = isAuthenticated && input.interviewSessionId
+      ? await getPlatformStateRepository().getInterviewSession(userId, input.interviewSessionId) : null;
+    if (!session || session.status !== 'active' || input.problemId && input.problemId !== session.problemId
+      || input.mode === 'system_design_review' && (session.kind !== 'system_design' || !input.interviewGrade)) {
+      integrityLock = true;
+      integrityReason = 'Open an active interactive interview that belongs to your account.';
+    } else {
+      problemId = session.problemId ?? undefined;
+      problemOwner = problemId ? findCatalogProblem(problemId)?.owner : undefined;
+    }
+  }
+
   // 4. Server-side Hint Ladder level computation (Section 1.5)
   let submissionCount = 0;
   let failedSubmissionCount = 0;
@@ -129,7 +150,9 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   let masteryDiagnosed = false;
   let allowedHintLevel: HintLevel = 1;
 
-  if (!integrityLock && problemId && problemOwner && input.mode !== 'debrief') {
+  if (!integrityLock && interviewer) {
+    allowedHintLevel = 0;
+  } else if (!integrityLock && problemId && problemOwner && input.mode !== 'debrief') {
     const submissions = isAuthenticated
       ? db.listSubmissions(userId).filter((s) => s.problemId === problemId)
       : [];
@@ -203,6 +226,9 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     contestId: input.contestId,
     roundId: input.roundId,
     assessmentId: input.assessmentId,
+    interviewSessionId: interviewer ? input.interviewSessionId : undefined,
+    interviewPhase: interviewer ? input.interviewPhase : undefined,
+    interviewGrade: interviewer ? input.interviewGrade : undefined,
     integrityLock,
     integrityReason,
     allowedHintLevel,

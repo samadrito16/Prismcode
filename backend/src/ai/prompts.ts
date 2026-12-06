@@ -1,6 +1,6 @@
 import type { AiMode, ServerFacts } from '../services/ai/types.js';
 import { languageNames } from '../services/ai/languages.js';
-import { CONSTITUTION_CORE_PROMPT } from './constitution.js';
+import { CONSTITUTION_CORE_PROMPT, CONSTITUTION_INTERVIEWER_PROMPT } from './constitution.js';
 
 /**
  * Mode-specific prompt modules (~80-110 tokens each), appended right after the
@@ -64,6 +64,8 @@ Explain missed edge cases, time-allocation bottlenecks, complexity improvements,
 Answer general computer science, DSA, language, or system design concept questions clearly in 250 words or fewer with one concrete, self-contained example.
 Stay strictly within programming and technical learning; end with one practical next step.`,
 
+  interview_turn: 'MODE MODULE [interview_turn]:\n' + CONSTITUTION_INTERVIEWER_PROMPT,
+  system_design_review: 'MODE MODULE [system_design_review]:\n' + CONSTITUTION_INTERVIEWER_PROMPT,
   live_coach: `MODE MODULE [live_coach]:
 Provide concise spoken coaching using the Live Coach rules.`,
   autocomplete: `MODE MODULE [autocomplete]:
