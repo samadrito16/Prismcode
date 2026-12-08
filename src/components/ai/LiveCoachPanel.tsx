@@ -12,34 +12,32 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAi } from '../../context/AiContext';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
-import { AiCloseButton, AiCreditsPill, AiHeaderIcon } from './AiUiPrimitives';
+import { AiCloseButton, AiCreditsPill, AiHeaderIcon, AiPlanBadge, AiWaveformMeter } from './AiUiPrimitives';
 import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
 
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
 export function LiveCoachPanel() {
-  const { liveCoach } = useAi();
-  return liveCoach.open ? <LiveDialog /> : null;
+  const { liveCoach, drawerAvailable } = useAi();
+  if (drawerAvailable) return null;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {liveCoach.open && <LiveDialog key="live-coach-standalone-dialog" />}
+      </AnimatePresence>
+    </MotionConfig>
+  );
 }
 
 function LiveDialog() {
-  const { liveCoach: live, status, drawerAvailable, openDrawer } = useAi();
-  const { setLiveCoachDeeperReasoning } = useApp();
-  const { user } = useAuth();
+  const { liveCoach: live } = useAi();
   const dialog = useRef<HTMLDialogElement>(null);
-  const preview = useRef<HTMLVideoElement>(null);
-  const lastCaption = useRef<HTMLDivElement>(null);
-  const [text, setText] = useState('');
-  const [now, setNow] = useState(Date.now);
-  const ready = live.phase === 'ready';
   const connecting = live.phase === 'connecting';
-  const unavailable = status?.liveCoach?.enabled === false || (live.debrief && status?.disabledModes.debrief);
-  const reasoningUnsupported = status?.liveCoach?.supportsDeeperReasoning === false;
-  const seconds = live.expiresAt ? Math.max(0, Math.ceil((live.expiresAt - now) / 1000)) : undefined;
-  const credits = live.billing?.creditsRemaining ?? status?.credits.remaining;
-  const time = seconds === undefined ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   function dismiss() {
     if (connecting) live.stop();
@@ -57,6 +55,53 @@ function LiveDialog() {
       if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
     };
   }, []);
+
+  return (
+    <motion.dialog
+      ref={dialog}
+      aria-labelledby="live-coach-title"
+      data-swipe-sheet="true"
+      style={sheetStyle.transform ? sheetStyle : undefined}
+      initial={{ opacity: 0, x: 28, scale: 0.985 }}
+      animate={{ opacity: 1, x: 0, scale: 1, transition: { duration: 0.28, ease: EASE_OUT } }}
+      exit={{ opacity: 0, x: 28, scale: 0.985, transition: { duration: 0.2, ease: EASE_OUT } }}
+      className="apple-sheet-dialog apple-glass-sheet fixed inset-y-3 right-3 z-[60] m-0 ml-auto h-[calc(100dvh-24px)] max-h-none w-[calc(100vw-24px)] max-w-[29rem] overflow-hidden rounded-2xl p-0 text-primary"
+      onCancel={event => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) dismiss();
+      }}
+    >
+      <LiveCoachContent dragHandlers={dragHandlers} onDismiss={dismiss} />
+    </motion.dialog>
+  );
+}
+
+export function LiveCoachContent({
+  dragHandlers,
+  onDismiss,
+  hideHeader = false,
+}: {
+  dragHandlers: ReturnType<typeof useSwipeSheet>['dragHandlers'];
+  onDismiss: () => void;
+  hideHeader?: boolean;
+}) {
+  const { liveCoach: live, status, drawerAvailable, openDrawer } = useAi();
+  const { setLiveCoachDeeperReasoning } = useApp();
+  const { user } = useAuth();
+  const preview = useRef<HTMLVideoElement>(null);
+  const lastCaption = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState('');
+  const [now, setNow] = useState(Date.now);
+  const ready = live.phase === 'ready';
+  const connecting = live.phase === 'connecting';
+  const unavailable = status?.liveCoach?.enabled === false || (live.debrief && status?.disabledModes.debrief);
+  const reasoningUnsupported = status?.liveCoach?.supportsDeeperReasoning === false;
+  const seconds = live.expiresAt ? Math.max(0, Math.ceil((live.expiresAt - now) / 1000)) : undefined;
+  const credits = live.billing?.creditsRemaining ?? status?.credits.remaining;
+  const time = seconds === undefined ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   useEffect(() => {
     const element = preview.current;
@@ -82,21 +127,8 @@ function LiveDialog() {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="live-coach-title"
-      data-swipe-sheet="true"
-      style={sheetStyle}
-      className="apple-sheet-dialog apple-glass-sheet apple-sheet-enter fixed inset-y-3 right-3 z-[60] m-0 ml-auto h-[calc(100dvh-24px)] max-h-none w-[calc(100vw-24px)] max-w-[29rem] overflow-hidden rounded-2xl p-0 text-primary"
-      onCancel={event => {
-        event.preventDefault();
-        dismiss();
-      }}
-      onClick={event => {
-        if (event.target === event.currentTarget) dismiss();
-      }}
-    >
-      <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col">
+      {!hideHeader && (
         <header
           {...dragHandlers}
           className="apple-sheet-chrome sticky top-0 z-10 cursor-grab active:cursor-grabbing space-y-3 border-b border-[var(--ca-border)] px-5 py-4 touch-pan-y select-none"
@@ -107,9 +139,12 @@ function LiveDialog() {
                 <Mic size={17} strokeWidth={1.6} className={connecting ? 'animate-pulse' : ''} />
               </AiHeaderIcon>
               <div className="min-w-0">
-                <h2 id="live-coach-title" className="truncate text-sm font-semibold tracking-tight text-primary">
-                  {live.debrief ? 'Live Debrief' : 'Live Coach'}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 id="live-coach-title" className="truncate text-sm font-semibold tracking-tight text-primary">
+                    {live.debrief ? 'Live Debrief' : 'Live Coach'}
+                  </h2>
+                  {ready && <AiWaveformMeter active={!live.muted} label="Live Coach audio" />}
+                </div>
                 <p className="truncate text-xs text-muted">
                   {ready
                     ? `Live session${time ? ` · ${time} left` : ''}`
@@ -120,7 +155,7 @@ function LiveDialog() {
               </div>
             </div>
             <AiCloseButton
-              onClick={dismiss}
+              onClick={onDismiss}
               label={ready ? 'Minimize Live Coach' : 'Close Live Coach'}
             >
               {ready ? <Minus size={15} strokeWidth={1.75} /> : <X size={15} strokeWidth={1.75} />}
@@ -146,18 +181,20 @@ function LiveDialog() {
             >
               {live.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}
             </span>
+            {status?.plan && <AiPlanBadge plan={status.plan} />}
             {credits !== undefined && <AiCreditsPill label={`${credits} credits left`} />}
             <Link
               className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
               style={{ borderColor: 'var(--ca-border)' }}
               to="/settings#live-coach-voice"
-              onClick={dismiss}
+              onClick={onDismiss}
             >
               <span>{live.voice} voice</span>
               <ArrowUpRight size={11} strokeWidth={1.75} className="text-muted" />
             </Link>
           </div>
         </header>
+      )}
 
         {live.message && (
           <div
@@ -213,8 +250,11 @@ function LiveDialog() {
               {live.captions.map((caption, index) => {
                 const isUser = caption.role === 'user';
                 return (
-                  <article
+                  <motion.article
                     key={caption.id === undefined ? `${caption.timestamp}-${index}` : `speech-${caption.id}`}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
                     className={
                       isUser
                         ? 'ai-user-bubble ml-8 rounded-2xl rounded-br-md px-3 py-2.5 text-xs leading-relaxed shadow-xs'
@@ -236,7 +276,7 @@ function LiveDialog() {
                       </time>
                     </div>
                     <p className="whitespace-pre-wrap break-words">{caption.text}</p>
-                  </article>
+                  </motion.article>
                 );
               })}
               <div ref={lastCaption} />
@@ -389,7 +429,7 @@ function LiveDialog() {
                   className="apple-press inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
                   style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
                   to="/login"
-                  onClick={dismiss}
+                  onClick={onDismiss}
                 >
                   Sign in to use Live Coach
                 </Link>
@@ -424,6 +464,5 @@ function LiveDialog() {
           </div>
         )}
       </div>
-    </dialog>
   );
 }

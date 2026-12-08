@@ -5,8 +5,12 @@ import { GeminiProvider } from './geminiProvider.js';
 import type { AiProvider, GenerateParams, GenerateResult, ReasoningEffort } from './types.js';
 
 export function selectTierForRequest(facts: ServerFacts, codeLength = 0): ModelTier {
+  const isPaid = facts.userPlan === 'pro' || facts.userPlan === 'premium';
   if (facts.mode === 'repo_fix' || facts.mode === 'role_specific') {
     return codeLength > 4000 ? 'frontier' : 'mid';
+  }
+  if (isPaid && (facts.mode === 'counterexample' || facts.mode === 'adaptive_coach')) {
+    return 'frontier';
   }
   if (facts.mode === 'site_help' || facts.mode === 'concept' || facts.mode === 'explain_trace') {
     return 'mid';
@@ -16,7 +20,7 @@ export function selectTierForRequest(facts: ServerFacts, codeLength = 0): ModelT
 
 export function selectReasoningEffort(mode: AiMode, tier: ModelTier): ReasoningEffort {
   if (tier === 'frontier' || mode === 'repo_fix') return 'high';
-  if (mode === 'debrief' || mode === 'find_bug' || mode === 'fix') return 'medium';
+  if (mode === 'debrief' || mode === 'find_bug' || mode === 'fix' || mode === 'counterexample') return 'medium';
   return 'low';
 }
 

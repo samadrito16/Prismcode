@@ -58,6 +58,7 @@ import {
   isDailyChallengeCompleted,
 } from '../lib/progress';
 import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
+import { AdaptiveSkillBrainCard } from '../components/ai/AdaptiveSkillBrainCard';
 
 type TopicFilter = 'all' | 'strong' | 'needs_focus';
 const difficultyChartColors: Record<Difficulty, string> = {
@@ -349,6 +350,8 @@ export default function Progress() {
       </div>
     </section>
 
+    <AdaptiveSkillBrainCard />
+
     {/* Top KPI Strip */}
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
@@ -511,7 +514,7 @@ export default function Progress() {
           </div>
           <div className="flex items-start gap-2">
             {/* Weekday labels matching GitHub style (Mon, Wed, Fri) */}
-            <div className="grid w-7 grid-rows-7 gap-1.5 pt-0.5 text-[11px] font-medium text-muted">
+            <div className="grid w-7 grid-rows-7 gap-1.5 pt-0.5 text-xs font-medium text-muted">
               <span className="leading-[14px]">Mon</span>
               <span className="leading-[14px]"/>
               <span className="leading-[14px]">Wed</span>

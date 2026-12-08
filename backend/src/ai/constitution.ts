@@ -99,6 +99,8 @@ export const MODE_CREDIT_COSTS: Record<AiMode, number> = {
   site_help: 0,
   live_coach: 1,
   autocomplete: 0,
+  counterexample: 2,
+  adaptive_coach: 1,
 };
 
 export const MODE_MAX_OUTPUT_TOKENS: Record<AiMode, number> = {
@@ -116,6 +118,8 @@ export const MODE_MAX_OUTPUT_TOKENS: Record<AiMode, number> = {
   site_help: 360,
   live_coach: 420,
   autocomplete: 180,
+  counterexample: 600,
+  adaptive_coach: 650,
 };
 
 export function computeConstitutionSha256(): string {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Flag, GitCompare, Lock, MessageSquare, Square, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowUp, Check, Flag, FlaskConical, GitCompare, Lock, MessageSquare, Square, ThumbsDown, ThumbsUp } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { AiMarkdown } from './AiMarkdown';
+import { AiInteractiveCards } from './AiInteractiveCards';
 import { useAi } from '../../context/AiContext';
 import {
   getHintLadder, sendCoachFeedback, streamCoach,
@@ -48,6 +49,10 @@ interface Props {
   onTraceRequestHandled?: () => void;
   onApplyCode?: (code: string) => void;
   onApplyEdits?: (files: StudioFile[]) => void;
+  onUndoCode?: () => void;
+  canUndoCode?: boolean;
+  onJumpToTraceStep?: (stepIndex: number | undefined, line: number) => void;
+  onLoadCounterexample?: (input: string, expected: string, runTrace?: boolean) => void;
 }
 
 function previewEdit(before: string, after: string) {
@@ -74,7 +79,8 @@ export function AiCoachPanel(props: Props) {
 
 function CoachPanel({
   problemId, language, code, failure, progressVersion, trace, traceRequested, onTraceRequestHandled,
-  onApplyCode, onApplyEdits, variant = 'workspace', files, showBenchmark, drillLine, applyingEditsDisabled,
+  onApplyCode, onApplyEdits, onUndoCode, canUndoCode, onJumpToTraceStep, onLoadCounterexample,
+  variant = 'workspace', files, showBenchmark, drillLine, applyingEditsDisabled,
 }: Props) {
   const mastery = variant === 'mastery' || variant === 'masteryDrill' || variant === 'masteryCode';
   const coachMode: CoachMode = mastery ? 'mastery' : variant === 'review' ? 'find_bug'
@@ -327,6 +333,17 @@ function CoachPanel({
             <span>Fix my code</span>
           </button>
         )}
+        {variant === 'workspace' && (
+          <button
+            type="button"
+            className="ai-action-chip"
+            disabled={busy || disabled('counterexample') || !code.trim()}
+            onClick={() => void ask('counterexample', 'Find a minimal failing edge-case counterexample for my code.')}
+          >
+            <FlaskConical size={12} strokeWidth={1.75} className="text-muted" />
+            <span>Find counterexample</span>
+          </button>
+        )}
         {variant === 'mastery' && (
           <button type="button" className="ai-action-chip" disabled={busy || disabled('mastery')} onClick={() => void ask('mastery', 'Help me reason from the pattern clues.', 0, false, false, 'clue')}>
             Discuss the clues
@@ -403,6 +420,18 @@ function CoachPanel({
                     </div>
                     {turn.response.maskedSecrets.length > 0 && <AiMaskedNotice />}
                     <AiMarkdown text={turn.response.text} />
+                    <AiInteractiveCards
+                      insights={turn.response.insights}
+                      verifiedCode={turn.response.verified === true ? turn.response.suggestedCode : null}
+                      sourceCode={turn.sourceCode}
+                      canApplyCode={Boolean(turn.sourceCode === code && turn.language === language && onApplyCode)}
+                      canUndoCode={canUndoCode}
+                      language={language}
+                      onLoadCounterexample={onLoadCounterexample}
+                      onJumpToTraceStep={onJumpToTraceStep}
+                      onApplyCode={onApplyCode}
+                      onUndoCode={onUndoCode}
+                    />
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
                       {turn.response.verified === true && turn.response.suggestedCode && onApplyCode && (
                         <button

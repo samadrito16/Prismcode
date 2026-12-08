@@ -116,3 +116,39 @@ export function AiMaskedNotice() {
     </p>
   );
 }
+
+export function AiPlanBadge({ plan, label }: { plan?: string; label?: string }) {
+  const text = label ?? (plan === 'premium' ? 'Premium' : plan === 'pro' ? 'Pro' : undefined);
+  if (!text) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium text-primary"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, var(--ca-border))',
+        background: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+export function AiWaveformMeter({ active, label }: { active: boolean; label?: string }) {
+  const heights = [10, 16, 12, 18, 11];
+  const delays = ['0ms', '140ms', '280ms', '90ms', '220ms'];
+  return (
+    <span className="inline-flex items-center gap-1" aria-label={label ?? (active ? 'Audio active' : 'Audio idle')}>
+      {heights.map((height, index) => (
+        <span
+          key={index}
+          className={active ? 'ai-waveform-bar' : 'w-0.5 rounded-full bg-[var(--ca-text-muted)] opacity-45'}
+          style={{
+            height: `${height}px`,
+            animationDelay: active ? delays[index] : undefined,
+          }}
+          aria-hidden="true"
+        />
+      ))}
+    </span>
+  );
+}

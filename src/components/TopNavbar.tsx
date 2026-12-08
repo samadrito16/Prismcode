@@ -501,10 +501,15 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
               className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
               aria-label="Open PrismCode AI (Shift+Cmd+A)"
-              title="PrismCode AI (Live hotkey: Alt+Shift+L)"
+              title="Prism Intelligence (Ctrl+Shift+A · Live: Alt+Shift+L)"
             >
-              <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
-              <span>AI</span>
+              {liveCoach.phase === 'ready' ? (
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              ) : (
+                <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
+              )}
+              <span>Prism AI</span>
+              <kbd aria-hidden="true" className="ca-kbd hidden lg:inline-flex text-xs opacity-70">⌘⇧A</kbd>
             </button>
           )}
 

@@ -5,7 +5,22 @@ import type { LivePageContext } from './useLiveCoach';
 
 export function useLivePageContext({ problemId, title, language, code, result, pendingInputPrompt, editorRevision }: LivePageContext) {
   const { pathname, search } = useLocation();
-  const { liveCoach: { setPage, phase, open }, isProctoredRoute } = useAi();
+  const { liveCoach: { setPage, phase, open }, isProctoredRoute, setWorkspaceContext } = useAi();
+  useEffect(() => {
+    if (isProctoredRoute) {
+      setWorkspaceContext?.(undefined);
+      return;
+    }
+    setWorkspaceContext?.({
+      route: pathname + search,
+      problemId,
+      title: title?.slice(0, 180),
+      language: language?.slice(0, 40),
+      result: result?.slice(0, 320),
+    });
+    return () => setWorkspaceContext?.(undefined);
+  }, [isProctoredRoute, language, pathname, problemId, result, search, setWorkspaceContext, title]);
+
   useEffect(() => {
     if (isProctoredRoute || (!open && phase === 'idle')) return;
     setPage(pathname + search, {

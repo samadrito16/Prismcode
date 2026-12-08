@@ -19,8 +19,8 @@ export function getLiveCoachVoices(search: string, page: number, selected: strin
   }>(`/ai/live/voices?${query}`, { signal, silent: true });
 }
 
-export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific';
-export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete';
+export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific' | 'counterexample';
+export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete' | 'adaptive_coach';
 export interface InlineCompletionRequest {
   language: string;
   fileName?: string;
@@ -77,12 +77,48 @@ export interface HintLadder {
   hints: Array<{ level: HintLevel; body: string }>;
 }
 
+export interface AiDryRunRow {
+  step: string;
+  state: string;
+  note?: string;
+}
+
+export interface AiCounterexampleInsight {
+  input: string;
+  expected: string;
+  actual: string;
+  reason: string;
+  verified: boolean;
+  dryRunRows?: AiDryRunRow[];
+}
+
+export interface AiTraceMarker {
+  stepIndex?: number;
+  line: number;
+  label: string;
+  detail?: string;
+}
+
+export interface AiComplexityComparison {
+  userBigO: string;
+  targetBigO: string;
+  summary: string;
+}
+
+export interface AiStructuredInsights {
+  counterexample?: AiCounterexampleInsight;
+  traceMarkers?: AiTraceMarker[];
+  complexityComparison?: AiComplexityComparison;
+  recommendedProblemIds?: string[];
+}
+
 export interface CoachResult {
   text: string;
   ok: boolean;
   verified: boolean | null;
   suggestedCode?: string | null;
   suggestedEdits?: StudioEdit[];
+  insights?: AiStructuredInsights;
   sources?: Array<{ title: string; path: string }>;
   isAssisted: boolean;
   effectiveHintLevel: HintLevel;
@@ -112,6 +148,7 @@ export interface CoachRequest {
 
 export interface CoachStatus {
   globalEnabled: boolean;
+  plan?: 'free' | 'pro' | 'premium';
   isProctoredSession?: boolean;
   liveAvailable: boolean;
   liveCoach?: {
@@ -126,8 +163,50 @@ export interface CoachStatus {
   credits: { limit: number; used: number; remaining: number };
 }
 
+export interface AdaptiveBrainAxis {
+  id: string;
+  label: string;
+  score: number;
+  attempts: number;
+  solved: number;
+  status: 'strong' | 'building' | 'gap';
+}
+
+export interface AdaptiveBrainFailureSignature {
+  outcome: string;
+  count: number;
+  label: string;
+  guidance: string;
+}
+
+export interface AdaptiveBrainRecommendation {
+  problemId: string;
+  title: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  topic: string;
+  reason: string;
+  estimatedMinutes: number;
+}
+
+export interface AdaptiveBrainProfile {
+  plan: 'free' | 'pro' | 'premium';
+  overallReadiness: number;
+  axes: AdaptiveBrainAxis[];
+  failureSignatures: AdaptiveBrainFailureSignature[];
+  recommendations: AdaptiveBrainRecommendation[];
+  aiAssistStats: {
+    recentCoachCalls: number;
+    verifiedFixesCount: number;
+    deepRoadmapUnlocked: boolean;
+  };
+  generatedAt: string;
+}
+
 export const getCoachStatus = (signal?: AbortSignal) =>
   apiRequest<CoachStatus>('/ai/status', { signal, silent: true });
+
+export const getAdaptiveBrainProfile = (signal?: AbortSignal) =>
+  apiRequest<AdaptiveBrainProfile>('/ai/brain/profile', { signal, silent: true });
 
 export const getHintLadder = (problemId: string, signal?: AbortSignal) =>
   apiRequest<HintLadder>('/ai/hints/' + encodeURIComponent(problemId), { signal, silent: true });

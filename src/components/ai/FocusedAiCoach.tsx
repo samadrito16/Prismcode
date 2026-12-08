@@ -298,7 +298,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
             className="w-full resize-none bg-transparent text-xs text-primary placeholder:text-muted focus:outline-none disabled:opacity-50"
           />
           <div className="mt-1.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">
+            <span className="text-xs text-muted">
               {voice.error ? (
                 <span className="text-rose-500">{voice.error}</span>
               ) : (

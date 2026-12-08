@@ -19,6 +19,7 @@ import {
   DailyChallengeCard,
   ContinueWhereYouLeftOff,
 } from '../components/OverviewSections';
+import { AdaptiveSkillBrainCard } from '../components/ai/AdaptiveSkillBrainCard';
 
 export default function Dashboard() {
   return (
@@ -29,6 +30,7 @@ export default function Dashboard() {
 
       <div className="space-y-8">
         <StarterRouteSection />
+        <AdaptiveSkillBrainCard compact />
         <DailyChallengeCard />
         <ContinueWhereYouLeftOff />
       </div>

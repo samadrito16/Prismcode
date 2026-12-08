@@ -307,6 +307,8 @@ function WorkspaceSession({
   const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
   const [isTracing, setIsTracing] = useState<boolean>(false);
   const [activeTracedLine, setActiveTracedLine] = useState<number | null>(null);
+  const [traceJumpTarget, setTraceJumpTarget] = useState<{ stepIndex?: number; line: number; seq: number } | null>(null);
+  const [previousCodeBeforeAiFix, setPreviousCodeBeforeAiFix] = useState<{ problemId: string; language: string; code: string } | null>(null);
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
   const decorationsRef = useRef<any>(null);
@@ -1110,7 +1112,34 @@ function WorkspaceSession({
                 trace={coachTrace}
                 traceRequested={coachTraceRequested}
                 onTraceRequestHandled={() => setCoachTraceRequested(false)}
+                canUndoCode={Boolean(previousCodeBeforeAiFix && previousCodeBeforeAiFix.problemId === problem.id && previousCodeBeforeAiFix.language === language)}
+                onUndoCode={() => {
+                  if (previousCodeBeforeAiFix && previousCodeBeforeAiFix.problemId === problem.id && previousCodeBeforeAiFix.language === language) {
+                    updateCode(previousCodeBeforeAiFix.code);
+                    setPreviousCodeBeforeAiFix(null);
+                    announce('Reverted the last AI fix.');
+                  }
+                }}
+                onJumpToTraceStep={(stepIndex, line) => {
+                  setConsoleTab('scrubber');
+                  setConsoleCollapsed(false);
+                  setActiveTracedLine(line);
+                  setTraceJumpTarget({ stepIndex, line, seq: Date.now() });
+                  editorRef.current?.revealLineInCenter?.(line);
+                  announce(`Jumped to line ${line} in the visual scrubber.`);
+                }}
+                onLoadCounterexample={(input, expected, runTrace) => {
+                  addCustomCase({ name: 'AI Counterexample', input, expectedOutput: expected });
+                  if (runTrace && language === 'python') {
+                    void handleRunTrace(input);
+                  } else {
+                    setConsoleTab('testcases');
+                    setConsoleCollapsed(false);
+                    announce('Loaded counterexample into custom test cases.');
+                  }
+                }}
                 onApplyCode={(nextCode) => {
+                  setPreviousCodeBeforeAiFix({ problemId: problem.id, language, code });
                   updateCode(nextCode);
                   markActivity();
                   announce('Verified fix applied to the editor.');
@@ -1437,6 +1466,7 @@ function WorkspaceSession({
                   onRunTrace={handleRunTrace}
                   defaultInput={selectedCase?.input || problem.examples?.[0]?.input || ''}
                   onActiveLineChange={(line) => setActiveTracedLine(line)}
+                  jumpTarget={traceJumpTarget}
                   onExplainTrace={hasAiCoach && language === 'python' ? () => {
                     setCoachTraceRequested(true);
                     handleTabSelect('AI Coach');

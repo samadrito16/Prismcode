@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Play, Loader2, MessageSquare, Terminal, Info, RefreshCw } from 'lucide-react';
 import { VisualScrubber } from './VisualScrubber';
 import { VisualMemoryHeap } from './VisualMemoryHeap';
@@ -13,6 +13,7 @@ interface TracePanelProps {
   defaultInput?: string;
   onActiveLineChange?: (line: number | null) => void;
   onExplainTrace?: () => void;
+  jumpTarget?: { stepIndex?: number; line: number; seq: number } | null;
 }
 
 export const TracePanel: React.FC<TracePanelProps> = ({
@@ -22,6 +23,7 @@ export const TracePanel: React.FC<TracePanelProps> = ({
   defaultInput = '',
   onActiveLineChange,
   onExplainTrace,
+  jumpTarget,
 }) => {
   const [customInput, setCustomInput] = useState<string>(defaultInput);
   const [showInputConfig, setShowInputConfig] = useState<boolean>(false);
@@ -40,6 +42,18 @@ export const TracePanel: React.FC<TracePanelProps> = ({
     steps,
     onStepChange: handleStepChange,
   });
+
+  useEffect(() => {
+    if (!jumpTarget || !steps.length) return;
+    if (jumpTarget.stepIndex !== undefined && jumpTarget.stepIndex >= 0 && jumpTarget.stepIndex < steps.length) {
+      scrubber.seek(jumpTarget.stepIndex);
+      return;
+    }
+    const lineMatch = steps.findIndex(step => step.line === jumpTarget.line);
+    if (lineMatch >= 0) {
+      scrubber.seek(lineMatch);
+    }
+  }, [jumpTarget, scrubber, steps]);
 
   return (
     <div className="space-y-4">

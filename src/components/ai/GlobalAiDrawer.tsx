@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, ShieldCheck, Square } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, Minus, ShieldCheck, Square, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
 import { useLearningPaths, useProblems } from '../../hooks/useDataServices';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
@@ -13,18 +14,41 @@ import {
 import { requestTopicSuggestions, streamCoach, type CoachResult } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
 import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
+import { LiveCoachContent } from './LiveCoachPanel';
 import {
   AiCloseButton,
   AiCreditsPill,
   AiHeaderIcon,
   AiMaskedNotice,
+  AiPlanBadge,
   AiStreamingBadge,
   AiThinkingIndicator,
+  AiWaveformMeter,
 } from './AiUiPrimitives';
 
 type Mode = DrawerLaunch['mode'];
+type WorkspaceTab = Mode | 'live';
 type Turn = { question: string; answer: string; sources?: CoachResult['sources']; redacted?: boolean; error?: boolean };
 const localSource = /^\/(?:dashboard|problems|learning-paths|daily-challenges|progress|year|mastery|editor|review|role-specific|interview|placement|contests|leaderboard|settings|privacy|terms)$/;
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const WORKSPACE_ORDER: Record<WorkspaceTab, number> = { concept: 0, site_help: 1, live: 2 };
+const VIEW_VARIANTS = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? 16 : -16,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.2, ease: EASE_OUT },
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? -16 : 16,
+    transition: { duration: 0.16, ease: EASE_OUT },
+  }),
+};
 
 const STARTER_PROMPTS: Record<Mode, string[]> = {
   concept: [
@@ -39,22 +63,38 @@ const STARTER_PROMPTS: Record<Mode, string[]> = {
 
 export function GlobalAiDrawer() {
   const { drawerOpen, closeDrawer, drawerLaunch, liveCoach } = useAi();
-  if (!drawerOpen) return null;
-  return <Drawer launch={drawerLaunch} close={closeDrawer} visible={!liveCoach.open} />;
+  const open = drawerOpen || liveCoach.open;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open && (
+          <Drawer
+            key="global-ai-sheet"
+            launch={drawerLaunch}
+            close={closeDrawer}
+            liveOpen={liveCoach.open}
+          />
+        )}
+      </AnimatePresence>
+    </MotionConfig>
+  );
 }
 
-function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () => void; visible: boolean }) {
-  const { status, statusError, canUseMode, refreshStatus, liveCoach } = useAi();
+function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () => void; liveOpen: boolean }) {
+  const visible = !liveOpen;
+  const { status, statusError, canUseMode, refreshStatus, liveCoach, workspaceContext, openDrawer } = useAi();
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
   const [mode, setMode] = useState<Mode>(launch?.mode ?? 'concept');
   const [question, setQuestion] = useState(launch?.question ?? '');
   const [study, setStudy] = useState(launch?.study);
+  const [contextDismissed, setContextDismissed] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Turn>();
   const [aiSuggestions, setAiSuggestions] = useState<AiSuggestion[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [serverOffTopic, setServerOffTopic] = useState(false);
+  const [liveNow, setLiveNow] = useState(Date.now);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const lastTurn = useRef<HTMLDivElement>(null);
@@ -62,16 +102,47 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
   const lastLaunch = useRef(launch);
   const allowed = mode === 'site_help' ? !status?.disabledModes.site_help : canUseMode('concept');
 
+  const liveReady = liveCoach.phase === 'ready';
+  const liveConnecting = liveCoach.phase === 'connecting';
+  const liveSeconds = liveCoach.expiresAt ? Math.max(0, Math.ceil((liveCoach.expiresAt - liveNow) / 1000)) : undefined;
+  const liveCredits = liveCoach.billing?.creditsRemaining ?? status?.credits.remaining;
+  const liveTime = liveSeconds === undefined ? '' : `${Math.floor(liveSeconds / 60)}:${String(liveSeconds % 60).padStart(2, '0')}`;
+
+  useEffect(() => {
+    if (!liveOpen || !liveReady) return;
+    setLiveNow(Date.now());
+    const timer = window.setInterval(() => setLiveNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [liveOpen, liveReady]);
+
   const voice = useVoiceDictation({
     onTranscript: (fullText) => setQuestion(fullText),
   });
+
+  const activeWorkspace: WorkspaceTab = liveOpen ? 'live' : mode;
+  const prevWorkspace = useRef<WorkspaceTab>(activeWorkspace);
+  const directionRef = useRef(1);
+  if (prevWorkspace.current !== activeWorkspace) {
+    directionRef.current = WORKSPACE_ORDER[activeWorkspace] >= WORKSPACE_ORDER[prevWorkspace.current] ? 1 : -1;
+    prevWorkspace.current = activeWorkspace;
+  }
+  const direction = directionRef.current;
 
   function handleClose() {
     voice.stop();
     close();
   }
 
-  const { dragHandlers, sheetStyle } = useSwipeSheet(handleClose);
+  function onDismiss() {
+    if (liveOpen) {
+      if (liveCoach.phase === 'connecting') liveCoach.stop();
+      liveCoach.collapse();
+      return;
+    }
+    handleClose();
+  }
+
+  const { dragHandlers, sheetStyle } = useSwipeSheet(onDismiss);
 
   const clientOffTopic = isClearlyOffTopicQuery(question);
   const offTopicBlocked = clientOffTopic || serverOffTopic;
@@ -142,15 +213,17 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
   }, [aiSuggestions, localSuggestions, offTopicBlocked]);
 
   useLayoutEffect(() => {
-    if (!visible) return;
     const element = dialog.current;
     const focused = document.activeElement;
     element?.showModal();
-    input.current?.focus();
     return () => {
       element?.close();
       if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
     };
+  }, []);
+
+  useEffect(() => {
+    if (visible) input.current?.focus();
   }, [visible]);
 
   useEffect(() => () => request.current?.abort(), []);
@@ -196,10 +269,14 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
     request.current = controller;
     setPending({ question: trimmed, answer: '' });
     setQuestion('');
+    const activeContextSummary = study?.summary
+      ?? (!contextDismissed && workspaceContext?.title
+        ? [workspaceContext.title, workspaceContext.language && `Language: ${workspaceContext.language}`, workspaceContext.result].filter(Boolean).join('\n')
+        : undefined);
     try {
       const reply = await streamCoach(
         mode,
-        { prompt: trimmed, logs: mode === 'concept' ? study?.summary : undefined,
+        { prompt: trimmed, logs: mode === 'concept' ? activeContextSummary : undefined,
           history: turns.slice(-4).map(turn => ({ role: 'user' as const, content: turn.question })) },
         controller.signal,
         delta => {
@@ -294,76 +371,185 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
   );
 
   return (
-    <dialog
+    <motion.dialog
       ref={dialog}
       id="global-ai-drawer"
-      aria-labelledby="global-ai-title"
+      aria-labelledby={liveOpen ? 'live-coach-title' : 'global-ai-title'}
       data-swipe-sheet="true"
-      style={sheetStyle}
-      className="apple-sheet-dialog apple-glass-sheet apple-sheet-enter fixed inset-y-3 right-3 z-[60] m-0 ml-auto h-[calc(100dvh-24px)] max-h-none w-[calc(100vw-24px)] max-w-[29rem] overflow-hidden rounded-2xl p-0 text-primary"
+      style={sheetStyle.transform ? sheetStyle : undefined}
+      initial={{ opacity: 0, x: 28, scale: 0.985 }}
+      animate={{ opacity: 1, x: 0, scale: 1, transition: { duration: 0.28, ease: EASE_OUT } }}
+      exit={{ opacity: 0, x: 28, scale: 0.985, transition: { duration: 0.2, ease: EASE_OUT } }}
+      className="apple-sheet-dialog apple-glass-sheet fixed inset-y-3 right-3 z-[60] m-0 ml-auto h-[calc(100dvh-24px)] max-h-none w-[calc(100vw-24px)] max-w-[29rem] overflow-hidden rounded-2xl p-0 text-primary"
       onCancel={event => {
         event.preventDefault();
-        handleClose();
+        onDismiss();
       }}
       onClick={event => {
-        if (event.target === event.currentTarget) handleClose();
+        if (event.target === event.currentTarget) onDismiss();
       }}
     >
-      <div className="flex h-full flex-col">
+      <div className="flex h-full w-full flex-col overflow-hidden">
         <header
           {...dragHandlers}
           className="apple-sheet-chrome sticky top-0 z-10 cursor-grab active:cursor-grabbing space-y-3 border-b border-[var(--ca-border)] px-5 py-4 touch-pan-y select-none"
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <AiHeaderIcon>
-                <MessageSquare size={16} strokeWidth={1.5} />
-              </AiHeaderIcon>
-              <div className="min-w-0">
-                <h2 id="global-ai-title" className="truncate text-sm font-medium tracking-tight text-primary">
-                  PrismCode AI
-                </h2>
-                <p className="truncate text-xs text-muted">Your coding and site guide</p>
+          {liveOpen ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <AiHeaderIcon active={liveReady}>
+                  <Mic size={17} strokeWidth={1.6} className={liveConnecting ? 'animate-pulse' : ''} />
+                </AiHeaderIcon>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 id="live-coach-title" className="truncate text-sm font-semibold tracking-tight text-primary">
+                      {liveCoach.debrief ? 'Live Debrief' : 'Live Coach'}
+                    </h2>
+                    {liveReady && <AiWaveformMeter active={!liveCoach.muted} label="Live Coach audio" />}
+                  </div>
+                  <p className="truncate text-xs text-muted">
+                    {liveReady
+                      ? `Live session${liveTime ? ` · ${liveTime} left` : ''}`
+                      : liveConnecting
+                      ? 'Connecting audio session…'
+                      : 'Voice and screen assistance'}
+                  </p>
+                </div>
+              </div>
+              <AiCloseButton
+                onClick={onDismiss}
+                label={liveReady ? 'Minimize Live Coach' : 'Close Live Coach'}
+              >
+                {liveReady ? <Minus size={15} strokeWidth={1.75} /> : <X size={15} strokeWidth={1.75} />}
+              </AiCloseButton>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <AiHeaderIcon>
+                  <MessageSquare size={16} strokeWidth={1.5} />
+                </AiHeaderIcon>
+                <div className="min-w-0">
+                  <h2 id="global-ai-title" className="truncate text-sm font-medium tracking-tight text-primary">
+                    PrismCode AI
+                  </h2>
+                  <p className="truncate text-xs text-muted">Your coding and site guide</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {status?.plan && <AiPlanBadge plan={status.plan} />}
+                <AiCreditsPill
+                  label={mode === 'site_help' ? 'Free' : status ? `${status.credits.remaining} credits` : undefined}
+                />
+                <AiCloseButton onClick={handleClose} label="Close AI drawer" />
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <AiCreditsPill
-                label={mode === 'site_help' ? 'Free' : status ? `${status.credits.remaining} credits` : undefined}
-              />
-              <AiCloseButton onClick={handleClose} label="Close AI drawer" />
-            </div>
-          </div>
+          )}
 
-          <AiWorkspaceSwitcher mode={mode} onChange={next => {
-            if (next === 'live') liveCoach.show();
-            else switchMode(next);
-          }} />
+          {(!liveOpen || !liveCoach.debrief) && (
+            <AiWorkspaceSwitcher
+              mode={activeWorkspace}
+              onChange={next => {
+                if (next === 'live') {
+                  if (!liveOpen) liveCoach.show();
+                  return;
+                }
+                if (liveOpen) {
+                  if (liveCoach.phase !== 'idle') liveCoach.stop();
+                  liveCoach.collapse();
+                  openDrawer({ mode: next });
+                } else {
+                  switchMode(next);
+                }
+              }}
+            />
+          )}
 
-          {study && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)]/80 px-3 py-1.5 text-xs">
-              <span className="truncate text-secondary">
-                Context: <strong className="font-medium text-primary">{study.title}</strong>
-              </span>
-              <button
-                type="button"
-                className="shrink-0 font-medium text-muted hover:text-primary underline"
-                onClick={() => setStudy(undefined)}
+          {liveOpen ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+              <span
+                className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-medium"
+                style={{
+                  borderColor: 'var(--ca-border)',
+                  background: 'color-mix(in srgb, var(--ca-surface-muted) 80%, transparent)',
+                }}
               >
-                Clear
-              </button>
+                {liveCoach.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}
+              </span>
+              {status?.plan && <AiPlanBadge plan={status.plan} />}
+              {liveCredits !== undefined && <AiCreditsPill label={`${liveCredits} credits left`} />}
+              <Link
+                className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
+                style={{ borderColor: 'var(--ca-border)' }}
+                to="/settings#live-coach-voice"
+                onClick={onDismiss}
+              >
+                <span>{liveCoach.voice} voice</span>
+                <ArrowUpRight size={11} strokeWidth={1.75} className="text-muted" />
+              </Link>
             </div>
+          ) : (
+            (study || (!contextDismissed && workspaceContext?.title && mode === 'concept')) && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)]/80 px-3 py-1.5 text-xs">
+                <span className="truncate text-secondary">
+                  Context: <strong className="font-medium text-primary">{study?.title ?? workspaceContext?.title}</strong>
+                  {!study && workspaceContext?.language ? ` · ${workspaceContext.language}` : ''}
+                </span>
+                <button
+                  type="button"
+                  className="shrink-0 font-medium text-muted hover:text-primary underline"
+                  onClick={() => {
+                    if (study) setStudy(undefined);
+                    else setContextDismissed(true);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            )
           )}
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4" aria-live="polite" aria-relevant="additions">
-          {!turns.length && !pending && suggestionCard}
+        <div className="relative flex-1 overflow-hidden">
+          <motion.div
+            aria-hidden={liveOpen || undefined}
+            animate={{
+              opacity: liveOpen ? 0 : 1,
+              x: liveOpen ? -16 : 0,
+            }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+            className={
+              liveOpen
+                ? 'pointer-events-none invisible absolute inset-0 flex h-full flex-col'
+                : 'flex h-full flex-col'
+            }
+          >
 
-          {[...turns, ...(pending ? [pending] : [])].map((turn, index) => {
-            const isStreaming = Boolean(pending && turn === pending);
-            return (
-              <div key={index} className="space-y-2.5">
+        <div className="flex-1 overflow-y-auto px-5 py-4" aria-live="polite" aria-relevant="additions">
+          <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+            <motion.div
+              key={mode}
+              custom={direction}
+              variants={VIEW_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="space-y-4"
+            >
+              {!turns.length && !pending && suggestionCard}
+
+              {[...turns, ...(pending ? [pending] : [])].map((turn, index) => {
+                const isStreaming = Boolean(pending && turn === pending);
+                return (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="space-y-2.5"
+                  >
                 <div className="flex justify-end">
-                  <div className="ai-user-bubble max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-xs font-medium leading-relaxed shadow-xs">
+                  <div className="ai-user-bubble max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-xs font-medium leading-relaxed shadow-xs">
                     <p className="break-words">{turn.question}</p>
                   </div>
                 </div>
@@ -408,11 +594,13 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
                     </div>
                   )}
                 </article>
-              </div>
-            );
-          })}
-          {showFollowupSuggestions && suggestionCard}
-          <div ref={lastTurn} />
+                  </motion.div>
+                );
+              })}
+              {showFollowupSuggestions && suggestionCard}
+              <div ref={lastTurn} />
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         <form
@@ -467,8 +655,9 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
               className="ai-composer-textarea w-full resize-none bg-transparent pr-2 text-sm text-primary placeholder:text-muted focus:outline-none"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">
-                {voice.processing ? 'Transcribing…' : voice.listening ? 'Listening… click mic to stop' : 'Enter to send · Shift+Enter for new line'}
+              <span className="inline-flex items-center gap-2 text-xs text-muted">
+                {voice.listening && <AiWaveformMeter active label="Voice dictation active" />}
+                <span>{voice.processing ? 'Transcribing…' : voice.listening ? 'Listening… click mic to stop' : 'Enter to send · Shift+Enter for new line'}</span>
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -528,7 +717,25 @@ function Drawer({ launch, close, visible }: { launch?: DrawerLaunch; close: () =
             </div>
           </div>
         </form>
+        </motion.div>
+
+        <AnimatePresence mode="popLayout" custom={direction}>
+          {liveOpen && (
+            <motion.div
+              key="live-coach-view"
+              custom={direction}
+              variants={VIEW_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="h-full w-full"
+            >
+              <LiveCoachContent dragHandlers={dragHandlers} onDismiss={onDismiss} hideHeader />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        </div>
       </div>
-    </dialog>
+    </motion.dialog>
   );
 }

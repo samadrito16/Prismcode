@@ -48,7 +48,7 @@ interface CommandItem {
 const GROUP_ORDER: CommandGroup[] = ['Quick actions', 'Navigation', 'Problems', 'Learning paths'];
 
 export default function CommandPalette() {
-  const { drawerAvailable, openDrawer } = useAi();
+  const { drawerAvailable, openDrawer, liveCoach, workspaceContext, isProctoredRoute } = useAi();
   const { solvedIds, theme, setTheme } = useApp();
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
@@ -80,18 +80,61 @@ export default function CommandPalette() {
     const nextUnsolved = problems.find((item) => !solvedIds.includes(item.id)) ?? problems[0];
 
     const quickActions: CommandItem[] = [
-      ...(drawerAvailable ? ([
-        ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept'],
-        ['site_help', 'Ask AI for Site Help', 'Search PrismCode documentation and navigation guides'],
-      ] as const).map(([mode, title, subtitle]): CommandItem => ({
-        id: 'action-ai-' + mode,
-        group: 'Quick actions',
-        title,
-        subtitle,
-        keywords: 'prismcode ai assistant coach faq help concept',
-        icon: <MessageSquare size={16} strokeWidth={1.5} />,
-        onSelect: () => { closeCommandPalette(); openDrawer({ mode }); },
-      })) : []),
+      ...(drawerAvailable && !isProctoredRoute ? [
+        ...(workspaceContext?.title ? [{
+          id: 'action-ai-context-problem',
+          group: 'Quick actions' as const,
+          title: `Ask Prism AI about ${workspaceContext.title}`,
+          subtitle: `Context-aware coaching${workspaceContext.language ? ` · ${workspaceContext.language}` : ''}`,
+          keywords: `prismcode ai ask explain ${workspaceContext.title} ${workspaceContext.language ?? ''}`,
+          icon: <MessageSquare size={16} strokeWidth={1.5} />,
+          badge: 'Context',
+          badgeTone: 'neutral' as const,
+          onSelect: () => {
+            closeCommandPalette();
+            openDrawer({
+              mode: 'concept',
+              question: `Explain the key invariant or approach for ${workspaceContext.title}`,
+              study: {
+                title: workspaceContext.title!,
+                summary: [workspaceContext.language && `Language: ${workspaceContext.language}`, workspaceContext.result].filter(Boolean).join('\n'),
+              },
+            });
+          },
+        }] : []),
+        {
+          id: 'action-ai-live-coach',
+          group: 'Quick actions' as const,
+          title: 'Open Live Voice & Screen Coach',
+          subtitle: 'Real-time voice pair-coding assistant (Alt+Shift+L)',
+          keywords: 'live voice coach screen share microphone gemini',
+          icon: <Brain size={16} strokeWidth={1.5} />,
+          badge: 'Live',
+          badgeTone: 'neutral' as const,
+          onSelect: () => { closeCommandPalette(); liveCoach?.show(); },
+        },
+        {
+          id: 'action-ai-brain',
+          group: 'Quick actions' as const,
+          title: 'Open Adaptive Skill Brain',
+          subtitle: 'Topic readiness radar, failure patterns, and Year Planner sync',
+          keywords: 'adaptive skill brain readiness radar weakness analytics',
+          icon: <BarChart3 size={16} strokeWidth={1.5} />,
+          onSelect: () => { closeCommandPalette(); requestNavigate('/progress'); },
+        },
+        ...([
+          ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept'],
+          ['site_help', 'Ask AI for Site Help', 'Search PrismCode documentation and navigation guides'],
+        ] as const).map(([mode, title, subtitle]): CommandItem => ({
+          id: 'action-ai-' + mode,
+          group: 'Quick actions',
+          title,
+          subtitle,
+          keywords: 'prismcode ai assistant coach faq help concept',
+          icon: <MessageSquare size={16} strokeWidth={1.5} />,
+          onSelect: () => { closeCommandPalette(); openDrawer({ mode }); },
+        })),
+      ] : []),
       {
         id: 'action-toggle-theme',
         group: 'Quick actions',

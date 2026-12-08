@@ -5,6 +5,14 @@ import { getCoachStatus, type AiMode, type CoachStatus } from '../services/aiSer
 import { useLiveCoach } from '../hooks/useLiveCoach';
 import { useApp } from './AppContext';
 
+export interface WorkspaceAiContext {
+  route: string;
+  problemId?: string;
+  title?: string;
+  language?: string;
+  result?: string;
+}
+
 interface AiContextValue {
   liveCoach: ReturnType<typeof useLiveCoach>;
   status?: CoachStatus;
@@ -15,6 +23,8 @@ interface AiContextValue {
   drawerAvailable: boolean;
   drawerOpen: boolean;
   drawerLaunch?: DrawerLaunch;
+  workspaceContext?: WorkspaceAiContext;
+  setWorkspaceContext?: (context?: WorkspaceAiContext) => void;
   openDrawer: (launch?: DrawerLaunch) => void;
   closeDrawer: () => void;
   toggleDrawer: () => void;
@@ -45,6 +55,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<{ account: string; status?: CoachStatus; error: string }>();
   const [drawerRequested, setDrawerRequested] = useState(false);
   const [drawerLaunch, setDrawerLaunch] = useState<DrawerLaunch>();
+  const [workspaceContext, setWorkspaceContext] = useState<WorkspaceAiContext>();
   const pending = useRef<{ controller: AbortController; promise: Promise<void> }>();
 
   const refreshStatus = useCallback(async (scorecard?: true) => {
@@ -100,6 +111,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (drawerLocked) {
       setDrawerRequested(false);
       setDrawerLaunch(undefined);
+      setWorkspaceContext(undefined);
     }
   }, [drawerLocked]);
   const canUseMode = useCallback((mode: AiMode, scorecard?: true) => Boolean((!isProctoredRoute || (mode === 'debrief' && scorecard))
@@ -115,7 +127,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   return <AiContext.Provider value={{
     status, statusError: current?.error ?? '', refreshStatus, canUseMode, isProctoredRoute, liveCoach,
-    drawerAvailable, drawerOpen: drawerAvailable && drawerRequested, drawerLaunch, openDrawer, closeDrawer,
+    drawerAvailable, drawerOpen: drawerAvailable && drawerRequested, drawerLaunch,
+    workspaceContext: drawerLocked ? undefined : workspaceContext,
+    setWorkspaceContext,
+    openDrawer, closeDrawer,
     toggleDrawer: () => { if (drawerRequested) closeDrawer(); else openDrawer(); },
   }}>{children}</AiContext.Provider>;
 }

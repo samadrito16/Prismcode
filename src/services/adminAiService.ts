@@ -8,6 +8,7 @@ export const modeLabels: Record<AiMode, string> = {
   repo_fix: 'Repository Fix', mastery: 'Pattern Mastery', role_specific: 'Role-Specific Mentor',
   editor: 'Editor Assistant', placement_practice: 'Placement Practice', debrief: 'Post-Round Debrief',
   concept: 'Concept Q&A', site_help: 'Site Help',
+  counterexample: 'Counterexample Verifier', adaptive_coach: 'Adaptive Skill Brain',
 };
 
 interface UsageTotal { requests: number; costMicroUsd: number }

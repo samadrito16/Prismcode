@@ -2606,14 +2606,16 @@ html.dark .apple-sheet-dialog::backdrop {
 .apple-segmented-btn:active {
   transform: scale(0.97);
 }
-.apple-segmented-btn[aria-pressed="true"] {
+.apple-segmented-btn[aria-pressed="true"],
+.apple-segmented-pill {
   background: var(--ca-surface);
   color: var(--ca-text);
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.08),
     0 0 0 1px color-mix(in srgb, var(--ca-text) 6%, transparent);
 }
-html.dark .apple-segmented-btn[aria-pressed="true"] {
+html.dark .apple-segmented-btn[aria-pressed="true"],
+html.dark .apple-segmented-pill {
   background: color-mix(in srgb, var(--ca-surface-muted) 90%, #ffffff 10%);
   box-shadow:
     0 1px 4px rgba(0, 0, 0, 0.35),
@@ -3029,3 +3031,69 @@ html[data-palette='nova'] .heatmap-cell-1 { background: var(--ca-chart-5); }
 html[data-palette='nova'] .heatmap-cell-2 { background: var(--ca-chart-4); }
 html[data-palette='nova'] .heatmap-cell-3 { background: var(--ca-chart-2); }
 html[data-palette='nova'] .heatmap-cell-4 { background: var(--ca-chart-1); }
+
+/* ========================================================================== */
+/* Prism Intelligence Interactive Cards & Waveform Craft                      */
+/* ========================================================================== */
+
+.ai-insight-card {
+  border: 1px solid color-mix(in srgb, var(--ca-text) 8%, var(--ca-border));
+  background: color-mix(in srgb, var(--ca-surface-muted) 42%, var(--ca-surface));
+  border-radius: 0.75rem;
+}
+
+.ai-insight-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--ca-border);
+  padding: 0.5rem 0.75rem;
+}
+
+.ai-diff-line-add {
+  background: rgba(16, 185, 129, 0.11);
+  color: #10b981;
+}
+html:not(.dark) .ai-diff-line-add {
+  color: #047857;
+}
+
+.ai-diff-line-del {
+  background: rgba(244, 63, 94, 0.11);
+  color: #fb7185;
+}
+html:not(.dark) .ai-diff-line-del {
+  color: #be123c;
+}
+
+@keyframes ai-wave-pulse {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.ai-waveform-bar {
+  width: 2.5px;
+  border-radius: 9999px;
+  background: var(--ca-accent-solid);
+  transform-origin: center;
+  animation: ai-wave-pulse 1.1s var(--ca-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-waveform-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}
+
+.ai-radar-ring {
+  stroke: var(--ca-border);
+  fill: none;
+}
+
+.ai-radar-area {
+  fill: color-mix(in srgb, var(--ca-accent-solid) 18%, transparent);
+  stroke: var(--ca-accent-solid);
+  stroke-width: 1.75;
+}

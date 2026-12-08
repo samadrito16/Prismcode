@@ -21,6 +21,7 @@ import { createLiveTicket, liveAvailability, liveRequestSchema } from '../servic
 import { listLiveVoices, liveVoiceQuery } from '../services/ai/liveVoices.js';
 import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
 import { editorAgentRequestSchema, executeEditorAgent } from '../services/ai/editorAgent.js';
+import { buildAdaptiveBrainProfile } from '../services/ai/adaptiveBrain.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -211,6 +212,38 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
       },
       creditCosts: MODE_CREDIT_COSTS,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/ai/brain/profile (Adaptive Skill Brain telemetry & readiness diagnostics)
+router.get('/brain/profile', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const repo = getAiRepository();
+    const catalogUserId = getCatalogUser(req, res);
+    const facts = await loadServerFacts({
+      user: req.user,
+      catalogUserId,
+      mode: 'adaptive_coach',
+    });
+    if (facts.integrityLock) {
+      res.status(403).json({
+        error: {
+          code: 'INTEGRITY_LOCK',
+          message: facts.integrityReason || 'Adaptive Skill Brain is paused during proctored sessions.',
+        },
+        ruleIds: ['N2'],
+      });
+      return;
+    }
+    const profile = await buildAdaptiveBrainProfile({
+      userId: facts.userId,
+      userPlan: facts.userPlan,
+      database: db,
+      repo,
+    });
+    res.json(profile);
   } catch (err) {
     next(err);
   }
