@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ThinkingOrb } from 'thinking-orbs';
 import { useAi } from '../../context/AiContext';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -136,7 +137,11 @@ export function LiveCoachContent({
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <AiHeaderIcon active={ready}>
-                <Mic size={17} strokeWidth={1.6} className={connecting ? 'animate-pulse' : ''} />
+                {connecting ? (
+                  <ThinkingOrb state="connecting" size={20} theme="auto" aria-hidden="true" />
+                ) : (
+                  <Mic size={17} strokeWidth={1.6} />
+                )}
               </AiHeaderIcon>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -209,9 +214,10 @@ export function LiveCoachContent({
         {ready ? (
           <>
             {live.thinking && (
-              <p role="status" className="border-b border-[var(--ca-border)] px-5 py-2 text-xs text-secondary">
-                Thinking through this…
-              </p>
+              <div role="status" className="flex items-center gap-2 border-b border-[var(--ca-border)] px-5 py-2 text-xs text-secondary">
+                <ThinkingOrb state="working" size={20} theme="auto" aria-hidden="true" className="shrink-0" />
+                <span>Thinking through this…</span>
+              </div>
             )}
             {live.screen && (
               <div className="flex items-center gap-3 border-b border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/40 px-5 py-3 text-xs text-secondary">

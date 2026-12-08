@@ -12,7 +12,7 @@ import {
   type AdaptiveBrainProfile,
 } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
-import { AiCreditsPill, AiPlanBadge } from './AiUiPrimitives';
+import { AiCreditsPill, AiPlanBadge, AiStreamingBadge, AiThinkingIndicator } from './AiUiPrimitives';
 
 interface YearPlanRecord {
   id: string;
@@ -446,10 +446,19 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
       </div>
 
       {prescriptionError && <p role="alert" className="text-xs text-rose-500">{prescriptionError}</p>}
+      {prescriptionBusy && !prescription && (
+        <AiThinkingIndicator
+          state="weaving"
+          label={profile.aiAssistStats.deepRoadmapUnlocked ? 'Weaving your Pro roadmap…' : 'Building study prescription…'}
+        />
+      )}
       {prescription && (
         <div className="ai-insight-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-muted">
-            <span>Adaptive prescription</span>
+            <span className="inline-flex items-center gap-2">
+              <span>Adaptive prescription</span>
+              {prescriptionBusy && <AiStreamingBadge />}
+            </span>
             {profile.aiAssistStats.deepRoadmapUnlocked && <AiPlanBadge label="Pro Depth" />}
           </div>
           <AiMarkdown text={prescription} />

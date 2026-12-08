@@ -28,34 +28,36 @@ export default function Dashboard() {
 
       <SlidingTopicsTicker />
 
-      <div className="space-y-8">
-        <StarterRouteSection />
-        <AdaptiveSkillBrainCard compact />
-        <DailyChallengeCard />
-        <ContinueWhereYouLeftOff />
-      </div>
+      <div className="overview-lower-enter space-y-12">
+        <div className="space-y-8">
+          <StarterRouteSection />
+          <AdaptiveSkillBrainCard compact />
+          <DailyChallengeCard />
+          <ContinueWhereYouLeftOff />
+        </div>
 
-      <section className="space-y-6 pt-4" aria-labelledby="practice-journey-title">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="mb-1 text-xs font-medium text-muted">
-              Your next steps
-            </p>
-            <h2 id="practice-journey-title" className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-primary">
-              Explore practice
-            </h2>
-            <p className="mt-2 text-sm text-secondary leading-6">
-              Build your skills, put them to work, and see your progress across one connected journey
-            </p>
+        <section className="space-y-6 pt-4" aria-labelledby="practice-journey-title">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="mb-1 text-xs font-medium text-muted">
+                Your next steps
+              </p>
+              <h2 id="practice-journey-title" className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-primary">
+                Explore practice
+              </h2>
+              <p className="mt-2 text-sm text-secondary leading-6">
+                Build your skills, put them to work, and see your progress across one connected journey
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
-          {practiceStages.map((stage) => (
-            <PracticeStage key={stage.id} stage={stage} />
-          ))}
-        </div>
-      </section>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
+            {practiceStages.map((stage) => (
+              <PracticeStage key={stage.id} stage={stage} />
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
@@ -155,7 +157,7 @@ function PracticeStage({ stage }: { stage: (typeof practiceStages)[number] }) {
 
       <Link
         to={featuredCard.link}
-        className="group apple-press mt-4 flex min-h-36 flex-col justify-between rounded-xl border p-4 transition-[border-color,background-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--ca-text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ca-accent-solid)]"
+        className="group apple-press overview-card-interactive mt-4 flex min-h-36 flex-col justify-between rounded-xl border p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ca-accent-solid)]"
         style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
       >
         <div>
@@ -169,7 +171,7 @@ function PracticeStage({ stage }: { stage: (typeof practiceStages)[number] }) {
               <span className="mt-1 block text-xs leading-5 text-secondary">{practiceSummaries[featuredCard.id]}</span>
             </span>
             <ArrowRight
-              className="mt-0.5 shrink-0 text-secondary transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:group-hover:translate-x-0.5"
+              className="mt-0.5 shrink-0 text-secondary transition-transform duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5"
               size={16}
               strokeWidth={1.5}
               aria-hidden="true"
@@ -193,14 +195,14 @@ function PracticeStage({ stage }: { stage: (typeof practiceStages)[number] }) {
               <li key={card.id}>
                 <Link
                   to={card.link}
-                  className="group apple-press flex min-h-10 items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-secondary transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--ca-surface-muted)] hover:text-primary focus-visible:outline-2 focus-visible:outline-[var(--ca-accent-solid)]"
+                  className="group apple-press flex min-h-10 items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-secondary transition-[background-color,color,transform] duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--ca-surface-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-primary focus-visible:outline-2 focus-visible:outline-[var(--ca-accent-solid)]"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <span className="shrink-0 text-muted" aria-hidden="true">{getCardIcon(card.id)}</span>
                     <span className="min-w-0 whitespace-normal break-words leading-5">{card.title}</span>
                   </span>
                   <ArrowRight
-                    className="shrink-0 text-muted opacity-50 transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:group-hover:translate-x-0.5 group-hover:opacity-100"
+                    className="shrink-0 text-muted opacity-50 transition-[transform,opacity] duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
                     size={16}
                     strokeWidth={1.5}
                     aria-hidden="true"

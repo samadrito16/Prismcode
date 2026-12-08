@@ -181,15 +181,15 @@ export function DailyChallengeCard() {
           <div>
             <Link
               to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
-              className="group inline-flex items-center gap-2"
+              className="group apple-press inline-flex items-center gap-2"
             >
-              <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-primary group-hover:underline">
+              <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:underline">
                 {challengeProblem.title}
               </h3>
               <ArrowUpRight
                 size={16}
                 strokeWidth={1.5}
-                className="text-muted group-hover:text-primary transition-colors"
+                className="text-muted transition-[color,transform] duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
               />
             </Link>
 
@@ -448,9 +448,9 @@ export function ContinueWhereYouLeftOff() {
               </span>
               <Link
                 to={`/workspace/${problem.id}`}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                className="group apple-press inline-flex items-center gap-1.5 text-xs font-medium text-primary [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
               >
-                Open workspace <ArrowRight size={14} strokeWidth={1.5} />
+                Open workspace <ArrowRight size={14} strokeWidth={1.5} className="transition-transform duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5" />
               </Link>
             </div>
           </div>

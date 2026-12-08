@@ -72,18 +72,20 @@ const row2Topics: TopicItem[] = [
   { id: 'fenwick-tree', name: 'Binary indexed tree', icon: Boxes, link: '/problems' },
 ];
 
-function PillItem({ item }: { item: TopicItem }) {
+function PillItem({ item, duplicate = false }: { item: TopicItem; duplicate?: boolean }) {
   const Icon = item.icon;
   return (
     <Link
       to={item.link}
-      className="group inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium border text-secondary hover:text-primary transition-colors select-none shrink-0 whitespace-nowrap"
+      tabIndex={duplicate ? -1 : undefined}
+      aria-hidden={duplicate || undefined}
+      className={`group apple-press overview-pill-hover inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium border text-secondary select-none shrink-0 whitespace-nowrap ${duplicate ? 'marquee-duplicate-item' : ''}`}
       style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
     >
       <Icon
         size={14}
         strokeWidth={1.5}
-        className="text-muted group-hover:text-primary transition-colors shrink-0"
+        className="text-muted [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-primary transition-colors shrink-0"
       />
       <span>{item.name}</span>
     </Link>
@@ -102,7 +104,7 @@ export default function SlidingTopicsTicker() {
             <PillItem key={`r1-a-${item.id}-${idx}`} item={item} />
           ))}
           {row1Topics.map((item, idx) => (
-            <PillItem key={`r1-b-${item.id}-${idx}`} item={item} />
+            <PillItem key={`r1-b-${item.id}-${idx}`} item={item} duplicate />
           ))}
         </div>
 
@@ -111,7 +113,7 @@ export default function SlidingTopicsTicker() {
             <PillItem key={`r2-a-${item.id}-${idx}`} item={item} />
           ))}
           {row2Topics.map((item, idx) => (
-            <PillItem key={`r2-b-${item.id}-${idx}`} item={item} />
+            <PillItem key={`r2-b-${item.id}-${idx}`} item={item} duplicate />
           ))}
         </div>
       </div>

@@ -75,7 +75,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
             {turn.live && <p className="text-xs font-medium text-muted">Live Coach</p>}
             {turn.text && <AiMarkdown text={turn.text} />}
             {!turn.text && !turn.badge && !turn.notice && agent.busy && index === agent.turns.length - 1
-              && <AiThinkingIndicator label="Working on your request…" />}
+              && <AiThinkingIndicator state="working" label="Working on your request…" />}
             {turn.masked && <AiMaskedNotice />}
             {turn.notice && <p className="text-xs text-muted">{turn.notice}</p>}
             {(turn.badge || (turn.verify && agent.canVerify(turn.verify))) && <div className="flex flex-wrap gap-1.5">

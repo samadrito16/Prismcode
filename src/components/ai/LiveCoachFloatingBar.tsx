@@ -1,5 +1,6 @@
 import { Mic, MicOff, Monitor, MonitorOff, PhoneOff } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ThinkingOrb } from 'thinking-orbs';
 import { useAi } from '../../context/AiContext';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -35,7 +36,11 @@ export function LiveCoachFloatingBar() {
               onClick={live.reopen}
               className="apple-press inline-flex h-8 items-center gap-2 rounded-full px-3 text-xs font-semibold text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+              {live.thinking ? (
+                <ThinkingOrb state="working" size={20} theme="auto" aria-hidden="true" className="shrink-0" />
+              ) : (
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+              )}
               <span>{live.debrief ? 'Live Debrief' : 'Live Coach'}</span>
               {live.thinking && <span role="status" className="text-muted">Thinking…</span>}
             </button>

@@ -478,7 +478,10 @@ function CoachPanel({
                     {busy && <AiStreamingBadge />}
                   </div>
                 ) : (
-                  <AiThinkingIndicator label={turn.mode === 'fix' ? 'Checking a patch' : 'Thinking'} />
+                  <AiThinkingIndicator
+                    state={turn.mode === 'fix' ? 'solving' : 'working'}
+                    label={turn.mode === 'fix' ? 'Checking a patch' : 'Thinking'}
+                  />
                 )}
               </article>
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { Link } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, Minus, ShieldCheck, Square, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ThinkingOrb } from 'thinking-orbs';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
 import { useLearningPaths, useProblems } from '../../hooks/useDataServices';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
@@ -398,7 +399,11 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <AiHeaderIcon active={liveReady}>
-                  <Mic size={17} strokeWidth={1.6} className={liveConnecting ? 'animate-pulse' : ''} />
+                  {liveConnecting ? (
+                    <ThinkingOrb state="connecting" size={20} theme="auto" aria-hidden="true" />
+                  ) : (
+                    <Mic size={17} strokeWidth={1.6} />
+                  )}
                 </AiHeaderIcon>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -571,7 +576,10 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   ) : turn.answer ? (
                     <AiMarkdown text={turn.answer} />
                   ) : (
-                    <AiThinkingIndicator label={mode === 'site_help' ? 'Searching PrismCode docs' : 'Thinking'} />
+                    <AiThinkingIndicator
+                      state={mode === 'site_help' ? 'searching' : 'working'}
+                      label={mode === 'site_help' ? 'Searching PrismCode docs' : 'Thinking'}
+                    />
                   )}
 
                   {turn.redacted && <AiMaskedNotice />}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
+import { ThinkingOrb, type OrbState } from 'thinking-orbs';
 
 export function AiHeaderIcon({
   children,
@@ -83,7 +84,13 @@ export function AiCreditsPill({
   );
 }
 
-export function AiThinkingIndicator({ label }: { label: string }) {
+export function AiThinkingIndicator({
+  label,
+  state = 'working',
+}: {
+  label: string;
+  state?: OrbState;
+}) {
   return (
     <div
       role="status"
@@ -93,17 +100,23 @@ export function AiThinkingIndicator({ label }: { label: string }) {
         background: 'var(--ca-surface-muted)',
       }}
     >
-      <LoaderCircle size={14} strokeWidth={1.5} className="shrink-0 animate-spin text-primary" />
+      <ThinkingOrb state={state} size={20} theme="auto" aria-hidden="true" className="shrink-0" />
       <span>{label}</span>
     </div>
   );
 }
 
-export function AiStreamingBadge() {
+export function AiStreamingBadge({
+  label = 'Generating…',
+  state = 'composing',
+}: {
+  label?: string;
+  state?: OrbState;
+} = {}) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted" role="status">
-      <LoaderCircle size={12} strokeWidth={1.5} className="animate-spin" aria-hidden="true" />
-      <span>Generating…</span>
+      <ThinkingOrb state={state} size={20} theme="auto" aria-hidden="true" className="shrink-0" />
+      <span>{label}</span>
     </span>
   );
 }

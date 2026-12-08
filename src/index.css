@@ -332,13 +332,13 @@ html.lenis, html.lenis body { height: auto; }
     background: var(--ca-accent-solid);
     color: var(--ca-accent-text);
     border: 1px solid transparent;
-    transition: opacity 150ms var(--ca-ease), transform 150ms var(--ca-ease);
+    transition: opacity 150ms var(--ca-ease), transform 110ms ease-out;
   }
   .btn-primary:hover:not(:disabled) {
     opacity: 0.9;
   }
   .btn-primary:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
   .btn-primary:disabled, .btn-secondary:disabled {
     cursor: not-allowed;
@@ -349,23 +349,26 @@ html.lenis, html.lenis body { height: auto; }
     background: var(--ca-secondary, var(--ca-surface-muted));
     border-color: var(--ca-border);
     color: var(--ca-secondary-text, var(--ca-text));
-    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 150ms var(--ca-ease);
+    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 110ms ease-out;
   }
   .btn-secondary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
   }
   .btn-secondary:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium;
     background: transparent;
     border-color: var(--ca-border);
     color: var(--ca-text);
-    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease);
+    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 110ms ease-out;
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--ca-surface-muted);
+  }
+  .btn-ghost:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .tag-pill {
     @apply inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-normal;
@@ -1005,6 +1008,87 @@ html:not(.dark) .hero-panel {
   .metric-icon { width: 32px; height: 32px; }
 }
 
+@keyframes ca-overview-hero-lead {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ca-overview-hero-preview {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ca-overview-lower {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ca-overview-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.overview-hero-lead {
+  animation: ca-overview-hero-lead 240ms var(--ca-ease) both;
+}
+
+.overview-hero-preview {
+  animation: ca-overview-hero-preview 220ms var(--ca-ease) 60ms both;
+}
+
+.overview-lower-enter {
+  animation: ca-overview-lower 200ms var(--ca-ease) 100ms both;
+}
+
+.overview-card-interactive {
+  transition: border-color 160ms var(--ca-ease), background-color 160ms var(--ca-ease), transform 110ms ease-out;
+}
+.overview-card-interactive:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .overview-card-interactive:hover {
+    border-color: var(--ca-text-muted);
+  }
+  .overview-pill-hover:hover {
+    border-color: var(--ca-text-muted);
+    color: var(--ca-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-hero-lead,
+  .overview-hero-preview,
+  .overview-lower-enter {
+    animation: ca-overview-fade 160ms ease-out both;
+  }
+  .overview-card-interactive:active,
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-ghost:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* ========================================================================== */
 /* Topic Strip                                                                */
 /* ========================================================================== */
@@ -1027,13 +1111,30 @@ html:not(.dark) .hero-panel {
   width: max-content;
   animation: marquee-slide-right 48s linear infinite;
 }
-.animate-marquee-left:hover,
-.animate-marquee-right:hover {
-  animation-play-state: paused;
+@media (hover: hover) and (pointer: fine) {
+  .animate-marquee-left:hover,
+  .animate-marquee-right:hover {
+    animation-play-state: paused;
+  }
 }
 .marquee-fade-mask {
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .marquee-duplicate-item {
+    display: none;
+  }
+  .marquee-fade-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 /* ========================================================================== */

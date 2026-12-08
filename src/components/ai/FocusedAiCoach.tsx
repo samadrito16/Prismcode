@@ -228,7 +228,7 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
           </div>
         )}
 
-        {busy && !draft && <AiThinkingIndicator label="Analyzing code" />}
+        {busy && !draft && <AiThinkingIndicator state="solving" label="Analyzing code" />}
 
         {error && (
           <div

@@ -23,7 +23,7 @@ export default function DashboardHero() {
   return (
     <section className="hero-panel p-6 sm:p-8">
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-        <div>
+        <div className="overview-hero-lead">
           <h1 className="font-display text-3xl font-medium leading-tight tracking-tight text-primary sm:text-4xl">
             Algorithm practice, pattern drills, and timed interviews
           </h1>
@@ -51,7 +51,7 @@ export default function DashboardHero() {
 
         {/* Workspace Preview */}
         <div
-          className="hidden min-w-0 overflow-hidden rounded-xl border lg:block"
+          className="overview-hero-preview hidden min-w-0 overflow-hidden rounded-xl border lg:block"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-editor-bg)' }}
         >
           <div
