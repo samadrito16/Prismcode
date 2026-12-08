@@ -83,6 +83,96 @@ export const cppValueCodec = String.raw`
         }
     };
 
+    template<> struct Codec<TreeNode*> {
+        static TreeNode* parse(const std::string& text) {
+            std::string t = trim(text);
+            if (t == "null" || t == "[]") return nullptr;
+            if (t.size() < 2 || t.front() != '[' || t.back() != ']') {
+                throw std::invalid_argument("Expected an array for TreeNode*");
+            }
+            auto tokens = split(trim(t.substr(1, t.size() - 2)));
+            if (tokens.empty() || tokens[0] == "null") return nullptr;
+            TreeNode* root = new TreeNode(Codec<int>::parse(tokens[0]));
+            std::queue<TreeNode*> q;
+            q.push(root);
+            size_t i = 1;
+            while (!q.empty() && i < tokens.size()) {
+                TreeNode* cur = q.front();
+                q.pop();
+                if (i < tokens.size() && tokens[i] != "null") {
+                    cur->left = new TreeNode(Codec<int>::parse(tokens[i]));
+                    q.push(cur->left);
+                }
+                ++i;
+                if (i < tokens.size() && tokens[i] != "null") {
+                    cur->right = new TreeNode(Codec<int>::parse(tokens[i]));
+                    q.push(cur->right);
+                }
+                ++i;
+            }
+            return root;
+        }
+        static void write(TreeNode* const& root) {
+            if (!root) {
+                std::cout << "[]";
+                return;
+            }
+            std::vector<std::string> out;
+            std::queue<TreeNode*> q;
+            q.push(root);
+            while (!q.empty()) {
+                TreeNode* cur = q.front();
+                q.pop();
+                if (cur) {
+                    out.push_back(std::to_string(cur->val));
+                    q.push(cur->left);
+                    q.push(cur->right);
+                } else {
+                    out.push_back("null");
+                }
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            std::cout << '[';
+            for (size_t i = 0; i < out.size(); ++i) {
+                if (i > 0) std::cout << ',';
+                std::cout << out[i];
+            }
+            std::cout << ']';
+        }
+    };
+
+    template<> struct Codec<ListNode*> {
+        static ListNode* parse(const std::string& text) {
+            std::string t = trim(text);
+            if (t == "null" || t == "[]") return nullptr;
+            if (t.size() < 2 || t.front() != '[' || t.back() != ']') {
+                throw std::invalid_argument("Expected an array for ListNode*");
+            }
+            auto tokens = split(trim(t.substr(1, t.size() - 2)));
+            ListNode dummy(0);
+            ListNode* tail = &dummy;
+            for (const auto& tok : tokens) {
+                if (tok == "null") continue;
+                tail->next = new ListNode(Codec<int>::parse(tok));
+                tail = tail->next;
+            }
+            return dummy.next;
+        }
+        static void write(ListNode* const& head) {
+            std::cout << '[';
+            ListNode* cur = head;
+            bool first = true;
+            int guard = 0;
+            while (cur && guard++ < 100000) {
+                if (!first) std::cout << ',';
+                first = false;
+                std::cout << cur->val;
+                cur = cur->next;
+            }
+            std::cout << ']';
+        }
+    };
+
     template<class R, class... Args, size_t... I>
     static void dispatch(Solution& solution, R (Solution::*method)(Args...),
                          const std::vector<std::string>& tokens, std::index_sequence<I...>) {
@@ -174,6 +264,39 @@ export const javaValueCodec = String.raw`
         if (target == long.class || target == Long.class) return Long.parseLong(raw);
         if (target == double.class || target == Double.class) return Double.parseDouble(raw);
         if (target == boolean.class || target == Boolean.class) return Boolean.valueOf(raw);
+        if (target == TreeNode.class) {
+            List<String> tokens = arrayTokens(raw);
+            if (tokens.isEmpty() || tokens.get(0).equals("null")) return null;
+            TreeNode root = new TreeNode(Integer.parseInt(tokens.get(0)));
+            Queue<TreeNode> q = new LinkedList<>();
+            q.add(root);
+            int i = 1;
+            while (!q.isEmpty() && i < tokens.size()) {
+                TreeNode cur = q.poll();
+                if (i < tokens.size() && !tokens.get(i).equals("null")) {
+                    cur.left = new TreeNode(Integer.parseInt(tokens.get(i)));
+                    q.add(cur.left);
+                }
+                i++;
+                if (i < tokens.size() && !tokens.get(i).equals("null")) {
+                    cur.right = new TreeNode(Integer.parseInt(tokens.get(i)));
+                    q.add(cur.right);
+                }
+                i++;
+            }
+            return root;
+        }
+        if (target == ListNode.class) {
+            List<String> tokens = arrayTokens(raw);
+            ListNode dummy = new ListNode(0);
+            ListNode tail = dummy;
+            for (String tok : tokens) {
+                if (tok.equals("null")) continue;
+                tail.next = new ListNode(Integer.parseInt(tok));
+                tail = tail.next;
+            }
+            return dummy.next;
+        }
         if (target == Object.class) {
             if (raw.startsWith("[")) {
                 List<Object> result = new ArrayList<>();
@@ -194,7 +317,30 @@ export const javaValueCodec = String.raw`
                 .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\"";
         }
         List<String> parts = new ArrayList<>();
-        if (obj.getClass().isArray()) {
+        if (obj instanceof TreeNode) {
+            Queue<TreeNode> q = new LinkedList<>();
+            q.add((TreeNode) obj);
+            while (!q.isEmpty()) {
+                TreeNode cur = q.poll();
+                if (cur != null) {
+                    parts.add(String.valueOf(cur.val));
+                    q.add(cur.left);
+                    q.add(cur.right);
+                } else {
+                    parts.add("null");
+                }
+            }
+            while (!parts.isEmpty() && parts.get(parts.size() - 1).equals("null")) {
+                parts.remove(parts.size() - 1);
+            }
+        } else if (obj instanceof ListNode) {
+            ListNode cur = (ListNode) obj;
+            int guard = 0;
+            while (cur != null && guard++ < 100000) {
+                parts.add(String.valueOf(cur.val));
+                cur = cur.next;
+            }
+        } else if (obj.getClass().isArray()) {
             for (int i = 0; i < Array.getLength(obj); i++) parts.add(serializeResult(Array.get(obj, i)));
         } else if (obj instanceof Iterable) {
             for (Object value : (Iterable<?>)obj) parts.add(serializeResult(value));
@@ -501,6 +647,108 @@ static void ca_print_int_matrix(int* const* mat, int rows, const int* colSizes) 
     }
     putchar(']');
 }
+
+static struct TreeNode* ca_parse_tree(const char* raw) {
+    int n = 0;
+    OptionalInt* vals = ca_parse_opt_int_array(raw, &n);
+    if (!vals || n == 0 || !vals[0].hasValue) {
+        free(vals);
+        return NULL;
+    }
+    struct TreeNode** nodes = (struct TreeNode**)calloc((size_t)n, sizeof(struct TreeNode*));
+    struct TreeNode* root = (struct TreeNode*)malloc(sizeof(struct TreeNode));
+    root->val = vals[0].value;
+    root->left = NULL;
+    root->right = NULL;
+    nodes[0] = root;
+    int head = 0, tail = 1, i = 1;
+    while (head < tail && i < n) {
+        struct TreeNode* cur = nodes[head++];
+        if (i < n && vals[i].hasValue) {
+            struct TreeNode* left = (struct TreeNode*)malloc(sizeof(struct TreeNode));
+            left->val = vals[i].value;
+            left->left = NULL;
+            left->right = NULL;
+            cur->left = left;
+            nodes[tail++] = left;
+        }
+        i++;
+        if (i < n && vals[i].hasValue) {
+            struct TreeNode* right = (struct TreeNode*)malloc(sizeof(struct TreeNode));
+            right->val = vals[i].value;
+            right->left = NULL;
+            right->right = NULL;
+            cur->right = right;
+            nodes[tail++] = right;
+        }
+        i++;
+    }
+    free(nodes);
+    free(vals);
+    return root;
+}
+
+static void ca_print_tree(const struct TreeNode* root) {
+    if (!root) {
+        printf("[]");
+        return;
+    }
+    int cap = 64, head = 0, tail = 0;
+    const struct TreeNode** q = (const struct TreeNode**)malloc((size_t)cap * sizeof(const struct TreeNode*));
+    q[tail++] = root;
+    while (head < tail) {
+        const struct TreeNode* cur = q[head++];
+        if (cur) {
+            if (tail + 2 >= cap) {
+                cap *= 2;
+                q = (const struct TreeNode**)realloc((void*)q, (size_t)cap * sizeof(const struct TreeNode*));
+            }
+            q[tail++] = cur->left;
+            q[tail++] = cur->right;
+        }
+    }
+    while (tail > 0 && q[tail - 1] == NULL) tail--;
+    putchar('[');
+    for (int i = 0; i < tail; i++) {
+        if (i > 0) putchar(',');
+        if (q[i]) printf("%d", q[i]->val);
+        else printf("null");
+    }
+    putchar(']');
+    free((void*)q);
+}
+
+static struct ListNode* ca_parse_list(const char* raw) {
+    int n = 0;
+    OptionalInt* vals = ca_parse_opt_int_array(raw, &n);
+    struct ListNode dummy;
+    dummy.val = 0;
+    dummy.next = NULL;
+    struct ListNode* tail = &dummy;
+    for (int i = 0; i < n; i++) {
+        if (!vals[i].hasValue) continue;
+        struct ListNode* node = (struct ListNode*)malloc(sizeof(struct ListNode));
+        node->val = vals[i].value;
+        node->next = NULL;
+        tail->next = node;
+        tail = node;
+    }
+    free(vals);
+    return dummy.next;
+}
+
+static void ca_print_list(const struct ListNode* head) {
+    putchar('[');
+    const struct ListNode* cur = head;
+    int first = 1, guard = 0;
+    while (cur && guard++ < 100000) {
+        if (!first) putchar(',');
+        first = 0;
+        printf("%d", cur->val);
+        cur = cur->next;
+    }
+    putchar(']');
+}
 `;
 
 export const goValueCodec = String.raw`
@@ -610,6 +858,55 @@ func caParseValue(rawToken string, targetType __caReflect.Type) (__caReflect.Val
 		}
 		return __caReflect.ValueOf(out), nil
 	}
+	if targetType == __caReflect.TypeOf((*TreeNode)(nil)) {
+		if tok == "null" || tok == "[]" {
+			return __caReflect.Zero(targetType), nil
+		}
+		var vals []*int
+		if err := __caJson.Unmarshal([]byte(tok), &vals); err != nil {
+			return __caReflect.Value{}, err
+		}
+		if len(vals) == 0 || vals[0] == nil {
+			return __caReflect.Zero(targetType), nil
+		}
+		root := &TreeNode{Val: *vals[0]}
+		q := []*TreeNode{root}
+		i := 1
+		for len(q) > 0 && i < len(vals) {
+			cur := q[0]
+			q = q[1:]
+			if i < len(vals) && vals[i] != nil {
+				cur.Left = &TreeNode{Val: *vals[i]}
+				q = append(q, cur.Left)
+			}
+			i++
+			if i < len(vals) && vals[i] != nil {
+				cur.Right = &TreeNode{Val: *vals[i]}
+				q = append(q, cur.Right)
+			}
+			i++
+		}
+		return __caReflect.ValueOf(root), nil
+	}
+	if targetType == __caReflect.TypeOf((*ListNode)(nil)) {
+		if tok == "null" || tok == "[]" {
+			return __caReflect.Zero(targetType), nil
+		}
+		var vals []*int
+		if err := __caJson.Unmarshal([]byte(tok), &vals); err != nil {
+			return __caReflect.Value{}, err
+		}
+		dummy := &ListNode{}
+		tail := dummy
+		for _, v := range vals {
+			if v == nil {
+				continue
+			}
+			tail.Next = &ListNode{Val: *v}
+			tail = tail.Next
+		}
+		return __caReflect.ValueOf(dummy.Next), nil
+	}
 	ptr := __caReflect.New(targetType)
 	if err := __caJson.Unmarshal([]byte(tok), ptr.Interface()); err != nil {
 		return __caReflect.Value{}, err
@@ -620,6 +917,37 @@ func caParseValue(rawToken string, targetType __caReflect.Type) (__caReflect.Val
 func caSerializeValue(val __caReflect.Value) string {
 	if !val.IsValid() {
 		return "null"
+	}
+	if val.Type() == __caReflect.TypeOf((*TreeNode)(nil)) {
+		root := val.Interface().(*TreeNode)
+		if root == nil {
+			return "[]"
+		}
+		var parts []string
+		q := []*TreeNode{root}
+		for len(q) > 0 {
+			cur := q[0]
+			q = q[1:]
+			if cur != nil {
+				parts = append(parts, __caStrconv.Itoa(cur.Val))
+				q = append(q, cur.Left, cur.Right)
+			} else {
+				parts = append(parts, "null")
+			}
+		}
+		for len(parts) > 0 && parts[len(parts)-1] == "null" {
+			parts = parts[:len(parts)-1]
+		}
+		return "[" + __caStrings.Join(parts, ",") + "]"
+	}
+	if val.Type() == __caReflect.TypeOf((*ListNode)(nil)) {
+		cur := val.Interface().(*ListNode)
+		var parts []string
+		for guard := 0; cur != nil && guard < 100000; guard++ {
+			parts = append(parts, __caStrconv.Itoa(cur.Val))
+			cur = cur.Next
+		}
+		return "[" + __caStrings.Join(parts, ",") + "]"
 	}
 	if val.Kind() == __caReflect.Slice {
 		if val.IsNil() {
@@ -862,6 +1190,56 @@ mod __ca_codec {
             split_tokens(inner).into_iter().map(|item| T::parse_ca(&item)).collect()
         }
     }
+    impl CaArg for Option<std::rc::Rc<std::cell::RefCell<TreeNode>>> {
+        fn parse_ca(raw: &str) -> Result<Self, String> {
+            let s = strip_key_prefix(raw);
+            if s == "null" || s == "[]" {
+                return Ok(None);
+            }
+            let vals = Vec::<Option<i32>>::parse_ca(s)?;
+            if vals.is_empty() || vals[0].is_none() {
+                return Ok(None);
+            }
+            let root = std::rc::Rc::new(std::cell::RefCell::new(TreeNode::new(vals[0].unwrap())));
+            let mut q = std::collections::VecDeque::new();
+            q.push_back(std::rc::Rc::clone(&root));
+            let mut i = 1usize;
+            while let Some(cur) = q.pop_front() {
+                if i >= vals.len() { break; }
+                if let Some(v) = vals[i] {
+                    let left = std::rc::Rc::new(std::cell::RefCell::new(TreeNode::new(v)));
+                    cur.borrow_mut().left = Some(std::rc::Rc::clone(&left));
+                    q.push_back(left);
+                }
+                i += 1;
+                if i < vals.len() {
+                    if let Some(v) = vals[i] {
+                        let right = std::rc::Rc::new(std::cell::RefCell::new(TreeNode::new(v)));
+                        cur.borrow_mut().right = Some(std::rc::Rc::clone(&right));
+                        q.push_back(right);
+                    }
+                    i += 1;
+                }
+            }
+            Ok(Some(root))
+        }
+    }
+    impl CaArg for Option<Box<ListNode>> {
+        fn parse_ca(raw: &str) -> Result<Self, String> {
+            let s = strip_key_prefix(raw);
+            if s == "null" || s == "[]" {
+                return Ok(None);
+            }
+            let vals = Vec::<Option<i32>>::parse_ca(s)?;
+            let mut dummy = Box::new(ListNode::new(0));
+            let mut tail = &mut dummy;
+            for v in vals.into_iter().flatten() {
+                tail.next = Some(Box::new(ListNode::new(v)));
+                tail = tail.next.as_mut().unwrap();
+            }
+            Ok(dummy.next)
+        }
+    }
 
     pub fn parse<T: CaArg>(raw: &str) -> Result<T, String> {
         T::parse_ca(raw)
@@ -896,6 +1274,43 @@ mod __ca_codec {
     impl<T: CaRet> CaRet for Vec<T> {
         fn write_ca(&self) -> String {
             let parts: Vec<String> = self.iter().map(|item| item.write_ca()).collect();
+            format!("[{}]", parts.join(","))
+        }
+    }
+    impl CaRet for Option<std::rc::Rc<std::cell::RefCell<TreeNode>>> {
+        fn write_ca(&self) -> String {
+            let Some(root) = self else { return "[]".to_string(); };
+            let mut out: Vec<String> = Vec::new();
+            let mut q = std::collections::VecDeque::new();
+            q.push_back(Some(std::rc::Rc::clone(root)));
+            while let Some(item) = q.pop_front() {
+                match item {
+                    Some(node) => {
+                        let b = node.borrow();
+                        out.push(b.val.to_string());
+                        q.push_back(b.left.as_ref().map(std::rc::Rc::clone));
+                        q.push_back(b.right.as_ref().map(std::rc::Rc::clone));
+                    }
+                    None => out.push("null".to_string()),
+                }
+            }
+            while out.last().map(|s| s == "null").unwrap_or(false) {
+                out.pop();
+            }
+            format!("[{}]", out.join(","))
+        }
+    }
+    impl CaRet for Option<Box<ListNode>> {
+        fn write_ca(&self) -> String {
+            let mut parts: Vec<String> = Vec::new();
+            let mut cur = self.as_deref();
+            let mut guard = 0usize;
+            while let Some(node) = cur {
+                if guard >= 100000 { break; }
+                guard += 1;
+                parts.push(node.val.to_string());
+                cur = node.next.as_deref();
+            }
             format!("[{}]", parts.join(","))
         }
     }

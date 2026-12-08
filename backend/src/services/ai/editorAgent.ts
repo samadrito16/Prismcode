@@ -49,11 +49,11 @@ const string = { type: 'string' };
 const integer = { type: 'integer' };
 const boolean = { type: 'boolean' };
 const object = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required });
-const diagnostics = { type: 'array', maxItems: 20, items: object({ lineNumber: integer,
+const diagnostics = { type: 'array', items: object({ lineNumber: integer,
   severity: { type: 'string', enum: ['error', 'warning'] }, comment: string }, ['lineNumber', 'severity', 'comment']) };
-const notes = { type: 'array', maxItems: 200,
+const notes = { type: 'array',
   items: object({ lineNumber: integer, comment: string }, ['lineNumber', 'comment']) };
-const edits = { type: 'array', maxItems: 12, items: object({ startLine: integer, endLine: integer,
+const edits = { type: 'array', items: object({ startLine: integer, endLine: integer,
   newText: string, explanation: string, lineNotes: notes }, ['startLine', 'endLine', 'newText', 'explanation', 'lineNotes']) };
 const toolShapes = {
   debug_editor_lines: { action: 'debug', properties: { diagnostics }, required: ['diagnostics'],
@@ -80,7 +80,7 @@ export function parseEditorTool(name: string, args: Record<string, unknown> | un
   if (parsed.success) return { revision, action: parsed.data };
 }
 
-const replySchema = object({ summary: string, actions: { type: 'array', maxItems: 1,
+const replySchema = object({ summary: string, actions: { type: 'array',
   items: { anyOf: Object.values(toolShapes).map(shape => object({
     type: { type: 'string', enum: [shape.action] }, ...shape.properties,
   }, ['type', ...shape.required])) } } }, ['summary', 'actions']);

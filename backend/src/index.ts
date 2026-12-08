@@ -64,7 +64,7 @@ const allowedOrigins = [
   process.env.RENDER_EXTERNAL_URL,
 ];
 const isAllowedOrigin = (origin: string) => allowedOrigins.includes(origin)
-  || (!config.isProduction && /^http:\/\/(localhost|127\.0\.0\.1):517[3-9]$/.test(origin));
+  || (!config.isProduction && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
 
 app.use(
   cors({

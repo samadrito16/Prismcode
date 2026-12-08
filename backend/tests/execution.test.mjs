@@ -243,6 +243,56 @@ func twoSum(nums []int, target int) []int {
     assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 1'));
   });
 
+  it('injects TreeNode and ListNode definitions and codecs across all 8 languages', () => {
+    const cases = [{ caseNumber: 1, input: 'root = [4, 2, 6, 1, 3]', expected: '1' }];
+
+    const py = buildBatchExecutionSource('python', 'class Solution:\n    def getMinimumDifference(self, root: Optional[TreeNode]) -> int:\n        return 1', cases).code;
+    assert.ok(py.includes('from typing import Optional, List'));
+    assert.ok(py.includes('class TreeNode:'));
+    assert.ok(py.includes('class ListNode:'));
+    assert.ok(py.includes('_ca_to_tree'));
+
+    const js = buildBatchExecutionSource('javascript', '/** @param {TreeNode} root */\nvar maxDepth = function(root) { return 1; };', cases).code;
+    assert.ok(js.includes('function TreeNode('));
+    assert.ok(js.includes('function ListNode('));
+    assert.ok(js.includes('__caToTree'));
+
+    const ts = buildBatchExecutionSource('typescript', 'function maxDepth(root: TreeNode | null): number { return 1; }', cases).code;
+    assert.ok(ts.includes('class TreeNode'));
+    assert.ok(ts.includes('class ListNode'));
+    assert.ok(ts.includes('__caToTree'));
+
+    const java = buildBatchExecutionSource('java', 'class Solution { public int maxDepth(TreeNode root) { return 1; } }', cases).code;
+    assert.ok(java.includes('class TreeNode'));
+    assert.ok(java.includes('class ListNode'));
+    assert.ok(java.includes('target == TreeNode.class'));
+
+    const cpp = buildBatchExecutionSource('cpp', 'class Solution { public: int maxDepth(TreeNode* root) { return 1; } };', cases).code;
+    assert.ok(cpp.includes('struct TreeNode'));
+    assert.ok(cpp.includes('struct ListNode'));
+    assert.ok(cpp.includes('Codec<TreeNode*>'));
+    assert.ok(cpp.includes('Codec<ListNode*>'));
+
+    const c = buildBatchExecutionSource('c', 'int maxDepth(struct TreeNode* root) { return 1; }', cases).code;
+    assert.ok(c.includes('TREENODE_DEFINED'));
+    assert.ok(c.includes('LISTNODE_DEFINED'));
+    assert.ok(c.includes('ca_parse_tree(tokens[0])'));
+
+    const go = buildBatchExecutionSource('go', 'func maxDepth(root *TreeNode) int { return 1 }', cases).code;
+    assert.ok(go.includes('type TreeNode struct'));
+    assert.ok(go.includes('type ListNode struct'));
+    assert.ok(go.includes('(*TreeNode)(nil)'));
+
+    const rs = buildBatchExecutionSource('rust', 'pub fn max_depth(root: Option<Rc<RefCell<TreeNode>>>) -> i32 { 1 }', cases).code;
+    assert.ok(rs.includes('pub struct TreeNode'));
+    assert.ok(rs.includes('pub struct ListNode'));
+    assert.ok(rs.includes('impl CaArg for Option<std::rc::Rc<std::cell::RefCell<TreeNode>>>'));
+
+    // Guard check: user-defined TreeNode is not duplicated
+    const pyCustom = buildBatchExecutionSource('python', 'class TreeNode:\n    pass\ndef solve(root: TreeNode):\n    return 1', cases).code;
+    assert.strictEqual((pyCustom.match(/class TreeNode:/g) || []).length, 1);
+  });
+
   console.log('\n--- 3. Testing Database Daily Execution Quotas ---');
 
   await itAsync('tracks and enforces daily execution limits per user and per IP', async () => {

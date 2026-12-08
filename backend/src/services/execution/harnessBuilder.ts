@@ -78,7 +78,9 @@ type CParamKind =
   | 'int_matrix'
   | 'char_matrix'
   | 'out_size'
-  | 'out_col_sizes';
+  | 'out_col_sizes'
+  | 'tree_node'
+  | 'list_node';
 
 interface CLogicalParam {
   kind: CParamKind;
@@ -204,7 +206,11 @@ function parseCEntrySignature(userCode: string, hint?: string): CSigInfo | null 
       i += 1;
       continue;
     }
-    if (cur.type === 'char*') {
+    if (cur.type === 'struct TreeNode*' || cur.type === 'TreeNode*') {
+      logical.push({ kind: 'tree_node', name: cur.name });
+    } else if (cur.type === 'struct ListNode*' || cur.type === 'ListNode*') {
+      logical.push({ kind: 'list_node', name: cur.name });
+    } else if (cur.type === 'char*') {
       logical.push({ kind: 'string', name: cur.name });
     } else if (cur.type === 'char') {
       logical.push({ kind: 'char', name: cur.name });
@@ -310,12 +316,24 @@ function buildCInvocationBlock(sig: CSigInfo | null): string {
         );
         callArgs.push(varName, `${varName}_rows`, `${varName}_cols`);
         break;
+      case 'tree_node':
+        declarations.push(`struct TreeNode* ${varName} = ca_parse_tree(${tExpr});`);
+        callArgs.push(varName);
+        break;
+      case 'list_node':
+        declarations.push(`struct ListNode* ${varName} = ca_parse_list(${tExpr});`);
+        callArgs.push(varName);
+        break;
     }
   }
 
   let printResultStmt = '';
   const ret = sig.returnType;
-  if (ret === 'int**') {
+  if (ret === 'struct TreeNode*' || ret === 'TreeNode*') {
+    printResultStmt = `ca_print_tree(ca_res);`;
+  } else if (ret === 'struct ListNode*' || ret === 'ListNode*') {
+    printResultStmt = `ca_print_list(ca_res);`;
+  } else if (ret === 'int**') {
     printResultStmt = `ca_print_int_matrix(ca_res, ca_retSize, ca_retColSizes);`;
   } else if (ret === 'int*') {
     printResultStmt = `ca_print_int_array(ca_res, ca_retSize);`;
@@ -548,11 +566,100 @@ export function buildBatchExecutionSource(
       })),
     });
 
+    const pyTreeNodeDef = /\bclass\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+`;
+    const pyListNodeDef = /\bclass\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+`;
+
     const pythonHarness = `
 # -*- coding: utf-8 -*-
 import sys, json, re, inspect, io, time, ast
+from collections import deque
+from typing import Optional, List, Dict, Tuple, Set, Any
 
+${pyTreeNodeDef}${pyListNodeDef}
 ${trimmed}
+
+def _ca_to_tree(arr):
+    if arr is None or not isinstance(arr, list):
+        return arr
+    if not arr or arr[0] is None:
+        return None
+    root = TreeNode(arr[0])
+    q = deque([root])
+    i = 1
+    n = len(arr)
+    while q and i < n:
+        cur = q.popleft()
+        if i < n and arr[i] is not None:
+            cur.left = TreeNode(arr[i])
+            q.append(cur.left)
+        i += 1
+        if i < n and arr[i] is not None:
+            cur.right = TreeNode(arr[i])
+            q.append(cur.right)
+        i += 1
+    return root
+
+def _ca_from_tree(root):
+    if root is None:
+        return []
+    out = []
+    q = deque([root])
+    while q:
+        cur = q.popleft()
+        if cur is not None:
+            out.append(cur.val)
+            q.append(cur.left)
+            q.append(cur.right)
+        else:
+            out.append(None)
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
+def _ca_to_list(arr):
+    if arr is None or not isinstance(arr, list):
+        return arr
+    dummy = ListNode(0)
+    tail = dummy
+    for v in arr:
+        if v is None:
+            continue
+        tail.next = ListNode(v)
+        tail = tail.next
+    return dummy.next
+
+def _ca_from_list(head):
+    out = []
+    cur = head
+    guard = 0
+    while cur is not None and guard < 100000:
+        out.append(cur.val)
+        cur = cur.next
+        guard += 1
+    return out
+
+def _ca_coerce_arg(val, param):
+    if param is None or param.annotation is inspect.Parameter.empty:
+        return val
+    ann = str(param.annotation)
+    if 'TreeNode' in ann and (val is None or isinstance(val, list)):
+        return _ca_to_tree(val)
+    if 'ListNode' in ann and (val is None or isinstance(val, list)):
+        return _ca_to_list(val)
+    return val
 
 def _parse_py_input(raw):
     if not raw:
@@ -644,7 +751,13 @@ def _run_batch_driver():
                         break
 
             if fn is None:
-                reserved = {'sys', 'json', 're', 'inspect', 'io', 'time', '_parse_py_input', '_run_batch_driver', 'Solution'}
+                reserved = {
+                    'sys', 'json', 're', 'inspect', 'io', 'time', 'ast', 'deque',
+                    'Optional', 'List', 'Dict', 'Tuple', 'Set', 'Any',
+                    'TreeNode', 'ListNode', 'Solution',
+                    '_ca_to_tree', '_ca_from_tree', '_ca_to_list', '_ca_from_list', '_ca_coerce_arg',
+                    '_parse_py_input', '_run_batch_driver',
+                }
                 for name, val in list(globals().items()):
                     if callable(val) and not name.startswith('_') and name not in reserved:
                         fn = val
@@ -654,21 +767,21 @@ def _run_batch_driver():
                 raise RuntimeError("Could not find a valid solution method or function to execute.")
 
             sig = inspect.signature(fn)
-            param_names = list(sig.parameters.keys())
-            if param_names and param_names[0] == 'self':
-                param_names = param_names[1:]
+            params_list = [p for name, p in sig.parameters.items() if name != 'self']
+            param_names = [p.name for p in params_list]
 
             if kwargs:
                 call_args = []
-                for p in param_names:
-                    if p in kwargs:
-                        call_args.append(kwargs[p])
-                if len(call_args) == len(param_names):
+                for p in params_list:
+                    if p.name in kwargs:
+                        call_args.append(_ca_coerce_arg(kwargs[p.name], p))
+                if len(call_args) == len(params_list):
                     res = fn(*call_args)
                 else:
-                    res = fn(*list(kwargs.values()))
+                    raw_vals = list(kwargs.values())
+                    res = fn(*[_ca_coerce_arg(v, params_list[i] if i < len(params_list) else None) for i, v in enumerate(raw_vals)])
             elif args:
-                res = fn(*args)
+                res = fn(*[_ca_coerce_arg(v, params_list[i] if i < len(params_list) else None) for i, v in enumerate(args)])
             else:
                 res = fn()
 
@@ -692,6 +805,12 @@ def _run_batch_driver():
             sys.stdout.write("\\n${SENTINEL_ERROR_END}\\n")
         else:
             sys.stdout.write("${SENTINEL_START}\\n")
+            if isinstance(res, TreeNode):
+                res = _ca_from_tree(res)
+            elif isinstance(res, ListNode):
+                res = _ca_from_list(res)
+            elif res is None and sig.return_annotation is not inspect.Signature.empty and ('TreeNode' in str(sig.return_annotation) or 'ListNode' in str(sig.return_annotation)):
+                res = []
             if isinstance(res, bool):
                 sys.stdout.write("true" if res else "false")
             elif res is None:
@@ -736,11 +855,114 @@ if __name__ == '__main__':
       })),
     });
 
+    const jsTreeNodeDef = /\b(?:class|function)\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `function TreeNode(val, left, right) {
+  this.val = (val === undefined ? 0 : val);
+  this.left = (left === undefined ? null : left);
+  this.right = (right === undefined ? null : right);
+}
+`;
+    const jsListNodeDef = /\b(?:class|function)\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `function ListNode(val, next) {
+  this.val = (val === undefined ? 0 : val);
+  this.next = (next === undefined ? null : next);
+}
+`;
+    const jsParamHints = (() => {
+      const hints: Record<string, string> = {};
+      const re = /@param\s*\{([^}]+)\}\s*(?:\[)?([a-zA-Z_$][\w$]*)/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(trimmed)) !== null) {
+        if (/\bTreeNode\b/.test(m[1])) hints[m[2]] = 'tree';
+        else if (/\bListNode\b/.test(m[1])) hints[m[2]] = 'list';
+      }
+      return hints;
+    })();
+    const jsDefaultNodeKind = /\bTreeNode\b/.test(trimmed) && !/\bListNode\b/.test(trimmed)
+      ? 'tree'
+      : (/\bListNode\b/.test(trimmed) && !/\bTreeNode\b/.test(trimmed) ? 'list' : '');
+
     const jsHarness = `
+${jsTreeNodeDef}${jsListNodeDef}
 ${trimmed}
 
 (function() {
   const fs = require('fs');
+  const __caParamHints = ${JSON.stringify(jsParamHints)};
+  const __caDefaultNodeKind = ${JSON.stringify(jsDefaultNodeKind)};
+
+  function __caToTree(arr) {
+    if (!Array.isArray(arr)) return arr;
+    if (arr.length === 0 || arr[0] === null || arr[0] === undefined) return null;
+    const root = new TreeNode(arr[0]);
+    const q = [root];
+    let head = 0, i = 1;
+    while (head < q.length && i < arr.length) {
+      const cur = q[head++];
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        cur.left = new TreeNode(arr[i]);
+        q.push(cur.left);
+      }
+      i++;
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        cur.right = new TreeNode(arr[i]);
+        q.push(cur.right);
+      }
+      i++;
+    }
+    return root;
+  }
+
+  function __caFromTree(root) {
+    if (!root) return [];
+    const out = [];
+    const q = [root];
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      if (cur) {
+        out.push(cur.val);
+        q.push(cur.left ?? null);
+        q.push(cur.right ?? null);
+      } else {
+        out.push(null);
+      }
+    }
+    while (out.length > 0 && out[out.length - 1] === null) out.pop();
+    return out;
+  }
+
+  function __caToList(arr) {
+    if (!Array.isArray(arr)) return arr;
+    const dummy = new ListNode(0);
+    let tail = dummy;
+    for (const v of arr) {
+      if (v === null || v === undefined) continue;
+      tail.next = new ListNode(v);
+      tail = tail.next;
+    }
+    return dummy.next;
+  }
+
+  function __caFromList(head) {
+    const out = [];
+    let cur = head;
+    let guard = 0;
+    while (cur && guard++ < 100000) {
+      out.push(cur.val);
+      cur = cur.next;
+    }
+    return out;
+  }
+
+  function __caCoerceJsArg(val, paramName) {
+    const kind = (paramName && __caParamHints[paramName]) || __caDefaultNodeKind;
+    if (kind === 'tree' && (val === null || Array.isArray(val))) return __caToTree(val);
+    if (kind === 'list' && (val === null || Array.isArray(val))) return __caToList(val);
+    return val;
+  }
 
   function parseInput(raw) {
     if (!raw) return { args: [], kwargs: {} };
@@ -846,18 +1068,21 @@ ${trimmed}
 
       if (!fn) throw new Error("Could not find a valid solution function or class method.");
 
+      const fnStr = fn.toString();
+      const paramMatch = fnStr.match(/\\(([^)]*)\\)/);
+      const paramNames = paramMatch && paramMatch[1].trim()
+        ? paramMatch[1].split(',').map(s => s.trim().split(/[\\s:=]/)[0])
+        : [];
+
       if (kwargs && Object.keys(kwargs).length > 0) {
-        const fnStr = fn.toString();
-        const paramMatch = fnStr.match(/\\(([^)]*)\\)/);
-        if (paramMatch && paramMatch[1].trim()) {
-          const paramNames = paramMatch[1].split(',').map(s => s.trim().split(/[\\s:=]/)[0]);
-          const callArgs = paramNames.map(p => kwargs[p]);
+        if (paramNames.length > 0 && paramNames.every(p => Object.prototype.hasOwnProperty.call(kwargs, p))) {
+          const callArgs = paramNames.map(p => __caCoerceJsArg(kwargs[p], p));
           result = fn(...callArgs);
         } else {
-          result = fn(...Object.values(kwargs));
+          result = fn(...Object.entries(kwargs).map(([k, v]) => __caCoerceJsArg(v, k)));
         }
       } else if (args && args.length > 0) {
-        result = fn(...args);
+        result = fn(...args.map((v, i) => __caCoerceJsArg(v, paramNames[i])));
       } else {
         result = fn();
       }
@@ -877,6 +1102,11 @@ ${trimmed}
       process.stdout.write("${SENTINEL_ERROR_END}\\n");
     } else {
       process.stdout.write("${SENTINEL_START}\\n");
+      if (result instanceof TreeNode) {
+        result = __caFromTree(result);
+      } else if (result instanceof ListNode) {
+        result = __caFromList(result);
+      }
       if (result === undefined) {
         process.stdout.write("null");
       } else {
@@ -918,10 +1148,133 @@ ${trimmed}
       })),
     });
 
+    const tsTreeNodeDef = /\b(?:class|interface|type)\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `class TreeNode {
+  val: number;
+  left: TreeNode | null;
+  right: TreeNode | null;
+  constructor(val?: number, left?: TreeNode | null, right?: TreeNode | null) {
+    this.val = (val === undefined ? 0 : val);
+    this.left = (left === undefined ? null : left);
+    this.right = (right === undefined ? null : right);
+  }
+}
+`;
+    const tsListNodeDef = /\b(?:class|interface|type)\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `class ListNode {
+  val: number;
+  next: ListNode | null;
+  constructor(val?: number, next?: ListNode | null) {
+    this.val = (val === undefined ? 0 : val);
+    this.next = (next === undefined ? null : next);
+  }
+}
+`;
+    const tsParamNodeHints = (() => {
+      const hints: Record<string, string> = {};
+      const paramList: string[] = [];
+      const fnSigMatch = trimmed.match(/(?:function\s+[A-Za-z_$][\w$]*|\b[A-Za-z_$][\w$]*)\s*\(([^)]*)\)(?:\s*:\s*([^\n{=]+))?/);
+      if (fnSigMatch && fnSigMatch[1]) {
+        for (const rawDecl of splitTopLevelParams(fnSigMatch[1])) {
+          const colon = rawDecl.indexOf(':');
+          if (colon >= 0) {
+            const pName = rawDecl.slice(0, colon).replace(/[?=].*$/, '').trim();
+            const pType = rawDecl.slice(colon + 1);
+            const kind = /\bTreeNode\b/.test(pType) ? 'tree' : (/\bListNode\b/.test(pType) ? 'list' : '');
+            if (kind) hints[pName] = kind;
+            paramList.push(kind);
+          } else {
+            paramList.push('');
+          }
+        }
+      }
+      const retType = fnSigMatch?.[2] || '';
+      const retKind = /\bTreeNode\b/.test(retType) ? 'tree' : (/\bListNode\b/.test(retType) ? 'list' : '');
+      return { hints, paramList, retKind };
+    })();
+
     const tsHarness = `
+${tsTreeNodeDef}${tsListNodeDef}
 ${trimmed}
 
 (() => {
+  const __caParamHints: Record<string, string> = ${JSON.stringify(tsParamNodeHints.hints)};
+  const __caParamList: string[] = ${JSON.stringify(tsParamNodeHints.paramList)};
+  const __caRetKind: string = ${JSON.stringify(tsParamNodeHints.retKind)};
+
+  const __caToTree = (arr: unknown): TreeNode | null => {
+    if (!Array.isArray(arr)) return arr as TreeNode | null;
+    if (arr.length === 0 || arr[0] === null || arr[0] === undefined) return null;
+    const root = new TreeNode(Number(arr[0]));
+    const q: TreeNode[] = [root];
+    let head = 0;
+    let i = 1;
+    while (head < q.length && i < arr.length) {
+      const cur = q[head++];
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        cur.left = new TreeNode(Number(arr[i]));
+        q.push(cur.left);
+      }
+      i += 1;
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        cur.right = new TreeNode(Number(arr[i]));
+        q.push(cur.right);
+      }
+      i += 1;
+    }
+    return root;
+  };
+
+  const __caFromTree = (root: TreeNode | null): Array<number | null> => {
+    if (!root) return [];
+    const out: Array<number | null> = [];
+    const q: Array<TreeNode | null> = [root];
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      if (cur) {
+        out.push(cur.val);
+        q.push(cur.left ?? null);
+        q.push(cur.right ?? null);
+      } else {
+        out.push(null);
+      }
+    }
+    while (out.length > 0 && out[out.length - 1] === null) out.pop();
+    return out;
+  };
+
+  const __caToList = (arr: unknown): ListNode | null => {
+    if (!Array.isArray(arr)) return arr as ListNode | null;
+    const dummy = new ListNode(0);
+    let tail = dummy;
+    for (const v of arr) {
+      if (v === null || v === undefined) continue;
+      tail.next = new ListNode(Number(v));
+      tail = tail.next;
+    }
+    return dummy.next;
+  };
+
+  const __caFromList = (head: ListNode | null): number[] => {
+    const out: number[] = [];
+    let cur = head;
+    let guard = 0;
+    while (cur && guard++ < 100000) {
+      out.push(cur.val);
+      cur = cur.next;
+    }
+    return out;
+  };
+
+  const __caCoerceTsArg = (val: unknown, idx: number, name?: string): unknown => {
+    const kind = (name && __caParamHints[name]) || __caParamList[idx] || '';
+    if (kind === 'tree' && (val === null || Array.isArray(val))) return __caToTree(val);
+    if (kind === 'list' && (val === null || Array.isArray(val))) return __caToList(val);
+    return val;
+  };
   const __caReadStdin = (): string => {
     const denoApi = (globalThis as Record<string, any>).Deno;
     if (denoApi?.stdin?.readSync) {
@@ -1136,12 +1489,12 @@ ${trimmed}
           ? paramMatch[1].split(',').map((s) => s.trim().split(/[\\s:=?]/)[0]).filter(Boolean)
           : [];
         if (paramNames.length > 0 && paramNames.every((p) => Object.prototype.hasOwnProperty.call(normalizedKwargs, p))) {
-          result = fn(...paramNames.map((p) => normalizedKwargs[p]));
+          result = fn(...paramNames.map((p, idx) => __caCoerceTsArg(normalizedKwargs[p], idx, p)));
         } else {
-          result = fn(...Object.values(kwargs));
+          result = fn(...Object.entries(kwargs).map(([k, v], idx) => __caCoerceTsArg(v, idx, k)));
         }
       } else if (args.length > 0) {
-        result = fn(...args);
+        result = fn(...args.map((v, idx) => __caCoerceTsArg(v, idx)));
       } else {
         result = fn();
       }
@@ -1162,6 +1515,13 @@ ${trimmed}
     if (failed) {
       __caWriteStdout("${SENTINEL_ERROR_START}\\n" + errMsg + "\\n${SENTINEL_ERROR_END}\\n");
     } else {
+      if (result instanceof TreeNode) {
+        result = __caFromTree(result);
+      } else if (result instanceof ListNode) {
+        result = __caFromList(result);
+      } else if (result === null && (__caRetKind === 'tree' || __caRetKind === 'list')) {
+        result = [];
+      }
       const serialized = result === undefined ? 'null' : JSON.stringify(result);
       __caWriteStdout("${SENTINEL_START}\\n" + serialized + "\\n${SENTINEL_END}\\n");
     }
@@ -1185,11 +1545,38 @@ ${trimmed}
 
     const stdinPayload = formatDelimitedCasesStdin(cases);
 
+    const javaTreeNodeDef = /\bclass\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+`;
+    const javaListNodeDef = /\bclass\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+`;
+
     const javaHarness = `
 import java.io.*;
 import java.util.*;
 import java.lang.reflect.*;
 
+${javaTreeNodeDef}${javaListNodeDef}
 ${trimmed}
 
 public class Main {
@@ -1249,7 +1636,11 @@ public class Main {
             System.out.println("${SENTINEL_ERROR_END}");
         } else {
             System.out.println("${SENTINEL_START}");
-            System.out.println(serializeResult(res));
+            if (res == null && (target.getReturnType() == TreeNode.class || target.getReturnType() == ListNode.class)) {
+                System.out.println("[]");
+            } else {
+                System.out.println(serializeResult(res));
+            }
             System.out.println("${SENTINEL_END}");
         }
         System.out.println("${SENTINEL_CASE_END} " + caseNum);
@@ -1322,6 +1713,28 @@ public class Main {
       ? 'CodeArenaHelper::invoke(sol, &Solution::' + method + ', tokens);'
       : 'throw std::invalid_argument("No Solution entry point found");';
 
+    const cppTreeNodeDef = /\b(?:struct|class)\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `struct TreeNode {
+    int val;
+    TreeNode *left;
+    TreeNode *right;
+    TreeNode() : val(0), left(nullptr), right(nullptr) {}
+    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+    TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) {}
+};
+`;
+    const cppListNodeDef = /\b(?:struct|class)\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `struct ListNode {
+    int val;
+    ListNode *next;
+    ListNode() : val(0), next(nullptr) {}
+    ListNode(int x) : val(x), next(nullptr) {}
+    ListNode(int x, ListNode *next) : val(x), next(next) {}
+};
+`;
+
     const cppHarness = `
 #include <iostream>
 #include <vector>
@@ -1330,12 +1743,14 @@ public class Main {
 #include <algorithm>
 #include <map>
 #include <set>
+#include <queue>
 #include <cctype>
 #include <iomanip>
 #include <optional>
 #include <tuple>
 #include <type_traits>
 
+${cppTreeNodeDef}${cppListNodeDef}
 ${trimmed}
 
 namespace CodeArenaHelper {
@@ -1438,6 +1853,24 @@ typedef struct {
     int value;
 } OptionalInt;
 #endif
+
+${/\bstruct\s+TreeNode\s*\{/.test(trimmed) ? '' : `#ifndef TREENODE_DEFINED
+#define TREENODE_DEFINED
+struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+};
+#endif
+`}
+${/\bstruct\s+ListNode\s*\{/.test(trimmed) ? '' : `#ifndef LISTNODE_DEFINED
+#define LISTNODE_DEFINED
+struct ListNode {
+    int val;
+    struct ListNode *next;
+};
+#endif
+`}
 
 ${trimmed}
 
@@ -1604,6 +2037,22 @@ int main(void) {
 	return false
 `;
 
+    const goTreeNodeDef = /\btype\s+TreeNode\s+struct\b/.test(trimmed)
+      ? ''
+      : `type TreeNode struct {
+	Val   int
+	Left  *TreeNode
+	Right *TreeNode
+}
+`;
+    const goListNodeDef = /\btype\s+ListNode\s+struct\b/.test(trimmed)
+      ? ''
+      : `type ListNode struct {
+	Val  int
+	Next *ListNode
+}
+`;
+
     const goHarness = `
 package main
 
@@ -1620,6 +2069,7 @@ import (
 	__caStrings "strings"
 )
 
+${goTreeNodeDef}${goListNodeDef}
 ${prepared.userBody}
 
 ${goValueCodec}
@@ -1686,9 +2136,42 @@ func main() {
     const sig = parseRustEntrySignature(trimmed, options.functionNameHint);
     const invocationBody = buildRustInvocationBlock(sig);
 
+    const rustRcImport = /\bstd::rc::Rc\b/.test(trimmed) ? '' : 'use std::rc::Rc;\n';
+    const rustRefCellImport = /\bstd::cell::RefCell\b/.test(trimmed) ? '' : 'use std::cell::RefCell;\n';
+    const rustTreeNodeDef = /\bstruct\s+TreeNode\b/.test(trimmed)
+      ? ''
+      : `#[derive(Debug, PartialEq, Eq)]
+pub struct TreeNode {
+    pub val: i32,
+    pub left: Option<Rc<RefCell<TreeNode>>>,
+    pub right: Option<Rc<RefCell<TreeNode>>>,
+}
+impl TreeNode {
+    #[inline]
+    pub fn new(val: i32) -> Self {
+        TreeNode { val, left: None, right: None }
+    }
+}
+`;
+    const rustListNodeDef = /\bstruct\s+ListNode\b/.test(trimmed)
+      ? ''
+      : `#[derive(PartialEq, Eq, Clone, Debug)]
+pub struct ListNode {
+    pub val: i32,
+    pub next: Option<Box<ListNode>>,
+}
+impl ListNode {
+    #[inline]
+    pub fn new(val: i32) -> Self {
+        ListNode { next: None, val }
+    }
+}
+`;
+
     const rustHarness = `
 #![allow(non_snake_case, unused_imports, dead_code, unused_variables, unused_mut)]
-
+${rustRcImport}${rustRefCellImport}
+${rustTreeNodeDef}${rustListNodeDef}
 ${trimmed}
 
 ${rustValueCodec}
