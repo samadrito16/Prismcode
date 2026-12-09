@@ -570,7 +570,7 @@ function WorkspaceSession({
             className: 'active-traced-line-highlight',
             glyphMarginClassName: 'active-traced-gutter-glyph',
             overviewRuler: {
-              color: '#6366f1',
+              color: getComputedStyle(document.documentElement).getPropertyValue('--ca-accent-solid').trim() || '#2563eb',
               position: monaco.editor.OverviewRulerLane.Full,
             },
           },
@@ -1015,7 +1015,13 @@ function WorkspaceSession({
                 </div>
               </div>
               {spacedReviewItem && !spacedReviewItem.isGraduated && !spacedReviewItem.dismissed && (
-                <div className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 flex items-start justify-between gap-3 text-xs">
+                <div
+                  className="mb-4 rounded-xl border p-4 flex items-start justify-between gap-3 text-xs"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, var(--ca-border))',
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 9%, var(--ca-surface))',
+                  }}
+                >
                   <div className="flex items-start gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium text-primary" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
                       S{spacedReviewItem.stage}
@@ -1314,12 +1320,18 @@ function WorkspaceSession({
                 aria-label={isContestMode ? 'Expand console drawer' : 'Expand test cases and console drawer'}
                 title={isContestMode ? 'Expand console (Alt+J)' : 'Expand test cases & console (Alt+J)'}
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-muted group-hover:text-primary group-hover:border-indigo-500/40 transition">
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-md border text-muted group-hover:text-primary group-hover:border-[var(--ca-accent-solid)] transition-colors"
+                  style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}
+                >
                   <ChevronUp size={12} />
                 </span>
                 <span>{isContestMode ? 'Console Drawer' : 'Test Cases & Console'}</span>
                 {!isContestMode && (
-                  <span className="rounded-full px-2 py-0.5 text-xs font-medium bg-slate-500/10 text-muted tabular-nums">
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs font-medium text-muted tabular-nums"
+                    style={{ backgroundColor: 'var(--ca-surface-muted)' }}
+                  >
                     {allCases.length}
                   </span>
                 )}

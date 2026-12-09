@@ -28,11 +28,12 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
 
   return (
     <div
-      className={`group relative flex flex-col justify-between p-4 rounded-xl border transition-colors ${
+      className={`group overview-card-interactive relative flex flex-col justify-between p-4 rounded-xl border transition-colors ${
         badge.unlocked
           ? `${tierClasses.border} ${tierClasses.bg}`
-          : 'border-slate-800/80 bg-slate-900/30 opacity-60 hover:opacity-80'
+          : 'opacity-65 hover:opacity-90'
       }`}
+      style={!badge.unlocked ? { borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' } : undefined}
     >
       {/* Top row: Badge icon, category & tier */}
       <div>
@@ -42,8 +43,9 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
               className={`p-2 rounded-lg border ${
                 badge.unlocked
                   ? `${tierClasses.badgePill}`
-                  : 'border-slate-800 bg-slate-800/60 text-slate-500'
+                  : 'text-muted'
               }`}
+              style={!badge.unlocked ? { borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' } : undefined}
             >
               {badge.unlocked ? <Award size={20} className={tierClasses.text} /> : <Lock size={18} />}
             </div>
@@ -52,7 +54,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
                 <span className="text-xs font-medium text-primary tracking-tight">{badge.title}</span>
                 {badge.unlocked && (
                   <span title="Verified Credential" className="shrink-0 flex items-center">
-                    <CheckCircle2 size={13} className="text-emerald-400" />
+                    <CheckCircle2 size={13} className="text-emerald-500" />
                   </span>
                 )}
               </div>
@@ -73,7 +75,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
       </div>
 
       {/* Bottom row: Progress or Verification Details */}
-      <div className="mt-4 pt-3 border-t border-slate-800/50">
+      <div className="mt-4 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
         {badge.unlocked ? (
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -83,11 +85,11 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
               <button
                 type="button"
                 onClick={handleCopyHash}
-                className="p-1 rounded-sm text-muted hover:text-primary hover:bg-slate-800/60 transition-colors"
+                className="apple-press p-1 rounded-sm text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)] transition-colors"
                 title="Copy verification code"
                 aria-label="Copy verification code"
               >
-                {copied ? <CheckCircle2 size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copied ? <CheckCircle2 size={12} className="text-emerald-500" /> : <Copy size={12} />}
               </button>
             </div>
 
@@ -95,7 +97,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
               <button
                 type="button"
                 onClick={handleShareLinkedIn}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 border border-blue-500/20 transition-colors"
+                className="apple-press inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium text-blue-500 hover:bg-blue-500/10 border border-blue-500/20 transition-colors"
                 title="Share this achievement on LinkedIn"
               >
                 <Share2 size={11} />
@@ -109,9 +111,9 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
               <span>Progress</span>
               <span>{badge.progressLabel}</span>
             </div>
-            <div className="h-1.5 w-full bg-slate-800/80 rounded-full overflow-hidden">
+            <div className="progress-track w-full">
               <div
-                className="h-full bg-indigo-500 rounded-full transition-[width] duration-300"
+                className="progress-fill"
                 style={{ width: `${Math.min(100, Math.round((badge.progress / Math.max(1, badge.target)) * 100))}%` }}
               />
             </div>

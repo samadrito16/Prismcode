@@ -254,7 +254,12 @@ export default function InterviewCodeRunner({
             <button
               type="button"
               onClick={onToggleBriefCollapse}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-medium text-indigo-400 hover:bg-indigo-500/20 transition-colors ml-1"
+              className="apple-press flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-medium transition-opacity hover:opacity-85 ml-1"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 25%, transparent)',
+                color: 'var(--ca-accent-solid)',
+              }}
               title="Expand problem statement"
             >
               <PanelLeftOpen size={14} strokeWidth={1.5} />
@@ -366,7 +371,7 @@ export default function InterviewCodeRunner({
       {/* 3. Bottom Drawer: Visible ONLY after running or submitting test cases */}
       {showDrawer && (
         <div
-          className="h-60 shrink-0 border-t flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200"
+          className="h-60 shrink-0 border-t flex flex-col overflow-hidden"
           style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
         >
           {/* Drawer Top Strip */}
@@ -378,22 +383,38 @@ export default function InterviewCodeRunner({
               <button
                 type="button"
                 onClick={() => setActiveTab('cases')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                className={`apple-press px-2.5 py-1 rounded-lg font-semibold transition-colors ${
                   activeTab === 'cases'
-                    ? 'bg-indigo-500/10 text-indigo-500'
+                    ? ''
                     : 'text-muted hover:text-primary'
                 }`}
+                style={
+                  activeTab === 'cases'
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                      }
+                    : undefined
+                }
               >
                 Test Cases
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('console')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                className={`apple-press flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition-colors ${
                   activeTab === 'console'
-                    ? 'bg-indigo-500/10 text-indigo-500'
+                    ? ''
                     : 'text-muted hover:text-primary'
                 }`}
+                style={
+                  activeTab === 'console'
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                      }
+                    : undefined
+                }
               >
                 <Terminal size={12} />
                 <span>Console Output</span>
@@ -442,11 +463,20 @@ export default function InterviewCodeRunner({
                         key={i}
                         type="button"
                         onClick={() => setSelectedCaseIdx(i)}
-                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium text-xs transition-colors ${
+                        className={`apple-press flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium text-xs transition-colors border ${
                           selectedCaseIdx === i
-                            ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
-                            : 'text-muted hover:bg-white/5'
+                            ? ''
+                            : 'border-transparent text-muted hover:bg-[var(--ca-surface-muted)]'
                         }`}
+                        style={
+                          selectedCaseIdx === i
+                            ? {
+                                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                                color: 'var(--ca-accent-solid)',
+                                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                              }
+                            : undefined
+                        }
                       >
                         {c.passed ? (
                           <CheckCircle2 size={12} strokeWidth={1.5} className="text-emerald-500" />

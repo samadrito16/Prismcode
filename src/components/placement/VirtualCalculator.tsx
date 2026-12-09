@@ -196,7 +196,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
         borderColor: 'var(--ca-border)',
         color: 'var(--ca-text)',
       }}
-      className="fixed z-50 w-72 select-none rounded-xl border overflow-hidden animate-in fade-in duration-150"
+      className="apple-glass-popover fixed z-50 w-72 select-none rounded-xl border overflow-hidden"
     >
       {/* Draggable Header */}
       <div
@@ -222,7 +222,7 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
 
       {/* Calculator Screen */}
       <div className="bg-black/90 p-3 text-right font-mono text-white tabular-nums">
-        <div className="h-4 text-xs text-slate-400">
+        <div className="h-4 text-xs text-zinc-400">
           {memory !== null && `${memory} ${pendingOp || ''}`}
         </div>
         <div className="text-xl font-medium truncate">{display}</div>
@@ -333,8 +333,8 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           <button
             type="button"
             onClick={() => handleOperator('÷')}
-            style={opBtnStyle}
-            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
+            style={{ ...opBtnStyle, color: 'var(--ca-accent-solid)' }}
+            className="apple-press rounded-lg border p-2 font-medium hover:opacity-80"
           >
             ÷
           </button>
@@ -367,8 +367,8 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           <button
             type="button"
             onClick={() => handleOperator('×')}
-            style={opBtnStyle}
-            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
+            style={{ ...opBtnStyle, color: 'var(--ca-accent-solid)' }}
+            className="apple-press rounded-lg border p-2 font-medium hover:opacity-80"
           >
             ×
           </button>
@@ -401,8 +401,8 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           <button
             type="button"
             onClick={() => handleOperator('-')}
-            style={opBtnStyle}
-            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
+            style={{ ...opBtnStyle, color: 'var(--ca-accent-solid)' }}
+            className="apple-press rounded-lg border p-2 font-medium hover:opacity-80"
           >
             -
           </button>
@@ -435,8 +435,8 @@ export default function VirtualCalculator({ isOpen, onClose }: VirtualCalculator
           <button
             type="button"
             onClick={() => handleOperator('+')}
-            style={opBtnStyle}
-            className="rounded-lg border p-2 font-medium text-indigo-400 hover:opacity-80"
+            style={{ ...opBtnStyle, color: 'var(--ca-accent-solid)' }}
+            className="apple-press rounded-lg border p-2 font-medium hover:opacity-80"
           >
             +
           </button>

@@ -30,6 +30,7 @@ import { useAuth } from '../context/AuthContext';
 import { fontOptions } from '../data/fonts';
 import { getPalette, themePalettes } from '../data/themes';
 import { LiveCoachVoicePicker } from '../components/ai/LiveCoachVoicePicker';
+import HubHeader from '../components/ui/HubHeader';
 
 function PrivacyToggle({
   label,
@@ -46,12 +47,15 @@ function PrivacyToggle({
 }) {
   return (
     <div
-      className="group flex items-start justify-between gap-4 p-4 rounded-xl border transition-colors hover:bg-slate-500/[0.03]"
+      className="group flex items-start justify-between gap-4 p-4 rounded-xl border transition-colors hover:bg-[var(--ca-surface-muted)]"
       style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
     >
       <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-muted">
+          <span
+            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted border"
+            style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+          >
             <Icon size={14} />
           </span>
         )}
@@ -99,23 +103,14 @@ export default function Settings() {
   const paletteTypography = getPalette(palette).typography;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-12 animate-in fade-in">
-      {/* Page Header */}
-      <div
-        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b"
-        style={{ borderColor: 'var(--ca-border)' }}
-      >
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">
-            Settings & Preferences
-          </h1>
-          <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
-            Manage your workspace appearance, privacy controls, and account authentication.
-          </p>
-        </div>
-      </div>
+    <div className="page-content mx-auto max-w-4xl px-4 py-4 sm:px-6 space-y-12">
+      <HubHeader
+        kicker="Preferences & identity"
+        title="Settings & Preferences"
+        description="Manage your workspace appearance, privacy controls, and account authentication."
+      />
 
-      <div className="space-y-16 sm:space-y-20">
+      <div className="space-y-14 sm:space-y-16">
         <LiveCoachVoicePicker />
         {/* Topic: Appearance */}
         <section aria-labelledby="settings-appearance-title">
@@ -132,9 +127,12 @@ export default function Settings() {
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-500/10 text-muted">
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border text-muted"
+                  style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                >
                   {theme === 'dark' ? (
-                    <Moon size={16} className="text-indigo-400" />
+                    <Moon size={16} style={{ color: 'var(--ca-accent-solid)' }} />
                   ) : (
                     <Sun size={16} className="text-amber-500" />
                   )}
@@ -154,15 +152,9 @@ export default function Settings() {
                 aria-checked={theme === 'dark'}
                 aria-label="Toggle dark mode"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                  theme === 'dark' ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
-                }`}
+                className="apple-switch"
               >
-                <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
-                    theme === 'dark' ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
+                <span className="apple-switch-thumb" />
               </button>
             </div>
 
@@ -208,11 +200,20 @@ export default function Settings() {
                     onClick={() => setPalette(item.id)}
                     aria-pressed={selected}
                     title={`${item.name} — ${item.description}`}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-colors ${
+                    className={`apple-press flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-colors ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
+                        ? 'text-primary'
+                        : 'hover:bg-[var(--ca-surface-muted)] text-muted hover:text-primary'
                     }`}
+                    style={
+                      selected
+                        ? {
+                            borderColor: 'var(--ca-accent-solid)',
+                            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
+                            boxShadow: '0 0 0 1px color-mix(in srgb, var(--ca-accent-solid) 20%, transparent)',
+                          }
+                        : { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }
+                    }
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
@@ -230,7 +231,7 @@ export default function Settings() {
                       </span>
                     </div>
                     {selected && (
-                      <Check size={11} className="shrink-0 text-indigo-500" strokeWidth={2.5} />
+                      <Check size={11} className="shrink-0" style={{ color: 'var(--ca-accent-solid)' }} strokeWidth={2.5} />
                     )}
                   </button>
                 );
@@ -277,25 +278,38 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontSize(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
+                      className={`apple-press flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
+                          ? 'text-primary'
+                          : 'hover:bg-[var(--ca-surface-muted)] text-muted hover:text-primary'
                       }`}
+                      style={
+                        selected
+                          ? {
+                              borderColor: 'var(--ca-accent-solid)',
+                              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
+                              boxShadow: '0 0 0 1px color-mix(in srgb, var(--ca-accent-solid) 20%, transparent)',
+                            }
+                          : { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }
+                      }
                     >
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-primary">
                             {item.name}
                           </span>
-                          <span className="font-mono text-xs text-muted font-medium px-1.5 py-0.5 rounded-md bg-slate-500/10 tabular-nums">
+                          <span
+                            className="font-mono text-xs text-muted font-medium px-1.5 py-0.5 rounded-md tabular-nums"
+                            style={{ backgroundColor: 'var(--ca-surface-muted)' }}
+                          >
                             {item.scale}
                           </span>
                         </div>
                         {selected && (
                           <Check
                             size={12}
-                            className="text-indigo-500 shrink-0"
+                            className="shrink-0"
+                            style={{ color: 'var(--ca-accent-solid)' }}
                             strokeWidth={2.5}
                           />
                         )}
@@ -341,11 +355,20 @@ export default function Settings() {
                       type="button"
                       onClick={() => setFontFamily(item.id)}
                       aria-pressed={selected}
-                      className={`flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
+                      className={`apple-press flex flex-col justify-between p-4 rounded-xl border text-left transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/5 text-primary ring-1 ring-indigo-500/20'
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-500/[0.04] text-muted hover:text-primary'
+                          ? 'text-primary'
+                          : 'hover:bg-[var(--ca-surface-muted)] text-muted hover:text-primary'
                       }`}
+                      style={
+                        selected
+                          ? {
+                              borderColor: 'var(--ca-accent-solid)',
+                              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
+                              boxShadow: '0 0 0 1px color-mix(in srgb, var(--ca-accent-solid) 20%, transparent)',
+                            }
+                          : { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }
+                      }
                     >
                       <div className="flex items-center justify-between w-full">
                         <span
@@ -355,13 +378,17 @@ export default function Settings() {
                           {item.name}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-muted px-1.5 py-0.5 rounded-md bg-slate-500/10">
+                          <span
+                            className="text-xs font-medium text-muted px-1.5 py-0.5 rounded-md"
+                            style={{ backgroundColor: 'var(--ca-surface-muted)' }}
+                          >
                             {item.category}
                           </span>
                           {selected && (
                             <Check
                               size={12}
-                              className="text-indigo-500 shrink-0"
+                              className="shrink-0"
+                              style={{ color: 'var(--ca-accent-solid)' }}
                               strokeWidth={2.5}
                             />
                           )}
@@ -400,9 +427,12 @@ export default function Settings() {
               style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-500/10 text-muted">
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border text-muted"
+                  style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                >
                   {isPrivate ? (
-                    <EyeOff size={16} className="text-slate-400" />
+                    <EyeOff size={16} className="text-muted" />
                   ) : (
                     <Globe size={16} className="text-emerald-500" />
                   )}
@@ -426,15 +456,9 @@ export default function Settings() {
                     profileVisibility: isPrivate ? 'public' : 'private',
                   })
                 }
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                  isPrivate ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
-                }`}
+                className="apple-switch"
               >
-                <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                    isPrivate ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
+                <span className="apple-switch-thumb" />
               </button>
             </div>
 
@@ -524,7 +548,14 @@ export default function Settings() {
             {/* Master Toggle Card */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                  }}
+                >
                   <Target size={20} />
                 </span>
                 <div>
@@ -547,21 +578,15 @@ export default function Settings() {
                     enabled: !adaptiveMasteryPlan.enabled,
                   })
                 }
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                  adaptiveMasteryPlan.enabled ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
-                }`}
+                className="apple-switch shrink-0"
               >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                    adaptiveMasteryPlan.enabled ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
+                <span className="apple-switch-thumb" />
               </button>
             </div>
 
             {/* Expanded Configuration Controls when Enabled */}
             {adaptiveMasteryPlan.enabled && (
-              <div className="pt-5 border-t space-y-6 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
+              <div className="pt-5 border-t space-y-6" style={{ borderColor: 'var(--ca-border)' }}>
                 {/* Target Milestone / Goal Selection */}
                 <div>
                   <label htmlFor="settings-adaptive-goal" className="block text-xs font-medium text-primary mb-2">
@@ -589,11 +614,20 @@ export default function Settings() {
                               dailyPace: Math.max(1, Math.ceil(25 / days)),
                             });
                           }}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                          className={`apple-press px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
                             isSelected
-                              ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
-                              : 'border-slate-200 dark:border-slate-800 text-muted hover:text-primary'
+                              ? ''
+                              : 'text-muted hover:text-primary'
                           }`}
+                          style={
+                            isSelected
+                              ? {
+                                  borderColor: 'var(--ca-accent-solid)',
+                                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                                  color: 'var(--ca-accent-solid)',
+                                }
+                              : { borderColor: 'var(--ca-border)' }
+                          }
                         >
                           {preset}
                         </button>
@@ -614,7 +648,13 @@ export default function Settings() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-primary">Timeline Horizon</span>
-                    <span className="text-xs font-mono font-medium text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md tabular-nums">
+                    <span
+                      className="text-xs font-mono font-medium px-2 py-0.5 rounded-md tabular-nums"
+                      style={{
+                        color: 'var(--ca-accent-solid)',
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                      }}
+                    >
                       {adaptiveMasteryPlan.targetDays} Days Target
                     </span>
                   </div>
@@ -633,7 +673,7 @@ export default function Settings() {
                         dailyPace: Math.max(1, Math.ceil(25 / days)),
                       });
                     }}
-                    className="w-full accent-indigo-600"
+                    className="w-full accent-[var(--ca-accent-solid)]"
                   />
                 </div>
 
@@ -651,7 +691,7 @@ export default function Settings() {
                   <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                     <p className="text-xs font-medium text-muted">Target completion</p>
                     <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
-                      <Calendar size={16} className="text-indigo-400" />
+                      <Calendar size={16} style={{ color: 'var(--ca-accent-solid)' }} />
                       <span>{adaptiveMasteryPlan.targetDate}</span>
                     </p>
                     <p className="mt-0.5 text-xs text-muted tabular-nums">{adaptiveMasteryPlan.targetDays} days remaining</p>
@@ -670,7 +710,7 @@ export default function Settings() {
                 {/* Adaptive Options Toggle */}
                 <div className="pt-2">
                   <PrivacyToggle
-                    label="Prioritize Unmastered &amp; Harder Patterns First"
+                    label="Prioritize Unmastered & Harder Patterns First"
                     description="Dynamically pushes patterns with lower completion rates to the front of today's set."
                     checked={adaptiveMasteryPlan.prioritizeWeakPatterns}
                     onChange={(checked) => updateAdaptiveMasteryPlan({ prioritizeWeakPatterns: checked })}
@@ -685,7 +725,8 @@ export default function Settings() {
                   </span>
                   <Link
                     to="/year"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-500 hover:text-indigo-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
+                    style={{ color: 'var(--ca-accent-solid)' }}
                   >
                     <span>View Today&apos;s Set in YearPlanner</span>
                     <ArrowRight size={13} />
@@ -738,7 +779,14 @@ export default function Settings() {
                         {user.name || 'Developer'}
                       </h3>
                       {user?.role === 'admin' && (
-                        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                        <span
+                          className="rounded-full border px-2 py-0.5 text-xs font-medium"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                            color: 'var(--ca-accent-solid)',
+                            borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                          }}
+                        >
                           Administrator
                         </span>
                       )}

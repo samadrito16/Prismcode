@@ -74,7 +74,7 @@ export default function HintLadder({
               </div>
 
               {isExpanded && (
-                <div className="pt-2 border-t space-y-2.5 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
+                <div className="pt-2 border-t space-y-2.5" style={{ borderColor: 'var(--ca-border)' }}>
                   {/* Hint 1: Guiding Question */}
                   <div className="text-xs space-y-1">
                     <div className="flex items-center justify-between text-xs font-medium text-muted">

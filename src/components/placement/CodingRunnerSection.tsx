@@ -136,7 +136,14 @@ export default function CodingRunnerSection({
           <span className="font-display text-sm font-medium text-primary tabular-nums">
             Question {questionNumber} of {totalQuestions}
           </span>
-          <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/20">
+          <span
+            className="rounded-md px-2 py-0.5 text-xs font-medium border"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+              color: 'var(--ca-accent-solid)',
+              borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+            }}
+          >
             Hands-on Coding
           </span>
           <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
@@ -179,7 +186,7 @@ export default function CodingRunnerSection({
             }}
           >
             <div className="font-medium text-primary flex items-center gap-1.5">
-              <Terminal size={14} strokeWidth={1.5} className="text-indigo-400" />
+              <Terminal size={14} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
               <span>Standard I/O (stdin / stdout) Required</span>
             </div>
             <p className="mt-1 text-xs text-muted leading-relaxed">

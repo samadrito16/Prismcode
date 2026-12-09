@@ -32,6 +32,15 @@ import { useLearningPaths, useProblems } from '../hooks/useDataServices';
 import EmptyState from './ui/EmptyState';
 
 type CommandGroup = 'Quick actions' | 'Navigation' | 'Problems' | 'Learning paths';
+type CategoryFilter = 'all' | CommandGroup;
+
+const CATEGORY_TABS: { id: CategoryFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'Quick actions', label: 'Actions' },
+  { id: 'Navigation', label: 'Pages' },
+  { id: 'Problems', label: 'Problems' },
+  { id: 'Learning paths', label: 'Paths' },
+];
 
 interface CommandItem {
   id: string;
@@ -55,6 +64,7 @@ export default function CommandPalette() {
   const { commandPaletteOpen, closeCommandPalette, requestNavigate, announce } = useUi();
 
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<CategoryFilter>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -66,6 +76,7 @@ export default function CommandPalette() {
     if (!commandPaletteOpen) return undefined;
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setQuery('');
+    setCategory('all');
     setActiveIndex(0);
     const focusTimer = window.setTimeout(() => {
       inputRef.current?.focus();
@@ -251,22 +262,26 @@ export default function CommandPalette() {
   }, [announce, closeCommandPalette, drawerAvailable, learningPaths, openDrawer, problems, requestNavigate, setTheme, solvedIds, theme]);
 
   const filteredItems = useMemo(() => {
+    const pool = category === 'all' ? allItems : allItems.filter((item) => item.group === category);
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) {
-      const quick = allItems.filter((item) => item.group === 'Quick actions');
-      const nav = allItems.filter((item) => item.group === 'Navigation');
-      const topProblems = allItems.filter((item) => item.group === 'Problems').slice(0, 6);
+      if (category !== 'all') {
+        return category === 'Problems' ? pool.slice(0, 12) : pool;
+      }
+      const quick = pool.filter((item) => item.group === 'Quick actions');
+      const nav = pool.filter((item) => item.group === 'Navigation');
+      const topProblems = pool.filter((item) => item.group === 'Problems').slice(0, 6);
       return [...quick, ...nav, ...topProblems];
     }
-    return allItems.filter((item) => {
+    return pool.filter((item) => {
       const haystack = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
       return terms.every((term) => haystack.includes(term));
     });
-  }, [allItems, query]);
+  }, [allItems, category, query]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [category, query]);
 
   useEffect(() => {
     if (!commandPaletteOpen || !listRef.current) return;
@@ -315,7 +330,7 @@ export default function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-20 ca-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-16 sm:pt-20 backdrop-blur-[3px] dark:bg-black/60"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeCommandPalette();
       }}
@@ -325,45 +340,87 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="panel-card ca-modal-panel flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden"
+        className="apple-glass-sheet flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
       >
         <h2 id={titleId} className="sr-only">Command palette</h2>
-        <div className="flex items-center gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--ca-border)' }}>
-          <Search size={16} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listboxId}
-            aria-activedescendant={activeItem ? `cmd-opt-${activeItem.id}` : undefined}
-            aria-label="Search pages, problems, learning paths, or actions"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search pages, problems, paths, or actions"
-            className="min-w-0 flex-1 bg-transparent text-sm text-primary placeholder:text-muted focus:outline-hidden"
-          />
-          {query && (
+        <div className="apple-sheet-chrome border-b" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <Search size={16} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listboxId}
+              aria-activedescendant={activeItem ? `cmd-opt-${activeItem.id}` : undefined}
+              aria-label="Search pages, problems, learning paths, or actions"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search pages, problems, paths, or actions"
+              className="min-w-0 flex-1 bg-transparent text-sm text-primary placeholder:text-muted focus:outline-hidden"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  inputRef.current?.focus();
+                }}
+                aria-label="Clear search query"
+                className="apple-press rounded-lg p-1 text-muted transition-colors hover:text-primary"
+              >
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            )}
+            <kbd aria-hidden="true" className="ca-kbd hidden sm:inline-flex">⌘K</kbd>
             <button
               type="button"
-              onClick={() => {
-                setQuery('');
-                inputRef.current?.focus();
-              }}
-              aria-label="Clear search query"
-              className="rounded-lg p-1 text-muted transition-colors hover:text-primary"
+              onClick={closeCommandPalette}
+              aria-label="Close command palette"
+              className="ca-kbd apple-press transition-colors hover:text-primary"
             >
-              <X size={16} strokeWidth={1.5} />
+              Esc
             </button>
-          )}
-          <button
-            type="button"
-            onClick={closeCommandPalette}
-            aria-label="Close command palette"
-            className="ca-kbd transition-colors hover:text-primary"
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Filter results by category"
+            className="flex items-center gap-1 overflow-x-auto px-4 pb-2.5"
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+              event.preventDefault();
+              event.stopPropagation();
+              const idx = CATEGORY_TABS.findIndex((t) => t.id === category);
+              const nextIdx = event.key === 'ArrowRight'
+                ? (idx + 1) % CATEGORY_TABS.length
+                : (idx - 1 + CATEGORY_TABS.length) % CATEGORY_TABS.length;
+              setCategory(CATEGORY_TABS[nextIdx].id);
+            }}
           >
-            Esc
-          </button>
+            {CATEGORY_TABS.map((tab) => {
+              const selected = category === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setCategory(tab.id);
+                    inputRef.current?.focus();
+                  }}
+                  className={`apple-press rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                    selected
+                      ? 'bg-[var(--ca-surface)] text-primary shadow-2xs border border-[var(--ca-border)]'
+                      : 'text-muted hover:text-primary border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div

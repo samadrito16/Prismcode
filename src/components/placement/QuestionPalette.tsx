@@ -63,13 +63,13 @@ export default function QuestionPalette({
           <span className="truncate">Not Answered</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-xs font-medium text-white">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500 text-xs font-medium text-white">
             {markedCount}
           </span>
           <span className="truncate">Marked Review</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-purple-600 text-xs font-medium text-white ring-2 ring-emerald-400">
+          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500 text-xs font-medium text-white ring-2 ring-emerald-400">
             {markedAnsweredCount}
             <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-white" />
           </span>
@@ -114,10 +114,10 @@ export default function QuestionPalette({
               statusClasses = 'bg-rose-500 text-white font-medium hover:bg-rose-600 border-rose-500';
               inlineStyle = {};
             } else if (status === 'marked_for_review') {
-              statusClasses = 'bg-purple-600 text-white font-medium hover:bg-purple-700 border-purple-500';
+              statusClasses = 'bg-amber-500 text-white font-medium hover:bg-amber-600 border-amber-500';
               inlineStyle = {};
             } else if (status === 'answered_and_marked') {
-              statusClasses = 'bg-purple-600 text-white font-medium hover:bg-purple-700 ring-2 ring-emerald-400 border-purple-500';
+              statusClasses = 'bg-amber-500 text-white font-medium hover:bg-amber-600 ring-2 ring-emerald-400 border-amber-500';
               inlineStyle = {};
             }
 
@@ -126,9 +126,13 @@ export default function QuestionPalette({
                 key={q.id}
                 type="button"
                 onClick={() => onSelectQuestion(idx)}
-                style={inlineStyle}
-                className={`relative flex h-9 w-full items-center justify-center rounded-lg text-xs font-medium transition-colors ${statusClasses} ${
-                  isCurrent ? 'ring-2 ring-offset-2 ring-indigo-500 z-10' : ''
+                style={
+                  isCurrent
+                    ? { ...inlineStyle, boxShadow: '0 0 0 2px var(--ca-surface), 0 0 0 4px var(--ca-accent-solid)' }
+                    : inlineStyle
+                }
+                className={`apple-press relative flex h-9 w-full items-center justify-center rounded-lg text-xs font-medium transition-colors ${statusClasses} ${
+                  isCurrent ? 'z-10' : ''
                 }`}
                 title={`Question ${idx + 1} (${status.replace(/_/g, ' ')})`}
               >

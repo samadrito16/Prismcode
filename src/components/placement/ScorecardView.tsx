@@ -52,7 +52,7 @@ export default function ScorecardView({
   const durationMin = Math.round(report.durationSeconds / 60);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-12 pt-4 animate-in fade-in duration-300">
+    <div className="page-content mx-auto max-w-5xl space-y-6 pb-12 pt-4">
       {retakeError && <p role="alert" className="text-sm text-rose-500">{retakeError}</p>}
       {completionReceipt && <div className="panel-card p-4">
         <LiveDebriefButton scope={{ assessmentId: assessment.id, completionReceipt }} page={{

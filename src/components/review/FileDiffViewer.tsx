@@ -112,16 +112,36 @@ export default function FileDiffViewer({
                 key={file.filename}
                 type="button"
                 onClick={() => onSelectFile(file.filename)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors shrink-0 ${
+                className={`apple-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors shrink-0 border ${
                   isActive
-                    ? 'bg-white dark:bg-slate-800 text-indigo-500 border border-black/10 dark:border-white/10'
-                    : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'shadow-xs'
+                    : 'border-transparent text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
                 }`}
+                style={
+                  isActive
+                    ? {
+                        backgroundColor: 'var(--ca-surface-elevated)',
+                        color: 'var(--ca-accent-solid)',
+                        borderColor: 'var(--ca-border)',
+                      }
+                    : undefined
+                }
               >
-                <FileCode2 size={14} strokeWidth={1.5} className={isActive ? 'text-indigo-500' : 'text-muted'} />
+                <FileCode2
+                  size={14}
+                  strokeWidth={1.5}
+                  className={isActive ? '' : 'text-muted'}
+                  style={isActive ? { color: 'var(--ca-accent-solid)' } : undefined}
+                />
                 <span>{file.filename}</span>
                 {file.is_primary && (
-                  <span className="text-xs px-1.5 py-0.5 rounded-sm bg-indigo-500/10 text-indigo-500 font-medium font-sans">
+                  <span
+                    className="text-xs px-1.5 py-0.5 rounded-sm font-medium font-sans"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                      color: 'var(--ca-accent-solid)',
+                    }}
+                  >
                     Primary
                   </span>
                 )}
@@ -139,17 +159,18 @@ export default function FileDiffViewer({
         <div className="flex items-center gap-2 shrink-0">
           {/* Edit vs Diff vs Starter toggle */}
           <div
-            className="flex items-center p-0.5 rounded-lg border bg-black/[0.03] dark:bg-white/[0.03]"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="flex items-center p-0.5 rounded-lg border"
+            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}
           >
             <button
               type="button"
               onClick={() => setViewMode('edit')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              className={`apple-press flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 viewMode === 'edit'
-                  ? 'bg-white dark:bg-slate-800 text-primary'
+                  ? 'text-primary shadow-xs'
                   : 'text-muted hover:text-primary'
               }`}
+              style={viewMode === 'edit' ? { backgroundColor: 'var(--ca-surface-elevated)' } : undefined}
             >
               <Pencil size={12} strokeWidth={1.5} />
               <span>Edit</span>
@@ -157,11 +178,16 @@ export default function FileDiffViewer({
             <button
               type="button"
               onClick={() => setViewMode('diff')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              className={`apple-press flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 viewMode === 'diff'
-                  ? 'bg-white dark:bg-slate-800 text-indigo-500'
+                  ? 'shadow-xs'
                   : 'text-muted hover:text-primary'
               }`}
+              style={
+                viewMode === 'diff'
+                  ? { backgroundColor: 'var(--ca-surface-elevated)', color: 'var(--ca-accent-solid)' }
+                  : undefined
+              }
             >
               <GitCompare size={12} strokeWidth={1.5} />
               <span>Diff vs Buggy</span>

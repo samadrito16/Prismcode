@@ -127,7 +127,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
         className="min-h-screen flex items-center justify-center p-4"
         style={{ backgroundColor: 'var(--ca-canvas)' }}
       >
-        <div className="w-full max-w-4xl space-y-6 animate-in fade-in duration-200">
+        <div className="page-content w-full max-w-4xl space-y-6">
           <button
             type="button"
             onClick={() => navigate('/placement')}
@@ -374,14 +374,15 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
             <button
               type="button"
               onClick={() => setIsCalculatorOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`apple-press flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isCalculatorOpen
-                  ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/40'
+                  ? ''
                   : 'text-muted hover:text-primary'
               }`}
               style={{
-                borderColor: isCalculatorOpen ? undefined : 'var(--ca-border)',
-                backgroundColor: isCalculatorOpen ? undefined : 'var(--ca-surface-muted)',
+                borderColor: isCalculatorOpen ? 'color-mix(in srgb, var(--ca-accent-solid) 45%, transparent)' : 'var(--ca-border)',
+                backgroundColor: isCalculatorOpen ? 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)' : 'var(--ca-surface-muted)',
+                color: isCalculatorOpen ? 'var(--ca-accent-solid)' : undefined,
               }}
             >
               <Calculator size={14} strokeWidth={1.5} className="text-muted" />
@@ -464,11 +465,10 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
 
       {/* Submit Confirmation Modal */}
       {isSubmitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl border p-6 space-y-5"
+            className="apple-glass-sheet w-full max-w-md rounded-2xl border p-6 space-y-5"
             style={{
-              backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
@@ -502,7 +502,7 @@ function PlacementSession({ assessment }: { assessment: CompanyAssessment }) {
               </div>
               <div>
                 <div className="text-xs text-muted">Marked Review</div>
-                <div className="mt-0.5 font-medium text-purple-400 text-base">
+                <div className="mt-0.5 font-medium text-amber-500 text-base">
                   {submitCounts.marked}
                 </div>
               </div>

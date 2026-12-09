@@ -491,7 +491,7 @@ export default function RoleSpecificWorkspace() {
                   {testResults.length > 0 && (
                     <span
                       className={`px-1.5 py-0.5 rounded-md text-xs font-medium tabular-nums ${
-                        allTestsPassed ? 'bg-emerald-400 text-slate-900' : 'bg-rose-400 text-slate-900'
+                        allTestsPassed ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'
                       }`}
                     >
                       {passedTestsCount}/{totalTestsCount}

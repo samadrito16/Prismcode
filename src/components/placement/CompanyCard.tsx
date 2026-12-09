@@ -20,7 +20,7 @@ export default function CompanyCard({
 
   return (
     <div
-      className="group relative flex flex-col justify-between rounded-xl border p-5 transition-colors hover:border-[var(--ca-border-strong)]"
+      className="group overview-card-interactive relative flex flex-col justify-between rounded-xl border p-5 transition-colors hover:border-[var(--ca-border-strong)]"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: isActiveSession
@@ -115,7 +115,7 @@ export default function CompanyCard({
         <button
           type="button"
           onClick={() => onStart(assessment.id)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium transition-colors ${
+          className={`apple-press inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium transition-colors ${
             isActiveSession
               ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
               : 'btn-primary'

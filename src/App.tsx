@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthenticateWithRedirectCallback } from '@clerk/react';
 import Layout from './components/Layout';
@@ -76,14 +77,24 @@ function AuthModalOverlay({
       aria-label={isRegister ? 'Register Account' : 'Sign in'}
     >
       {/* Softening backdrop overlay that diffuses the background */}
-      <div
-        className="fixed inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+        className="fixed inset-0 bg-black/45 dark:bg-black/65 backdrop-blur-md"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Floating Centered Authentic Frosted Glassmorphism Card */}
-      <div className="relative z-10 w-full max-w-[440px] my-auto">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 4 }}
+        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        className="relative z-10 w-full max-w-[440px] my-auto"
+      >
         {isForgotPassword ? (
           <ForgotPassword isModal onClose={onClose} />
         ) : isResetPassword ? (
@@ -93,7 +104,7 @@ function AuthModalOverlay({
         ) : (
           <Auth mode={isRegister ? 'register' : 'login'} isModal onClose={onClose} />
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -236,12 +247,17 @@ export default function App() {
       </Routes>
 
       {/* Floating Centered Glassmorphism Auth Modal Overlay */}
-      {isAuth && (
-        <AuthModalOverlay
-          pathname={location.pathname}
-          onClose={handleCloseAuth}
-        />
-      )}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {isAuth && (
+            <AuthModalOverlay
+              key="auth-modal-overlay"
+              pathname={location.pathname}
+              onClose={handleCloseAuth}
+            />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
     </>
   );
 }

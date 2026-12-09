@@ -66,12 +66,12 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
 
   return (
     <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 text-center animate-in fade-in duration-200">
+      <div className="glass-auth-card apple-glass-sheet relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 text-center">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="apple-press absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-muted hover:text-primary dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
             aria-label="Close"
           >
             <X size={16} />
@@ -97,7 +97,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
         )}
 
         {state === 'success' && (
-          <div className="py-4 animate-in zoom-in-95">
+          <div className="py-4">
             <div className="inline-flex p-3 rounded-full bg-emerald-500/10 text-emerald-500 mb-4 border border-emerald-500/20">
               <CheckCircle2 size={32} />
             </div>
@@ -110,7 +110,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
             <button
               type="button"
               onClick={() => navigate('/dashboard', { replace: true })}
-              className="btn-primary w-full py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
+              className="btn-primary apple-press w-full py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
             >
               <span>Continue to Dashboard</span>
               <ArrowRight size={16} />
@@ -150,7 +150,14 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
               </div>
 
               {resendNotice && (
-                <div className="rounded-xl border p-3 text-xs border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
+                <div
+                  className="rounded-xl border p-3 text-xs"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                  }}
+                >
                   {resendNotice}
                 </div>
               )}
@@ -158,7 +165,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
               <button
                 type="submit"
                 disabled={isResending || !resendEmail.trim()}
-                className="glass-auth-submit-btn w-full py-2.5 rounded-full flex items-center justify-center gap-2 text-xs sm:text-sm font-medium disabled:opacity-50 transition-colors"
+                className="glass-auth-submit-btn apple-press w-full py-2.5 rounded-full flex items-center justify-center gap-2 text-xs sm:text-sm font-medium disabled:opacity-50 transition-colors"
               >
                 {isResending ? (
                   <>

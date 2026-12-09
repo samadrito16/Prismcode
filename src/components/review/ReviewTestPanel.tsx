@@ -64,8 +64,17 @@ export default function ReviewTestPanel({
             className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
               allPassed
                 ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
+                : ''
             }`}
+            style={
+              !allPassed
+                ? {
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                  }
+                : undefined
+            }
           >
             {allPassed ? <Trophy size={16} strokeWidth={1.5} /> : <Terminal size={16} strokeWidth={1.5} />}
           </div>
@@ -227,7 +236,13 @@ export default function ReviewTestPanel({
 
       {/* Reference Fix Section */}
       {!isReferenceRevealed ? (
-        <div className="p-4 rounded-xl border border-dashed border-indigo-500/30 bg-indigo-500/5 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="p-4 rounded-xl border border-dashed flex flex-wrap items-center justify-between gap-3"
+          style={{
+            borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, transparent)',
+            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 6%, transparent)',
+          }}
+        >
           <div className="text-xs space-y-0.5">
             <div className="font-medium text-primary">Inspect reference fix</div>
             <div className="text-xs text-muted">
@@ -237,7 +252,7 @@ export default function ReviewTestPanel({
           <button
             type="button"
             onClick={onRevealReference}
-            className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
+            className="btn-secondary apple-press h-8 px-3 text-xs font-medium gap-1.5"
           >
             <Eye size={14} strokeWidth={1.5} />
             <span>Reveal Reference Fix</span>
@@ -245,12 +260,12 @@ export default function ReviewTestPanel({
         </div>
       ) : (
         <div
-          className="space-y-4 pt-3 border-t animate-in fade-in"
+          className="space-y-4 pt-3 border-t"
           style={{ borderColor: 'var(--ca-border)' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Award size={16} strokeWidth={1.5} className="text-indigo-500" />
+              <Award size={16} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
               <h5 className="text-xs font-medium text-primary">
                 Staff Engineer reference fix
               </h5>
@@ -260,7 +275,11 @@ export default function ReviewTestPanel({
               <button
                 type="button"
                 onClick={onApplyReferenceFix}
-                className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-indigo-500 border-indigo-500/30"
+                className="btn-secondary apple-press h-8 px-2.5 text-xs font-medium gap-1.5"
+                style={{
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, transparent)',
+                }}
               >
                 <Wrench size={12} strokeWidth={1.5} />
                 <span>Apply Patch to Editor</span>

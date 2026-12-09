@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { PRACTICAL_CHALLENGES } from '../data/practical/canonicalChallenges';
 import { PracticalDifficulty, PracticalTrack } from '../types/practicalCoding';
+import EmptyState from '../components/ui/EmptyState';
+import HubHeader from '../components/ui/HubHeader';
 
 export default function RoleSpecificHub() {
   const [selectedTrack, setSelectedTrack] = useState<PracticalTrack | 'all'>('all');
@@ -71,89 +73,75 @@ export default function RoleSpecificHub() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-8 space-y-8 animate-in fade-in">
-      {/* Header Banner */}
-      <div
-        className="relative overflow-hidden rounded-2xl border p-6 sm:p-8 md:p-10 transition-colors"
-        style={{
-          borderColor: 'var(--ca-border)',
-          background: 'var(--ca-surface)',
-        }}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl space-y-3.5">
-            <div
-              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border"
-              style={{
-                borderColor: 'var(--ca-border)',
-                backgroundColor: 'var(--ca-surface-muted)',
-                color: 'var(--ca-text-secondary)',
-              }}
-            >
-              <Code2 size={14} strokeWidth={1.5} className="text-muted" />
-              <span>Practical role benchmark</span>
-            </div>
-
-            <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-primary">
-              Role-Specific Practical Coding
-            </h1>
-            <p className="text-sm text-muted leading-relaxed max-w-2xl">
-              Practice job-simulation challenges: Frontend UI/DOM builds with live sandboxed previews, backend API middlewares, and SQL data pipelines assessed by automated test runners.
-            </p>
+    <div className="page-content space-y-8">
+      <HubHeader
+        badge={(
+          <div
+            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border"
+            style={{
+              borderColor: 'var(--ca-border)',
+              backgroundColor: 'var(--ca-surface-muted)',
+              color: 'var(--ca-text-secondary)',
+            }}
+          >
+            <Code2 size={14} strokeWidth={1.5} className="text-muted" />
+            <span>Practical role benchmark</span>
           </div>
-
-          {/* Quick Highlights Counter */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0 w-full lg:w-auto tabular-nums">
+        )}
+        title="Role-Specific Practical Coding"
+        description="Practice job-simulation challenges: Frontend UI/DOM builds with live sandboxed previews, backend API middlewares, and SQL data pipelines assessed by automated test runners."
+        actions={(
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
             <div
-              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
-                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
               >
                 <LayoutTemplate size={16} strokeWidth={1.5} />
               </div>
               <div>
                 <div className="text-muted text-xs font-medium">Frontend DOM</div>
-                <div className="font-display text-base font-medium text-primary">{trackStats.frontend} Challenges</div>
+                <div className="font-display text-sm font-medium text-primary">{trackStats.frontend} Challenges</div>
               </div>
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
-                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
               >
                 <Server size={16} strokeWidth={1.5} />
               </div>
               <div>
                 <div className="text-muted text-xs font-medium">Backend APIs</div>
-                <div className="font-display text-base font-medium text-primary">{trackStats.backend} Challenges</div>
+                <div className="font-display text-sm font-medium text-primary">{trackStats.backend} Challenges</div>
               </div>
             </div>
 
             <div
-              className="flex items-center gap-3 rounded-xl p-4 border transition-colors"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+              className="flex items-center gap-3 rounded-xl p-3.5 border transition-colors"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
             >
               <div
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-muted"
-                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+                style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
               >
                 <Database size={16} strokeWidth={1.5} />
               </div>
               <div>
                 <div className="text-muted text-xs font-medium">SQL Pipelines</div>
-                <div className="font-display text-base font-medium text-primary">{trackStats.sql} Challenges</div>
+                <div className="font-display text-sm font-medium text-primary">{trackStats.sql} Challenges</div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        )}
+      />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
@@ -162,7 +150,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('all')}
-            className={`px-4 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
+            className={`apple-press px-4 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
               selectedTrack === 'all'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -179,7 +167,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('frontend_ui')}
-            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`apple-press px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'frontend_ui'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -197,7 +185,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('backend_api')}
-            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`apple-press px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'backend_api'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -215,7 +203,7 @@ export default function RoleSpecificHub() {
           <button
             type="button"
             onClick={() => setSelectedTrack('sql_pipeline')}
-            className={`px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`apple-press px-4 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               selectedTrack === 'sql_pipeline'
                 ? ''
                 : 'text-muted hover:text-primary'
@@ -264,7 +252,7 @@ export default function RoleSpecificHub() {
         {filteredChallenges.map((challenge) => (
           <div
             key={challenge.id}
-            className="group rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[var(--ca-border-strong)]"
+            className="group overview-card-interactive rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[var(--ca-border-strong)]"
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
           >
             <div className="space-y-4">
@@ -334,7 +322,7 @@ export default function RoleSpecificHub() {
 
               <Link
                 to={`/role-specific/${challenge.slug}`}
-                className="btn-primary py-2 px-4 text-xs font-medium inline-flex items-center gap-1.5 rounded-lg"
+                className="btn-primary apple-press py-2 px-4 text-xs font-medium inline-flex items-center gap-1.5 rounded-lg"
               >
                 <span>Open Challenge</span>
                 <ArrowRight size={14} strokeWidth={1.5} />
@@ -345,27 +333,25 @@ export default function RoleSpecificHub() {
       </div>
 
       {filteredChallenges.length === 0 && (
-        <div
-          className="rounded-xl border p-12 text-center space-y-3"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-        >
-          <Code2 size={32} strokeWidth={1.5} className="mx-auto text-muted opacity-40" />
-          <h3 className="font-medium text-base text-primary">No matching role challenges found</h3>
-          <p className="text-xs text-muted max-w-md mx-auto">
-            Try adjusting your track filter, difficulty level, or search keyword to find available practical exercises.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedTrack('all');
-              setSelectedDifficulty('all');
-              setSearchQuery('');
-            }}
-            className="btn-primary px-4 py-2 rounded-lg text-xs font-medium"
-          >
-            Reset Filters
-          </button>
-        </div>
+        <EmptyState
+          icon={<Code2 size={22} strokeWidth={1.5} />}
+          title="No matching role challenges found"
+          description="Try adjusting your track filter, difficulty level, or search keyword to find available practical exercises."
+          compact
+          action={(
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTrack('all');
+                setSelectedDifficulty('all');
+                setSearchQuery('');
+              }}
+              className="btn-primary apple-press px-4 py-2 rounded-lg text-xs font-medium"
+            >
+              Reset Filters
+            </button>
+          )}
+        />
       )}
     </div>
   );

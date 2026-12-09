@@ -695,7 +695,7 @@ export default function Progress() {
           <VerdictTile label="Accepted" count={submissionAnalytics.accepted} total={submissionAnalytics.total} tone="emerald"/>
           <VerdictTile label="Wrong Ans" count={submissionAnalytics.wrongAnswer} total={submissionAnalytics.total} tone="rose"/>
           <VerdictTile label="Time Limit" count={submissionAnalytics.tle} total={submissionAnalytics.total} tone="amber"/>
-          <VerdictTile label="Runtime Err" count={submissionAnalytics.runtimeError} total={submissionAnalytics.total} tone="slate"/>
+          <VerdictTile label="Runtime Err" count={submissionAnalytics.runtimeError} total={submissionAnalytics.total} tone="neutral"/>
         </div>
 
         <div className="mt-5">
@@ -1021,21 +1021,21 @@ export default function Progress() {
               <button
                 type="button"
                 onClick={() => setMilestoneTab('all')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'all' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-slate-500/10'}`}
+                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'all' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
               >
                 All ({achievements.length})
               </button>
               <button
                 type="button"
                 onClick={() => setMilestoneTab('unlocked')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'unlocked' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-slate-500/10'}`}
+                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'unlocked' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
               >
                 Unlocked ({unlockedCount})
               </button>
               <button
                 type="button"
                 onClick={() => setMilestoneTab('in_progress')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'in_progress' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-slate-500/10'}`}
+                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'in_progress' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
               >
                 Locked / In Progress ({achievements.length - unlockedCount})
               </button>
@@ -1222,14 +1222,14 @@ function VerdictTile({
   label: string;
   count: number;
   total: number;
-  tone: 'emerald' | 'rose' | 'amber' | 'slate';
+  tone: 'emerald' | 'rose' | 'amber' | 'neutral';
 }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   const colorMap = {
     emerald: 'text-emerald-600 dark:text-emerald-400',
     rose: 'text-rose-600 dark:text-rose-400',
     amber: 'text-amber-600 dark:text-amber-400',
-    slate: 'text-slate-600 dark:text-slate-300',
+    neutral: 'text-secondary',
   };
   return (
     <div className="rounded-xl p-3" style={{ background: 'var(--ca-surface-muted)' }}>

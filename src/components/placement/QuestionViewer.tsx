@@ -117,7 +117,7 @@ export default function QuestionViewer({
                 <span>{copiedCode ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
-            <pre className="p-4 text-xs overflow-x-auto leading-relaxed text-slate-100">
+            <pre className="p-4 text-xs overflow-x-auto leading-relaxed text-zinc-100">
               <code>{question.codeSnippet.code}</code>
             </pre>
           </div>
@@ -137,16 +137,16 @@ export default function QuestionViewer({
                   key={option.id}
                   type="button"
                   onClick={() => onSelectOption(option.id)}
-                  className={`group flex items-start gap-3 rounded-xl border p-4 text-left text-xs transition-colors ${
+                  className={`apple-press group flex items-start gap-3 rounded-xl border p-4 text-left text-xs transition-colors ${
                     isSelected
-                      ? 'border-indigo-500'
-                      : 'hover:border-indigo-500/40 text-primary'
+                      ? ''
+                      : 'hover:border-[var(--ca-border-strong)] text-primary'
                   }`}
                   style={{
                     backgroundColor: isSelected
                       ? 'color-mix(in srgb, var(--ca-accent-solid) 12%, var(--ca-surface))'
                       : 'var(--ca-surface)',
-                    borderColor: isSelected ? undefined : 'var(--ca-border)',
+                    borderColor: isSelected ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
                   }}
                 >
                   <span
@@ -187,9 +187,9 @@ export default function QuestionViewer({
           <button
             type="button"
             onClick={onToggleMarkForReview}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`apple-press inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
               isMarkedForReview
-                ? 'border-purple-500 bg-purple-500/15 text-purple-400'
+                ? 'border-amber-500 bg-amber-500/15 text-amber-500'
                 : 'text-muted hover:text-primary'
             }`}
             style={{

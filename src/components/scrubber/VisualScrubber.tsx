@@ -53,19 +53,27 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
     );
   }
 
-  const eventBadgeColor = () => {
+  const eventBadge = (): { cls: string; style?: React.CSSProperties } => {
     switch (currentStep?.event) {
       case 'call':
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/30';
+        return { cls: 'bg-blue-500/10 text-blue-500 border-blue-500/30' };
       case 'return':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        return { cls: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30' };
       case 'exception':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+        return { cls: 'bg-rose-500/10 text-rose-500 border-rose-500/30' };
       case 'line':
       default:
-        return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30';
+        return {
+          cls: '',
+          style: {
+            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+            color: 'var(--ca-accent-solid)',
+            borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+          },
+        };
     }
   };
+  const activeEventBadge = eventBadge();
 
   return (
     <div
@@ -83,7 +91,8 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
           </span>
           {currentStep && (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium border ${eventBadgeColor()}`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium border ${activeEventBadge.cls}`}
+              style={activeEventBadge.style}
             >
               {currentStep.event === 'line' ? `Line ${currentStep.line}` : currentStep.event}
             </span>
@@ -102,11 +111,16 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
               key={spd}
               type="button"
               onClick={() => onSetPlaybackSpeed(spd)}
-              className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium transition-colors ${
+              className={`apple-press px-2 py-0.5 rounded-md text-xs font-mono font-medium transition-colors ${
                 playbackSpeed === spd
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-muted hover:text-primary hover:bg-black/10 dark:hover:bg-white/10'
+                  ? 'shadow-xs'
+                  : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
               }`}
+              style={
+                playbackSpeed === spd
+                  ? { backgroundColor: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }
+                  : undefined
+              }
             >
               {spd}x
             </button>
@@ -123,7 +137,11 @@ export const VisualScrubber: React.FC<VisualScrubberProps> = ({
             max={Math.max(0, totalSteps - 1)}
             value={currentIndex}
             onChange={(e) => onSeek(parseInt(e.target.value, 10))}
-            className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neutral-800 accent-indigo-500 focus:outline-hidden"
+            className="w-full h-2 rounded-lg appearance-none cursor-pointer focus:outline-hidden"
+            style={{
+              background: 'var(--ca-surface-muted)',
+              accentColor: 'var(--ca-accent-solid)',
+            }}
           />
         </div>
         <div className="flex justify-between text-xs font-mono text-muted px-0.5 tabular-nums">

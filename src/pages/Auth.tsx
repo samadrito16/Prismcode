@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { motion, MotionConfig } from 'motion/react';
 import { ArrowRight, KeyRound, LoaderCircle, Mail, UserRound, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useClerk } from '@clerk/react';
@@ -322,119 +323,144 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
   }
 
   return (
-    <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 animate-in fade-in duration-200">
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        )}
+    <MotionConfig reducedMotion="user">
+      <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
+        <div className="glass-auth-card apple-glass-sheet relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="apple-press absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-muted hover:text-primary dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
+              aria-label="Close"
+            >
+              <X size={16} />
+            </button>
+          )}
 
-        {/* Top Centered Brand Icon Badge */}
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
-          <PrismMark size={28} />
-        </div>
-
-        {/* Title & Subtitle */}
-        <div className="mt-4 text-center">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            {mode === 'register' ? 'Create your account' : 'Welcome back'}
-          </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {mode === 'register'
-              ? 'Join PrismCode and start practicing'
-              : 'Sign in to access your personal workspace'}
-          </p>
-        </div>
-
-        {fromLocation && (
-          <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-700 dark:text-indigo-300 animate-in fade-in">
-            <KeyRound size={14} className="shrink-0 text-indigo-500 dark:text-indigo-400" />
-            <span>Sign in to access this feature</span>
+          {/* Top Centered Brand Icon Badge */}
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
+            <PrismMark size={28} />
           </div>
-        )}
 
-        {/* Segmented Pill Tabs */}
-        <div className="glass-auth-tabs mt-5 grid grid-cols-2 rounded-full p-1" role="tablist" aria-label="Authentication mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'login'}
-            disabled={isSubmitting}
-            onClick={() => switchMode('login')}
-            className={`rounded-full py-1.5 text-xs font-medium transition-colors ${
-              mode === 'login'
-                ? 'glass-auth-tab-active'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'register'}
-            disabled={isSubmitting || isOAuthSubmitting !== null}
-            onClick={() => switchMode('register')}
-            className={`rounded-full py-1.5 text-xs font-medium transition-colors ${
-              mode === 'register'
-                ? 'glass-auth-tab-active'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            Create account
-          </button>
-        </div>
-
-        {/* Social Sign-In (Google & GitHub Pill Buttons) */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            disabled={isSubmitting || isOAuthSubmitting !== null}
-            onClick={() => handleOAuth('oauth_google')}
-            className="glass-auth-btn-social flex items-center justify-center gap-2 rounded-full py-2 px-3 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 active:scale-[0.99] disabled:opacity-50"
-            aria-label={mode === 'register' ? 'Sign up with Google' : 'Sign in with Google'}
-          >
-            {isOAuthSubmitting === 'oauth_google' ? (
-              <LoaderCircle size={15} className="animate-spin text-slate-500" />
-            ) : (
-              <GoogleIcon className="h-4 w-4 shrink-0" />
-            )}
-            <span>Google</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isSubmitting || isOAuthSubmitting !== null}
-            onClick={() => handleOAuth('oauth_github')}
-            className="glass-auth-btn-social flex items-center justify-center gap-2 rounded-full py-2 px-3 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 active:scale-[0.99] disabled:opacity-50"
-            aria-label={mode === 'register' ? 'Sign up with GitHub' : 'Sign in with GitHub'}
-          >
-            {isOAuthSubmitting === 'oauth_github' ? (
-              <LoaderCircle size={15} className="animate-spin text-slate-500" />
-            ) : (
-              <GithubIcon className="h-4 w-4 shrink-0" />
-            )}
-            <span>GitHub</span>
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-300/60 dark:border-white/10" />
+          {/* Title & Subtitle */}
+          <div className="mt-4 text-center">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-primary">
+              {mode === 'register' ? 'Create your account' : 'Welcome back'}
+            </h2>
+            <p className="mt-1 text-xs text-muted">
+              {mode === 'register'
+                ? 'Join PrismCode and start practicing'
+                : 'Sign in to access your personal workspace'}
+            </p>
           </div>
-          <div className="relative flex justify-center text-xs">
-            <span className="rounded-full bg-white/80 dark:bg-slate-900/80 px-2.5 py-0.5 font-medium text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-white/10">
-              Or continue with email
-            </span>
+
+          {fromLocation && (
+            <div
+              className="mt-3 flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 26%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                color: 'var(--ca-accent-solid)',
+              }}
+            >
+              <KeyRound size={14} className="shrink-0" />
+              <span>Sign in to access this feature</span>
+            </div>
+          )}
+
+          {/* Segmented Pill Tabs */}
+          <div className="glass-auth-tabs relative mt-5 grid grid-cols-2 rounded-full p-1" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              disabled={isSubmitting}
+              onClick={() => switchMode('login')}
+              className={`relative z-10 rounded-full py-1.5 text-xs font-medium transition-colors ${
+                mode === 'login'
+                  ? 'text-primary'
+                  : 'text-muted hover:text-primary'
+              }`}
+            >
+              {mode === 'login' && (
+                <motion.span
+                  layoutId="auth-mode-pill"
+                  transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  className="glass-auth-tab-active absolute inset-0 -z-10 rounded-full"
+                />
+              )}
+              Sign in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              disabled={isSubmitting || isOAuthSubmitting !== null}
+              onClick={() => switchMode('register')}
+              className={`relative z-10 rounded-full py-1.5 text-xs font-medium transition-colors ${
+                mode === 'register'
+                  ? 'text-primary'
+                  : 'text-muted hover:text-primary'
+              }`}
+            >
+              {mode === 'register' && (
+                <motion.span
+                  layoutId="auth-mode-pill"
+                  transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  className="glass-auth-tab-active absolute inset-0 -z-10 rounded-full"
+                />
+              )}
+              Create account
+            </button>
           </div>
-        </div>
+
+          {/* Social Sign-In (Google & GitHub Pill Buttons) */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={isSubmitting || isOAuthSubmitting !== null}
+              onClick={() => handleOAuth('oauth_google')}
+              className="glass-auth-btn-social apple-press flex items-center justify-center gap-2 rounded-full py-2 px-3 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)]/25 disabled:opacity-50"
+              aria-label={mode === 'register' ? 'Sign up with Google' : 'Sign in with Google'}
+            >
+              {isOAuthSubmitting === 'oauth_google' ? (
+                <LoaderCircle size={15} className="animate-spin text-muted" />
+              ) : (
+                <GoogleIcon className="h-4 w-4 shrink-0" />
+              )}
+              <span>Google</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting || isOAuthSubmitting !== null}
+              onClick={() => handleOAuth('oauth_github')}
+              className="glass-auth-btn-social apple-press flex items-center justify-center gap-2 rounded-full py-2 px-3 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-[var(--ca-accent-solid)]/25 disabled:opacity-50"
+              aria-label={mode === 'register' ? 'Sign up with GitHub' : 'Sign in with GitHub'}
+            >
+              {isOAuthSubmitting === 'oauth_github' ? (
+                <LoaderCircle size={15} className="animate-spin text-muted" />
+              ) : (
+                <GithubIcon className="h-4 w-4 shrink-0" />
+              )}
+              <span>GitHub</span>
+            </button>
+          </div>
+
+          {/* Divider */}
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t" style={{ borderColor: 'var(--ca-border)' }} />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span
+                className="rounded-full px-2.5 py-0.5 font-medium text-muted border"
+                style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+              >
+                Or continue with email
+              </span>
+            </div>
+          </div>
 
         {submitError && (
           <div className="mt-3 mb-2" role="alert" aria-live="polite">
@@ -450,7 +476,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
           {mode === 'register' && (
             <div>
               <div className="relative">
-                <UserRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+                <UserRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <input
                   type="text"
                   value={name}
@@ -476,7 +502,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
           <div>
             <div className="relative">
-              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
               <input
                 type="email"
                 value={email}
@@ -501,7 +527,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
           <div>
             <div className="relative">
-              <KeyRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+              <KeyRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
               <input
                 type="password"
                 value={password}
@@ -527,7 +553,8 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
                 <Link
                   to="/forgot-password"
                   state={location.state}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors"
+                  className="text-xs font-medium hover:underline transition-opacity"
+                  style={{ color: 'var(--ca-accent-solid)' }}
                 >
                   Forgot password?
                 </Link>
@@ -538,7 +565,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
           {mode === 'register' && (
             <div>
               <div className="relative">
-                <KeyRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+                <KeyRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <input
                   type="password"
                   value={confirmPassword}
@@ -565,7 +592,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
           <button
             type="submit"
             disabled={isSubmitting || isOAuthSubmitting !== null}
-            className="glass-auth-submit-btn w-full mt-3 py-2.5 px-4 font-medium text-xs sm:text-sm disabled:opacity-60 flex items-center justify-center gap-2"
+            className="glass-auth-submit-btn apple-press w-full mt-3 py-2.5 px-4 font-medium text-xs sm:text-sm disabled:opacity-60 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <>
@@ -580,14 +607,15 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             )}
           </button>
 
-          <p className="mt-3 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-center text-xs leading-relaxed text-muted">
             By continuing, you agree to PrismCode&rsquo;s{' '}
             <Link to="/terms" className="themed-link underline font-medium">Terms</Link>
             {' '}and{' '}
             <Link to="/privacy" className="themed-link underline font-medium">Privacy Policy</Link>.
           </p>
         </form>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

@@ -279,40 +279,38 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
     return (
       <section
         aria-label="Adaptive Skill Brain summary"
-        className="rounded-2xl border p-5"
+        className="flex h-full flex-col justify-between gap-4 rounded-2xl border p-6"
         style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary">
-              <Brain size={16} strokeWidth={1.5} />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold tracking-tight text-primary">Adaptive Skill Brain</h2>
-                <span className="font-mono text-xs font-medium text-muted tabular-nums">
-                  {profile.overallReadiness}% readiness
-                </span>
-                <AiPlanBadge plan={profile.plan} />
-              </div>
-              <p className="mt-1 text-xs text-secondary">
-                {weakest ? `Highest leverage focus: ${weakest.label} (${weakest.score}%)` : 'Track your pattern readiness'}
-                {nextRec ? ` · Next drill: ${nextRec.title}` : ''}
-              </p>
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary">
+            <Brain size={16} strokeWidth={1.5} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold tracking-tight text-primary">Adaptive Skill Brain</h2>
+              <span className="font-mono text-xs font-medium text-muted tabular-nums">
+                {profile.overallReadiness}% readiness
+              </span>
+              <AiPlanBadge plan={profile.plan} />
             </div>
+            <p className="mt-1.5 text-xs leading-5 text-secondary">
+              {weakest ? `Highest leverage focus: ${weakest.label} (${weakest.score}%)` : 'Track your pattern readiness'}
+              {nextRec ? ` · Next drill: ${nextRec.title}` : ''}
+            </p>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {nextRec && (
-              <Link to={`/workspace/${nextRec.problemId}`} className="btn-primary text-xs">
-                <span>Practice {nextRec.title}</span>
-                <ArrowRight size={14} strokeWidth={1.5} />
-              </Link>
-            )}
-            <Link to="/progress" className="btn-secondary text-xs">
-              Open Readiness Radar
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: 'var(--ca-border)' }}>
+          {nextRec && (
+            <Link to={`/workspace/${nextRec.problemId}`} className="btn-primary text-xs">
+              <span>Practice {nextRec.title}</span>
+              <ArrowRight size={14} strokeWidth={1.5} />
             </Link>
-          </div>
+          )}
+          <Link to="/progress" className="btn-secondary text-xs">
+            Open Readiness Radar
+          </Link>
         </div>
       </section>
     );

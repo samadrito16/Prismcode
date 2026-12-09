@@ -136,7 +136,7 @@ export default function PlacementHub() {
   };
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 sm:px-5 lg:px-7 py-6 space-y-8 animate-in fade-in duration-200">
+    <div className="page-content mx-auto w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8 space-y-8">
       {/* Top Hub Curriculum & Mode Selector */}
       <div
         className="flex items-center gap-2 overflow-x-auto pb-2 border-b"
@@ -181,7 +181,7 @@ export default function PlacementHub() {
               key={tab.id}
               type="button"
               onClick={() => setCurrentHubTab(tab.id)}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors border ${
+              className={`apple-press flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors border ${
                 isActive
                   ? 'btn-primary'
                   : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
@@ -226,7 +226,7 @@ export default function PlacementHub() {
                   <Play size={16} strokeWidth={1.5} />
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-indigo-400">
+                  <div className="text-xs font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
                     Unfinished Mock in Progress
                   </div>
                   <div className="text-sm font-medium text-primary">
@@ -364,7 +364,8 @@ export default function PlacementHub() {
                     type="button"
                     disabled={totalAttempts === 0}
                     onClick={() => setIsHistoryOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300 disabled:opacity-40 transition-colors"
+                    className="apple-press inline-flex items-center gap-1 text-xs font-medium hover:opacity-80 disabled:opacity-40 transition-opacity"
+                    style={{ color: 'var(--ca-accent-solid)' }}
                   >
                     <span>View All</span>
                     <ArrowRight size={12} strokeWidth={1.5} />
@@ -382,7 +383,7 @@ export default function PlacementHub() {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('all')}
-                className={`rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
+                className={`apple-press rounded-lg px-4 py-1.5 font-medium whitespace-nowrap border transition-colors ${
                   selectedCategoryFilter === 'all'
                     ? 'btn-primary'
                     : 'text-muted hover:text-primary'
@@ -477,7 +478,7 @@ export default function PlacementHub() {
                   placeholder="Search company or track"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:border-indigo-500 transition-colors"
+                  className="w-full rounded-xl border pl-8 pr-3 py-1.5 text-xs text-primary placeholder:text-muted focus:outline-hidden focus:ring-1 focus:ring-[var(--ca-accent-solid)] transition-colors"
                   style={{
                     backgroundColor: 'var(--ca-surface)',
                     borderColor: 'var(--ca-border)',
@@ -505,10 +506,10 @@ export default function PlacementHub() {
 
       {/* Switch Mock Confirmation Modal */}
       {switchModalAssessment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl border p-6 space-y-4"
-            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl border p-6 space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
@@ -552,11 +553,10 @@ export default function PlacementHub() {
 
       {/* History Modal */}
       {isHistoryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-xl rounded-2xl border p-6 max-h-[80vh] flex flex-col"
+            className="apple-glass-sheet w-full max-w-xl rounded-2xl border p-6 max-h-[80vh] flex flex-col"
             style={{
-              backgroundColor: 'var(--ca-surface)',
               borderColor: 'var(--ca-border)',
             }}
           >
@@ -600,7 +600,7 @@ export default function PlacementHub() {
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-display text-xs font-medium text-white"
-                          style={{ backgroundColor: companyObj?.brandColor || '#6366f1' }}
+                          style={{ backgroundColor: companyObj?.brandColor || 'var(--ca-accent-solid)' }}
                         >
                           {companyObj?.shortName?.charAt(0) || h.assessmentTitle.charAt(0)}
                         </div>

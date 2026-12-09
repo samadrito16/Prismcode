@@ -197,7 +197,7 @@ function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
   const isFixed = Boolean(attempt.verifiedFixed);
 
   return (
-    <div className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6 lg:px-8 space-y-6 animate-in fade-in">
+    <div className="page-content mx-auto max-w-[1520px] px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Studio Top Navigation & Status */}
       <div
         className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b"
@@ -206,14 +206,14 @@ function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/review"
-            className="btn-secondary h-9 px-3 text-xs font-semibold gap-1.5"
+            className="btn-secondary apple-press h-9 px-3 text-xs font-semibold gap-1.5"
             aria-label="Back to Debugging Arena"
           >
             <ArrowLeft size={14} />
             <span>Debugging Arena</span>
           </Link>
           <span className="text-muted text-sm">/</span>
-          <span className="font-mono text-xs font-medium text-indigo-500">
+          <span className="font-mono text-xs font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
             {scenario.id}
           </span>
           <span className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${cat.badgeBg}`}>
@@ -291,8 +291,14 @@ function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
             </p>
 
             {scenario.ai_generation_context && (
-              <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-purple-400">
+              <div
+                className="rounded-xl border p-4 space-y-1"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 26%, var(--ca-border))',
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 7%, var(--ca-surface))',
+                }}
+              >
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
                   <Bot size={14} strokeWidth={1.5} />
                   <span>AI Generation Context</span>
                 </div>

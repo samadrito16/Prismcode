@@ -7,15 +7,15 @@ interface VisualMemoryHeapProps {
 }
 
 const POINTER_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  i: { bg: 'bg-indigo-500/20', text: 'text-indigo-400', border: 'border-indigo-500/50' },
-  j: { bg: 'bg-purple-500/20', text: 'text-purple-400', border: 'border-purple-500/50' },
-  left: { bg: 'bg-emerald-500/20', text: 'text-emerald-400', border: 'border-emerald-500/50' },
-  right: { bg: 'bg-amber-500/20', text: 'text-amber-400', border: 'border-amber-500/50' },
-  low: { bg: 'bg-teal-500/20', text: 'text-teal-400', border: 'border-teal-500/50' },
-  high: { bg: 'bg-rose-500/20', text: 'text-rose-400', border: 'border-rose-500/50' },
-  mid: { bg: 'bg-cyan-500/20', text: 'text-cyan-400', border: 'border-cyan-500/50' },
-  slow: { bg: 'bg-blue-500/20', text: 'text-blue-400', border: 'border-blue-500/50' },
-  fast: { bg: 'bg-fuchsia-500/20', text: 'text-fuchsia-400', border: 'border-fuchsia-500/50' },
+  i: { bg: 'bg-sky-500/20', text: 'text-sky-500', border: 'border-sky-500/40' },
+  j: { bg: 'bg-amber-500/20', text: 'text-amber-500', border: 'border-amber-500/40' },
+  left: { bg: 'bg-emerald-500/20', text: 'text-emerald-500', border: 'border-emerald-500/40' },
+  right: { bg: 'bg-orange-500/20', text: 'text-orange-500', border: 'border-orange-500/40' },
+  low: { bg: 'bg-teal-500/20', text: 'text-teal-500', border: 'border-teal-500/40' },
+  high: { bg: 'bg-rose-500/20', text: 'text-rose-500', border: 'border-rose-500/40' },
+  mid: { bg: 'bg-blue-500/20', text: 'text-blue-500', border: 'border-blue-500/40' },
+  slow: { bg: 'bg-lime-500/20', text: 'text-lime-600 dark:text-lime-400', border: 'border-lime-500/40' },
+  fast: { bg: 'bg-red-500/20', text: 'text-red-500', border: 'border-red-500/40' },
 };
 
 function getPointerStyle(name: string) {
@@ -151,12 +151,15 @@ export const VisualMemoryHeap: React.FC<VisualMemoryHeapProps> = ({ currentStep 
                               </div>
 
                               <div
-                                className={`w-12 h-12 rounded-lg flex items-center justify-center font-mono text-sm font-medium border transition-colors ${
+                                className="w-12 h-12 rounded-lg flex items-center justify-center font-mono text-sm font-medium border transition-colors text-primary"
+                                style={
                                   activePtrs.length > 0
-                                    ? 'bg-indigo-500/15 border-indigo-500 text-primary'
-                                    : 'text-primary'
-                                }`}
-                                style={activePtrs.length === 0 ? { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' } : undefined}
+                                    ? {
+                                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 15%, var(--ca-surface))',
+                                        borderColor: 'var(--ca-accent-solid)',
+                                      }
+                                    : { borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }
+                                }
                               >
                                 {renderValueString(item)}
                               </div>
