@@ -182,7 +182,7 @@ export async function executeTopicSuggestRequest(
         ].join(' ')
       : [
           'You are PrismCode\'s platform navigation autocomplete engine.',
-          'Given a partial user query, generate 3 to 5 concise suggestions about PrismCode features (Problems, Pattern Mastery, Learning Paths, Daily Challenges, Debugging Arena, Code Editor, Mock Interviews, Placement Mocks, Year Planner, Progress Analytics, Settings, AI credits).',
+          'Given a partial user query, generate 3 to 5 concise suggestions about PrismCode features (Problems, Pattern Mastery, Learning Paths, Daily Challenges, Debugging Arena, Code Editor, Mock Interviews, Year Planner, Progress Analytics, Settings, AI credits).',
           'GUARDRAIL: If the query is completely unrelated to coding practice or PrismCode (e.g., sports scores, weather, recipes, celebrities), set "onTopic": false and "suggestions": [].',
           'Set "category" to "Feature". Output valid JSON matching the schema only.',
         ].join(' ');

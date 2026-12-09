@@ -37,8 +37,6 @@ const docs: Document[] = [
     queries: ['role specific workspace', 'frontend projects', 'backend projects', 'sql pipeline', 'role specific tasks'] },
   { title: 'Mock Interviews', path: '/interview', answer: 'Start a timed practice interview from the Interview hub. Focus Guard monitors tab switches and AI coaching stays locked during the live round until the scorecard debrief unlocks.',
     queries: ['mock interview', 'interview hub', 'interview debrief', 'interview scorecard', 'focus guard', 'timed interview'] },
-  { title: 'Placement Mocks', path: '/placement', answer: 'The Placement hub has company-style aptitude, CS fundamentals, SQL, résumé prep, and timed mock assessments with a virtual calculator and post-submission scorecards.',
-    queries: ['placement mocks', 'placement practice', 'placement assessment', 'placement scorecard', 'aptitude', 'cs fundamentals', 'sql practice', 'resume prep', 'virtual calculator'] },
   { title: 'Contests & Campus Arena', path: '/contests', answer: 'Open Contests for weekend proctored rounds and Campus Arena college standings. AI coaching is locked during live contests and unlocks for upsolving after the round ends.',
     queries: ['contest schedule', 'contest rules', 'contest arena', 'contest upsolve', 'weekly contest', 'proctored rules', 'fair play', 'campus arena', 'campus cup'] },
   { title: 'Leaderboard', path: '/leaderboard', answer: 'Open Leaderboard to browse community rankings, top problem solvers, and active streaks.',

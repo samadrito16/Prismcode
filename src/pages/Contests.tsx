@@ -1068,10 +1068,10 @@ export default function Contests() {
                   </Link>
                   <span className="text-muted">&bull;</span>
                   <Link
-                    to="/placement"
+                    to="/interview"
                     className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
-                    <span>Placement Hub</span>
+                    <span>Mock Interview</span>
                     <ArrowRight size={12} />
                   </Link>
                 </div>
@@ -1167,10 +1167,10 @@ export default function Contests() {
                   </Link>
                   <span className="text-muted">&bull;</span>
                   <Link
-                    to="/placement"
+                    to="/interview"
                     className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
-                    <span>Placement Hub</span>
+                    <span>Mock Interview</span>
                     <ArrowRight size={12} />
                   </Link>
                 </div>

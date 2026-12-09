@@ -14,7 +14,6 @@ const id = z.string().min(1).max(120);
 export const liveProblemId = id.optional();
 const debriefScope = z.union([
   z.object({ roundId: id }).strict(),
-  z.object({ assessmentId: id, completionReceipt: z.string().min(1).max(2048) }).strict(),
   z.object({ contestId: id }).strict(),
 ]);
 export const liveRequestSchema = z.object({

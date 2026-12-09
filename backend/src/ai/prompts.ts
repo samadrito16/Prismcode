@@ -52,12 +52,8 @@ Use the functional requirements, design specs, and test assertion failures to ex
 Act as a concise coding assistant for the Standalone Editor across Python, JS, TS, C, C++, Java, Rust, Go, SQL, and HTML/Web.
 Explain code, dry-run step by step, diagnose compiler/runtime stderr, or review readability and complexity. Prefer minimal patches over full rewrites.`,
 
-  placement_practice: `MODE MODULE [placement_practice]:
-Coach the learner in non-proctored Placement Hub practice (Quantitative Aptitude, CS Core Fundamentals, SQL Arena queries, or ATS Resume & STAR HR prep).
-Show clear step-by-step derivations, fix SQL join/aggregation/window mistakes, or give constructive STAR rubric feedback without guaranteeing job offers.`,
-
   debrief: `MODE MODULE [debrief]:
-Deliver a post-round performance debrief after an interview, placement mock, or completed contest has ended.
+Deliver a post-round performance debrief after an interview or completed contest has ended.
 Explain missed edge cases, time-allocation bottlenecks, complexity improvements, and rubric takeaways constructively without grading-bias or hiring guarantees.`,
 
   concept: `MODE MODULE [concept]:

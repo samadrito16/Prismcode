@@ -37,12 +37,12 @@ export interface DrawerLaunch {
 }
 
 const AiContext = createContext<AiContextValue | undefined>(undefined);
-const PROCTORED_PATHS = ['/contests/:contestId', '/interview/:roundId', '/placement/:assessmentId'];
+const PROCTORED_PATHS = ['/contests/:contestId', '/interview/:roundId'];
 
 export function isAiProctoredRoute(pathname: string, search: string): boolean {
   const query = new URLSearchParams(search);
   return PROCTORED_PATHS.some(path => matchPath({ path, end: false }, pathname) !== null)
-    || (['contestId', 'contest', 'roundId', 'assessmentId'].some(key => query.has(key))
+    || (['contestId', 'contest', 'roundId'].some(key => query.has(key))
       && matchPath('/workspace/:problemId', pathname) !== null);
 }
 

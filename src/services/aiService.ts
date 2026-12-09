@@ -20,7 +20,7 @@ export function getLiveCoachVoices(search: string, page: number, selected: strin
 }
 
 export type CoachMode = 'learn' | 'fix' | 'explain_trace' | 'mastery' | 'find_bug' | 'repo_fix' | 'role_specific' | 'counterexample';
-export type AiMode = CoachMode | 'editor' | 'placement_practice' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete' | 'adaptive_coach';
+export type AiMode = CoachMode | 'editor' | 'debrief' | 'concept' | 'site_help' | 'live_coach' | 'autocomplete' | 'adaptive_coach';
 export interface InlineCompletionRequest {
   language: string;
   fileName?: string;

@@ -129,7 +129,6 @@ const aiRequestSchema = z.object({
   problemId: z.string().max(120).optional(),
   contestId: z.string().max(120).optional(),
   roundId: z.string().max(120).optional(),
-  assessmentId: z.string().max(120).optional(),
   gradeReceipt: z.string().max(2048).optional(),
   completionReceipt: z.string().max(2048).optional(),
   requestedHintLevel: z.number().int().min(0).max(4).optional(),
@@ -273,7 +272,6 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     const problemId = studio?.entry.id ?? req.params.problemId;
     const contestId = typeof req.query.contestId === 'string' ? req.query.contestId : undefined;
     const roundId = typeof req.query.roundId === 'string' ? req.query.roundId : undefined;
-    const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : undefined;
 
     const catalogUserId = getCatalogUser(req, res);
     const facts = await loadServerFacts({
@@ -284,7 +282,6 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
       problemId,
       contestId,
       roundId,
-      assessmentId,
     });
 
     if (facts.integrityLock) {
@@ -435,7 +432,6 @@ router.post(
         problemId: body.problemId,
         contestId: body.contestId,
         roundId: body.roundId,
-        assessmentId: body.assessmentId,
         gradeReceipt: body.gradeReceipt,
         completionReceipt: body.completionReceipt,
         requestedHintLevel: body.requestedHintLevel as HintLevel | undefined,

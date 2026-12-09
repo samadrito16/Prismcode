@@ -62,7 +62,7 @@ const pageTitles: Record<string, string> = {
   dashboard: 'Dashboard', problems: 'Problem catalog', mastery: 'Pattern Mastery', review: 'Code Review',
   progress: 'Progress', 'learning-paths': 'Learning Paths', 'daily-challenges': 'Daily Challenges',
   year: 'Year Planner', editor: 'Code editor', 'role-specific': 'Role-specific practice',
-  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub', placement: 'Placement hub',
+  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub',
 };
 
 export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {

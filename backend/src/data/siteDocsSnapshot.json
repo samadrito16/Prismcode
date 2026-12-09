@@ -11,12 +11,6 @@
   ],
   "roadmap": [
     {
-      "id": "placement-simulator",
-      "title": "Company Online Assessment Simulator",
-      "description": "Practice realistic multi-section online recruitment exams with countdown section timers, on-screen calculators, TCS iON question matrices, and national percentile scorecards.",
-      "path": "/placement"
-    },
-    {
       "id": "problem-arena",
       "title": "Curated Problem Arena",
       "description": "Solve handcrafted coding challenges spanning Easy, Medium, and Hard tiers. Build algorithmic intuition with automated test suites, edge-case diffing, and multi-language execution telemetry.",

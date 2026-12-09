@@ -7,7 +7,6 @@ import {
   Crown,
   Flame,
   FolderGit2,
-  GraduationCap,
   Layers,
   Map,
   Menu,
@@ -81,10 +80,9 @@ const NAV_GROUPS: NavDropdownGroup[] = [
     id: 'prep',
     label: 'Prep',
     widthClass: 'w-64',
-    activePrefixes: ['/interview', '/placement'],
+    activePrefixes: ['/interview'],
     items: [
       { to: '/interview', title: 'Mock Interview', description: 'Timed proctored coding rounds', icon: Timer },
-      { to: '/placement', title: 'Placement Mocks', description: 'Company OAs and aptitude', icon: GraduationCap },
     ],
   },
   {
@@ -228,8 +226,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const isYearPlanner = location.pathname.startsWith('/year');
   const isFullWidthNav =
     isYearPlanner ||
-    location.pathname.startsWith('/interview') ||
-    location.pathname.startsWith('/placement');
+    location.pathname.startsWith('/interview');
 
   return (
     <MotionConfig reducedMotion="user">

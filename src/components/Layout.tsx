@@ -33,7 +33,6 @@ const baseMobileItems = [
   ['/role-specific', 'Role Specific'],
   ['/projects', 'Projects'],
   ['/interview', 'Mock Interview'],
-  ['/placement', 'Placement Mocks'],
   ['/year', 'Year Planner'],
   ['/contests', 'Contests'],
   ['/leaderboard', 'Leaderboard'],
@@ -52,10 +51,8 @@ export default function Layout() {
   const isInterviewStudio = location.pathname.startsWith('/interview/') && location.pathname !== '/interview';
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
   const isInterviewHub = location.pathname === '/interview';
-  const isPlacementStudio = location.pathname.startsWith('/placement/') && location.pathname !== '/placement';
-  const isPlacementHub = location.pathname === '/placement';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena || isPlacementHub || isPlacementStudio;
-  const isWorkspaceLike = isWorkspace || isEditor || isMasteryStudio || isInterviewStudio || isContestArena || isPlacementStudio;
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena;
+  const isWorkspaceLike = isWorkspace || isEditor || isMasteryStudio || isInterviewStudio || isContestArena;
 
   const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/')
@@ -106,13 +103,13 @@ export default function Layout() {
           Skip to main content
         </a>
 
-        {!isInterviewStudio && !isContestArena && !isPlacementStudio && (
+        {!isInterviewStudio && !isContestArena && (
           <TopNavbar onOpenMobileMenu={() => setMenuOpen(true)} />
         )}
 
         <MotionConfig reducedMotion="user">
           <AnimatePresence>
-            {menuOpen && !isInterviewStudio && !isContestArena && !isPlacementStudio && (
+            {menuOpen && !isInterviewStudio && !isContestArena && (
               <div
                 key="mobile-nav-drawer"
                 className="fixed inset-0 z-50 md:hidden"
@@ -207,7 +204,7 @@ export default function Layout() {
             tabIndex={-1}
             className={
               isWorkspaceLike
-                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : isMasteryStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
+                ? `${isInterviewStudio || isContestArena ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena ? 'overflow-y-auto' : isMasteryStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
                 : isFullWidthPage
                 ? 'w-full max-w-none flex-1 px-4 sm:px-6 lg:px-8 pb-12 pt-4'
                 : 'mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-8'
@@ -224,7 +221,7 @@ export default function Layout() {
           {!isWorkspaceLike && <Footer />}
         </div>
 
-        {!isInterviewStudio && !isContestArena && !isPlacementStudio && <CommandPalette />}
+        {!isInterviewStudio && !isContestArena && <CommandPalette />}
         {!isAuthRoute && <GlobalAiControls />}
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {announcement}

@@ -29,8 +29,6 @@ import ReviewHub from './pages/ReviewHub';
 import ReviewStudio from './pages/ReviewStudio';
 import InterviewHub from './pages/InterviewHub';
 import InterviewStudio from './pages/InterviewStudio';
-import PlacementHub from './pages/PlacementHub';
-import PlacementStudio from './pages/PlacementStudio';
 import YearPlanner from './pages/YearPlanner';
 import Projects from './pages/Projects';
 import StandaloneEditor from './pages/StandaloneEditor';
@@ -209,8 +207,6 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/review" element={<ReviewHub />} />
           <Route path="/interview" element={<InterviewHub />} />
-          <Route path="/placement" element={<PlacementHub />} />
-          <Route path="/placement/:assessmentId" element={<PlacementStudio />} />
           <Route path="/role-specific" element={<RoleSpecificHub />} />
           <Route path="/role-specific/:challengeId" element={<RoleSpecificWorkspace />} />
           <Route path="/u/:identifier" element={<PublicProfile />} />

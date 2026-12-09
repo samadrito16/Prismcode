@@ -34,7 +34,7 @@ export interface ProblemEditorial {
 }
 
 export interface Problem {
-  owner?: 'practice' | 'daily' | 'interview' | 'placement' | 'contest';
+  owner?: 'practice' | 'daily' | 'interview' | 'contest';
   version?: number;
   testCount?: number;
   id: string;

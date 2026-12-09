@@ -4,7 +4,6 @@ import {
   Code2,
   Compass,
   Flame,
-  GraduationCap,
   Layers,
   Terminal,
   Trophy,
@@ -65,7 +64,6 @@ export default function Dashboard() {
 }
 
 const practiceSummaries: Record<string, string> = {
-  'placement-simulator': 'Practice timed company assessments and review your results',
   'problem-arena': 'Solve coding problems across topics and difficulty levels',
   'pattern-mastery': 'Learn common problem-solving patterns through guided drills',
   'ai-code-review': 'Review and debug multi-file code challenges',
@@ -118,7 +116,7 @@ const practiceStages: {
     title: 'Track your progress',
     description: 'Check your activity, compare results, and test your readiness',
     featuredId: 'progress-analytics',
-    supportingIds: ['placement-simulator', 'competitive-benchmarks'],
+    supportingIds: ['competitive-benchmarks'],
     icon: BarChart2,
     accent: 'text-amber-700 dark:text-amber-300',
     accentSurface: 'bg-amber-500/10',
@@ -221,8 +219,6 @@ function PracticeStage({ stage }: { stage: (typeof practiceStages)[number] }) {
 
 function getCardIcon(id: string) {
   switch (id) {
-    case 'placement-simulator':
-      return <GraduationCap size={16} strokeWidth={1.5} className="text-muted" />;
     case 'problem-arena':
       return <Code2 size={16} strokeWidth={1.5} className="text-muted" />;
     case 'pattern-mastery':

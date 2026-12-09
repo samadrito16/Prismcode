@@ -8,7 +8,6 @@ import { InteractionStatus, LiveServerMessage, MediaModality, ThinkingLevel, Voi
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import WebSocket from 'ws';
-import assessments from '../../src/data/placementCatalog.json' with { type: 'json' };
 
 // Provider HTTP and WebSocket traffic is simulated.
 process.env.GEMINI_API_KEY = 'synthetic-live-test-key';
@@ -20,7 +19,6 @@ const { errorHandler } = await import('../../src/middleware/errorHandler.js');
 const { attachLiveAiWebSocketServer } = await import('../../src/services/ai/liveRelay.js');
 const { currentBillingPeriodStart, getAiRepository } = await import('../../src/services/ai/repository.js');
 const { default: routes } = await import('../../src/routes/aiRoutes.js');
-const { signPlacementCompletion } = await import('../../src/services/placementVerification.js');
 const { db, user } = await setupLearner();
 const repo = getAiRepository();
 await repo.init();
@@ -375,14 +373,6 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   ] });
   editorSocket.close();
   await once(editorSocket, 'close');
-
-  const assessmentId = assessments[0].id;
-  const attempt = await db.startPlacementAttempt(user.id, assessmentId, 10);
-  const submittedAt = await db.completePlacementAttempt(user.id, assessmentId, attempt.id);
-  assert.ok(submittedAt);
-  const completionReceipt = signPlacementCompletion({ userId: user.id, assessmentId, attemptId: attempt.id, submittedAt });
-  assert.equal((await preflight({ debriefScope: { assessmentId, completionReceipt: 'invalid' } })).status, 403);
-  assert.equal((await preflight({ debriefScope: { assessmentId, completionReceipt } })).status, 201);
 
   const lastTicket = await preflight({});
   assert.equal(lastTicket.status, 201);

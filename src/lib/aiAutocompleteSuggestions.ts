@@ -224,13 +224,6 @@ const GUIDE_ENTRIES: readonly CuratedEntry[] = [
     prompt: 'How do timed Mock Interviews and scorecards work?',
   },
   {
-    id: 'guide-placement',
-    label: 'Placement Mocks & Company OAs',
-    category: 'Feature',
-    keywords: 'placement mocks company oa aptitude calculator',
-    prompt: 'Where can I practice company placement tests and aptitude?',
-  },
-  {
     id: 'guide-year',
     label: 'Year Planner',
     category: 'Feature',

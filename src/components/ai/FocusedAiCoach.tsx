@@ -31,7 +31,7 @@ type Props = {
   onClose?: () => void;
   editorAgent?: EditorAgentControls;
 } & (
-  | { mode: 'editor' | 'placement_practice' | 'explain_trace'; scope?: never }
+  | { mode: 'editor' | 'explain_trace'; scope?: never }
   | { mode: 'debrief'; scope: Scope }
 );
 

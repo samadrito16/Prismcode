@@ -34,13 +34,6 @@ interface InterviewRoundAssignment {
   completedAt?: number;
 }
 
-interface PlacementAttempt {
-  id: string;
-  startedAt: number;
-  expiresAt?: number;
-  submittedAt?: number;
-}
-
 export interface AiProblemSessionRecord {
   firstSeenAt: string;
   solutionUnlockedAt?: string;
@@ -57,7 +50,6 @@ interface DatabaseSchema {
   catalogVersion?: number;
   dailyAssignments?: Record<string, Record<string, string>>;
   interviewRounds?: Record<string, InterviewRoundAssignment>;
-  placementAttempts?: Record<string, PlacementAttempt>;
   contestAiLocks?: Record<string, { contestId: string; expiresAt: number }>;
   aiProblemSessions?: Record<string, AiProblemSessionRecord>;
 
@@ -432,19 +424,6 @@ export class Database {
     );
   }
 
-  public getPlacementAttempt(userId: string, assessmentId: string): PlacementAttempt | undefined {
-    return this.data.placementAttempts?.[JSON.stringify([userId, assessmentId])];
-  }
-
-  public async startPlacementAttempt(userId: string, assessmentId: string, durationMinutes: number): Promise<PlacementAttempt> {
-    const attempts = (this.data.placementAttempts ??= {});
-    const startedAt = Date.now();
-    const attempt = { id: crypto.randomUUID(), startedAt, expiresAt: startedAt + durationMinutes * 60_000 };
-    attempts[JSON.stringify([userId, assessmentId])] = attempt;
-    await this.save();
-    return attempt;
-  }
-
   public async lockAiForContest(userId: string, contest: Contest): Promise<void> {
     const locks = (this.data.contestAiLocks ??= {});
     const lock = locks[userId];
@@ -454,23 +433,9 @@ export class Database {
   }
 
   public hasActiveAiProctorSession(userId: string, now: number): boolean {
-    const placementKeyPrefix = JSON.stringify([userId]).slice(0, -1) + ',';
     return (this.data.contestAiLocks?.[userId]?.expiresAt ?? 0) > now
       || Object.values(this.data.interviewRounds ?? {}).some(round =>
-        round.userId === userId && !round.completedAt && round.expiresAt >= now)
-      || Object.entries(this.data.placementAttempts ?? {}).some(([key, attempt]) =>
-        key.startsWith(placementKeyPrefix) && !attempt.submittedAt
-        && (attempt.expiresAt ?? attempt.startedAt + 3 * 60 * 60_000) > now);
-  }
-
-  public async completePlacementAttempt(userId: string, assessmentId: string, id: string): Promise<number | undefined> {
-    const attempt = this.getPlacementAttempt(userId, assessmentId);
-    if (!attempt || attempt.id !== id) return undefined;
-    if (!attempt.submittedAt) {
-      attempt.submittedAt = Date.now();
-      try { await this.save(); } catch (error) { delete attempt.submittedAt; throw error; }
-    }
-    return attempt.submittedAt;
+        round.userId === userId && !round.completedAt && round.expiresAt >= now);
   }
 
   public getAiProblemSession(userId: string, problemId: string): AiProblemSessionRecord | undefined {

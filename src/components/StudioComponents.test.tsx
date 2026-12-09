@@ -5,10 +5,8 @@ import EditorSettingsPopover from './EditorSettingsPopover';
 import { VisualScrubber } from './scrubber/VisualScrubber';
 import { VisualMemoryHeap } from './scrubber/VisualMemoryHeap';
 import TimeAllocationChart from './interview/TimeAllocationChart';
-import QuestionPalette from './placement/QuestionPalette';
 import type { EditorPreferences } from '../hooks/useEditorPreferences';
 import type { TraceStep } from '../types/scrubber';
-import type { AssessmentSection } from '../types/placement';
 
 afterEach(() => {
   cleanup();
@@ -138,60 +136,12 @@ describe('Phase 5 — IDE & Studio Workspaces', () => {
     expect(screen.getByText('i')).toBeTruthy();
   });
 
-  it('renders TimeAllocationChart and QuestionPalette with theme tokens and selection', () => {
-    const section: AssessmentSection = {
-      id: 'sec-1',
-      title: 'MCQ Aptitude',
-      type: 'quantitative',
-      durationMinutes: 30,
-      allowCalculator: true,
-      questions: [
-        {
-          id: 'q1',
-          type: 'mcq',
-          section: 'quantitative',
-          subject: 'quant_arithmetic',
-          subtopic: 'Percentages',
-          difficulty: 'Easy',
-          question: 'Sample Q1',
-          marks: 2,
-          negativeMarks: 0,
-          options: [],
-          correctOptionId: 'A',
-          explanation: { summary: 'Because A', steps: ['Step 1'] },
-        },
-        {
-          id: 'q2',
-          type: 'mcq',
-          section: 'quantitative',
-          subject: 'quant_arithmetic',
-          subtopic: 'Percentages',
-          difficulty: 'Easy',
-          question: 'Sample Q2',
-          marks: 2,
-          negativeMarks: 0,
-          options: [],
-          correctOptionId: 'B',
-          explanation: { summary: 'Because B', steps: ['Step 1'] },
-        },
-      ],
-    };
-    const onSelectQuestion = vi.fn();
-
+  it('renders TimeAllocationChart with theme tokens', () => {
     const { container } = render(
-      <>
-        <TimeAllocationChart p1Minutes={18} p2Minutes={27} totalDurationMinutes={45} pacingRating="Balanced" />
-        <QuestionPalette
-          section={section}
-          currentQuestionIndex={0}
-          onSelectQuestion={onSelectQuestion}
-          getQuestionStatus={(id) => (id === 'q1' ? 'marked_for_review' : 'answered')}
-        />
-      </>
+      <TimeAllocationChart p1Minutes={18} p2Minutes={27} totalDurationMinutes={45} pacingRating="Balanced" />
     );
 
     expect(container.innerHTML).not.toMatch(/indigo-|purple-/);
-    fireEvent.click(screen.getByRole('button', { name: '2' }));
-    expect(onSelectQuestion).toHaveBeenCalledWith(1);
+    expect(screen.getByText('Balanced')).toBeTruthy();
   });
 });

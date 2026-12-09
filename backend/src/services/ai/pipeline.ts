@@ -47,7 +47,6 @@ export interface AiPipelineInput {
   problemId?: string;
   contestId?: string;
   roundId?: string;
-  assessmentId?: string;
   gradeReceipt?: string;
   completionReceipt?: string;
   requestedHintLevel?: HintLevel;
@@ -200,7 +199,6 @@ export async function executeAiRequest(
     problemId: input.problemId,
     contestId: input.contestId,
     roundId: input.roundId,
-    assessmentId: input.assessmentId,
     gradeReceipt: input.gradeReceipt,
     completionReceipt: input.completionReceipt,
     requestedHintLevel: input.studioTask === 'clue' ? 0 : input.requestedHintLevel,
@@ -507,7 +505,7 @@ export async function executeAiRequest(
     maskedLogs.maskedText, maskedRepo.maskedText, history, input.failureSignature ?? '',
     workspaceFix ? [problem?.version, problem?.testCases, input.code] : null,
     editorPatch ? ['editor-patch', input.code] : null,
-    facts.mode === 'debrief' ? [input.contestId, input.roundId, input.assessmentId] : null,
+    facts.mode === 'debrief' ? [input.contestId, input.roundId] : null,
     studio ? [studio.entry.id, input.studioTask, input.drillLine, proposesEdits ? workspace : null,
       studio.owner === 'review' && proposesEdits ? studio.entry.suite : null] : null,
   ])).digest('hex');
