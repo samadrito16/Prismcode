@@ -1198,3 +1198,168 @@ html.dark .collection-popover {
     gap: 8px;
   }
 }
+
+/* ========================================================================== */
+/* Debugging Arena Full-Viewport IDE Layout                                   */
+/* ========================================================================== */
+.review-studio-bar {
+  display: flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ca-border);
+  background: var(--ca-surface);
+}
+
+.review-file-tab {
+  position: relative;
+  display: inline-flex;
+  height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--ca-text-muted);
+  font-family: var(--ca-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  transition: color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), transform 110ms var(--ca-ease);
+}
+.review-file-tab:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .review-file-tab:hover {
+    background: var(--ca-surface-muted);
+    color: var(--ca-text);
+  }
+}
+.review-file-tab-active {
+  border-color: var(--ca-border);
+  background: var(--ca-surface-elevated);
+  color: var(--ca-accent-solid);
+}
+
+.review-dock-resizer {
+  position: relative;
+  z-index: 5;
+  height: 7px;
+  flex: 0 0 auto;
+  cursor: row-resize;
+  touch-action: none;
+  background: transparent;
+  transition: background-color 150ms var(--ca-ease);
+}
+.review-dock-resizer::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.review-dock-resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-50%);
+  background: var(--ca-border);
+  transition: height 150ms var(--ca-ease), background-color 150ms var(--ca-ease);
+}
+.review-dock-resizer:hover,
+.review-dock-resizer:focus-visible,
+.review-dock-resizer-active {
+  background: color-mix(in srgb, var(--ca-accent-solid) 8%, transparent);
+  outline: none;
+}
+.review-dock-resizer:hover::after,
+.review-dock-resizer:focus-visible::after,
+.review-dock-resizer-active::after {
+  height: 2px;
+  background: color-mix(in srgb, var(--ca-accent-solid) 65%, transparent);
+}
+
+.review-test-dock {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--ca-border);
+  background: var(--ca-surface);
+}
+.review-test-dock-open {
+  height: var(--review-dock-h, 224px);
+  min-height: 148px;
+  max-height: 52%;
+}
+.review-test-dock-collapsed {
+  height: auto;
+}
+
+.review-test-pill {
+  display: inline-flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--ca-border);
+  border-radius: 7px;
+  background: var(--ca-surface-muted);
+  color: var(--ca-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 110ms var(--ca-ease);
+}
+.review-test-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .review-test-pill:hover {
+    border-color: var(--ca-border-strong);
+    color: var(--ca-text);
+  }
+}
+.review-test-pill-active {
+  border-color: var(--ca-accent-solid);
+  background: var(--ca-surface-elevated);
+  color: var(--ca-text);
+}
+
+/* Inline Monaco Decorations inside Debugging Arena */
+.monaco-editor .review-modified-gutter-decoration {
+  border-left: 2px solid #d97706;
+}
+.monaco-editor .review-modified-line-decoration {
+  background: rgba(217, 119, 6, 0.08);
+}
+.monaco-editor .review-bug-gutter-decoration {
+  border-left: 3px solid #e5484d;
+}
+.monaco-editor .review-bug-line-decoration {
+  background: rgba(229, 72, 77, 0.13);
+}
+
+@media (max-width: 1159px) {
+  .review-studio-bar {
+    flex-wrap: wrap;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .review-test-dock-open {
+    height: auto;
+    min-height: 200px;
+    max-height: none;
+  }
+  .review-dock-resizer {
+    display: none;
+  }
+}
+

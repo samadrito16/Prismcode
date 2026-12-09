@@ -1,19 +1,24 @@
-import React, { useRef, useEffect, useState } from 'react';
-import Editor, { DiffEditor } from '@monaco-editor/react';
-import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
-import { useEditorPreferences } from '../../hooks/useEditorPreferences';
-import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
-import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
-import {
-  FileCode2,
-  GitCompare,
-  Pencil,
-  RotateCcw,
-} from 'lucide-react';
-import { PlantedBug, ReviewFile } from '../../types/review';
+import { useEffect, useMemo, useRef } from 'react';
+import Editor from '@monaco-editor/react';
+import { FileCode2, PanelLeftOpen, RotateCcw } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
+import { useEditorPreferences } from '../../hooks/useEditorPreferences';
+import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
+import { getEditorThemeName, registerPrismEditorThemes } from '../../lib/monacoTheme';
+import { PlantedBug, ReviewFile } from '../../types/review';
+import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
+import EditorSettingsPopover from '../EditorSettingsPopover';
+import { EditorLoadingSkeleton } from '../ui/LoadingSkeleton';
+import Tooltip from '../ui/Tooltip';
 
 const REVIEW_AUTOCOMPLETE_LANGUAGES = ['python', 'javascript', 'typescript'] as const;
+
+export interface EditorFocusRequest {
+  filename: string;
+  line: number;
+  nonce: number;
+}
 
 interface FileDiffViewerProps {
   files: ReviewFile[];
@@ -24,6 +29,22 @@ interface FileDiffViewerProps {
   onResetFile: (filename: string) => void;
   plantedBugs?: PlantedBug[];
   showBugDecorations?: boolean;
+  focusRequest?: EditorFocusRequest | null;
+  leftPaneCollapsed?: boolean;
+  onExpandLeftPane?: () => void;
+}
+
+function getModifiedLineNumbers(original: string, modified: string): number[] {
+  if (original === modified) return [];
+  const origLines = original.split(/\r?\n/);
+  const modLines = modified.split(/\r?\n/);
+  const changed: number[] = [];
+  for (let i = 0; i < modLines.length; i++) {
+    if (origLines[i] !== modLines[i]) {
+      changed.push(i + 1);
+    }
+  }
+  return changed;
 }
 
 export default function FileDiffViewer({
@@ -35,55 +56,36 @@ export default function FileDiffViewer({
   onResetFile,
   plantedBugs = [],
   showBugDecorations = false,
+  focusRequest = null,
+  leftPaneCollapsed = false,
+  onExpandLeftPane,
 }: FileDiffViewerProps) {
-  const { theme } = useApp();
-  const [viewMode, setViewMode] = useState<'edit' | 'diff'>('edit');
+  const { palette, theme } = useApp();
   const editorRef = useRef<any>(null);
-  const decorationsRef = useRef<any[]>([]);
+  const monacoRef = useRef<any>(null);
+  const decorationsRef = useRef<string[]>([]);
 
   const activeFile = files.find((f) => f.filename === activeFilename) || files[0];
   const currentContent = editedFiles[activeFile.filename] ?? activeFile.content;
   const isModified = currentContent !== activeFile.content;
-  const { preferences } = useEditorPreferences();
+
+  const {
+    preferences,
+    updatePreference,
+    resetPreferences,
+    isDefault,
+  } = useEditorPreferences();
+
   const aiAutocomplete = useAiInlineAutocomplete(REVIEW_AUTOCOMPLETE_LANGUAGES, {
-    enabled: preferences.aiAutocomplete && viewMode === 'edit',
+    enabled: preferences.aiAutocomplete,
     completionStyle: 'single_line',
     fileName: activeFile.filename,
   });
 
-  function handleEditorDidMount(editor: any, monaco: any) {
-    editorRef.current = editor;
-    updateDecorations(editor, monaco);
-    aiAutocomplete.onMount(editor, monaco);
-  }
-
-  function updateDecorations(editor: any, monaco: any) {
-    if (!editor || !monaco) return;
-
-    const newDecorations: any[] = [];
-
-    if (showBugDecorations) {
-      const fileBugs = plantedBugs.filter((b) => b.file === activeFile.filename);
-      for (const bug of fileBugs) {
-        newDecorations.push({
-          range: new monaco.Range(bug.line_range[0], 1, bug.line_range[1], 1),
-          options: {
-            isWholeLine: true,
-            className: 'bg-rose-500/15 border-l-2 border-rose-500',
-            hoverMessage: { value: `**Root Cause: ${bug.title}**\n\n${bug.explanation}` },
-          },
-        });
-      }
-    }
-
-    decorationsRef.current = editor.deltaDecorations(decorationsRef.current, newDecorations);
-  }
-
-  useEffect(() => {
-    if (editorRef.current && (window as any).monaco) {
-      updateDecorations(editorRef.current, (window as any).monaco);
-    }
-  }, [activeFile, showBugDecorations]);
+  const modifiedLines = useMemo(
+    () => getModifiedLineNumbers(activeFile.content, currentContent),
+    [activeFile.content, currentContent],
+  );
 
   const monacoLanguage =
     activeFile.language === 'typescript'
@@ -92,17 +94,76 @@ export default function FileDiffViewer({
       ? 'javascript'
       : 'python';
 
+  const editorThemeName = getEditorThemeName(palette, theme);
+
+  function syncDecorations() {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+
+    const nextDecorations: any[] = [];
+
+    for (const lineNum of modifiedLines) {
+      nextDecorations.push({
+        range: new monaco.Range(lineNum, 1, lineNum, 1),
+        options: {
+          isWholeLine: true,
+          className: 'review-modified-line-decoration',
+          linesDecorationsClassName: 'review-modified-gutter-decoration',
+        },
+      });
+    }
+
+    if (showBugDecorations) {
+      const fileBugs = plantedBugs.filter((b) => b.file === activeFile.filename);
+      for (const bug of fileBugs) {
+        nextDecorations.push({
+          range: new monaco.Range(bug.line_range[0], 1, bug.line_range[1], 1),
+          options: {
+            isWholeLine: true,
+            className: 'review-bug-line-decoration',
+            linesDecorationsClassName: 'review-bug-gutter-decoration',
+            hoverMessage: { value: `**Root Cause: ${bug.title}**\n\n${bug.explanation}` },
+          },
+        });
+      }
+    }
+
+    decorationsRef.current = editor.deltaDecorations(decorationsRef.current, nextDecorations);
+  }
+
+  useEffect(() => {
+    syncDecorations();
+  }, [activeFile.filename, modifiedLines, showBugDecorations, plantedBugs]);
+
+  useEffect(() => {
+    if (!focusRequest || focusRequest.filename !== activeFile.filename) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    const targetLine = Math.max(1, focusRequest.line);
+    editor.revealLineInCenter?.(targetLine);
+    editor.setPosition?.({ lineNumber: targetLine, column: 1 });
+    editor.focus?.();
+  }, [focusRequest, activeFile.filename]);
+
   return (
-    <div
-      className="panel-card flex flex-col rounded-xl border overflow-hidden"
-      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-    >
-      {/* File Tabs & Mode Toolbar */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 border-b px-3 sm:px-4 py-2 bg-black/[0.02] dark:bg-white/[0.02]"
-        style={{ borderColor: 'var(--ca-border)' }}
-      >
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+    <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--ca-editor-bg)]">
+      {/* Compact Multi-File Header + Editor Controls */}
+      <div className="workspace-editor-header gap-2 px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1">
+          {leftPaneCollapsed && onExpandLeftPane && (
+            <Tooltip content="Show scenario brief" align="start">
+              <button
+                type="button"
+                onClick={onExpandLeftPane}
+                className="workspace-icon-button workspace-expand-desktop-only mr-1 shrink-0"
+                aria-label="Show scenario brief"
+              >
+                <PanelLeftOpen size={14} strokeWidth={1.5} />
+              </button>
+            </Tooltip>
+          )}
+
           {files.map((file) => {
             const isActive = file.filename === activeFile.filename;
             const fileModified = (editedFiles[file.filename] ?? file.content) !== file.content;
@@ -112,31 +173,18 @@ export default function FileDiffViewer({
                 key={file.filename}
                 type="button"
                 onClick={() => onSelectFile(file.filename)}
-                className={`apple-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors shrink-0 border ${
-                  isActive
-                    ? 'shadow-xs'
-                    : 'border-transparent text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
-                }`}
-                style={
-                  isActive
-                    ? {
-                        backgroundColor: 'var(--ca-surface-elevated)',
-                        color: 'var(--ca-accent-solid)',
-                        borderColor: 'var(--ca-border)',
-                      }
-                    : undefined
-                }
+                className={`review-file-tab ${isActive ? 'review-file-tab-active' : ''}`}
               >
                 <FileCode2
-                  size={14}
+                  size={13}
                   strokeWidth={1.5}
                   className={isActive ? '' : 'text-muted'}
                   style={isActive ? { color: 'var(--ca-accent-solid)' } : undefined}
                 />
-                <span>{file.filename}</span>
+                <span className="truncate max-w-[180px]">{file.filename}</span>
                 {file.is_primary && (
                   <span
-                    className="text-xs px-1.5 py-0.5 rounded-sm font-medium font-sans"
+                    className="rounded px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none"
                     style={{
                       backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
                       color: 'var(--ca-accent-solid)',
@@ -147,8 +195,9 @@ export default function FileDiffViewer({
                 )}
                 {fileModified && (
                   <span
-                    className="h-2 w-2 rounded-full bg-amber-500"
+                    className="h-1.5 w-1.5 rounded-full bg-amber-500"
                     title="Modified from buggy starter"
+                    aria-label="Modified file"
                   />
                 )}
               </button>
@@ -156,133 +205,87 @@ export default function FileDiffViewer({
           })}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Edit vs Diff vs Starter toggle */}
-          <div
-            className="flex items-center p-0.5 rounded-lg border"
-            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('edit')}
-              className={`apple-press flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                viewMode === 'edit'
-                  ? 'text-primary shadow-xs'
-                  : 'text-muted hover:text-primary'
-              }`}
-              style={viewMode === 'edit' ? { backgroundColor: 'var(--ca-surface-elevated)' } : undefined}
-            >
-              <Pencil size={12} strokeWidth={1.5} />
-              <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('diff')}
-              className={`apple-press flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                viewMode === 'diff'
-                  ? 'shadow-xs'
-                  : 'text-muted hover:text-primary'
-              }`}
-              style={
-                viewMode === 'diff'
-                  ? { backgroundColor: 'var(--ca-surface-elevated)', color: 'var(--ca-accent-solid)' }
-                  : undefined
-              }
-            >
-              <GitCompare size={12} strokeWidth={1.5} />
-              <span>Diff vs Buggy</span>
-            </button>
-          </div>
-
+        <div className="flex shrink-0 items-center gap-1.5">
           {isModified && (
             <button
               type="button"
               onClick={() => onResetFile(activeFile.filename)}
-              title="Revert this file to original buggy code"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-muted hover:text-primary transition-colors"
-              style={{ borderColor: 'var(--ca-border)' }}
+              title={`Revert ${activeFile.filename} to starter code`}
+              className="workspace-reset-button"
             >
               <RotateCcw size={12} strokeWidth={1.5} />
-              <span className="hidden sm:inline">Reset File</span>
+              <span className="hidden sm:inline">Reset file</span>
             </button>
           )}
+
+          <AiAutocompleteStatus
+            status={aiAutocomplete.status}
+            configured={aiAutocomplete.configured}
+            enabled={aiAutocomplete.enabled}
+          />
+
+          <EditorSettingsPopover
+            preferences={preferences}
+            updatePreference={updatePreference}
+            resetPreferences={resetPreferences}
+            isDefault={isDefault}
+          />
         </div>
       </div>
 
-      {/* Editable Monaco Canvas or Diff View */}
-      <div className="relative h-[500px] sm:h-[560px] w-full">
-        {viewMode === 'edit' ? (
-          <Editor
-            key={activeFile.filename}
-            height="100%"
-            language={monacoLanguage}
-            value={currentContent}
-            theme={theme === 'dark' ? 'vs-dark' : 'light'}
-            onChange={(val) => onUpdateFile(activeFile.filename, val ?? '')}
-            options={{
-              ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
-              inlineSuggest: aiAutocomplete.inlineSuggest,
-              suggest: aiAutocomplete.suggest,
-              readOnly: false,
-              domReadOnly: false,
-              fontSize: 13,
-              lineHeight: 22,
-              fontFamily: 'JetBrains Mono, Fira Code, monospace',
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              folding: true,
-              renderLineHighlight: 'all',
-              cursorStyle: 'line',
-              lineNumbers: 'on',
-              lineDecorationsWidth: 10,
-              overviewRulerBorder: false,
-              tabSize: monacoLanguage === 'python' ? 4 : 2,
-              automaticLayout: true,
-            }}
-            onMount={handleEditorDidMount}
-          />
-        ) : (
-          <DiffEditor
-            key={`diff-${activeFile.filename}`}
-            height="100%"
-            language={monacoLanguage}
-            original={activeFile.content}
-            modified={currentContent}
-            theme={theme === 'dark' ? 'vs-dark' : 'light'}
-            options={{
-              readOnly: true,
-              inlineSuggest: { enabled: false },
-              renderSideBySide: true,
-              fontSize: 12,
-              lineHeight: 20,
-              fontFamily: 'JetBrains Mono, Fira Code, monospace',
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-            }}
-          />
-        )}
-      </div>
-
-      {/* Editor Bottom Status Bar */}
-      <div
-        className="flex items-center justify-between px-4 py-2 border-t text-xs font-mono text-muted bg-black/[0.02] dark:bg-white/[0.02]"
-        style={{ borderColor: 'var(--ca-border)' }}
-      >
-        <div className="flex items-center gap-3">
-          <span>Active: {activeFile.filename}</span>
-          <span className="px-1.5 py-0.5 rounded-sm bg-black/5 dark:bg-white/5 text-xs">
-            {activeFile.language}
-          </span>
-          {isModified ? (
-            <span className="text-amber-500 font-medium">Modified</span>
-          ) : (
-            <span className="text-muted/70">Unmodified buggy starter</span>
-          )}
-        </div>
-        <div className="text-xs font-sans text-muted">
-          Press <kbd className="px-1.5 py-0.5 rounded-sm bg-black/10 dark:bg-white/10 font-mono text-xs">Ctrl+Enter</kbd> to verify fix
-        </div>
+      {/* Single Full-Height Monaco Editor */}
+      <div className="workspace-editor-stage relative flex-1 min-h-0 w-full" data-lenis-prevent>
+        <Editor
+          key={activeFile.filename}
+          height="100%"
+          path={activeFile.filename}
+          language={monacoLanguage}
+          value={currentContent}
+          loading={<EditorLoadingSkeleton />}
+          beforeMount={registerPrismEditorThemes}
+          theme={editorThemeName}
+          onChange={(val) => onUpdateFile(activeFile.filename, val ?? '')}
+          onMount={(editor, monaco) => {
+            editorRef.current = editor;
+            monacoRef.current = monaco;
+            syncDecorations();
+            aiAutocomplete.onMount(editor, monaco);
+            if (focusRequest && focusRequest.filename === activeFile.filename) {
+              const targetLine = Math.max(1, focusRequest.line);
+              editor.revealLineInCenter?.(targetLine);
+              editor.setPosition?.({ lineNumber: targetLine, column: 1 });
+            }
+          }}
+          options={{
+            ...LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS,
+            inlineSuggest: aiAutocomplete.inlineSuggest,
+            suggest: aiAutocomplete.suggest,
+            readOnly: false,
+            domReadOnly: false,
+            fontSize: preferences.fontSize,
+            lineHeight: Math.round(preferences.fontSize * 1.6),
+            fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+            fontLigatures: true,
+            minimap: { enabled: preferences.minimap },
+            scrollBeyondLastLine: false,
+            scrollbar: { alwaysConsumeMouseWheel: false },
+            folding: true,
+            glyphMargin: true,
+            renderLineHighlight: 'all',
+            cursorStyle: 'line',
+            smoothScrolling: true,
+            cursorBlinking: 'smooth',
+            cursorSmoothCaretAnimation: 'on',
+            bracketPairColorization: { enabled: true },
+            lineNumbers: preferences.lineNumbers,
+            lineNumbersMinChars: 3,
+            wordWrap: preferences.wordWrap,
+            overviewRulerBorder: false,
+            padding: { top: 14, bottom: 14 },
+            tabSize: monacoLanguage === 'python' && preferences.tabSize === 2 ? 4 : preferences.tabSize,
+            automaticLayout: true,
+          }}
+        />
       </div>
     </div>
   );
