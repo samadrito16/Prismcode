@@ -51,10 +51,11 @@ export default function Layout() {
   const isReviewStudio = location.pathname.startsWith('/review/') && location.pathname !== '/review';
   const isInterviewStudio = location.pathname.startsWith('/interview/') && location.pathname !== '/interview';
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
+  const isProjectWorkspace = location.pathname.startsWith('/projects/') && location.pathname !== '/projects';
   const isInterviewHub = location.pathname === '/interview';
   const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena;
   const isWorkspaceLike =
-    isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena;
+    isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena || isProjectWorkspace;
 
   const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/')

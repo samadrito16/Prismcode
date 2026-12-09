@@ -63,6 +63,7 @@ const pageTitles: Record<string, string> = {
   progress: 'Progress', 'learning-paths': 'Learning Paths', 'daily-challenges': 'Daily Challenges',
   year: 'Year Planner', editor: 'Code editor',
   leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Coding round', 'interview-round': 'Interview round',
+  projects: 'DSA Projects',
 };
 
 export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {

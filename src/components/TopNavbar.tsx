@@ -72,7 +72,7 @@ const NAV_GROUPS: NavDropdownGroup[] = [
       { to: '/problems', title: 'Problems', description: 'All practice problems', icon: Code2 },
       { to: '/daily-challenges', title: 'Daily Challenges', description: 'Daily curated exercises', icon: Flame },
       { to: '/review', title: 'Code Review', description: 'Patch broken repos and tests', icon: Search },
-      { to: '/projects', title: 'Projects', description: 'Guided multi-file builds', icon: FolderGit2, badge: 'Preview' },
+      { to: '/projects', title: 'Projects', description: '33 guided DSA builds', icon: FolderGit2 },
     ],
   },
   {

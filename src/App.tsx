@@ -31,6 +31,7 @@ import InterviewHub from './pages/InterviewHub';
 import InterviewStudio from './pages/InterviewStudio';
 import YearPlanner from './pages/YearPlanner';
 import Projects from './pages/Projects';
+import ProjectWorkspace from './pages/ProjectWorkspace';
 import StandaloneEditor from './pages/StandaloneEditor';
 import PublicProfile from './pages/PublicProfile';
 import CertificateVerification from './pages/CertificateVerification';
@@ -224,6 +225,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/problems" element={<Problems />} />
             <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:slug" element={<ProjectWorkspace />} />
             <Route path="/editor" element={<StandaloneEditor />} />
             <Route path="/year" element={<YearPlanner />} />
             <Route path="/workspace/:problemId" element={<Workspace />} />
