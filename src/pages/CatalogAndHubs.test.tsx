@@ -8,7 +8,6 @@ import HubHeader from '../components/ui/HubHeader';
 import Problems from './Problems';
 import MasteryHub from './MasteryHub';
 import ReviewHub from './ReviewHub';
-import RoleSpecificHub from './RoleSpecificHub';
 import Leaderboard from './Leaderboard';
 import type { Problem, ProblemCollection } from '../types';
 
@@ -200,14 +199,12 @@ describe('Phase 4 — Catalog & Hub Pages', () => {
       <MemoryRouter future={routerFuture}>
         <MasteryHub />
         <ReviewHub />
-        <RoleSpecificHub />
         <Leaderboard />
       </MemoryRouter>
     );
 
     expect(screen.getByRole('heading', { name: 'Master Fundamental Blueprints' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /End-to-End Debugging & Bug Fixing Arena/i })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Role-Specific Practical Coding' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Code Review' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Leaderboard' })).toBeTruthy();
   });
 });

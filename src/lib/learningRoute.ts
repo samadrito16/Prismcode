@@ -166,7 +166,7 @@ export function buildStarterRoute(
       kind: 'debugging',
       title: 'Inspect a broken repository scenario',
       reason: 'Practice reproducing failing suites and writing minimal bug fixes.',
-      ctaLabel: 'Open Debugging Arena',
+      ctaLabel: 'Open Code Review',
       to: '/review',
       estimatedMinutes: profile.dailyMinutes,
     };

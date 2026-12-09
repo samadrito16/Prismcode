@@ -4,7 +4,7 @@ import { PrismMark } from './PrismLogo';
 const FOOTER_LINKS = [
   { to: '/problems', label: 'Problems' },
   { to: '/learning-paths', label: 'Learning Paths' },
-  { to: '/interview', label: 'Mock Interview' },
+  { to: '/interview', label: 'Coding Round' },
   { to: '/settings', label: 'Settings' },
   { to: '/privacy', label: 'Privacy' },
   { to: '/terms', label: 'Terms' },

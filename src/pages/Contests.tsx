@@ -1071,7 +1071,7 @@ export default function Contests() {
                     to="/interview"
                     className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
-                    <span>Mock Interview</span>
+                    <span>Coding Round</span>
                     <ArrowRight size={12} />
                   </Link>
                 </div>
@@ -1170,7 +1170,7 @@ export default function Contests() {
                     to="/interview"
                     className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-primary transition-colors"
                   >
-                    <span>Mock Interview</span>
+                    <span>Coding Round</span>
                     <ArrowRight size={12} />
                   </Link>
                 </div>

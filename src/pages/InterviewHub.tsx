@@ -87,7 +87,7 @@ export default function InterviewHub() {
             <span>Simulated interview conditions</span>
           </div>
         )}
-        title="Mock Technical Interview"
+        title="Coding Round"
         description="Face timed 45-to-60 minute rounds pairing 1 Warm-up and 1 Anchor problem in full-screen proctored conditions with focus tracking and Big-O scorecards."
         actions={(
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs font-mono tabular-nums">

@@ -61,8 +61,8 @@ interface Connection {
 const pageTitles: Record<string, string> = {
   dashboard: 'Dashboard', problems: 'Problem catalog', mastery: 'Pattern Mastery', review: 'Code Review',
   progress: 'Progress', 'learning-paths': 'Learning Paths', 'daily-challenges': 'Daily Challenges',
-  year: 'Year Planner', editor: 'Code editor', 'role-specific': 'Role-specific practice',
-  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Interview hub',
+  year: 'Year Planner', editor: 'Code editor',
+  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Coding round', 'interview-round': 'Interview round',
 };
 
 export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {

@@ -125,7 +125,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       minutesOnProblem = Math.max(0, Math.floor((now - firstSeenMs) / 60_000));
     }
 
-    if (input.confirmAssistedReveal && !hasSolved && (!studio || studio.owner === 'role_specific')) {
+    if (input.confirmAssistedReveal && !hasSolved && !studio) {
       session = await db.unlockAiProblemSolution(input.catalogUserId, problemId);
     }
 

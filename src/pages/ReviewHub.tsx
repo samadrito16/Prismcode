@@ -55,8 +55,8 @@ export default function ReviewHub() {
   return (
     <div className="page-content space-y-8">
       <HubHeader
-        kicker="Debugging & code review"
-        title="End-to-End Debugging & Bug Fixing Arena"
+        kicker="Code review"
+        title="Code Review"
         description="Reproduce real failing test suites in multi-file JavaScript, TypeScript, and Python repos, patch concurrency race conditions and flawed PRs directly in the editor, and verify passing test suites."
         actions={(
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs font-mono tabular-nums">

@@ -6,7 +6,7 @@ import type { AiProvider, GenerateParams, GenerateResult, ReasoningEffort } from
 
 export function selectTierForRequest(facts: ServerFacts, codeLength = 0): ModelTier {
   const isPaid = facts.userPlan === 'pro' || facts.userPlan === 'premium';
-  if (facts.mode === 'repo_fix' || facts.mode === 'role_specific') {
+  if (facts.mode === 'repo_fix') {
     return codeLength > 4000 ? 'frontier' : 'mid';
   }
   if (isPaid && (facts.mode === 'counterexample' || facts.mode === 'adaptive_coach')) {

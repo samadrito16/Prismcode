@@ -142,7 +142,7 @@ describe('Phase 2 Shell & Navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Problems' }).getAttribute('href')).toBe('/problems');
     expect(screen.getByRole('link', { name: 'Learning Paths' }).getAttribute('href')).toBe('/learning-paths');
-    expect(screen.getByRole('link', { name: 'Mock Interview' }).getAttribute('href')).toBe('/interview');
+    expect(screen.getByRole('link', { name: 'Coding Round' }).getAttribute('href')).toBe('/interview');
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
     expect(screen.getByText('⌘K')).toBeTruthy();
   });

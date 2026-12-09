@@ -73,7 +73,7 @@ export const platformRoadmapCards: RoadmapCardData[] = [
   {
     id: 'ai-code-review',
     badge: 'Senior & AI-Era',
-    title: 'Code Review & Debugging Arena',
+    title: 'Code Review',
     description:
       'The critical interview dimension missed by traditional platforms. Audit multi-file broken repositories, detect subtle concurrency race conditions, and catch flawed AI-generated PR code.',
     link: '/review',

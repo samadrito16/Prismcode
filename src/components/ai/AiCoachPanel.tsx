@@ -36,7 +36,7 @@ interface Props {
   problemId: string;
   language: string;
   code: string;
-  variant?: 'workspace' | 'mastery' | 'masteryDrill' | 'masteryCode' | 'review' | 'practical';
+  variant?: 'workspace' | 'mastery' | 'masteryDrill' | 'masteryCode' | 'review';
   files?: StudioFile[];
   showBenchmark?: boolean;
   drillLine?: number;
@@ -78,8 +78,7 @@ function CoachPanel({
   variant = 'workspace', files, showBenchmark, drillLine, applyingEditsDisabled,
 }: Props) {
   const mastery = variant === 'mastery' || variant === 'masteryDrill' || variant === 'masteryCode';
-  const coachMode: CoachMode = mastery ? 'mastery' : variant === 'review' ? 'find_bug'
-    : variant === 'practical' ? 'role_specific' : 'learn';
+  const coachMode: CoachMode = mastery ? 'mastery' : variant === 'review' ? 'find_bug' : 'learn';
   const steps = variant === 'review' ? REVIEW_STEPS : mastery ? STEPS.slice(0, 4) : STEPS;
   const { status, statusError, canUseMode, refreshStatus } = useAi();
   const [ladder, setLadder] = useState<HintLadder>();
@@ -231,7 +230,7 @@ function CoachPanel({
     && sourceFiles.every((file, index) => file.path === files[index].path && file.content === files[index].content));
   const canApplyCode = Boolean(preview?.sourceCode === code && preview?.language === language && onApplyCode);
   const canApply = edits?.length ? canApplyFiles : canApplyCode;
-  const title = variant === 'practical' ? 'AI Mentor' : 'AI Coach';
+  const title = 'AI Coach';
 
   return (
     <section aria-label={title} className="space-y-4">
@@ -348,17 +347,6 @@ function CoachPanel({
             <span>Request verified diff</span>
           </button>
         )}
-        {variant === 'practical' && (
-          <>
-            <button type="button" className="ai-action-chip" disabled={busy || disabled('role_specific')} onClick={() => void ask('role_specific', 'Help me diagnose the current workspace behavior.', currentLevel)}>
-              Diagnose workspace
-            </button>
-            <button type="button" className="ai-action-chip" disabled={busy || disabled('role_specific') || !files?.length} onClick={() => void ask('role_specific', 'Suggest a localized improvement to the current files.', currentLevel, false, true, 'patch')}>
-              <GitCompare size={12} strokeWidth={1.75} className="text-muted" />
-              <span>Suggest edits</span>
-            </button>
-          </>
-        )}
         {locked === 4 && (
           <button type="button" className="ai-action-chip" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Compare my approach with one alternative.', 4)}>
             Compare approaches
@@ -419,7 +407,7 @@ function CoachPanel({
                           <GitCompare size={12} /> Preview fix
                         </button>
                       )}
-                      {turn.response.suggestedEdits?.length && onApplyEdits && (variant === 'practical' || turn.response.verified === true) ? (
+                      {turn.response.suggestedEdits?.length && onApplyEdits && turn.response.verified === true ? (
                         <button
                           className="apple-press inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
                           style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
@@ -531,7 +519,6 @@ function CoachPanel({
         description={preview && (edits?.length
           ? <div className="space-y-2">
             {!canApply && <p>{applyingEditsDisabled ? 'Wait for the current test run to finish.' : 'The project changed. Request a new diff for the current files.'}</p>}
-            {variant === 'practical' && <p>Run your workspace tests after applying these suggestions.</p>}
             <div className="max-h-64 space-y-2 overflow-auto">{edits.map(edit =>
               <div key={edit.path}><p className="font-semibold">{edit.path}</p><pre className="whitespace-pre text-xs">{previewEdit(edit.oldText, edit.newText)}</pre></div>)}</div>
           </div>

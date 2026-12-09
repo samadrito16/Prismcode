@@ -277,8 +277,7 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     const facts = await loadServerFacts({
       user: req.user,
       catalogUserId,
-      mode: studio?.owner === 'mastery' ? 'mastery' : studio?.owner === 'review' ? 'find_bug'
-        : studio?.owner === 'role_specific' ? 'role_specific' : 'learn',
+      mode: studio?.owner === 'mastery' ? 'mastery' : studio?.owner === 'review' ? 'find_bug' : 'learn',
       problemId,
       contestId,
       roundId,

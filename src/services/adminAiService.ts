@@ -5,7 +5,7 @@ export const modeLabels: Record<AiMode, string> = {
   live_coach: 'Live Coach',
   autocomplete: 'AI Tab Autocomplete',
   learn: 'Practice Coach', fix: 'Code Fix', find_bug: 'Bug Finder',
-  repo_fix: 'Repository Fix', mastery: 'Pattern Mastery', role_specific: 'Role-Specific Mentor',
+  repo_fix: 'Repository Fix', mastery: 'Pattern Mastery',
   editor: 'Editor Assistant', debrief: 'Post-Round Debrief',
   concept: 'Concept Q&A',
   counterexample: 'Counterexample Verifier', adaptive_coach: 'Adaptive Skill Brain',

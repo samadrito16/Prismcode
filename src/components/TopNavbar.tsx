@@ -67,12 +67,11 @@ const NAV_GROUPS: NavDropdownGroup[] = [
     id: 'practice',
     label: 'Practice',
     widthClass: 'w-64',
-    activePrefixes: ['/problems', '/daily-challenges', '/review', '/role-specific', '/workspace', '/projects'],
+    activePrefixes: ['/problems', '/daily-challenges', '/review', '/workspace', '/projects'],
     items: [
       { to: '/problems', title: 'Problems', description: 'All practice problems', icon: Code2 },
       { to: '/daily-challenges', title: 'Daily Challenges', description: 'Daily curated exercises', icon: Flame },
-      { to: '/review', title: 'Debugging Arena', description: 'Patch broken repos and tests', icon: Search },
-      { to: '/role-specific', title: 'Role Specific', description: 'UI, API, and SQL tracks', icon: Compass },
+      { to: '/review', title: 'Code Review', description: 'Patch broken repos and tests', icon: Search },
       { to: '/projects', title: 'Projects', description: 'Guided multi-file builds', icon: FolderGit2, badge: 'Preview' },
     ],
   },
@@ -80,9 +79,10 @@ const NAV_GROUPS: NavDropdownGroup[] = [
     id: 'prep',
     label: 'Prep',
     widthClass: 'w-64',
-    activePrefixes: ['/interview'],
+    activePrefixes: ['/interview', '/interview-round'],
     items: [
-      { to: '/interview', title: 'Mock Interview', description: 'Timed proctored coding rounds', icon: Timer },
+      { to: '/interview', title: 'Coding Round', description: 'Timed proctored coding rounds', icon: Timer },
+      { to: '/interview-round', title: 'Interview Round', description: 'Interview preparation track', icon: MessageSquare },
     ],
   },
   {

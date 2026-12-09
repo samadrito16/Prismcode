@@ -359,7 +359,7 @@ function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
           The requested debugging scenario &ldquo;{slug}&rdquo; does not exist in the active catalog.
         </p>
         <Link to="/review" className="btn-primary apple-press inline-flex items-center gap-2 mt-4">
-          <ArrowLeft size={16} /> Return to Debugging Arena
+          <ArrowLeft size={16} /> Return to Code Review
         </Link>
       </div>
     );
@@ -408,7 +408,7 @@ function ReviewScenarioWorkspace({ slug }: { slug?: string }) {
           <Link
             to="/review"
             className="btn-secondary apple-press h-8 px-2.5 text-xs font-medium gap-1.5 shrink-0"
-            aria-label="Back to Debugging Arena"
+            aria-label="Back to Code Review"
           >
             <ArrowLeft size={13} strokeWidth={1.5} />
             <span className="hidden sm:inline">Arena</span>

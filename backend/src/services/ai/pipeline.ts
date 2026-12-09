@@ -244,10 +244,9 @@ export async function executeAiRequest(
   }
 
   const studio = getStudioChallenge(facts.problemId);
-  const studioModes = new Set<AiMode>(['mastery', 'find_bug', 'repo_fix', 'role_specific']);
+  const studioModes = new Set<AiMode>(['mastery', 'find_bug', 'repo_fix']);
   const modeMatchesStudio = studio?.owner === 'mastery' ? input.mode === 'mastery' || input.mode === 'fix'
     : studio?.owner === 'review' ? input.mode === 'find_bug' || input.mode === 'repo_fix'
-    : studio?.owner === 'role_specific' ? input.mode === 'role_specific'
     : !studioModes.has(input.mode);
   function declineStudio(status: number, text: string): AiPipelineResult {
     return {
@@ -279,7 +278,7 @@ export async function executeAiRequest(
   }
   const repository = studio && studio.owner !== 'mastery' ? studio : undefined;
   const workspace = repository ? getStudioWorkspace(repository, input.files ?? []) : undefined;
-  const proposesEdits = input.mode === 'repo_fix' || (input.mode === 'role_specific' && input.studioTask === 'patch');
+  const proposesEdits = input.mode === 'repo_fix';
   if (workspace === null || (proposesEdits && (!workspace?.length || input.files?.length !== workspace.length))) {
     return declineStudio(400, 'Upload the current editable project files before requesting a patch.');
   }
@@ -825,11 +824,6 @@ export async function executeAiRequest(
             text: explanation.sanitizedText,
             rejected: false, verified: null, candidateCode: null, edits: proposal.edits,
           };
-        }
-        if (facts.mode === 'role_specific' && facts.effectiveHintLevel < 4 && /(?:```|~~~)/.test(gate.sanitizedText)) {
-          firedRules.add('A2');
-          return { text: 'Use the first failing assertion to narrow the investigation to one part of the project.',
-            rejected: true, verified: null, candidateCode: null };
         }
         if (editorPatch) {
           const code = input.code ?? '';

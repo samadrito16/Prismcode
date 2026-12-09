@@ -28,7 +28,7 @@ import {
 type Mode = DrawerLaunch['mode'];
 type WorkspaceTab = Mode | 'live';
 type Turn = { question: string; answer: string; sources?: CoachResult['sources']; redacted?: boolean; error?: boolean };
-const localSource = /^\/(?:dashboard|problems|learning-paths|daily-challenges|progress|year|mastery|editor|review|role-specific|interview|contests|leaderboard|settings|privacy|terms)$/;
+const localSource = /^\/(?:dashboard|problems|learning-paths|daily-challenges|progress|year|mastery|editor|review|interview|contests|leaderboard|settings|privacy|terms)$/;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const WORKSPACE_ORDER: Record<WorkspaceTab, number> = { concept: 0, live: 1 };

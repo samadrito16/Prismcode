@@ -6,7 +6,7 @@ export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type AiLocale = 'en' | 'bn' | 'hi';
 
 export const AI_MODES = ['learn', 'fix', 'find_bug', 'repo_fix', 'mastery',
-  'role_specific', 'editor', 'debrief', 'concept', 'live_coach', 'autocomplete',
+  'editor', 'debrief', 'concept', 'live_coach', 'autocomplete',
   'counterexample', 'adaptive_coach'] as const;
 export type AiMode = typeof AI_MODES[number];
 
@@ -55,7 +55,7 @@ export interface ServerFacts {
   isAdmin: boolean;
   mode: AiMode;
   problemId?: string;
-  problemOwner?: 'practice' | 'daily' | 'interview' | 'contest' | 'mastery' | 'review' | 'role_specific';
+  problemOwner?: 'practice' | 'daily' | 'interview' | 'contest' | 'mastery' | 'review';
   contestId?: string;
   roundId?: string;
   integrityLock: boolean;
