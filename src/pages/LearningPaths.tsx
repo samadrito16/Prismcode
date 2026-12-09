@@ -15,6 +15,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorAlert from '../components/ui/ErrorAlert';
+import HubHeader from '../components/ui/HubHeader';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
 import { useLearningPaths, useProblems } from '../hooks/useDataServices';
@@ -150,7 +151,7 @@ export default function LearningPaths() {
           </div>
 
           <div className="mt-5">
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+            <div className="progress-track h-2">
               <div className="progress-fill" style={{ width: `${focusedPath.progressPct}%` }}/>
             </div>
           </div>
@@ -167,15 +168,14 @@ export default function LearningPaths() {
 
   // Main Roadmap Overview (/learning-paths)
   return (
-    <div className="space-y-6">
-      <section className="page-heading-row">
-        <div>
-          <h2 className="page-title mt-0">Learning paths</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <GuidedSequenceToggle enabled={guidedSequence} onToggle={() => setGuidedSequence((prev) => !prev)}/>
-        </div>
-      </section>
+    <div className="space-y-6 page-content">
+      <HubHeader
+        kicker="Structured curriculum"
+        title="Learning paths"
+        titleAs="h2"
+        description="Follow sequenced concept tracks from algorithmic fundamentals to interview mastery."
+        actions={<GuidedSequenceToggle enabled={guidedSequence} onToggle={() => setGuidedSequence((prev) => !prev)}/>}
+      />
 
       {/* Expandable Pathway Cards */}
       <section className="space-y-4">
@@ -214,18 +214,18 @@ export default function LearningPaths() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {item.nextProblem && (
-                      <Link to={`/workspace/${item.nextProblem.id}`} className="btn-primary py-1.5 text-xs">
+                      <Link to={`/workspace/${item.nextProblem.id}`} className="btn-primary apple-press py-1.5 text-xs">
                         <Play size={14} strokeWidth={1.5} /> Continue learning
                       </Link>
                     )}
-                    <Link to={`/learning-paths/${item.path.id}`} className="btn-secondary py-1.5 text-xs">
+                    <Link to={`/learning-paths/${item.path.id}`} className="btn-secondary apple-press py-1.5 text-xs">
                       Details <ArrowUpRight size={14} strokeWidth={1.5} />
                     </Link>
                     <button
                       type="button"
                       onClick={() => toggleExpanded(item.path.id)}
                       aria-expanded={isExpanded}
-                      className="btn-secondary py-1.5 text-xs"
+                      className="btn-secondary apple-press py-1.5 text-xs"
                     >
                       {isExpanded ? <><ChevronUp size={14} strokeWidth={1.5} /> Hide modules</> : <><ChevronDown size={14} strokeWidth={1.5} /> Modules ({item.modules.length})</>}
                     </button>
@@ -233,7 +233,7 @@ export default function LearningPaths() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <div className="h-1.5 min-w-40 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                  <div className="progress-track min-w-40 flex-1">
                     <div className="progress-fill" style={{ width: `${item.progressPct}%` }} />
                   </div>
                   <span className="text-xs font-mono font-medium text-secondary tabular-nums">
@@ -361,18 +361,23 @@ function ModuleCard({
 }
 
 function PathStatusBadge({ status }: { status: EvaluatedLearningPath['status'] }) {
-  const styles: Record<EvaluatedLearningPath['status'], { label: string; cls: string }> = {
+  const styles: Record<EvaluatedLearningPath['status'], { label: string; cls: string; style?: React.CSSProperties }> = {
     completed: {
       label: 'Completed',
       cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     },
     in_progress: {
       label: 'In progress',
-      cls: 'bg-indigo-500/10 text-primary',
+      cls: 'text-primary',
+      style: {
+        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+        color: 'var(--ca-accent-solid)',
+      },
     },
     ready: {
       label: 'Ready',
-      cls: 'bg-slate-500/10 text-secondary',
+      cls: 'text-secondary',
+      style: { backgroundColor: 'var(--ca-surface-muted)' },
     },
     upcoming: {
       label: 'Upcoming',
@@ -380,7 +385,11 @@ function PathStatusBadge({ status }: { status: EvaluatedLearningPath['status'] }
     },
   };
   const meta = styles[status];
-  return <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${meta.cls}`}>{meta.label}</span>;
+  return (
+    <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${meta.cls}`} style={meta.style}>
+      {meta.label}
+    </span>
+  );
 }
 
 function GuidedSequenceToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {

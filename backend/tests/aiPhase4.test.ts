@@ -107,9 +107,6 @@ try {
   assert.equal((await executeAiRequest({
     user: otherUser, catalogUserId: otherUser.id, ...unscoped,
   }, deps)).cacheStatus, 'miss');
-  const assessment = await db.startPlacementAttempt(user.id, 'fixture-placement', 10);
-  assert.equal((await executeAiRequest({ ...scope, ...unscoped }, deps)).status, 403);
-  await db.completePlacementAttempt(user.id, 'fixture-placement', assessment.id);
   const contest = db.getContests()[0];
   await db.lockAiForContest(user.id, { ...contest, endTime: new Date(Date.now() + 60_000).toISOString() });
   assert.equal((await executeAiRequest({ ...scope, ...unscoped }, deps)).status, 403);

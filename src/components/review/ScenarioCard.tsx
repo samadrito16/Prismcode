@@ -27,7 +27,7 @@ export default function ScenarioCard({ scenario, attempt }: ScenarioCardProps) {
     Easy: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
     Medium: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
     Hard: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
-    Expert: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+    Expert: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
   }[scenario.difficulty];
 
   const primaryLang = scenario.files[0]?.language || 'js';
@@ -35,7 +35,7 @@ export default function ScenarioCard({ scenario, attempt }: ScenarioCardProps) {
   return (
     <Link
       to={`/review/${scenario.slug}`}
-      className="group relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 transition-colors"
+      className="group overview-card-interactive relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 transition-colors"
       style={{
         background: 'var(--ca-surface)',
         borderColor: isFixed ? 'rgba(16, 185, 129, 0.35)' : 'var(--ca-border)',
@@ -74,7 +74,7 @@ export default function ScenarioCard({ scenario, attempt }: ScenarioCardProps) {
         </div>
 
         {/* Title */}
-        <h3 className="text-sm font-medium text-primary group-hover:text-indigo-500 transition-colors leading-snug line-clamp-2">
+        <h3 className="text-sm font-medium text-primary group-hover:text-[var(--ca-accent-solid)] transition-colors leading-snug line-clamp-2">
           {scenario.title}
         </h3>
 

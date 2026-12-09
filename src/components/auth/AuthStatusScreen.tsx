@@ -15,7 +15,7 @@ export default function AuthStatusScreen({
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div
-        className="max-w-md w-full rounded-2xl border p-8 text-center animate-in fade-in"
+        className="page-content max-w-md w-full rounded-2xl border p-8 text-center"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',

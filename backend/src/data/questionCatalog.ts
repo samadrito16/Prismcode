@@ -2,7 +2,7 @@ import masteryTests from './masteryTests.json' with { type: 'json' };
 import rawCatalog from './questionCatalog.json' with { type: 'json' };
 import type { Problem } from '../types/index.js';
 
-export type QuestionSection = 'practice' | 'daily' | 'interview' | 'placement' | 'contest' | 'mastery';
+export type QuestionSection = 'practice' | 'daily' | 'interview' | 'contest' | 'mastery';
 export interface CatalogProblem extends Omit<Problem, 'acceptance' | 'submissions'> {
   owner: QuestionSection;
   taskKey: string;

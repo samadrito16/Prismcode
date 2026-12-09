@@ -3,7 +3,7 @@ import { ArrowUp, Mic, MicOff, Plus, Square } from 'lucide-react';
 import { useAi } from '../../context/AiContext';
 import type { EditorAgentControls } from '../../hooks/useEditorAgent';
 import { useVoiceDictation } from '../../hooks/useVoiceDictation';
-import { AiCloseButton, AiCreditsPill, AiMaskedNotice, AiThinkingIndicator } from './AiUiPrimitives';
+import { AiCloseButton, AiMaskedNotice, AiThinkingIndicator } from './AiUiPrimitives';
 import { AiMarkdown } from './AiMarkdown';
 
 export function EditorAgentChat({ agent, title, onClose }: {
@@ -46,7 +46,6 @@ export function EditorAgentChat({ agent, title, onClose }: {
       <header className="apple-sheet-chrome flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ca-border)] px-4 py-3">
         <h2 className="min-w-0 truncate text-sm font-medium text-primary">{title}</h2>
         <div className="flex shrink-0 items-center gap-1.5">
-          {status && <AiCreditsPill label={`${status.credits.remaining} credits remaining`} />}
           <button type="button" onClick={newChat} className="ai-action-chip" aria-label="New chat" title="New chat">
             <Plus size={15} aria-hidden="true" />
           </button>

@@ -139,14 +139,14 @@ export function DailyChallengeCard() {
 
   return (
     <section
-      className="rounded-2xl border p-6"
+      className="flex h-full flex-col justify-between gap-5 rounded-2xl border p-6"
       style={{
         backgroundColor: 'var(--ca-surface)',
         borderColor: 'var(--ca-border)',
       }}
     >
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div className="space-y-3 max-w-2xl">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${
@@ -177,67 +177,67 @@ export function DailyChallengeCard() {
               })}
             </span>
           </div>
-
-          <div>
-            <Link
-              to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
-              className="group apple-press inline-flex items-center gap-2"
-            >
-              <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:underline">
-                {challengeProblem.title}
-              </h3>
-              <ArrowUpRight
-                size={16}
-                strokeWidth={1.5}
-                className="text-muted transition-[color,transform] duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
-              />
-            </Link>
-
-            <p className="mt-1.5 text-sm text-secondary line-clamp-2 leading-6">
-              {challengeProblem.description?.slice(0, 160) ||
-                'Solve today’s selected algorithm problem in the workspace.'}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <DifficultyBadge difficulty={challengeProblem.difficulty} />
-            {challengeProblem.topics.slice(0, 3).map((topic) => (
-              <span key={topic} className="tag-pill">
-                {topic}
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1 text-xs text-muted ml-1 font-mono">
-              <Clock size={14} strokeWidth={1.5} /> ~15-20 min
-            </span>
-          </div>
+          <span className="inline-flex items-center gap-1 text-xs text-muted font-mono">
+            <Clock size={14} strokeWidth={1.5} /> ~15-20 min
+          </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0 sm:items-center md:items-end">
+        <div>
           <Link
             to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
-            className={
-              isCompleted
-                ? 'btn-secondary'
-                : 'btn-primary'
-            }
+            className="group apple-press inline-flex items-center gap-2"
           >
-            {isCompleted ? (
-              <>
-                <CheckCircle2 size={16} strokeWidth={1.5} /> Revisit workspace
-              </>
-            ) : (
-              <>
-                Solve today&apos;s challenge <ArrowRight size={16} strokeWidth={1.5} />
-              </>
-            )}
+            <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:underline">
+              {challengeProblem.title}
+            </h3>
+            <ArrowUpRight
+              size={16}
+              strokeWidth={1.5}
+              className="text-muted transition-[color,transform] duration-150 ease-[var(--ca-ease)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-primary [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+            />
           </Link>
-          <Link
-            to="/daily-challenges"
-            className="text-xs font-medium text-muted hover:text-primary transition-colors text-center"
-          >
-            Past challenges and streaks
-          </Link>
+
+          <p className="mt-1.5 text-sm text-secondary line-clamp-2 leading-6">
+            {challengeProblem.description?.slice(0, 160) ||
+              'Solve today’s selected algorithm problem in the workspace.'}
+          </p>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <DifficultyBadge difficulty={challengeProblem.difficulty} />
+          {challengeProblem.topics.slice(0, 3).map((topic) => (
+            <span key={topic} className="tag-pill">
+              {topic}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--ca-border)' }}>
+        <Link
+          to={`/workspace/${challengeProblem.id}?daily=${todayKey}`}
+          className={
+            isCompleted
+              ? 'btn-secondary'
+              : 'btn-primary'
+          }
+        >
+          {isCompleted ? (
+            <>
+              <CheckCircle2 size={16} strokeWidth={1.5} /> Revisit workspace
+            </>
+          ) : (
+            <>
+              Solve today&apos;s challenge <ArrowRight size={16} strokeWidth={1.5} />
+            </>
+          )}
+        </Link>
+        <Link
+          to="/daily-challenges"
+          className="text-xs font-medium text-muted hover:text-primary transition-colors"
+        >
+          Past challenges and streaks
+        </Link>
       </div>
     </section>
   );
@@ -392,7 +392,7 @@ export function ContinueWhereYouLeftOff() {
         {recentAttempted.map(({ problem, lastSubmission, isSolved }) => (
           <div
             key={problem.id}
-            className="flex flex-col justify-between rounded-2xl p-5 border"
+            className="overview-card-interactive flex flex-col justify-between rounded-2xl p-5 border"
             style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
           >
             <div>

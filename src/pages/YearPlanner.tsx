@@ -422,14 +422,21 @@ export default function YearPlanner() {
           className="relative rounded-2xl p-6 sm:p-7 border overflow-hidden w-full space-y-6"
           style={{
             backgroundColor: 'var(--ca-surface)',
-            borderColor: 'color-mix(in srgb, var(--ca-border) 60%, #6366f1 40%)',
+            borderColor: 'color-mix(in srgb, var(--ca-border) 60%, var(--ca-accent-solid) 40%)',
           }}
         >
           {/* Top Row: Milestone Info & Actions */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                  }}
+                >
                   <Target size={11} />
                   Adaptive Placement Engine
                 </span>
@@ -450,22 +457,23 @@ export default function YearPlanner() {
               {dueItems.length > 0 && (
                 <Link
                   to="/problems?filter=review_due"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-purple-400 hover:border-purple-500/40"
+                  className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition hover:border-[var(--ca-accent-solid)]"
                   style={{
-                    backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
-                    borderColor: 'color-mix(in srgb, var(--ca-border) 80%, #8b5cf6 20%)',
+                    backgroundColor: 'var(--ca-surface-muted)',
+                    borderColor: 'color-mix(in srgb, var(--ca-border) 75%, var(--ca-accent-solid) 25%)',
+                    color: 'var(--ca-accent-solid)',
                   }}
                   title="View problems due for spaced repetition"
                 >
-                  <Brain size={13} className="text-purple-400" />
+                  <Brain size={13} />
                   {dueItems.length} Review{dueItems.length === 1 ? '' : 's'} Due
                 </Link>
               )}
               <Link
                 to="/mastery"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-indigo-500/40"
+                className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-[var(--ca-accent-solid)]"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                   borderColor: 'var(--ca-border)',
                 }}
               >
@@ -474,9 +482,9 @@ export default function YearPlanner() {
               </Link>
               <Link
                 to="/settings"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-amber-500/40"
+                className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-amber-500/40"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                   borderColor: 'var(--ca-border)',
                 }}
                 title="Adjust target days and pace in Settings"
@@ -487,7 +495,7 @@ export default function YearPlanner() {
               <button
                 type="button"
                 onClick={() => updateAdaptiveMasteryPlan({ enabled: false })}
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition"
+                className="apple-press inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)] transition"
                 title="Pause adaptive plan"
               >
                 Pause
@@ -501,11 +509,11 @@ export default function YearPlanner() {
               <span className="font-medium text-primary tabular-nums">
                 Curriculum Progress: {completedProblems.length} / {allMasteryProblems.length} Blueprints Mastered
               </span>
-              <span className="font-mono font-semibold text-indigo-400 tabular-nums">{masteryPercent}% Complete</span>
+              <span className="font-mono font-semibold tabular-nums" style={{ color: 'var(--ca-accent-solid)' }}>{masteryPercent}% Complete</span>
             </div>
-            <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden relative">
+            <div className="progress-track h-2 relative">
               <div
-                className="h-full rounded-full transition-[width] duration-300 bg-indigo-500"
+                className="progress-fill"
                 style={{ width: `${masteryPercent}%` }}
               />
             </div>
@@ -515,7 +523,7 @@ export default function YearPlanner() {
               {(['two_pointers', 'sliding_window', 'hash_maps', 'dynamic_programming', 'breadth_first_search'] as PatternId[]).map((pid) => {
                 const conf = PATTERN_CONFIG[pid];
                 const stats = overallMasteryStats?.patternCompletion?.[pid] || { completed: 0, total: 20 };
-                const dotColor = PATTERN_ACCENT_COLORS[pid] || '#6366f1';
+                const dotColor = PATTERN_ACCENT_COLORS[pid] || 'var(--ca-accent-solid)';
                 return (
                   <div
                     key={pid}
@@ -565,14 +573,14 @@ export default function YearPlanner() {
                   const patternConf = PATTERN_CONFIG[problem.pattern];
                   const prog = getProblemProgress(problem.id);
                   const isDone = prog.completed;
-                  const patternBadgeColor = PATTERN_ACCENT_COLORS[problem.pattern] || '#6366f1';
+                  const patternBadgeColor = PATTERN_ACCENT_COLORS[problem.pattern] || 'var(--ca-accent-solid)';
 
                   return (
                     <div
                       key={problem.id}
-                      className="rounded-xl p-4 border flex flex-col justify-between gap-3 transition-colors hover:border-indigo-500/40"
+                      className="overview-card-interactive rounded-xl p-4 border flex flex-col justify-between gap-3 transition-colors hover:border-[var(--ca-border-strong)]"
                       style={{
-                        backgroundColor: 'color-mix(in srgb, var(--ca-surface) 90%, black 10%)',
+                        backgroundColor: 'var(--ca-surface-muted)',
                         borderColor: isDone ? 'rgba(16, 185, 129, 0.4)' : 'var(--ca-border)',
                       }}
                     >
@@ -621,10 +629,10 @@ export default function YearPlanner() {
                         <button
                           type="button"
                           onClick={() => toggleCompleted(problem.id)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                          className={`apple-press inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                             isDone
                               ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                              : 'border-[color:var(--ca-border)] text-muted hover:text-primary hover:border-slate-400 dark:hover:border-neutral-500'
+                              : 'border-[color:var(--ca-border)] text-muted hover:text-primary hover:border-[color:var(--ca-border-strong)]'
                           }`}
                           title={isDone ? 'Mark as uncompleted' : 'Mark as mastered'}
                         >
@@ -1051,9 +1059,9 @@ export default function YearPlanner() {
                       key={habit.id}
                       type="button"
                       onClick={() => toggleHabitFilter(habit.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                      className={`apple-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                         isEnabled
-                          ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white'
+                          ? 'border-[color:var(--ca-border-strong)] bg-[color:var(--ca-surface-elevated)] text-primary'
                           : 'border-transparent bg-black/5 dark:bg-white/5 text-muted opacity-40 hover:opacity-75'
                       }`}
                     >
@@ -1089,9 +1097,9 @@ export default function YearPlanner() {
                   key={habit.id}
                   type="button"
                   onClick={() => toggleHabitFilter(habit.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                  className={`apple-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                     isEnabled
-                      ? 'border-slate-300 bg-white text-slate-900 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-white'
+                      ? 'border-[color:var(--ca-border-strong)] bg-[color:var(--ca-surface-elevated)] text-primary'
                       : 'border-transparent bg-black/5 dark:bg-white/5 text-muted opacity-40 hover:opacity-75'
                   }`}
                 >
@@ -1178,13 +1186,10 @@ export default function YearPlanner() {
 
       {/* Add Habit Modal with Color Selection */}
       {isAddingHabit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
-            style={{
-              backgroundColor: 'var(--ca-surface)',
-              borderColor: 'var(--ca-border)',
-            }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-primary">Create a New Habit</h3>
@@ -1271,13 +1276,10 @@ export default function YearPlanner() {
 
       {/* Edit Habit Modal with Color Selection */}
       {editingHabit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
-            style={{
-              backgroundColor: 'var(--ca-surface)',
-              borderColor: 'var(--ca-border)',
-            }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-primary">Edit Habit</h3>
@@ -1370,13 +1372,10 @@ export default function YearPlanner() {
 
       {/* Edit Quarter Goal Modal */}
       {editingQuarter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border space-y-4"
-            style={{
-              backgroundColor: 'var(--ca-surface)',
-              borderColor: 'var(--ca-border)',
-            }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-primary">
@@ -1461,13 +1460,10 @@ export default function YearPlanner() {
 
       {/* How it Works Modal */}
       {showHowItWorks && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-lg rounded-2xl p-6 border space-y-4"
-            style={{
-              backgroundColor: 'var(--ca-surface)',
-              borderColor: 'var(--ca-border)',
-            }}
+            className="apple-glass-sheet w-full max-w-lg rounded-2xl p-6 border space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-primary flex items-center gap-2">
@@ -1593,7 +1589,7 @@ function DaysGridView({
             {Array.from({ length: 31 }, (_, i) => i + 1).map((dayNum) => (
               <div
                 key={dayNum}
-                className="text-center font-mono text-xs font-medium text-slate-500 dark:text-neutral-400 select-none tabular-nums"
+                className="text-center font-mono text-xs font-medium text-muted select-none tabular-nums"
               >
                 {dayNum}
               </div>
@@ -1608,7 +1604,10 @@ function DaysGridView({
           return (
             <div key={mName} className="flex items-center gap-2">
               {/* Month Label with vertical right border divider */}
-              <div className="w-10 sm:w-12 shrink-0 font-mono text-xs sm:text-sm font-medium text-primary border-r border-slate-200 dark:border-neutral-700/80 pr-2 flex items-center justify-between">
+              <div
+                className="w-10 sm:w-12 shrink-0 font-mono text-xs sm:text-sm font-medium text-primary border-r pr-2 flex items-center justify-between"
+                style={{ borderColor: 'var(--ca-border)' }}
+              >
                 <span>{mName}</span>
               </div>
 
@@ -1635,9 +1634,12 @@ function DaysGridView({
                   const totalScore = eventCount + activeCompletedHabits.length;
                   const primaryColor = activeCompletedHabits[0]?.color || '#10b981';
 
-                  let cellStyle: React.CSSProperties = {};
+                  let cellStyle: React.CSSProperties = {
+                    backgroundColor: 'var(--ca-surface-muted)',
+                    borderColor: 'var(--ca-border)',
+                  };
                   let cellCls =
-                    'bg-slate-100 dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800/80 hover:bg-slate-200 dark:hover:bg-neutral-800 hover:border-slate-400 dark:hover:border-neutral-600 text-slate-600 dark:text-neutral-400';
+                    'border hover:border-[color:var(--ca-border-strong)] text-muted';
 
                   if (totalScore >= 3) {
                     cellStyle = { backgroundColor: primaryColor, opacity: 1 };
@@ -1683,8 +1685,8 @@ function DaysGridView({
                         style={cellStyle}
                         className={`h-full w-full rounded-md sm:rounded-lg font-mono text-xs font-medium flex items-center justify-center transition-colors cursor-pointer relative tabular-nums ${cellCls} ${
                           isToday
-                            ? `border-2 border-slate-900 dark:border-white ring-2 ring-slate-900/25 dark:ring-white/40 font-semibold z-10 ${
-                                totalScore === 0 ? 'text-slate-900 dark:text-white bg-slate-200/80 dark:bg-neutral-800' : 'text-white'
+                            ? `border-2 border-primary ring-2 ring-[color:var(--ca-accent-solid)]/30 font-semibold z-10 ${
+                                totalScore === 0 ? 'text-primary' : 'text-white'
                               }`
                             : isSelectedDate
                             ? 'ring-2 ring-amber-500 border-amber-500 text-primary'
@@ -1821,7 +1823,7 @@ function QuarterSection({
                             isSelectedWeek
                               ? 'text-amber-800 dark:text-amber-300'
                               : isNowWeek
-                              ? 'text-slate-900 dark:text-white'
+                              ? 'text-primary'
                               : 'text-muted'
                           }`}
                         >
@@ -2036,10 +2038,10 @@ function WeekDetailDrawer({
 
       {/* Slide-over Panel (Left for Q2/Q4, Right for Q1/Q3) */}
       <aside
-        className={`fixed top-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 flex flex-col bg-[color:var(--ca-surface)] text-primary animate-in duration-200 ${
+        className={`apple-glass-sheet fixed top-0 h-screen w-full sm:w-[420px] 2xl:w-[460px] z-50 flex flex-col text-primary ${
           side === 'left'
-            ? 'left-0 border-r slide-in-from-left'
-            : 'right-0 border-l slide-in-from-right'
+            ? 'left-0 border-r'
+            : 'right-0 border-l'
         }`}
         style={{ borderColor: 'var(--ca-border)' }}
       >
@@ -2099,7 +2101,7 @@ function WeekDetailDrawer({
                 onUpdateWeekFocus(e.target.value);
               }}
               placeholder="What is this week about?"
-              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-600 transition"
+              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface-muted)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-[color:var(--ca-accent-solid)] transition"
             />
           </div>
 
@@ -2131,7 +2133,7 @@ function WeekDetailDrawer({
                 return (
                   <div
                     key={habit.id}
-                    className="grid grid-cols-[1fr_repeat(7,26px)_36px] gap-1.5 items-center p-1.5 rounded-xl bg-[color:var(--ca-surface-muted)] border border-[color:var(--ca-border)] hover:border-slate-300 dark:hover:border-neutral-700/80 transition"
+                    className="grid grid-cols-[1fr_repeat(7,26px)_36px] gap-1.5 items-center p-1.5 rounded-xl bg-[color:var(--ca-surface-muted)] border border-[color:var(--ca-border)] hover:border-[color:var(--ca-border-strong)] transition"
                   >
                     {/* Habit Name with color dot */}
                     <div className="flex items-center gap-2 min-w-0 pr-1">
@@ -2189,7 +2191,7 @@ function WeekDetailDrawer({
                 if (e.key === 'Enter') handleAddPlanSubmit();
               }}
               placeholder="e.g. Dentist, Ship v2, Pune trip"
-              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-slate-400 dark:focus:border-neutral-500 transition-colors"
+              className="w-full px-4 py-2.5 rounded-xl border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-sm text-primary placeholder:text-muted/70 focus:outline-hidden focus:border-[color:var(--ca-accent-solid)] transition-colors"
             />
 
             {/* When row */}
@@ -2238,7 +2240,7 @@ function WeekDetailDrawer({
                     onClick={() => setPlanCategory(cat.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                       isSelected
-                        ? 'border-slate-400 bg-white text-slate-900 dark:border-neutral-500 dark:bg-neutral-800 dark:text-white ring-1 ring-slate-900/10 dark:ring-white/10'
+                        ? 'border-[color:var(--ca-border-strong)] bg-[color:var(--ca-surface-elevated)] text-primary ring-1 ring-[color:var(--ca-accent-solid)]/25'
                         : 'border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] text-muted hover:text-primary'
                     }`}
                   >
@@ -2254,7 +2256,7 @@ function WeekDetailDrawer({
               type="button"
               onClick={handleAddPlanSubmit}
               disabled={!planTitle.trim()}
-              className="w-full py-2.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white dark:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              className="btn-primary apple-press w-full py-2.5 rounded-xl text-xs font-medium disabled:opacity-40 disabled:pointer-events-none"
             >
               Add plan
             </button>
@@ -2274,7 +2276,7 @@ function WeekDetailDrawer({
                   onClick={() => onSelectPlanDayKey(day.dateKey)}
                   className={`flex items-start gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
                     isSelectedDay
-                      ? 'bg-[color:var(--ca-surface-muted)] ring-1 ring-slate-300 dark:ring-neutral-700'
+                      ? 'bg-[color:var(--ca-surface-muted)] ring-1 ring-[color:var(--ca-border-strong)]'
                       : 'hover:bg-black/[0.03] dark:hover:bg-neutral-900/40'
                   }`}
                 >
@@ -2302,7 +2304,7 @@ function WeekDetailDrawer({
                           return (
                             <div
                               key={p.id}
-                              className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] hover:border-slate-300 dark:hover:border-neutral-700 transition-colors"
+                              className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-[color:var(--ca-border)] bg-[color:var(--ca-surface)] hover:border-[color:var(--ca-border-strong)] transition-colors"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: catColor }} />

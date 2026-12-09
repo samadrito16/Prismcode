@@ -18,7 +18,7 @@ import { useAi } from '../../context/AiContext';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
-import { AiCloseButton, AiCreditsPill, AiHeaderIcon, AiPlanBadge, AiWaveformMeter } from './AiUiPrimitives';
+import { AiCloseButton, AiCreditsPill, AiHeaderIcon, AiWaveformMeter } from './AiUiPrimitives';
 import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -186,7 +186,6 @@ export function LiveCoachContent({
             >
               {live.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}
             </span>
-            {status?.plan && <AiPlanBadge plan={status.plan} />}
             {credits !== undefined && <AiCreditsPill label={`${credits} credits left`} />}
             <Link
               className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"

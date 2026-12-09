@@ -16,7 +16,7 @@ export function AiWorkspaceSwitcher({
   layoutId?: string;
 }) {
   return (
-    <div className="apple-segmented grid-cols-3 w-full" aria-label="AI workspace mode" role="group">
+    <div className="apple-segmented grid-cols-2 w-full" aria-label="AI workspace mode" role="group">
       <button
         type="button"
         aria-pressed={mode === 'concept'}
@@ -32,23 +32,6 @@ export function AiWorkspaceSwitcher({
           />
         )}
         <span className="relative z-10">Ask</span>
-      </button>
-
-      <button
-        type="button"
-        aria-pressed={mode === 'site_help'}
-        className="apple-segmented-btn !bg-transparent !shadow-none"
-        onClick={() => onChange('site_help')}
-      >
-        {mode === 'site_help' && (
-          <motion.span
-            layoutId={layoutId}
-            transition={PILL_TRANSITION}
-            aria-hidden="true"
-            className="apple-segmented-pill pointer-events-none absolute inset-0 rounded-[8px]"
-          />
-        )}
-        <span className="relative z-10">Guide</span>
       </button>
 
       <button

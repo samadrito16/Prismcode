@@ -43,17 +43,6 @@ describe('getAiAutocompleteSuggestions', () => {
     expect(getAiAutocompleteSuggestions({ mode: 'concept', query: 'cricket scores' })).toEqual([]);
   });
 
-  it('returns guide feature suggestions in Guide mode', () => {
-    const suggestions = getAiAutocompleteSuggestions({
-      mode: 'site_help',
-      query: 'daily',
-    });
-
-    expect(suggestions.length).toBeGreaterThan(0);
-    expect(suggestions[0]?.category).toBe('Feature');
-    expect(suggestions[0]?.label).toMatch(/Daily Challenges/i);
-  });
-
   it('returns empty array when query is blank', () => {
     expect(getAiAutocompleteSuggestions({ mode: 'concept', query: '   ' })).toEqual([]);
   });

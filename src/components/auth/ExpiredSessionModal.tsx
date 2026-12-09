@@ -36,15 +36,14 @@ export default function ExpiredSessionModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="session-expired-title"
     >
       <div
-        className="relative w-full max-w-md rounded-2xl border p-6 text-center animate-in zoom-in-95"
+        className="apple-glass-sheet relative w-full max-w-md rounded-2xl border p-6 text-center"
         style={{
-          background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
         }}
       >

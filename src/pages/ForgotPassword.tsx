@@ -51,12 +51,12 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
 
   return (
     <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 animate-in fade-in duration-200">
+      <div className="glass-auth-card apple-glass-sheet relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="apple-press absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-muted hover:text-primary dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
             aria-label="Close"
           >
             <X size={16} />
@@ -69,10 +69,10 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
         </div>
 
         <div className="text-center mt-4 mb-6">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-primary">
             Reset Password
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-muted">
             Enter your email to receive a secure recovery link
           </p>
         </div>
@@ -82,17 +82,17 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
             <div className="inline-flex p-3 rounded-full bg-emerald-500/10 text-emerald-500 mb-4">
               <CheckCircle2 size={32} />
             </div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-2">Check your email</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-              If an account exists for <span className="font-medium text-slate-900 dark:text-white">{email}</span>, a password reset link has been dispatched. The link expires in 1 hour.
+            <h2 className="text-base font-semibold text-primary mb-2">Check your email</h2>
+            <p className="text-xs text-muted mb-6 leading-relaxed">
+              If an account exists for <span className="font-medium text-primary">{email}</span>, a password reset link has been dispatched. The link expires in 1 hour.
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 bg-black/5 dark:bg-white/5 p-3 rounded-xl border border-black/5 dark:border-white/10">
+            <p className="text-xs text-muted mb-6 bg-black/5 dark:bg-white/5 p-3 rounded-xl border border-black/5 dark:border-white/10">
               <strong className="font-medium">Development Notice:</strong> If running locally without an external email provider, the reset link and token have been logged to the backend terminal console.
             </p>
             <Link
               to="/login"
               state={location.state}
-              className="glass-auth-submit-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
+              className="glass-auth-submit-btn apple-press inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
             >
               <ArrowLeft size={16} /> Return to sign in
             </Link>
@@ -108,13 +108,13 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
             )}
 
             <div>
-              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 ml-2">
+              <label htmlFor="email" className="block text-xs font-semibold text-secondary mb-1.5 ml-2">
                 Account email
               </label>
               <div className="relative">
                 <Mail
                   size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                 />
                 <input
                   id="email"
@@ -139,7 +139,7 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
             <button
               type="submit"
               disabled={isSubmitting}
-              className="glass-auth-submit-btn w-full flex items-center justify-center gap-2 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors disabled:opacity-60"
+              className="glass-auth-submit-btn apple-press w-full flex items-center justify-center gap-2 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -158,7 +158,7 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
               <Link
                 to="/login"
                 state={location.state}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition font-medium"
+                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-primary transition font-medium"
               >
                 <ArrowLeft size={14} /> Back to sign in
               </Link>

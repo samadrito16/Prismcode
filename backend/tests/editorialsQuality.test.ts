@@ -10,7 +10,7 @@ for (const question of [...getPool('practice'), ...getPool('daily')]) {
   assert.ok(editorial.timeComplexity && editorial.spaceComplexity && editorial.referenceCode?.code, question.id);
 }
 
-for (const question of [...getPool('interview'), ...getPool('placement'), ...getPool('contest')]) {
+for (const question of [...getPool('interview'), ...getPool('contest')]) {
   assert.equal(getProblemEditorial(question.id), null, 'Assessment answers must stay out of the editorial API');
 }
 console.log('Published editorials verified.');

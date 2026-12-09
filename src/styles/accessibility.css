@@ -1,0 +1,146 @@
+/* ========================================================================== */
+/* Focus Rings, Skip Links, Reduced Motion, Reduced Transparency & Contrast   */
+/* ========================================================================== */
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+[role="tab"]:focus-visible, [role="radio"]:focus-visible, [role="option"]:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--ca-focus-ring, var(--ca-accent-solid));
+  outline-offset: 2px;
+}
+#main-content:focus { outline: none; }
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--ca-accent-solid);
+  color: var(--ca-accent-text);
+  font-size: 12px;
+  font-weight: 500;
+  transform: translateY(-200%);
+  transition: transform 150ms var(--ca-ease);
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  /* Gentler opacity-only transitions instead of positional slides/scales */
+  .page-enter,
+  .ca-modal-panel,
+  .apple-sheet-enter,
+  .apple-docked-pane-enter,
+  .glass-dropdown-menu,
+  .apple-glass-popover,
+  .overview-hero-lead,
+  .overview-hero-preview,
+  .overview-lower-enter {
+    animation: ca-overview-fade 160ms ease-out both;
+    transform: none !important;
+  }
+
+  .profile-menu,
+  .account-popover,
+  .ca-tooltip {
+    transform: none;
+  }
+  .ca-tooltip-center {
+    transform: translateX(-50%);
+  }
+
+  .apple-press:active:not(:disabled),
+  .overview-card-interactive:active,
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-ghost:active:not(:disabled),
+  .top-nav-box:active:not(:disabled),
+  .top-nav-icon-btn:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .ai-action-chip:active:not(:disabled),
+  .apple-segmented-btn:active,
+  .problem-page-btn:active:not(:disabled),
+  .workspace-reset-button:active:not(:disabled),
+  .workspace-solve-button:active:not(:disabled),
+  .workspace-icon-button:active:not(:disabled),
+  .workspace-tc-pill:active:not(:disabled),
+  .mode-option:active,
+  .palette-option:active,
+  .glass-auth-btn-social:active:not(:disabled),
+  .glass-auth-submit-btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .ca-skeleton {
+    animation: none;
+    background-image: none;
+  }
+
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .marquee-duplicate-item {
+    display: none;
+  }
+  .marquee-fade-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .standalone-run-beam {
+    animation: none;
+    border-color: var(--run-edge);
+    background: var(--run-fill);
+  }
+  .ai-composer-box--beam:focus-within::before {
+    display: none;
+    animation: none;
+  }
+  .ai-composer-box--beam:focus-within {
+    border-color: var(--ca-accent-solid);
+  }
+  .ai-waveform-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .top-navbar-root.is-scrolled::before {
+    background: var(--ca-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .apple-glass-sheet,
+  .apple-glass-popover,
+  .apple-glass-pill,
+  .apple-sheet-chrome,
+  .ca-glass-menu {
+    background: var(--ca-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .apple-sheet-dialog::backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .apple-glass-sheet,
+  .apple-glass-popover,
+  .apple-glass-pill,
+  .ca-glass-menu {
+    background: var(--ca-surface) !important;
+    border-color: var(--ca-text) !important;
+  }
+}

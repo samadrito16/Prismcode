@@ -51,14 +51,12 @@ export default function PatternHubCard({
           <span className="text-xs font-medium text-muted tabular-nums">
             {completedCount} of {problems.length}
           </span>
-          <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800/80 overflow-hidden">
+          <div className="progress-track w-20">
             <div
-              className="h-full rounded-full transition-[width] duration-300"
+              className="progress-fill"
               style={{
                 width: `${percent}%`,
-                background: isComplete
-                  ? 'var(--ca-accent-solid, #10b981)'
-                  : 'var(--ca-accent-solid, #6366f1)',
+                background: isComplete ? '#10b981' : 'var(--ca-accent-solid)',
               }}
             />
           </div>
@@ -83,14 +81,14 @@ export default function PatternHubCard({
             <Link
               key={problem.id}
               to={`/mastery/${problem.slug}`}
-              className="group/row flex items-center justify-between gap-4 px-4 py-3 sm:px-4 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-slate-500/[0.05] dark:hover:bg-white/[0.04]"
+              className="group/row apple-press flex items-center justify-between gap-4 px-4 py-3 sm:px-4 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-[var(--ca-surface-muted)]"
             >
               {/* Left: Index + Title */}
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <span className="text-xs font-medium text-muted/40 w-5 shrink-0 text-right select-none tabular-nums">
                   {pIdx + 1}
                 </span>
-                <span className="font-medium text-sm text-primary group-hover/row:text-indigo-500 dark:group-hover/row:text-indigo-400 transition-colors truncate">
+                <span className="font-medium text-sm text-primary group-hover/row:text-[var(--ca-accent-solid)] transition-colors truncate">
                   {problem.title}
                 </span>
               </div>
@@ -129,8 +127,14 @@ export default function PatternHubCard({
                       Done
                     </span>
                   ) : isStarted ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-500 dark:text-indigo-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-medium"
+                      style={{ color: 'var(--ca-accent-solid)' }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: 'var(--ca-accent-solid)' }}
+                      />
                       In progress
                     </span>
                   ) : (

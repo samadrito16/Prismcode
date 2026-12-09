@@ -102,31 +102,5 @@
       "id": "rev-30",
       "taskKey": "shipment-versions"
     }
-  ],
-  "practical": [
-    {
-      "id": "star-rating",
-      "taskKey": "star-rating"
-    },
-    {
-      "id": "modal-dialog-focus-trap",
-      "taskKey": "modal-dialog-focus-trap"
-    },
-    {
-      "id": "rate-limiter-middleware",
-      "taskKey": "rate-limiter-middleware"
-    },
-    {
-      "id": "webhook-retry-backoff",
-      "taskKey": "webhook-retry-backoff"
-    },
-    {
-      "id": "customer-churn-sql",
-      "taskKey": "customer-churn-sql"
-    },
-    {
-      "id": "user-sessionization-sql",
-      "taskKey": "user-sessionization-sql"
-    }
   ]
 }

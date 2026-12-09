@@ -733,12 +733,25 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center transition-colors hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/5"
+            className="apple-press flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors hover:border-[var(--ca-accent-solid)]"
+            style={{
+              borderColor: 'var(--ca-border-strong)',
+              background: 'var(--ca-surface-muted)',
+            }}
           >
-            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-indigo-600 dark:bg-slate-800 dark:text-indigo-300"><FileJson size={21}/></span>
+            <span
+              className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border"
+              style={{
+                background: 'var(--ca-surface)',
+                borderColor: 'var(--ca-border)',
+                color: 'var(--ca-accent-solid)',
+              }}
+            >
+              <FileJson size={21}/>
+            </span>
             <span className="text-sm font-medium text-primary">Choose a JSON or JSONL file</span>
             <span className="mt-1 text-xs text-muted">Each row is validated individually for required fields, examples, and duplicate IDs.</span>
-            <span className="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white">Browse files</span>
+            <span className="btn-primary mt-3 rounded-lg px-3 py-1.5 text-xs font-medium">Browse files</span>
           </button>
           <div className="mt-3 rounded-xl p-3" style={{ background: 'var(--ca-surface-muted)' }}>
             <p className="text-xs font-medium text-muted">Supported fields</p>
@@ -817,7 +830,7 @@ export default function Admin() {
           <p className="mt-0.5 text-xs text-muted">Preview, edit, or delete any question stored in this browser’s demo library.</p>
         </div>
         <div className="search-field h-9 w-full sm:w-64">
-          <Search size={14} className="text-slate-400"/>
+          <Search size={14} className="text-muted"/>
           <input
             value={inventoryQuery}
             onChange={(event) => setInventoryQuery(event.target.value)}
@@ -828,15 +841,23 @@ export default function Admin() {
       </div>
 
       {filteredInventory.length ? (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y" style={{ borderColor: 'var(--ca-border)' }}>
           {filteredInventory.map((problem) => {
             const isEditing = editingId === problem.id;
             return (
               <div
                 key={problem.id}
-                className={`flex flex-wrap items-center gap-3 px-5 py-4 transition-colors ${isEditing ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'}`}
+                className={`flex flex-wrap items-center gap-3 px-5 py-4 transition-colors ${isEditing ? '' : 'hover:bg-[var(--ca-surface-muted)]'}`}
+                style={
+                  isEditing
+                    ? { backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)' }
+                    : undefined
+                }
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-muted"
+                  style={{ backgroundColor: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
+                >
                   <BookOpen size={15}/>
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1012,11 +1033,11 @@ export default function Admin() {
                 {auditLogs.map((log) => {
                   const actionLabels: Record<string, { label: string; tone: string }> = {
                     create_problem: { label: 'Create', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-                    update_problem: { label: 'Update', tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+                    update_problem: { label: 'Update', tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
                     delete_problem: { label: 'Delete', tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
                     import_problems: { label: 'Import', tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
                   };
-                  const cfg = actionLabels[log.action] || { label: log.action, tone: 'bg-slate-500/10 text-slate-600' };
+                  const cfg = actionLabels[log.action] || { label: log.action, tone: 'text-secondary border-[var(--ca-border)] bg-[var(--ca-surface-muted)]' };
 
                   return (
                     <div

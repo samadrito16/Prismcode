@@ -81,12 +81,12 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
 
   return (
     <div className={isModal ? 'relative w-full' : 'min-h-[85vh] flex items-center justify-center py-6 px-4'}>
-      <div className="glass-auth-card relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8 animate-in fade-in duration-200">
+      <div className="glass-auth-card apple-glass-sheet relative z-10 mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl p-6 sm:p-8">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-slate-500 hover:text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white transition-colors"
+            className="apple-press absolute right-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 text-muted hover:text-primary dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
             aria-label="Close"
           >
             <X size={16} />
@@ -99,10 +99,10 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
         </div>
 
         <div className="text-center mt-4 mb-6">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-primary">
             Create New Password
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-muted">
             Enter your new password below to regain account access
           </p>
         </div>
@@ -112,14 +112,14 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
             <div className="inline-flex p-3 rounded-full bg-emerald-500/10 text-emerald-500 mb-4">
               <CheckCircle2 size={32} />
             </div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-2">Password Updated</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+            <h2 className="text-base font-semibold text-primary mb-2">Password Updated</h2>
+            <p className="text-xs text-muted mb-6 leading-relaxed">
               Your password has been changed successfully. All previous sessions have been safely invalidated.
             </p>
             <Link
               to="/login"
               state={location.state}
-              className="glass-auth-submit-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
+              className="glass-auth-submit-btn apple-press inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
             >
               Sign in with new password <ArrowRight size={16} />
             </Link>
@@ -134,7 +134,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
               <Link
                 to="/forgot-password"
                 state={location.state}
-                className="glass-auth-submit-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
+                className="glass-auth-submit-btn apple-press inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-xs sm:text-sm transition-colors"
               >
                 Request a new reset link
               </Link>
@@ -151,7 +151,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
             )}
 
             <div>
-              <label htmlFor="password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 ml-2">
+              <label htmlFor="password" className="block text-xs font-semibold text-secondary mb-1.5 ml-2">
                 New password (min 8 chars)
               </label>
               <div className="relative">
@@ -171,7 +171,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
                 />
                 <KeyRound
                   size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                 />
               </div>
               {fieldErrors.password && (
@@ -180,7 +180,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 ml-2">
+              <label htmlFor="confirmPassword" className="block text-xs font-semibold text-secondary mb-1.5 ml-2">
                 Confirm new password
               </label>
               <div className="relative">
@@ -200,7 +200,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
                 />
                 <KeyRound
                   size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                 />
               </div>
               {fieldErrors.confirm && (
@@ -211,7 +211,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
             <button
               type="submit"
               disabled={isSubmitting}
-              className="glass-auth-submit-btn w-full flex items-center justify-center gap-2 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors disabled:opacity-60"
+              className="glass-auth-submit-btn apple-press w-full flex items-center justify-center gap-2 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -230,7 +230,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
               <Link
                 to="/login"
                 state={location.state}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition font-medium"
+                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-primary transition font-medium"
               >
                 <ArrowLeft size={14} /> Back to sign in
               </Link>

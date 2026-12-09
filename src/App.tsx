@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthenticateWithRedirectCallback } from '@clerk/react';
 import Layout from './components/Layout';
@@ -28,8 +29,6 @@ import ReviewHub from './pages/ReviewHub';
 import ReviewStudio from './pages/ReviewStudio';
 import InterviewHub from './pages/InterviewHub';
 import InterviewStudio from './pages/InterviewStudio';
-import PlacementHub from './pages/PlacementHub';
-import PlacementStudio from './pages/PlacementStudio';
 import YearPlanner from './pages/YearPlanner';
 import Projects from './pages/Projects';
 import StandaloneEditor from './pages/StandaloneEditor';
@@ -37,8 +36,7 @@ import PublicProfile from './pages/PublicProfile';
 import CertificateVerification from './pages/CertificateVerification';
 import Contests from './pages/Contests';
 import ContestArena from './pages/ContestArena';
-import RoleSpecificHub from './pages/RoleSpecificHub';
-import RoleSpecificWorkspace from './pages/RoleSpecificWorkspace';
+import InterviewRound from './pages/InterviewRound';
 
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
@@ -76,14 +74,24 @@ function AuthModalOverlay({
       aria-label={isRegister ? 'Register Account' : 'Sign in'}
     >
       {/* Softening backdrop overlay that diffuses the background */}
-      <div
-        className="fixed inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+        className="fixed inset-0 bg-black/45 dark:bg-black/65 backdrop-blur-md"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Floating Centered Authentic Frosted Glassmorphism Card */}
-      <div className="relative z-10 w-full max-w-[440px] my-auto">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 4 }}
+        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        className="relative z-10 w-full max-w-[440px] my-auto"
+      >
         {isForgotPassword ? (
           <ForgotPassword isModal onClose={onClose} />
         ) : isResetPassword ? (
@@ -93,7 +101,7 @@ function AuthModalOverlay({
         ) : (
           <Auth mode={isRegister ? 'register' : 'login'} isModal onClose={onClose} />
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -198,10 +206,7 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/review" element={<ReviewHub />} />
           <Route path="/interview" element={<InterviewHub />} />
-          <Route path="/placement" element={<PlacementHub />} />
-          <Route path="/placement/:assessmentId" element={<PlacementStudio />} />
-          <Route path="/role-specific" element={<RoleSpecificHub />} />
-          <Route path="/role-specific/:challengeId" element={<RoleSpecificWorkspace />} />
+          <Route path="/interview-round" element={<InterviewRound />} />
           <Route path="/u/:identifier" element={<PublicProfile />} />
           <Route path="/p/:identifier" element={<PublicProfile />} />
           <Route path="/verify/:certId" element={<CertificateVerification />} />
@@ -236,12 +241,17 @@ export default function App() {
       </Routes>
 
       {/* Floating Centered Glassmorphism Auth Modal Overlay */}
-      {isAuth && (
-        <AuthModalOverlay
-          pathname={location.pathname}
-          onClose={handleCloseAuth}
-        />
-      )}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {isAuth && (
+            <AuthModalOverlay
+              key="auth-modal-overlay"
+              pathname={location.pathname}
+              onClose={handleCloseAuth}
+            />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
     </>
   );
 }

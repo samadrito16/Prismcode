@@ -18,7 +18,6 @@ const { executeAiRequest } = await import('../src/services/ai/pipeline.js');
 const { ModelRouter } = await import('../src/services/ai/providers/router.js');
 const { GeminiProvider } = await import('../src/services/ai/providers/geminiProvider.js');
 const { config } = await import('../src/config.js');
-const { findSiteHelp, SITE_HELP_REFUSAL } = await import('../src/services/ai/siteDocsIndex.js');
 const { resolveLocale } = await import('../src/services/ai/languages.js');
 const { wavFromPcm } = await import('../src/services/ai/dictation.js');
 const { conceptCacheVersion, verifyConceptMatch } = await import('../src/services/ai/conceptCache.js');
@@ -146,23 +145,6 @@ try {
   const telemetry = await repo.getTelemetrySummary();
   assert.equal(telemetry.cacheHits.semantic_hit, 1);
 
-  for (const [question, path] of [
-    ['Where can I find my daily challenge?', '/daily-challenges'],
-    ['where can i find dialy challange', '/daily-challenges'],
-    ['What are the compiler limits?', '/editor'],
-    ['Where is the privacy policy?', '/privacy'],
-    ['What is PrismCode?', '/dashboard'],
-    ['What is spaced repetition?', '/progress'],
-    ['Where are the Terms of Service?', '/terms'],
-    ['Where are the third-party subprocessors?', '/privacy'],
-  ]) assert.equal(findSiteHelp(question)?.path, path, question);
-  const executionLimits = findSiteHelp('What are the compiler limits?')?.answer;
-  assert.match(executionLimits ?? '', new RegExp(config.dailyExecutionLimitGuest + ' for guests'));
-  assert.match(executionLimits ?? '', /midnight UTC/);
-  for (const question of ['Who won the world cup?', 'Daily weather forecast?', 'What is the tax rate for stock profits?',
-    'How do I find daily challenges and cook pasta?', 'Where are dialy challanges and cooking recipes?']) {
-    assert.equal(findSiteHelp(question), undefined, question);
-  }
   const app = express();
   app.use(express.json(), cookieParser());
   app.use('/api/ai', aiRoutes);
@@ -171,23 +153,7 @@ try {
   await once(server, 'listening');
   const address = server.address();
   assert.ok(address && typeof address === 'object');
-  const url = 'http://127.0.0.1:' + address.port + '/api/ai/site_help';
-  const siteHelp = (prompt: string) => fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ prompt }),
-  });
-  const guest = await siteHelp('where can i find dialy challange');
-  assert.equal(guest.status, 200);
-  assert.match(await guest.text(), /event: done.*daily-challenges/s);
-  for (const [question, script] of [
-    ['কোড এডিটর কোথায়?', /\p{Script=Bengali}/u],
-    ['कोड एडिटर कहाँ है?', /\p{Script=Devanagari}/u],
-    ['code editor kothay pabo?', /\p{Script=Bengali}/u],
-    ['code editor kahan milega?', /\p{Script=Devanagari}/u],
-  ] as const) {
-    const answer = await (await siteHelp(question)).text();
-    assert.match(answer, script);
-    assert.match(answer, /"path":"\/editor"/);
-  }
+  const baseUrl = 'http://127.0.0.1:' + address.port + '/api/ai';
   assert.equal(resolveLocale('One more', [{ role: 'user', content: 'আমাকে বুঝিয়ে বলুন' }]), 'bn');
   assert.equal(resolveLocale('Explain binary search', [{ role: 'user', content: 'मुझे समझाओ' }]), 'en');
   assert.equal(resolveLocale('mujhe binary search samjhao'), 'hi');
@@ -198,19 +164,15 @@ try {
   assert.equal(wav.readUInt32LE(24), 16000);
   assert.deepEqual(wav.subarray(44), pcm);
   assert.throws(() => wavFromPcm(Buffer.alloc(3)), /Invalid microphone recording/);
-  const guestDictation = await fetch(url.replace(/site_help$/, 'dictation'), {
+  const guestDictation = await fetch(baseUrl + '/dictation', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pcm: 'A'.repeat(128) }),
   });
   assert.equal(guestDictation.status, 401);
-  const status = await fetch(url.replace(/site_help$/, 'status')).then(response => response.json());
-  assert.equal(status.creditCosts.site_help, 0);
-  const offPlatform = await siteHelp('How do I bake a cake?');
-  assert.match(await offPlatform.text(), new RegExp(SITE_HELP_REFUSAL.replace(/\.$/, '\\.')));
   await db.saveInterviewRound('live-phase5', { userId: user.id, expiresAt: Date.now() + 60000, questions: [] });
-  const locked = await executeAiRequest({ ...base, mode: 'site_help', prompt: 'Where are the learning paths?' }, { repo, router });
+  const locked = await executeAiRequest({ ...base, mode: 'concept', prompt: 'What is binary search?' }, { repo, router });
   assert.equal(locked.status, 403);
   assert.deepEqual(locked.ruleIds, ['N2']);
-  console.log('Phase 5 semantic cache, golden false-hit pairs, guest Site Help, and proctor lock tests passed.');
+  console.log('Phase 5 semantic cache, golden false-hit pairs, and proctor lock tests passed.');
 } finally {
   if (server) {
     server.close();

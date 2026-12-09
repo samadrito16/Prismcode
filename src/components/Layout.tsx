@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useUi } from '../context/UiContext';
 import { useAuth } from '../context/AuthContext';
 import { useAi } from '../context/AiContext';
@@ -28,11 +29,10 @@ const baseMobileItems = [
   ['/editor', 'Code Editor'],
   ['/problems', 'Problems'],
   ['/daily-challenges', 'Daily Challenges'],
-  ['/review', 'Debugging Arena'],
-  ['/role-specific', 'Role Specific'],
+  ['/review', 'Code Review'],
   ['/projects', 'Projects'],
-  ['/interview', 'Mock Interview'],
-  ['/placement', 'Placement Mocks'],
+  ['/interview', 'Coding Round'],
+  ['/interview-round', 'Interview Round'],
   ['/year', 'Year Planner'],
   ['/contests', 'Contests'],
   ['/leaderboard', 'Leaderboard'],
@@ -48,13 +48,13 @@ export default function Layout() {
   const isYearPlanner = location.pathname.startsWith('/year');
   const isEditor = location.pathname.startsWith('/editor');
   const isMasteryStudio = location.pathname.startsWith('/mastery/') && location.pathname !== '/mastery';
+  const isReviewStudio = location.pathname.startsWith('/review/') && location.pathname !== '/review';
   const isInterviewStudio = location.pathname.startsWith('/interview/') && location.pathname !== '/interview';
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
   const isInterviewHub = location.pathname === '/interview';
-  const isPlacementStudio = location.pathname.startsWith('/placement/') && location.pathname !== '/placement';
-  const isPlacementHub = location.pathname === '/placement';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena || isPlacementHub || isPlacementStudio;
-  const isWorkspaceLike = isWorkspace || isEditor || isMasteryStudio || isInterviewStudio || isContestArena || isPlacementStudio;
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena;
+  const isWorkspaceLike =
+    isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena;
 
   const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/')
@@ -105,79 +105,100 @@ export default function Layout() {
           Skip to main content
         </a>
 
-        {!isInterviewStudio && !isContestArena && !isPlacementStudio && (
+        {!isInterviewStudio && !isContestArena && (
           <TopNavbar onOpenMobileMenu={() => setMenuOpen(true)} />
         )}
 
-        {menuOpen && !isInterviewStudio && !isContestArena && !isPlacementStudio && (
-          <div
-            className="fixed inset-0 z-50 md:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
-          >
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/60"
-              onClick={() => setMenuOpen(false)}
-              aria-label="Close navigation overlay"
-            />
-            <div className="mobile-drawer relative flex h-full w-72 flex-col justify-between">
-              <div className="overflow-y-auto px-4 py-6">
-                <button
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence>
+            {menuOpen && !isInterviewStudio && !isContestArena && (
+              <div
+                key="mobile-nav-drawer"
+                className="fixed inset-0 z-50 md:hidden"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mobile navigation"
+              >
+                <motion.button
                   type="button"
-                  className="absolute right-3 top-4 z-10 rounded-lg p-2 text-muted hover:text-primary"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
+                  exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] } }}
+                  className="absolute inset-0 bg-black/45 backdrop-blur-[2px] dark:bg-black/60"
                   onClick={() => setMenuOpen(false)}
-                  aria-label="Close menu"
+                  aria-label="Close navigation overlay"
+                />
+                <motion.div
+                  initial={{ x: '-100%' }}
+                  animate={{ x: 0, transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
+                  exit={{ x: '-100%', transition: { duration: 0.18, ease: [0.32, 0.72, 0, 1] } }}
+                  drag="x"
+                  dragConstraints={{ left: -288, right: 0 }}
+                  dragElastic={{ left: 0, right: 0.06 }}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.x < -72 || info.velocity.x < -300) {
+                      setMenuOpen(false);
+                    }
+                  }}
+                  className="mobile-drawer apple-glass-sheet relative flex h-full w-72 flex-col justify-between touch-pan-y"
                 >
-                  <X size={16} strokeWidth={1.5} />
-                </button>
-                <div className="mb-6 flex items-center gap-2.5 px-2 font-display text-base font-medium text-primary">
-                  <PrismMark size={24} />
-                  <span>PrismCode</span>
-                </div>
-                <nav aria-label="Mobile primary navigation" className="space-y-1">
-                  {mobileItems.map(([to, label]) => (
-                    <NavLink
-                      key={to}
-                      to={to}
+                  <div className="overflow-y-auto px-4 py-6">
+                    <button
+                      type="button"
+                      className="apple-press absolute right-3 top-4 z-10 rounded-lg p-2 text-muted hover:text-primary"
                       onClick={() => setMenuOpen(false)}
-                      className={() =>
-                        `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                          location.pathname === to
-                            ? 'nav-link-active'
-                            : 'text-secondary hover:text-primary'
-                        }`
-                      }
+                      aria-label="Close menu"
                     >
-                      {label}
-                    </NavLink>
-                  ))}
-                </nav>
+                      <X size={16} strokeWidth={1.5} />
+                    </button>
+                    <div className="mb-6 flex items-center gap-2.5 px-2 font-display text-base font-medium text-primary">
+                      <PrismMark size={24} />
+                      <span>PrismCode</span>
+                    </div>
+                    <nav aria-label="Mobile primary navigation" className="space-y-1">
+                      {mobileItems.map(([to, label]) => (
+                        <NavLink
+                          key={to}
+                          to={to}
+                          onClick={() => setMenuOpen(false)}
+                          className={() =>
+                            `apple-press block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                              location.pathname === to
+                                ? 'nav-link-active'
+                                : 'text-secondary hover:text-primary'
+                            }`
+                          }
+                        >
+                          {label}
+                        </NavLink>
+                      ))}
+                    </nav>
+                  </div>
+                  <div className="border-t p-4" style={{ borderColor: 'var(--ca-border)' }}>
+                    <div className="mb-3 flex items-center justify-between text-xs text-muted px-1">
+                      <NavLink
+                        to="/terms"
+                        onClick={() => setMenuOpen(false)}
+                        className="hover:text-primary transition-colors"
+                      >
+                        Terms
+                      </NavLink>
+                      <span>&middot;</span>
+                      <NavLink
+                        to="/privacy"
+                        onClick={() => setMenuOpen(false)}
+                        className="hover:text-primary transition-colors"
+                      >
+                        Privacy
+                      </NavLink>
+                    </div>
+                    <AccountMenu variant="mobile" onAction={() => setMenuOpen(false)} />
+                  </div>
+                </motion.div>
               </div>
-              <div className="border-t p-4" style={{ borderColor: 'var(--ca-border)' }}>
-                <div className="mb-3 flex items-center justify-between text-xs text-muted px-1">
-                  <NavLink
-                    to="/terms"
-                    onClick={() => setMenuOpen(false)}
-                    className="hover:text-primary transition-colors"
-                  >
-                    Terms
-                  </NavLink>
-                  <span>&middot;</span>
-                  <NavLink
-                    to="/privacy"
-                    onClick={() => setMenuOpen(false)}
-                    className="hover:text-primary transition-colors"
-                  >
-                    Privacy
-                  </NavLink>
-                </div>
-                <AccountMenu variant="mobile" onAction={() => setMenuOpen(false)} />
-              </div>
-            </div>
-          </div>
-        )}
+            )}
+          </AnimatePresence>
+        </MotionConfig>
 
         <div className={`flex flex-1 flex-col ${isWorkspaceLike ? 'workspace-app-main' : ''}`}>
           <main
@@ -185,7 +206,7 @@ export default function Layout() {
             tabIndex={-1}
             className={
               isWorkspaceLike
-                ? `${isInterviewStudio || isContestArena || isPlacementStudio ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena || isPlacementStudio ? 'overflow-y-auto' : isMasteryStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
+                ? `${isInterviewStudio || isContestArena ? 'h-screen' : 'h-[calc(100vh-56px)]'} ${isContestArena ? 'overflow-y-auto' : isMasteryStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-hidden'} workspace-route-main w-full p-0 m-0`
                 : isFullWidthPage
                 ? 'w-full max-w-none flex-1 px-4 sm:px-6 lg:px-8 pb-12 pt-4'
                 : 'mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-8'
@@ -202,7 +223,7 @@ export default function Layout() {
           {!isWorkspaceLike && <Footer />}
         </div>
 
-        {!isInterviewStudio && !isContestArena && !isPlacementStudio && <CommandPalette />}
+        {!isInterviewStudio && !isContestArena && <CommandPalette />}
         {!isAuthRoute && <GlobalAiControls />}
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {announcement}

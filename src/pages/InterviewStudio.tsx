@@ -146,10 +146,10 @@ function InterviewSession({ roundId }: { roundId?: string }) {
     <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
       {/* Fallback Entry Prompt if browser blocked auto-fullscreen without gesture */}
       {!isFullscreenActive && !round.isCompleted && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-in fade-in select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs select-none">
           <div
-            className="w-full max-w-md rounded-2xl p-7 border space-y-5 text-center"
-            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl p-7 border space-y-5 text-center"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
               <Maximize2 size={24} strokeWidth={1.5} />

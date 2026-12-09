@@ -322,7 +322,7 @@ it('matches the main composer layout and keeps suggestions and the language out 
   const send = panel.getByRole('button', { name: 'Send command' });
   expect(input.closest('.ai-composer-box--beam')).toBeTruthy();
   expect(mic.nextElementSibling).toBe(send);
-  expect(panel.getByText('7 credits remaining')).toBeTruthy();
+  expect(panel.queryByText(/credits/i)).toBeNull();
   expect(panel.queryByText(/\/ 20|^c$/i)).toBeNull();
   expect(panel.getByRole('log').children).toHaveLength(0);
   expect(panel.queryByRole('button', { name: 'Revert AI edit' })).toBeNull();

@@ -3,6 +3,7 @@ import { Crown, Flame, Medal, RefreshCw, Search, Trophy, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorAlert from '../components/ui/ErrorAlert';
+import HubHeader from '../components/ui/HubHeader';
 import { CardSkeleton, SkeletonLine } from '../components/ui/LoadingSkeleton';
 import { useLeaderboard } from '../hooks/useDataServices';
 import { useAuth } from '../context/AuthContext';
@@ -63,40 +64,35 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
   const remaining = processedEntries.slice(3);
 
   return (
-    <div className={embedded ? 'space-y-6' : 'mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-8 animate-in fade-in'}>
+    <div className={embedded ? 'space-y-6' : 'page-content space-y-8'}>
       {/* Page Header */}
       {!embedded && (
-        <div
-          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b"
-          style={{ borderColor: 'var(--ca-border)' }}
-        >
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-primary">
-              Leaderboard
-            </h1>
-            <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
+        <HubHeader
+          kicker="Global rankings"
+          title="Leaderboard"
+          description={(
+            <>
               Celebrate consistency, problem-solving velocity, and pattern mastery.
               {!user && (
-                <span className="block mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                <span className="block mt-1 text-xs font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
                   Login to earn points.
                 </span>
               )}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+            </>
+          )}
+          actions={(
             <button
               type="button"
               onClick={retry}
               disabled={status === 'loading'}
-              className="btn-secondary py-2 text-xs"
+              className="btn-secondary apple-press py-2 text-xs"
               aria-label="Refresh leaderboard"
             >
               <RefreshCw size={13} className={status === 'loading' ? 'animate-spin' : ''} />
               <span>{status === 'loading' ? 'Refreshing…' : 'Refresh'}</span>
             </button>
-          </div>
-        </div>
+          )}
+        />
       )}
 
       {/* Login to earn points prompt banner for guest visitors */}
@@ -137,8 +133,8 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Time Filter Pills */}
         <div
-          className="inline-flex items-center rounded-xl border p-1 bg-slate-500/5"
-          style={{ borderColor: 'var(--ca-border)' }}
+          className="inline-flex items-center rounded-xl border p-1"
+          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
         >
           {(
             [
@@ -151,11 +147,12 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
               key={key}
               type="button"
               onClick={() => setTimeRange(key)}
-              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              className={`apple-press rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                 timeRange === key
-                  ? 'bg-[var(--ca-accent-solid)] text-white shadow-xs'
+                  ? 'text-[var(--ca-accent-text)] shadow-xs'
                   : 'text-muted hover:text-primary'
               }`}
+              style={timeRange === key ? { background: 'var(--ca-accent-solid)' } : undefined}
             >
               {label}
             </button>
@@ -260,22 +257,21 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
           }
         />
       ) : status === 'ready' && processedEntries.length === 0 ? (
-        <div
-          className="rounded-2xl border p-12 text-center"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-        >
-          <p className="text-sm font-semibold text-primary">No coders found</p>
-          <p className="text-xs text-muted mt-1">
-            No coder matches &ldquo;{searchQuery}&rdquo;. Try another name or handle.
-          </p>
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            className="btn-secondary mt-4 py-1.5 text-xs"
-          >
-            Reset search
-          </button>
-        </div>
+        <EmptyState
+          icon={<Search size={20} strokeWidth={1.5} />}
+          title="No coders found"
+          description={`No coder matches "${searchQuery}". Try another name or handle.`}
+          compact
+          action={(
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="btn-secondary apple-press py-1.5 text-xs"
+            >
+              Reset search
+            </button>
+          )}
+        />
       ) : status === 'ready' ? (
         <div className="space-y-6">
           {/* Top 3 Podium Showcase */}
@@ -290,13 +286,13 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                 const badgeBg = isGold
                   ? 'bg-amber-500/10 text-amber-500 border-amber-500/25'
                   : isSilver
-                  ? 'bg-slate-400/10 text-slate-400 border-slate-400/25'
+                  ? 'bg-zinc-500/10 text-secondary border-[var(--ca-border)]'
                   : 'bg-orange-500/10 text-orange-500 border-orange-500/25';
 
                 const icon = isGold ? (
                   <Crown size={15} className="text-amber-400" />
                 ) : (
-                  <Medal size={15} className={isSilver ? 'text-slate-300' : 'text-orange-400'} />
+                  <Medal size={15} className={isSilver ? 'text-muted' : 'text-orange-400'} />
                 );
 
                 const isCurrentUser = person.handle === '@you';
@@ -304,11 +300,15 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                 return (
                   <div
                     key={person.handle}
-                    className={`relative rounded-2xl border p-5 transition duration-200 ${
-                      isGold
-                        ? 'border-indigo-500/30 bg-linear-to-b from-indigo-500/[0.04] to-transparent shadow-xs'
-                        : 'border-[var(--ca-border)] bg-[var(--ca-surface)]'
-                    }`}
+                    className="overview-card-interactive relative rounded-2xl border p-5 transition duration-200"
+                    style={{
+                      borderColor: isGold
+                        ? 'color-mix(in srgb, var(--ca-accent-solid) 35%, var(--ca-border))'
+                        : 'var(--ca-border)',
+                      background: isGold
+                        ? 'linear-gradient(180deg, color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface)), var(--ca-surface))'
+                        : 'var(--ca-surface)',
+                    }}
                   >
                     {/* Header: Rank + Icon + Points */}
                     <div className="flex items-center justify-between">
@@ -320,7 +320,13 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                           <span>0{rankNum}</span>
                         </span>
                         {isCurrentUser && (
-                          <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-400">
+                          <span
+                            className="rounded-md px-2 py-0.5 text-xs font-medium"
+                            style={{
+                              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                              color: 'var(--ca-accent-solid)',
+                            }}
+                          >
                             You
                           </span>
                         )}
@@ -396,7 +402,7 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                   return (
                     <div
                       key={person.handle}
-                      className="group flex items-center justify-between px-5 py-3 hover:bg-slate-500/[0.03] transition-colors"
+                      className="group flex items-center justify-between px-5 py-3 hover:bg-[var(--ca-surface-muted)] transition-colors"
                     >
                       {/* Left: Rank & Coder Identity */}
                       <div className="flex items-center gap-6 min-w-0">
@@ -415,7 +421,13 @@ function Leaderboard({ embedded = false }: LeaderboardProps) {
                                 {person.name}
                               </p>
                               {isCurrentUser && (
-                                <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-xs font-medium text-indigo-400">
+                                <span
+                                  className="rounded-md px-1.5 py-0.5 text-xs font-medium"
+                                  style={{
+                                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                                    color: 'var(--ca-accent-solid)',
+                                  }}
+                                >
                                   You
                                 </span>
                               )}

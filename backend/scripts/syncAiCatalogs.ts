@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { PRACTICAL_CHALLENGES } from '../../src/data/practical/canonicalChallenges.js';
 import { getReviewTestSuite } from '../../src/data/review/reviewTestSuites.js';
 import type { MasteryCatalog } from '../../src/types/mastery.js';
 import type { ReviewCatalog } from '../../src/types/review.js';
@@ -50,13 +49,6 @@ const manifests = {
         },
       };
     }),
-  'practicalCatalog.json': PRACTICAL_CHALLENGES.map(({
-    id, slug, title, track, description, requirements, designSpecs, files, solutionFiles,
-  }) => ({
-    id, slug, title, track, description, requirements, designSpecs,
-    files: files.map(({ name, language, readOnly }) => ({ path: name, language, readOnly: Boolean(readOnly) })),
-    references: solutionFiles.map(({ name, content }) => ({ path: name, content })),
-  })),
 };
 
 for (const [name, catalog] of Object.entries(manifests)) {

@@ -131,10 +131,10 @@ try {
   assert.equal((await executeAutocompleteRequest({ ...guest, ...input }, deps)).cached, true);
   assert.equal((await repo.getTelemetrySummary()).byFeature.autocomplete.requests, calls.length + 3);
 
-  const attempt = await db.startPlacementAttempt(guest.catalogUserId, 'fixture-assessment', 30);
+  await db.saveInterviewRound('fixture-autocomplete-round', { userId: guest.catalogUserId, expiresAt: Date.now() + 60_000, questions: [] });
   await assert.rejects(executeAutocompleteRequest({ ...guest, ...input }, deps),
     { statusCode: 403, code: 'INTEGRITY_LOCK' });
-  await db.completePlacementAttempt(guest.catalogUserId, 'fixture-assessment', attempt.id);
+  await db.completeInterviewRound('fixture-autocomplete-round', guest.catalogUserId);
   assert.equal((await executeAutocompleteRequest({ ...guest, ...input }, deps)).cached, true);
 
   const gemini = new GeminiProvider() as any;
@@ -164,7 +164,7 @@ try {
     const address = server.address();
     assert.ok(address && typeof address !== 'string');
     const cookie = 'a'.repeat(48);
-    await db.startPlacementAttempt('guest:' + cookie, 'fixture-assessment', 30);
+    await db.saveInterviewRound('fixture-autocomplete-http', { userId: 'guest:' + cookie, expiresAt: Date.now() + 60_000, questions: [] });
     const base = 'http://127.0.0.1:' + address.port + '/ai';
     const post = (path: string, body: object) => fetch(base + path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'prismcode_catalog_guest=' + cookie },
