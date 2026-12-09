@@ -23,8 +23,6 @@ import { defaultModelRouter, ModelRouter, selectReasoningEffort, selectTierForRe
 import { currentBillingPeriodStart, getAiRepository, type AiRepository } from './repository.js';
 import { loadServerFacts } from './serverFacts.js';
 import { resolveLocale } from './languages.js';
-import { localizedRefusals, localizedSiteHelp } from './siteDocsTranslations.js';
-import { findSiteHelp, SITE_HELP_REFUSAL } from './siteDocsIndex.js';
 import { canShareConceptQuestion, conceptCacheVersion, CONCEPT_SIMILARITY_THRESHOLD, limitConceptAnswer,
   verifyConceptMatch } from './conceptCache.js';
 import {
@@ -264,7 +262,7 @@ export async function executeAiRequest(
       effectiveHintLevel: 0, allowedHintLevel: 0, isAssisted: false, ruleIds: ['N2'] };
   }
   if (!modeMatchesStudio) return declineStudio(404, 'This coaching mode is unavailable for the selected problem.');
-  if (facts.problemId && (facts.mode === 'concept' || facts.mode === 'site_help')) {
+  if (facts.problemId && facts.mode === 'concept') {
     return declineStudio(400, 'Ask a general question or open the coach for this problem.');
   }
   if (studio?.owner === 'mastery' && !facts.masteryDiagnosed
@@ -354,28 +352,6 @@ export async function executeAiRequest(
   // Check runtime kill switches & daily spend circuit-breaker
   const flags = await repo.getRuntimeFlags();
   if (flags.disabledModes[facts.mode]) return declineStudio(503, 'This coaching mode is temporarily paused.');
-  if (facts.mode === 'site_help') {
-    // Document-only answers stay available to guests and when model generation is unavailable.
-    const englishArticle = findSiteHelp(maskedPrompt.maskedText);
-    const article = facts.locale === 'en' ? englishArticle
-      : localizedSiteHelp(maskedPrompt.maskedText, facts.locale)
-        ?? (englishArticle && localizedSiteHelp(maskedPrompt.maskedText, facts.locale, englishArticle.path));
-    const locked = activeSessionRefusal();
-    if (locked) return locked;
-    const text = article?.answer ?? (facts.locale === 'en' ? SITE_HELP_REFUSAL : localizedRefusals[facts.locale]);
-    const cacheStatus = article ? 'pregenerated' : 'canned_refusal';
-    const usage = await repo.recordUsage({
-      userId: facts.userId, sessionId, feature: 'site_help', provider: 'none', model: 'site_docs', tier: 'none',
-      inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0, costMicroUsd: 0,
-      cacheStatus, verified: null, escalated: false, ruleIds: article ? [] : ['N8'], policyVersion: facts.policyVersion,
-      latencyMs: Date.now() - startedAt,
-    });
-    const lockedAfterLookup = activeSessionRefusal();
-    if (lockedAfterLookup) return lockedAfterLookup;
-    await emitTextStream(text, input.onDelta, input.signal);
-    return { ...declineStudio(200, text), ok: true, cacheStatus, maskedSecrets, usageId: usage.id,
-      ruleIds: article ? [] : ['N8'], sources: article ? [{ title: article.title, path: article.path }] : undefined };
-  }
   const todaySpend = await repo.getTodaySpendMicroUsd();
   const modeDisabled = !config.ai.enabled || !flags.globalEnabled;
   const spendCapReached = todaySpend >= flags.dailySpendCapMicroUsd;

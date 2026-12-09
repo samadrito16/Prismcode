@@ -173,86 +173,6 @@ const CONCEPT_ENTRIES: readonly CuratedEntry[] = [
   },
 ];
 
-const GUIDE_ENTRIES: readonly CuratedEntry[] = [
-  {
-    id: 'guide-daily',
-    label: 'Daily Challenges & streaks',
-    category: 'Feature',
-    keywords: 'daily challenge streak practice today habit',
-    prompt: 'Where can I find my daily challenge and track my streak?',
-  },
-  {
-    id: 'guide-problems',
-    label: 'Problems Library & filters',
-    category: 'Feature',
-    keywords: 'problems library filter difficulty topic company bookmarks collections',
-    prompt: 'How do I filter problems by topic, difficulty, or company?',
-  },
-  {
-    id: 'guide-mastery',
-    label: 'Pattern Mastery Studio',
-    category: 'Feature',
-    keywords: 'pattern mastery subgoal fill-in drills clues blueprint',
-    prompt: 'How does Pattern Mastery Studio work?',
-  },
-  {
-    id: 'guide-paths',
-    label: 'Guided DSA Learning Paths',
-    category: 'Feature',
-    keywords: 'learning paths curriculum roadmap order modules',
-    prompt: 'How should I follow the guided DSA Learning Paths?',
-  },
-  {
-    id: 'guide-editor',
-    label: 'Standalone Code Editor & languages',
-    category: 'Feature',
-    keywords: 'code editor standalone python javascript java c++ rust go sql html',
-    prompt: 'Which languages are supported in the Code Editor and how does execution work?',
-  },
-  {
-    id: 'guide-review',
-    label: 'Debugging Arena (Code Review)',
-    category: 'Feature',
-    keywords: 'debugging arena code review multi-file bugs patch diff',
-    prompt: 'How do I use the Debugging Arena to find and patch bugs?',
-  },
-  {
-    id: 'guide-interview',
-    label: 'Mock Interviews & proctoring',
-    category: 'Feature',
-    keywords: 'mock interview timed proctored scorecard debrief',
-    prompt: 'How do timed Mock Interviews and scorecards work?',
-  },
-  {
-    id: 'guide-year',
-    label: 'Year Planner',
-    category: 'Feature',
-    keywords: 'year planner weekly schedule roadmap goals',
-    prompt: 'How do I organize my study plan in Year Planner?',
-  },
-  {
-    id: 'guide-progress',
-    label: 'Progress Analytics & spaced repetition',
-    category: 'Feature',
-    keywords: 'progress analytics heatmap spaced repetition due review',
-    prompt: 'How does PrismCode track my progress and spaced repetition reviews?',
-  },
-  {
-    id: 'guide-settings',
-    label: 'Theme, Palettes & Voice Settings',
-    category: 'Feature',
-    keywords: 'settings dark light mode palette onyx frost copper voice aoede',
-    prompt: 'How do I change the theme, color palette, or AI voice?',
-  },
-  {
-    id: 'guide-shortcuts',
-    label: 'Keyboard shortcuts & credits',
-    category: 'Feature',
-    keywords: 'keyboard shortcuts ctrl k shift cmd a alt shift l credits live',
-    prompt: 'What keyboard shortcuts are available and how do AI credits work?',
-  },
-];
-
 function scoreText(text: string, tokens: string[]): number {
   const lower = text.toLowerCase();
   let matched = 0;
@@ -275,16 +195,16 @@ function scoreText(text: string, tokens: string[]): number {
 }
 
 /**
- * Generates ranked local CS/Guide suggestions immediately while AI suggestions load.
+ * Generates ranked local CS suggestions immediately while AI suggestions load.
  */
 export function getAiAutocompleteSuggestions({
-  mode,
+  mode = 'concept',
   query,
   problems = [],
   learningPaths = [],
   limit = 5,
 }: {
-  mode: 'concept' | 'site_help';
+  mode?: 'concept';
   query: string;
   problems?: readonly Pick<Problem, 'id' | 'title' | 'topics'>[];
   learningPaths?: readonly Pick<LearningPath, 'id' | 'title' | 'description'>[];
@@ -298,7 +218,7 @@ export function getAiAutocompleteSuggestions({
 
   const scored: Array<{ item: AiSuggestion; score: number }> = [];
 
-  const entries = mode === 'concept' ? CONCEPT_ENTRIES : GUIDE_ENTRIES;
+  const entries = CONCEPT_ENTRIES;
   for (const entry of entries) {
     const labelScore = scoreText(entry.label, tokens) * 2;
     const keywordScore = scoreText(`${entry.label} ${entry.keywords} ${entry.prompt}`, tokens);

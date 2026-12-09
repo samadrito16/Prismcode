@@ -153,7 +153,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       allowedHintLevel = 1;
     }
   } else if (!integrityLock) {
-    // Non-problem modes (editor, concept, site_help)
+    // Non-problem modes (editor, concept)
     allowedHintLevel = 4;
   } else {
     allowedHintLevel = 0;

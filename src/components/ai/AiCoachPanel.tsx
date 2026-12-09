@@ -10,7 +10,6 @@ import {
   type StudioFile, type StudioTask,
 } from '../../services/aiService';
 import {
-  AiCreditsPill,
   AiHeaderIcon,
   AiMaskedNotice,
   AiStreamingBadge,
@@ -44,15 +43,11 @@ interface Props {
   applyingEditsDisabled?: boolean;
   failure?: string;
   progressVersion?: number;
-  trace?: { code: string; summary: string };
-  traceRequested?: boolean;
-  onTraceRequestHandled?: () => void;
   onApplyCode?: (code: string) => void;
   onApplyEdits?: (files: StudioFile[]) => void;
   onUndoCode?: () => void;
   canUndoCode?: boolean;
-  onJumpToTraceStep?: (stepIndex: number | undefined, line: number) => void;
-  onLoadCounterexample?: (input: string, expected: string, runTrace?: boolean) => void;
+  onLoadCounterexample?: (input: string, expected: string) => void;
 }
 
 function previewEdit(before: string, after: string) {
@@ -78,8 +73,8 @@ export function AiCoachPanel(props: Props) {
 }
 
 function CoachPanel({
-  problemId, language, code, failure, progressVersion, trace, traceRequested, onTraceRequestHandled,
-  onApplyCode, onApplyEdits, onUndoCode, canUndoCode, onJumpToTraceStep, onLoadCounterexample,
+  problemId, language, code, failure, progressVersion,
+  onApplyCode, onApplyEdits, onUndoCode, canUndoCode, onLoadCounterexample,
   variant = 'workspace', files, showBenchmark, drillLine, applyingEditsDisabled,
 }: Props) {
   const mastery = variant === 'mastery' || variant === 'masteryDrill' || variant === 'masteryCode';
@@ -149,7 +144,7 @@ function CoachPanel({
     const controller = new AbortController();
     request.current = controller;
     const id = ++sequence.current;
-    const sourceCode = mode === 'explain_trace' ? trace?.code || '' : code;
+    const sourceCode = code;
     setBusy(true);
     setTurns(current => [...current, { id, mode, prompt, sourceCode, sourceFiles: files, language, draft: '' }]);
 
@@ -172,10 +167,10 @@ function CoachPanel({
         ]) : undefined;
       let streamedText = '';
       const response = await streamCoach(mode, {
-        problemId, language: mode === 'explain_trace' ? 'python' : language, prompt,
+        problemId, language, prompt,
         requestedHintLevel: level, confirmAssistedReveal: assisted || undefined,
         code: useCode && sourceCode ? sourceCode : undefined,
-        logs: (mode === 'explain_trace' ? trace?.summary : useCode ? failure : undefined)?.slice(0, 4000),
+        logs: (useCode ? failure : undefined)?.slice(0, 4000),
         studioTask, drillLine: studioTask === 'drill' ? drillLine : undefined, files, history,
       }, controller.signal, delta => {
         streamedText += delta;
@@ -195,16 +190,7 @@ function CoachPanel({
         void refreshStatus();
       }
     }
-  }, [canUseMode, coachMode, code, drillLine, failure, files, ladder, language, load, problemId, refreshStatus, trace, turns]);
-
-  useEffect(() => {
-    if (!trace || !traceRequested || busy || !status) return;
-    const timer = window.setTimeout(() => {
-      onTraceRequestHandled?.();
-      void ask('explain_trace', 'Explain the important changes in this Python trace.');
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [ask, busy, onTraceRequestHandled, status, trace, traceRequested]);
+  }, [canUseMode, coachMode, code, drillLine, failure, files, ladder, language, load, problemId, refreshStatus, turns]);
 
   function openHint(level: HintLevel) {
     if (level === 4 && (ladder?.allowedHintLevel ?? 1) < 4) {
@@ -259,9 +245,6 @@ function CoachPanel({
             <p className="text-xs text-muted">Guided reasoning &amp; minimal diffs</p>
           </div>
         </div>
-        {status && (
-          <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />
-        )}
       </header>
 
       {(loadError || statusError) && (
@@ -376,11 +359,6 @@ function CoachPanel({
             </button>
           </>
         )}
-        {trace && (
-          <button type="button" className="ai-action-chip" disabled={busy || disabled('explain_trace')} onClick={() => void ask('explain_trace', 'Explain the important changes in this Python trace.')}>
-            Explain trace
-          </button>
-        )}
         {locked === 4 && (
           <button type="button" className="ai-action-chip" disabled={busy || disabled('learn')} onClick={() => void ask('learn', 'Compare my approach with one alternative.', 4)}>
             Compare approaches
@@ -426,9 +404,7 @@ function CoachPanel({
                       sourceCode={turn.sourceCode}
                       canApplyCode={Boolean(turn.sourceCode === code && turn.language === language && onApplyCode)}
                       canUndoCode={canUndoCode}
-                      language={language}
                       onLoadCounterexample={onLoadCounterexample}
-                      onJumpToTraceStep={onJumpToTraceStep}
                       onApplyCode={onApplyCode}
                       onUndoCode={onUndoCode}
                     />

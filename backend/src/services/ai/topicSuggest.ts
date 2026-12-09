@@ -9,7 +9,7 @@ import { getAiRepository, type AiRepository } from './repository.js';
 import { loadServerFacts, type ServerFactsInput } from './serverFacts.js';
 
 export const topicSuggestRequestSchema = z.object({
-  mode: z.enum(['concept', 'site_help']).default('concept'),
+  mode: z.enum(['concept']).default('concept'),
   query: z.string().min(2).max(200),
 });
 
@@ -171,21 +171,13 @@ export async function executeTopicSuggestRequest(
 
   input.signal?.throwIfAborted();
 
-  const systemStaticPrefix =
-    input.mode === 'concept'
-      ? [
-          'You are PrismCode\'s Computer Science autocomplete engine.',
-          'Given a partial user query, generate 4 to 5 concise, high-value autocomplete suggestions strictly within Computer Science, programming, algorithms, data structures, Big-O complexity, operating systems, databases, computer networks, distributed systems, compilers, system design, security, and AI/ML engineering.',
-          'GUARDRAIL: If the query is clearly NOT about Computer Science or software engineering (for example: cricket/sports scores, weather, movies, celebrities, recipes, politics, or stock prices), you MUST set "onTopic": false and "suggestions": [].',
-          'For each suggestion, "label" should be a short scannable title (3-7 words) and "prompt" should be a complete natural question.',
-          'Output valid JSON matching the schema only.',
-        ].join(' ')
-      : [
-          'You are PrismCode\'s platform navigation autocomplete engine.',
-          'Given a partial user query, generate 3 to 5 concise suggestions about PrismCode features (Problems, Pattern Mastery, Learning Paths, Daily Challenges, Debugging Arena, Code Editor, Mock Interviews, Year Planner, Progress Analytics, Settings, AI credits).',
-          'GUARDRAIL: If the query is completely unrelated to coding practice or PrismCode (e.g., sports scores, weather, recipes, celebrities), set "onTopic": false and "suggestions": [].',
-          'Set "category" to "Feature". Output valid JSON matching the schema only.',
-        ].join(' ');
+  const systemStaticPrefix = [
+    'You are PrismCode\'s Computer Science autocomplete engine.',
+    'Given a partial user query, generate 4 to 5 concise, high-value autocomplete suggestions strictly within Computer Science, programming, algorithms, data structures, Big-O complexity, operating systems, databases, computer networks, distributed systems, compilers, system design, security, and AI/ML engineering.',
+    'GUARDRAIL: If the query is clearly NOT about Computer Science or software engineering (for example: cricket/sports scores, weather, movies, celebrities, recipes, politics, or stock prices), you MUST set "onTopic": false and "suggestions": [].',
+    'For each suggestion, "label" should be a short scannable title (3-7 words) and "prompt" should be a complete natural question.',
+    'Output valid JSON matching the schema only.',
+  ].join(' ');
 
   const { text, ...generation } = await router.generateWithFailover({
     tier: 'small',
@@ -215,7 +207,7 @@ export async function executeTopicSuggestRequest(
         suggestions: parsed.suggestions.map((item, idx) => ({
           id: `ai-${hash.slice(0, 8)}-${idx}`,
           label: maskSecretsAndPii(item.label).maskedText,
-          category: input.mode === 'site_help' ? 'Feature' : item.category,
+          category: item.category,
           prompt: maskSecretsAndPii(item.prompt).maskedText,
         })),
       };

@@ -9,7 +9,6 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
-  Cpu,
   FileCode2,
   FlaskConical,
   Keyboard,
@@ -34,9 +33,6 @@ import { themePalettes } from '../data/themes';
 import { apiRequest } from '../lib/api';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { runCode, submitCode, type ExecutionResponse } from '../services/executionService';
-import { requestExecutionTrace } from '../services';
-import type { ExecutionTraceResult } from '../types/scrubber';
-import { TracePanel } from '../components/scrubber/TracePanel';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
 import AiAutocompleteStatus from '../components/ai/AiAutocompleteStatus';
 import { useLivePageContext } from '../hooks/useLivePageContext';
@@ -82,23 +78,7 @@ import type { Problem } from '../types';
 
 type RunnerAction = 'run' | 'submit';
 type RunnerState = 'idle' | 'running' | 'completed' | 'error';
-type ConsoleTab = 'testcases' | 'console' | 'scrubber';
-
-function summarizeTrace(trace: ExecutionTraceResult): string {
-  const sample = Array.from({ length: Math.min(7, trace.steps.length) }, (_, index) =>
-    trace.steps[Math.round(index * (trace.steps.length - 1) / Math.max(1, Math.min(7, trace.steps.length) - 1))]);
-  const frames = sample.map(step => {
-    const values = Object.entries(step.variables).slice(0, 8).map(([name, value]) =>
-      `${name}=${String(value.preview ?? JSON.stringify(value.value) ?? value.refId ?? value.type).slice(0, 42)}`);
-    const heap = Object.values(step.heap).slice(0, 4).map(object =>
-      `${object.id}=${object.type}${object.items
-        ? JSON.stringify(object.items.slice(0, 4).map(value => value.preview ?? value.value ?? value.refId)).slice(0, 60)
-        : ''}`);
-    return `Step ${step.stepNumber}, line ${step.line}, ${step.event} in ${step.funcName}: ${values.join(', ')}. Heap: ${heap.join(', ')}. Stack: ${step.callStack.map(frame => frame.funcName).slice(-4).join(' > ')}`.slice(0, 425);
-  });
-  return [`${trace.totalSteps} recorded steps${trace.truncated ? ' (truncated)' : ''}.`,
-    trace.error?.slice(0, 250), ...frames].filter(Boolean).join('\n');
-}
+type ConsoleTab = 'testcases' | 'console';
 
 export default function Workspace() {
   const { problemId } = useParams();
@@ -299,19 +279,10 @@ function WorkspaceSession({
   });
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
-  const [traceResult, setTraceResult] = useState<ExecutionTraceResult | null>(null);
-  const [coachTraceRequested, setCoachTraceRequested] = useState(false);
-  const coachTrace = useMemo(() => language === 'python' && traceResult?.steps.length
-    ? { code: traceResult.code, summary: summarizeTrace(traceResult) }
-    : undefined, [language, traceResult]);
   const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
-  const [isTracing, setIsTracing] = useState<boolean>(false);
-  const [activeTracedLine, setActiveTracedLine] = useState<number | null>(null);
-  const [traceJumpTarget, setTraceJumpTarget] = useState<{ stepIndex?: number; line: number; seq: number } | null>(null);
   const [previousCodeBeforeAiFix, setPreviousCodeBeforeAiFix] = useState<{ problemId: string; language: string; code: string } | null>(null);
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
-  const decorationsRef = useRef<any>(null);
 
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -385,8 +356,6 @@ function WorkspaceSession({
     setConfirmResetOpen(false);
     setPendingLeavePath(null);
     setRunnerState('idle');
-    setTraceResult(null);
-    setActiveTracedLine(null);
   }, [problem.id]);
 
   // In contest mode: force console tab and enforce fullscreen exit proctoring (3 strikes auto-submits)
@@ -556,76 +525,6 @@ function WorkspaceSession({
   }, [announce, code, contestId, estimatedPracticeSeconds, isContestMode, language, problem.id, recordSubmission, selectedCase, problem, dailyParam, todayKey]);
 
   // Synchronize Monaco Editor line highlight and execution gutter arrow
-  useEffect(() => {
-    if (!editorRef.current || !monacoRef.current) return;
-    const editor = editorRef.current;
-    const monaco = monacoRef.current;
-
-    if (activeTracedLine && activeTracedLine > 0 && consoleTab === 'scrubber') {
-      const newDecorations = [
-        {
-          range: new monaco.Range(activeTracedLine, 1, activeTracedLine, 1),
-          options: {
-            isWholeLine: true,
-            className: 'active-traced-line-highlight',
-            glyphMarginClassName: 'active-traced-gutter-glyph',
-            overviewRuler: {
-              color: getComputedStyle(document.documentElement).getPropertyValue('--ca-accent-solid').trim() || '#2563eb',
-              position: monaco.editor.OverviewRulerLane.Full,
-            },
-          },
-        },
-      ];
-
-      if (decorationsRef.current) {
-        decorationsRef.current.set(newDecorations);
-      } else {
-        decorationsRef.current = editor.createDecorationsCollection(newDecorations);
-      }
-
-      editor.revealLineInCenter(activeTracedLine);
-    } else {
-      if (decorationsRef.current) {
-        decorationsRef.current.clear();
-      }
-    }
-  }, [activeTracedLine, consoleTab]);
-
-  const handleRunTrace = useCallback(async (customInput?: string) => {
-    setIsTracing(true);
-    setConsoleTab('scrubber');
-    setConsoleCollapsed(false);
-    announce('Tracing Python execution step-by-step…');
-
-    try {
-      const inputToUse = (
-        customInput ||
-        (selectedCase ? selectedCase.input : problem.examples?.[0]?.input || '')
-      ).trim();
-
-      const res = await requestExecutionTrace({
-        problemId: problem.id,
-        code,
-        language,
-        input: inputToUse,
-        functionNameHint: (problem as any).functionName || problem.id.replace(/-/g, '_'),
-      });
-
-      setTraceResult(res);
-      if (res.steps && res.steps.length > 0) {
-        setActiveTracedLine(res.steps[0].line);
-        announce(`Trace recorded: ${res.steps.length} steps.`);
-      } else if (!res.success) {
-        announce(`Trace failed: ${res.error}`);
-      }
-    } catch (err: unknown) {
-      console.error('Trace error:', err);
-      announce('Failed to execute trace.');
-    } finally {
-      setIsTracing(false);
-    }
-  }, [announce, code, language, problem.examples, problem.id, selectedCase]);
-
   // Sensible workspace keyboard shortcuts (capture phase so Ctrl+S / Ctrl+Enter work inside Monaco).
   useEffect(() => {
     const handleWorkspaceKeyDown = (event: KeyboardEvent) => {
@@ -931,7 +830,7 @@ function WorkspaceSession({
             Weekly contest session
           </span>
           <span className="text-muted text-xs hidden sm:inline">
-            · Proctoring active · Test cases, trace and solutions disabled
+            · Proctoring active · Test cases and solutions disabled
           </span>
         </div>
         <Link
@@ -1115,9 +1014,6 @@ function WorkspaceSession({
                 code={code}
                 failure={visibleFailure?.code === code && visibleFailure.language === language ? visibleFailure.summary : undefined}
                 progressVersion={problemSubmissions.length}
-                trace={coachTrace}
-                traceRequested={coachTraceRequested}
-                onTraceRequestHandled={() => setCoachTraceRequested(false)}
                 canUndoCode={Boolean(previousCodeBeforeAiFix && previousCodeBeforeAiFix.problemId === problem.id && previousCodeBeforeAiFix.language === language)}
                 onUndoCode={() => {
                   if (previousCodeBeforeAiFix && previousCodeBeforeAiFix.problemId === problem.id && previousCodeBeforeAiFix.language === language) {
@@ -1126,23 +1022,11 @@ function WorkspaceSession({
                     announce('Reverted the last AI fix.');
                   }
                 }}
-                onJumpToTraceStep={(stepIndex, line) => {
-                  setConsoleTab('scrubber');
-                  setConsoleCollapsed(false);
-                  setActiveTracedLine(line);
-                  setTraceJumpTarget({ stepIndex, line, seq: Date.now() });
-                  editorRef.current?.revealLineInCenter?.(line);
-                  announce(`Jumped to line ${line} in the visual scrubber.`);
-                }}
-                onLoadCounterexample={(input, expected, runTrace) => {
+                onLoadCounterexample={(input, expected) => {
                   addCustomCase({ name: 'AI Counterexample', input, expectedOutput: expected });
-                  if (runTrace && language === 'python') {
-                    void handleRunTrace(input);
-                  } else {
-                    setConsoleTab('testcases');
-                    setConsoleCollapsed(false);
-                    announce('Loaded counterexample into custom test cases.');
-                  }
+                  setConsoleTab('testcases');
+                  setConsoleCollapsed(false);
+                  announce('Loaded counterexample into custom test cases.');
                 }}
                 onApplyCode={(nextCode) => {
                   setPreviousCodeBeforeAiFix({ problemId: problem.id, language, code });
@@ -1338,17 +1222,6 @@ function WorkspaceSession({
               </button>
 
               <div className="flex items-center gap-2">
-                {!isContestMode && language === 'python' && (
-                  <button
-                    type="button"
-                    onClick={() => handleRunTrace()}
-                    disabled={isTracing || runnerState === 'running'}
-                    className="btn-secondary h-7 px-3 text-xs font-medium gap-1.5"
-                    title="Step-through Python execution line-by-line"
-                  >
-                    <Terminal size={12} strokeWidth={1.5} className="text-muted" /><span>Visual trace</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => requestExecution('run')}
@@ -1397,21 +1270,6 @@ function WorkspaceSession({
                     <span>Console</span>
                     {runnerState === 'error' && <span className="workspace-console-alert-dot" aria-hidden="true"/>}
                   </button>
-                  {!isContestMode && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={consoleTab === 'scrubber'}
-                      onClick={() => { setConsoleTab('scrubber'); setConsoleCollapsed(false); }}
-                      className={`workspace-console-tab ${consoleTab === 'scrubber' ? 'workspace-console-tab-active' : ''}`}
-                    >
-                      <Cpu size={14} strokeWidth={1.5} />
-                      <span>Visual scrubber</span>
-                      {traceResult && traceResult.steps.length > 0 && (
-                        <span className="workspace-console-count tabular-nums">{traceResult.steps.length}</span>
-                      )}
-                    </button>
-                  )}
                 </div>
                 <button
                   type="button"
@@ -1425,18 +1283,6 @@ function WorkspaceSession({
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                {!isContestMode && language === 'python' && (
-                  <button
-                    type="button"
-                    onClick={() => handleRunTrace()}
-                    disabled={isTracing || runnerState === 'running'}
-                    className="btn-secondary workspace-run-button gap-1.5"
-                    title="Step through Python code with exact runtime memory state"
-                  >
-                    <Terminal size={14} strokeWidth={1.5} className="text-muted" />
-                    <span>Visual trace</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => requestExecution('run')}
@@ -1470,19 +1316,6 @@ function WorkspaceSession({
                   onUpdateCustomCase={updateCustomCase}
                   onDeleteCustomCase={deleteCustomCase}
                   onCloneSample={cloneSampleToCustom}
-                />
-              ) : !isContestMode && consoleTab === 'scrubber' ? (
-                <TracePanel
-                  traceResult={traceResult}
-                  isLoading={isTracing}
-                  onRunTrace={handleRunTrace}
-                  defaultInput={selectedCase?.input || problem.examples?.[0]?.input || ''}
-                  onActiveLineChange={(line) => setActiveTracedLine(line)}
-                  jumpTarget={traceJumpTarget}
-                  onExplainTrace={hasAiCoach && language === 'python' ? () => {
-                    setCoachTraceRequested(true);
-                    handleTabSelect('AI Coach');
-                  } : undefined}
                 />
               ) : (
                 <>

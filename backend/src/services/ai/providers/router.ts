@@ -12,7 +12,7 @@ export function selectTierForRequest(facts: ServerFacts, codeLength = 0): ModelT
   if (isPaid && (facts.mode === 'counterexample' || facts.mode === 'adaptive_coach')) {
     return 'frontier';
   }
-  if (facts.mode === 'site_help' || facts.mode === 'concept' || facts.mode === 'explain_trace') {
+  if (facts.mode === 'concept') {
     return 'mid';
   }
   return 'mid';

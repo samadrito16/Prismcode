@@ -62,7 +62,7 @@ const OUTCOME_DIAGNOSTICS: Record<Exclude<SubmissionOutcome, 'accepted'>, { labe
   },
   runtime_error: {
     label: 'Null / index-out-of-bounds guards',
-    guidance: 'Step through the Python Visual Scrubber on boundary inputs to watch pointer bounds before indexing.',
+    guidance: 'Use AI Coach to dry-run boundary inputs and check pointer or null guards before indexing.',
   },
   compilation_error: {
     label: 'Syntax & type mismatches',

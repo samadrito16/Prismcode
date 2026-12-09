@@ -12,7 +12,6 @@ import {
   type AdaptiveBrainProfile,
 } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
-import { AiCreditsPill, AiPlanBadge } from './AiUiPrimitives';
 
 interface YearPlanRecord {
   id: string;
@@ -292,7 +291,6 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
               <span className="font-mono text-xs font-medium text-muted tabular-nums">
                 {profile.overallReadiness}% readiness
               </span>
-              <AiPlanBadge plan={profile.plan} />
             </div>
             <p className="mt-1.5 text-xs leading-5 text-secondary">
               {weakest ? `Highest leverage focus: ${weakest.label} (${weakest.score}%)` : 'Track your pattern readiness'}
@@ -336,7 +334,6 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
               <span className="font-mono text-xs font-medium text-secondary tabular-nums">
                 {profile.overallReadiness}% readiness
               </span>
-              <AiPlanBadge plan={profile.plan} />
             </div>
             <p className="mt-1 text-xs text-secondary">
               Cross-platform diagnosis from submissions, pattern coverage, and sandbox-verified fixes
@@ -345,7 +342,6 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {status && <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />}
           <button
             type="button"
             className="ai-action-chip"
@@ -363,7 +359,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
             onClick={() => void generatePrescription()}
           >
             {prescriptionBusy ? <LoaderCircle size={13} className="animate-spin" /> : <MessageSquare size={13} strokeWidth={1.5} />}
-            <span>{profile.aiAssistStats.deepRoadmapUnlocked ? 'Generate Pro roadmap' : 'AI study prescription'}</span>
+            <span>AI study prescription</span>
           </button>
         </div>
       </div>
@@ -448,7 +444,6 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
         <div className="ai-insight-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-muted">
             <span>Adaptive prescription</span>
-            {profile.aiAssistStats.deepRoadmapUnlocked && <AiPlanBadge label="Pro Depth" />}
           </div>
           <AiMarkdown text={prescription} />
         </div>

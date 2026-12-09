@@ -31,7 +31,7 @@ interface AiContextValue {
 }
 
 export interface DrawerLaunch {
-  mode: 'concept' | 'site_help';
+  mode: 'concept';
   question?: string;
   study?: { title: string; summary: string };
 }
@@ -120,9 +120,9 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const openDrawer = useCallback((launch?: DrawerLaunch) => {
     if (!drawerAvailable) return;
-    setDrawerLaunch(launch ?? { mode: account === 'guest' ? 'site_help' : 'concept' });
+    setDrawerLaunch(launch ?? { mode: 'concept' });
     setDrawerRequested(true);
-  }, [account, drawerAvailable]);
+  }, [drawerAvailable]);
   const closeDrawer = useCallback(() => setDrawerRequested(false), []);
 
   return <AiContext.Provider value={{

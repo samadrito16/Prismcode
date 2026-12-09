@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrawerLaunch } from '../../context/AiContext';
@@ -25,7 +25,7 @@ function Harness() {
   mocks.readAi.mockReturnValue({
     drawerAvailable: true, drawerOpen, drawerLaunch: launch, closeDrawer: () => setDrawerOpen(false),
     openDrawer: (next: DrawerLaunch) => { setLaunch(next); setDrawerOpen(true); },
-    status: { credits: { remaining: 10, limit: 20 }, disabledModes: {}, liveCoach: { enabled: true } },
+    status: { plan: 'premium', credits: { remaining: 10, limit: 20 }, disabledModes: {}, liveCoach: { enabled: true } },
     canUseMode: () => true,
     refreshStatus: vi.fn(),
     liveCoach: {
@@ -60,6 +60,8 @@ describe('main AI panel', () => {
       effectiveHintLevel: 4, allowedHintLevel: 4, maskedSecrets: [], cacheStatus: 'miss',
     });
     render(<Harness />);
+    expect(screen.queryByText('Premium')).toBeNull();
+    expect(screen.getByText('10 credits')).toBeTruthy();
     const heading = screen.getByRole('heading', { name: 'What would you like to learn?' });
     const card = within(heading.parentElement!);
     const starter = card.getByRole('button', { name: 'Explain binary search loop invariants' });
@@ -77,13 +79,19 @@ describe('main AI panel', () => {
     expect(await within(followup.parentElement!).findByRole('button', { name: 'Topological order' })).toBeTruthy();
   });
 
-  it('keeps all three modes visible in Live and returns directly to Ask or Guide', () => {
+  it('keeps Ask and Live visible without Guide, returns to Ask, and closes Live directly in one click', async () => {
     render(<Harness />);
+    expect(screen.queryByText('Premium')).toBeNull();
+    expect(screen.getByText('10 credits')).toBeTruthy();
     const input = screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: 'binary search' } });
+    expect(screen.queryByRole('button', { name: 'Guide' })).toBeNull();
+
     fireEvent.click(screen.getByRole('button', { name: /^Live$/ }));
     const live = within(screen.getByRole('dialog', { name: 'Live Coach' }));
     expect(live.getByRole('button', { name: 'Live', pressed: true })).toBeTruthy();
+    expect(live.queryByRole('button', { name: 'Guide' })).toBeNull();
+
     fireEvent.click(live.getByRole('button', { name: 'Ask' }));
     expect(screen.getByRole('textbox', { name: 'Your question' })).toBe(input);
     expect(input.value).toBe('binary search');
@@ -91,11 +99,8 @@ describe('main AI panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Live$/ }));
     const resumedLive = within(screen.getByRole('dialog', { name: 'Live Coach' }));
-    fireEvent.click(resumedLive.getByRole('button', { name: 'Start Live' }));
-    fireEvent.click(resumedLive.getByRole('button', { name: 'Guide' }));
-    expect(mocks.endLive).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Guide', pressed: true })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'How can we help you find your way?' })).toBeTruthy();
-    expect(screen.queryByRole('dialog', { name: 'Live Coach' })).toBeNull();
+    fireEvent.click(resumedLive.getByRole('button', { name: 'Close Live Coach' }));
+    expect(screen.queryByRole('button', { name: 'Ask', pressed: true })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

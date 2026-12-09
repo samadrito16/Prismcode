@@ -20,7 +20,6 @@ import {
   AiCreditsPill,
   AiHeaderIcon,
   AiMaskedNotice,
-  AiPlanBadge,
   AiStreamingBadge,
   AiThinkingIndicator,
   AiWaveformMeter,
@@ -32,7 +31,7 @@ type Turn = { question: string; answer: string; sources?: CoachResult['sources']
 const localSource = /^\/(?:dashboard|problems|learning-paths|daily-challenges|progress|year|mastery|editor|review|role-specific|interview|contests|leaderboard|settings|privacy|terms)$/;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-const WORKSPACE_ORDER: Record<WorkspaceTab, number> = { concept: 0, site_help: 1, live: 2 };
+const WORKSPACE_ORDER: Record<WorkspaceTab, number> = { concept: 0, live: 1 };
 const VIEW_VARIANTS = {
   enter: (direction: number) => ({
     opacity: 0,
@@ -54,10 +53,6 @@ const STARTER_PROMPTS: Record<Mode, string[]> = {
   concept: [
     'When should I use two pointers vs sliding window?',
     'Explain binary search loop invariants',
-  ],
-  site_help: [
-    'Where can I find my daily challenge?',
-    'How do Live credits work?',
   ],
 };
 
@@ -100,7 +95,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
   const lastTurn = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController>();
   const lastLaunch = useRef(launch);
-  const allowed = mode === 'site_help' ? !status?.disabledModes.site_help : canUseMode('concept');
+  const allowed = canUseMode('concept');
 
   const liveReady = liveCoach.phase === 'ready';
   const liveConnecting = liveCoach.phase === 'connecting';
@@ -137,7 +132,6 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
     if (liveOpen) {
       if (liveCoach.phase === 'connecting') liveCoach.stop();
       liveCoach.collapse();
-      return;
     }
     handleClose();
   }
@@ -336,12 +330,10 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
     <div className="rounded-2xl border border-[var(--ca-border)] p-5"
       style={{ background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)' }}>
       <h3 className="text-sm font-semibold tracking-tight text-primary">
-        {mode === 'concept' ? 'What would you like to learn?' : 'How can we help you find your way?'}
+        What would you like to learn?
       </h3>
       <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-        {mode === 'concept'
-          ? 'Ask about a programming concept, data structure, complexity trade-off, or algorithm.'
-          : 'Find a PrismCode feature, workspace shortcut, or learn how platform tools work.'}
+        Ask about a programming concept, data structure, complexity trade-off, or algorithm.
       </p>
       {offTopicBlocked ? (
         <p role="status" className="mt-4 flex items-start gap-2 text-xs text-secondary">
@@ -433,13 +425,12 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   <h2 id="global-ai-title" className="truncate text-sm font-medium tracking-tight text-primary">
                     PrismCode AI
                   </h2>
-                  <p className="truncate text-xs text-muted">Your coding and site guide</p>
+                  <p className="truncate text-xs text-muted">Your coding assistant</p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                {status?.plan && <AiPlanBadge plan={status.plan} />}
                 <AiCreditsPill
-                  label={mode === 'site_help' ? 'Free' : status ? `${status.credits.remaining} credits` : undefined}
+                  label={status ? `${status.credits.remaining} credits` : undefined}
                 />
                 <AiCloseButton onClick={handleClose} label="Close AI drawer" />
               </div>
@@ -476,7 +467,6 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
               >
                 {liveCoach.billing?.currentRatePerMin === 2 ? 'Screen + Voice · 2 credits/min' : 'Voice · 1 credit/min'}
               </span>
-              {status?.plan && <AiPlanBadge plan={status.plan} />}
               {liveCredits !== undefined && <AiCreditsPill label={`${liveCredits} credits left`} />}
               <Link
                 className="apple-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
@@ -571,7 +561,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   ) : turn.answer ? (
                     <AiMarkdown text={turn.answer} />
                   ) : (
-                    <AiThinkingIndicator label={mode === 'site_help' ? 'Searching PrismCode docs' : 'Thinking'} />
+                    <AiThinkingIndicator label="Thinking" />
                   )}
 
                   {turn.redacted && <AiMaskedNotice />}
@@ -607,18 +597,15 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
           className="apple-sheet-chrome space-y-2.5 border-t border-[var(--ca-border)] px-5 py-4"
           onSubmit={submit}
         >
-          {mode === 'concept' && !allowed && (
+          {!allowed && (
             <p className="text-xs text-muted">
               {statusError ||
                 (status?.credits.limit === 0
-                  ? 'Sign in for Ask mode. Guide is available to everyone.'
+                  ? 'Sign in to use Ask mode.'
                   : status
                   ? 'Ask mode is currently unavailable for this account.'
                   : 'Checking AI availability…')}
             </p>
-          )}
-          {mode === 'site_help' && !allowed && (
-            <p className="text-xs text-muted">Guide is temporarily paused.</p>
           )}
           {voice.error && (
             <p role="status" className="text-xs text-rose-500">
@@ -648,9 +635,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
               placeholder={
                 voice.listening
                   ? 'Listening… speak your question'
-                  : mode === 'concept'
-                  ? 'How does binary search work?'
-                  : 'Where can I find my daily challenge?'
+                  : 'How does binary search work?'
               }
               className="ai-composer-textarea w-full resize-none bg-transparent pr-2 text-sm text-primary placeholder:text-muted focus:outline-none"
             />

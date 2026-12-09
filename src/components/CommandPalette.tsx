@@ -134,7 +134,6 @@ export default function CommandPalette() {
         },
         ...([
           ['concept', 'Ask AI about a concept', 'Get a short explanation of a programming concept'],
-          ['site_help', 'Ask AI for Site Help', 'Search PrismCode documentation and navigation guides'],
         ] as const).map(([mode, title, subtitle]): CommandItem => ({
           id: 'action-ai-' + mode,
           group: 'Quick actions',

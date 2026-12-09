@@ -8,7 +8,6 @@ import { executionLimiter, dailyExecutionQuotaLimiter } from '../middleware/rate
 import type { SubmissionOutcome, SubmissionRecord } from '../types/index.js';
 import { executeStandaloneCode, runTestCases, STANDALONE_COMPILER_LANGUAGES, type TestCaseInput } from '../services/onlineCompilerService.js';
 import { canUseInterviewQuestion, getCatalogUser } from './catalogRoutes.js';
-import { executeTrace } from '../services/execution/traceEngine.js';
 
 const router = Router();
 
@@ -46,16 +45,6 @@ const submitSchema = z.object({
   language: z.string().min(1).max(50).default('javascript'),
   durationSeconds: z.number().min(0).max(86400).optional(),
   dailyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-});
-
-const traceSchema = z.object({
-  problemId: z.string().max(100).optional(),
-  code: z.string().min(1, 'Code cannot be empty').max(65536, 'Code submission exceeds maximum allowed size (64KB)'),
-  language: z.string().min(1).max(50).default('python'),
-  input: z.string().max(524288, 'Input exceeds maximum allowed size (512KB)').optional(),
-  customInput: z.string().max(524288).optional(),
-  functionNameHint: z.string().max(100).optional(),
-  maxSteps: z.number().min(10).max(500).optional(),
 });
 
 function canUseCatalogQuestion(
@@ -181,47 +170,6 @@ router.post('/run', executionLimiter, dailyExecutionQuotaLimiter, async (req: Re
       stdout: batchResult.stdout,
       stderr: batchResult.stderr,
       customInput: customInput ?? null,
-      quota: {
-        limit: quota.limit,
-        remaining: quota.remaining,
-        resetAt: quota.resetAt,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/submissions/trace or /api/execution/trace (visual step-through scrubber)
-router.post('/trace', executionLimiter, dailyExecutionQuotaLimiter, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { problemId, code, language, input, customInput, functionNameHint, maxSteps } = traceSchema.parse(req.body);
-    const problem = problemId ? db.getProblemForExecution(problemId) : undefined;
-    if (db.hasActiveAiProctorSession(getCatalogUser(req, res), Date.now())
-      || (problem?.owner && ['contest', 'interview'].includes(problem.owner))) {
-      res.status(403).json({ error: { code: 'INTEGRITY_LOCK', message: 'Tracing is disabled during proctored sessions.' } });
-      return;
-    }
-
-    let inputToUse = (input || customInput || '').trim();
-    if (!inputToUse && problem?.examples?.length) inputToUse = problem.examples[0].input;
-
-    const traceResult = await executeTrace({
-      code,
-      language,
-      input: inputToUse,
-      functionNameHint,
-      problemId,
-      maxSteps,
-    });
-
-    const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
-    const userId = req.user ? req.user.id : null;
-    await db.incrementExecutionUsage(userId, clientIp);
-    const quota = db.checkExecutionQuota(userId, clientIp, req.user?.role, req.user?.plan);
-
-    res.json({
-      ...traceResult,
       quota: {
         limit: quota.limit,
         remaining: quota.remaining,

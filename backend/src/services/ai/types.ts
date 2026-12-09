@@ -5,8 +5,8 @@ export type ModelTier = 'small' | 'mid' | 'frontier';
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type AiLocale = 'en' | 'bn' | 'hi';
 
-export const AI_MODES = ['learn', 'fix', 'explain_trace', 'find_bug', 'repo_fix', 'mastery',
-  'role_specific', 'editor', 'debrief', 'concept', 'site_help', 'live_coach', 'autocomplete',
+export const AI_MODES = ['learn', 'fix', 'find_bug', 'repo_fix', 'mastery',
+  'role_specific', 'editor', 'debrief', 'concept', 'live_coach', 'autocomplete',
   'counterexample', 'adaptive_coach'] as const;
 export type AiMode = typeof AI_MODES[number];
 

@@ -87,7 +87,6 @@ export const CANNED_REFUSALS = {
 export const MODE_CREDIT_COSTS: Record<AiMode, number> = {
   learn: 1,
   fix: 3,
-  explain_trace: 1,
   find_bug: 3,
   repo_fix: 8,
   mastery: 1,
@@ -95,7 +94,6 @@ export const MODE_CREDIT_COSTS: Record<AiMode, number> = {
   editor: 1,
   debrief: 3,
   concept: 1,
-  site_help: 0,
   live_coach: 1,
   autocomplete: 0,
   counterexample: 2,
@@ -105,7 +103,6 @@ export const MODE_CREDIT_COSTS: Record<AiMode, number> = {
 export const MODE_MAX_OUTPUT_TOKENS: Record<AiMode, number> = {
   learn: 360,
   fix: 650,
-  explain_trace: 420,
   find_bug: 420,
   repo_fix: 900,
   mastery: 420,
@@ -113,7 +110,6 @@ export const MODE_MAX_OUTPUT_TOKENS: Record<AiMode, number> = {
   editor: 550,
   debrief: 700,
   concept: 420,
-  site_help: 360,
   live_coach: 420,
   autocomplete: 180,
   counterexample: 600,
