@@ -5,8 +5,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock3,
   Code2,
   Compass,
@@ -22,16 +20,11 @@ import {
   UserRound,
   X,
   Zap,
-  Brain,
-  Clock,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { useDailyAssignment } from '../hooks/useDailyAssignment';
-import { useLearningPaths, useProblems } from '../hooks/useDataServices';
-import { useSpacedRepetition } from '../hooks/useSpacedRepetition';
-import { buildSkillRecommendations } from '../lib/learningRoute';
+import { useProblems } from '../hooks/useDataServices';
 import {
   buildActivityHeatmap,
   buildDifficultyStats,
@@ -39,7 +32,6 @@ import {
   buildPeriodSummary,
   buildSolvingTimeStats,
   buildSubmissionAnalytics,
-  buildTopicMastery,
   formatSolveTime,
   OUTCOME_META,
   type ActivityPeriod,
@@ -48,19 +40,14 @@ import {
 } from '../lib/analytics';
 import {
   countDailyCompletions,
-  evaluateAllLearningPaths,
-  findContinueLearningTarget,
   formatActivityTime,
   formatDuration,
   getBestStreak,
   getCurrentStreak,
-  getLocalDateKey,
-  isDailyChallengeCompleted,
 } from '../lib/progress';
 import type { ActivityEvent, Difficulty, SubmissionOutcome } from '../types';
 import { AdaptiveSkillBrainCard } from '../components/ai/AdaptiveSkillBrainCard';
 
-type TopicFilter = 'all' | 'strong' | 'needs_focus';
 const difficultyChartColors: Record<Difficulty, string> = {
   Easy: 'var(--ca-chart-1, #10b981)',
   Medium: 'var(--ca-chart-3, #f59e0b)',
@@ -83,14 +70,9 @@ export default function Progress() {
     dailyCompletions,
   } = useApp();
   const { data: problems } = useProblems();
-  const { data: learningPaths } = useLearningPaths();
-  const spacedRepetition = useSpacedRepetition();
-  const dailyAssignment = useDailyAssignment();
 
   const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
   const [summaryPeriod, setSummaryPeriod] = useState<ActivityPeriod>('week');
-  const [topicFilter, setTopicFilter] = useState<TopicFilter>('all');
-  const [isTopicExpanded, setIsTopicExpanded] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [logProblemId, setLogProblemId] = useState(() => problems[0]?.id ?? '');
   const [logOutcome, setLogOutcome] = useState<SubmissionOutcome>('wrong_answer');
@@ -112,10 +94,6 @@ export default function Progress() {
   const heatmap = useMemo(
     () => buildActivityHeatmap(activityLog, submissions, 52),
     [activityLog, submissions],
-  );
-  const topicMastery = useMemo(
-    () => buildTopicMastery(problems, solvedIds, activityLog, submissions),
-    [problems, solvedIds, activityLog, submissions],
   );
   const difficultyStats = useMemo(
     () => buildDifficultyStats(problems, solvedIds, activityLog, submissions),
@@ -146,14 +124,6 @@ export default function Progress() {
     () => countDailyCompletions(dailyCompletions, dailyChallengeByDate),
     [dailyCompletions, dailyChallengeByDate],
   );
-  const evaluatedPaths = useMemo(
-    () => evaluateAllLearningPaths(learningPaths, problems, solvedIds),
-    [learningPaths, problems, solvedIds],
-  );
-  const continueLearning = useMemo(
-    () => findContinueLearningTarget(evaluatedPaths),
-    [evaluatedPaths],
-  );
 
   const unlockedCount = achievements.filter((item) => item.unlocked).length;
   const previewMilestones = useMemo(() => achievements.slice(0, 5), [achievements]);
@@ -162,31 +132,6 @@ export default function Progress() {
     if (milestoneTab === 'in_progress') return achievements.filter((a) => !a.unlocked);
     return achievements;
   }, [achievements, milestoneTab]);
-  const strongTopics = topicMastery.filter((item) => item.status === 'strong');
-  const weakTopics = topicMastery.filter((item) => item.status === 'needs_focus' || item.solved < item.total);
-  const visibleTopics = topicFilter === 'all'
-    ? topicMastery
-    : topicFilter === 'strong'
-      ? strongTopics
-      : topicMastery.filter((item) => item.solved < item.total);
-  const displayedTopics = isTopicExpanded ? visibleTopics : visibleTopics.slice(0, 4);
-
-  const todayKey = getLocalDateKey();
-  const dailyProblem = dailyAssignment.data.problem;
-  const dailyDone = isDailyChallengeCompleted(dailyCompletions, todayKey, dailyProblem?.id);
-  const skillRecommendations = useMemo(
-    () =>
-      buildSkillRecommendations({
-        topicMastery,
-        dueReviewItems: spacedRepetition.dueItems,
-        evaluatedPaths,
-        problems,
-        solvedIds,
-        dailyProblem,
-        dailyDone,
-      }),
-    [topicMastery, spacedRepetition.dueItems, evaluatedPaths, problems, solvedIds, dailyProblem, dailyDone],
-  );
 
   const isAuthenticated = authStatus === 'authenticated' && Boolean(user);
   const manualAttemptsCount = useMemo(
@@ -214,8 +159,8 @@ export default function Progress() {
         <h2 className="page-title mt-0">Your Progress</h2>
         <p className="page-subtitle">
           {isAuthenticated
-            ? 'Track server-verified solves alongside local study activity, topic skill growth, and next recommended steps.'
-            : 'Track your practice, see which topics are improving, and sign in to sync server-verified solves.'}
+            ? 'Track server-verified solves alongside your coding contributions, attempt log, and adaptive readiness.'
+            : 'Track your practice, contribution consistency, and sign in to sync server-verified solves.'}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -281,200 +226,7 @@ export default function Progress() {
       )}
     </div>
 
-    {/* 1. Weekly / Monthly Activity Summary */}
-    <section className="panel-card weekly-report-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
-            <h3 className="section-title">{summaryPeriod === 'week' ? 'Weekly summary' : 'Monthly summary'}</h3>
-            <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }} role="tablist" aria-label="Activity summary period">
-              {([
-                ['week', 'Weekly (7d)'],
-                ['month', 'Monthly (30d)'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={summaryPeriod === key}
-                  onClick={() => setSummaryPeriod(key)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${summaryPeriod === key ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="mt-3 max-w-3xl text-sm font-medium leading-6 text-primary sm:text-base">
-            {periodSummary.summary}
-          </p>
-        </div>
-        {periodSummary.focusProblem && (
-          <Link to={`/workspace/${periodSummary.focusProblem.id}`} className="btn-primary shrink-0">
-            Practice {periodSummary.weakestTopic ?? periodSummary.focusProblem.title} <ArrowRight size={14}/>
-          </Link>
-        )}
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">
-            {summaryPeriod === 'week' ? 'Marked solved (7d)' : 'Marked solved (30d)'}
-          </p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.solvedInPeriod}</span>
-            <span className={`text-xs font-medium tabular-nums ${periodSummary.deltaSolved >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-              {periodSummary.deltaSolved >= 0 ? `+${periodSummary.deltaSolved}` : periodSummary.deltaSolved} vs prior {summaryPeriod === 'week' ? '7d' : '30d'}
-            </span>
-          </div>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Active days</p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.activeDays} / {periodSummary.periodDays}</span>
-            <span className="text-xs text-muted tabular-nums">{formatDuration(periodSummary.practiceSeconds)} est. practice</span>
-          </div>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Strongest topic</p>
-          <p className="mt-1 truncate text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            {periodSummary.strongestTopic ?? 'Mark a problem solved to identify'}
-          </p>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Needs more practice</p>
-          <p className="mt-1 truncate text-xs font-medium text-amber-600 dark:text-amber-400">
-            {periodSummary.weakestTopic ?? 'All topics covered'}
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <AdaptiveSkillBrainCard />
-
-    {/* Top KPI Strip */}
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        title={isAuthenticated ? 'Verified solves' : 'Local solves (unverified)'}
-        value={String(isAuthenticated ? verifiedSolvedIds.length : difficultyStats.totalSolved)}
-        note={isAuthenticated
-          ? unverifiedSolvedIds.length > 0
-            ? `of ${difficultyStats.totalProblems} · +${unverifiedSolvedIds.length} local unverified`
-            : `of ${difficultyStats.totalProblems} · server-verified solves`
-          : `of ${difficultyStats.totalProblems} · local browser data (sign in to verify)`}
-        detail={isAuthenticated ? 'Server-verified' : 'Local only'}
-      />
-      <StatCard
-        title="Consistency streak"
-        value={`${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`}
-        note={`Supporting signal · Best: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`}
-        detail={`${completedDailyCount} ${completedDailyCount === 1 ? 'daily' : 'dailies'} done`}
-      />
-      <StatCard
-        title="Est. avg solve time"
-        value={solvingTimeStats.overallAvgSeconds !== null ? formatSolveTime(solvingTimeStats.overallAvgSeconds) : '—'}
-        note={solvingTimeStats.fastestSeconds !== null
-          ? `Fastest: ${formatSolveTime(solvingTimeStats.fastestSeconds)} · ${formatDuration(practiceSeconds)} est. practice`
-          : `Estimated practice time: ${formatDuration(practiceSeconds)}`}
-        detail={solvingTimeStats.timedCount ? `${solvingTimeStats.timedCount} timed` : 'Active workspace time'}
-      />
-      <StatCard
-        title="Attempt acceptance rate"
-        value={submissionAnalytics.acceptanceRate !== null ? `${submissionAnalytics.acceptanceRate}%` : '—'}
-        note={submissionAnalytics.total > 0
-          ? `${verifiedAttemptsCount} engine run${verifiedAttemptsCount === 1 ? '' : 's'}${manualAttemptsCount > 0 ? ` · ${manualAttemptsCount} self-logged (unverified)` : ''}`
-          : 'No code submissions or manual logs yet'}
-        detail={submissionAnalytics.wrongAnswer ? `${submissionAnalytics.wrongAnswer} WA` : manualAttemptsCount > 0 ? 'Includes local logs' : 'Runs'}
-      />
-    </section>
-
-    {/* Recommended Next Steps & Skill Evidence */}
-    <section className="panel-card p-5 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Target size={16} strokeWidth={1.5} className="text-muted shrink-0" />
-            <h3 className="section-title">What to do next</h3>
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            Recommendations based on your completed problems, topic mastery, and spaced-repetition reviews
-          </p>
-        </div>
-        {skillRecommendations.primaryRecommendation && (
-          <Link to={skillRecommendations.primaryRecommendation.to} className="btn-primary text-xs py-1.5 px-3 shrink-0">
-            {skillRecommendations.primaryRecommendation.ctaLabel} <ArrowRight size={14} strokeWidth={1.5} />
-          </Link>
-        )}
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <p className="text-xs font-medium text-primary">Improving topics</p>
-          {skillRecommendations.improvingTopics.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {skillRecommendations.improvingTopics.map((item) => (
-                <span
-                  key={item.topic}
-                  className="rounded-md border px-2 py-1 text-xs text-primary tabular-nums"
-                  style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                >
-                  {item.topic} · {item.solved}/{item.total} ({item.masteryPct}%)
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-muted">Solve your first problem to start tracking topic gains.</p>
-          )}
-        </div>
-
-        <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <p className="text-xs font-medium text-primary">Needs practice &amp; reviews</p>
-          <div className="flex flex-wrap gap-1.5">
-            {spacedRepetition.dueItems.length > 0 && (
-              <Link
-                to="/problems?filter=review_due"
-                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-600 dark:text-amber-400 tabular-nums"
-              >
-                {spacedRepetition.dueItems.length} spaced {spacedRepetition.dueItems.length === 1 ? 'review' : 'reviews'} due
-              </Link>
-            )}
-            {skillRecommendations.needsPracticeTopics.slice(0, 3).map((item) => (
-              <span
-                key={item.topic}
-                className="rounded-md border px-2 py-1 text-xs text-muted tabular-nums"
-                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-              >
-                {item.topic} · {item.solved}/{item.total}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {skillRecommendations.items.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-3">
-          {skillRecommendations.items.map((rec) => (
-            <Link
-              key={rec.id}
-              to={rec.to}
-              className="flex flex-col justify-between rounded-xl border p-4 transition-colors hover:border-[var(--ca-accent-solid)]"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-            >
-              <div>
-                <span className="text-xs font-mono text-muted">{rec.badge}</span>
-                <p className="mt-1 text-sm font-medium text-primary">{rec.title}</p>
-                <p className="mt-1 text-xs text-muted leading-relaxed">{rec.reason}</p>
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium themed-link">
-                {rec.ctaLabel} <ArrowRight size={13} strokeWidth={1.5} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
-
-    {/* 2. Activity Heatmap (1 Full Year - GitHub Style) */}
+    {/* 1. Activity Heatmap (1 Full Year - GitHub Style) */}
     <section className="panel-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -573,7 +325,114 @@ export default function Progress() {
       </div>
     </section>
 
-    {/* 3. Difficulty Statistics + 4. Submission Analytics */}
+    {/* 2. Weekly / Monthly Activity Summary */}
+    <section className="panel-card weekly-report-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
+            <h3 className="section-title">{summaryPeriod === 'week' ? 'Weekly summary' : 'Monthly summary'}</h3>
+            <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }} role="tablist" aria-label="Activity summary period">
+              {([
+                ['week', 'Weekly (7d)'],
+                ['month', 'Monthly (30d)'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={summaryPeriod === key}
+                  onClick={() => setSummaryPeriod(key)}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${summaryPeriod === key ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 max-w-3xl text-sm font-medium leading-6 text-primary sm:text-base">
+            {periodSummary.summary}
+          </p>
+        </div>
+        {periodSummary.focusProblem && (
+          <Link to={`/workspace/${periodSummary.focusProblem.id}`} className="btn-primary shrink-0">
+            Practice {periodSummary.weakestTopic ?? periodSummary.focusProblem.title} <ArrowRight size={14}/>
+          </Link>
+        )}
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="weekly-stat-pill rounded-xl px-4 py-3">
+          <p className="text-xs font-medium text-muted">
+            {summaryPeriod === 'week' ? 'Marked solved (7d)' : 'Marked solved (30d)'}
+          </p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.solvedInPeriod}</span>
+            <span className={`text-xs font-medium tabular-nums ${periodSummary.deltaSolved >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+              {periodSummary.deltaSolved >= 0 ? `+${periodSummary.deltaSolved}` : periodSummary.deltaSolved} vs prior {summaryPeriod === 'week' ? '7d' : '30d'}
+            </span>
+          </div>
+        </div>
+        <div className="weekly-stat-pill rounded-xl px-4 py-3">
+          <p className="text-xs font-medium text-muted">Active days</p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.activeDays} / {periodSummary.periodDays}</span>
+            <span className="text-xs text-muted tabular-nums">{formatDuration(periodSummary.practiceSeconds)} est. practice</span>
+          </div>
+        </div>
+        <div className="weekly-stat-pill rounded-xl px-4 py-3">
+          <p className="text-xs font-medium text-muted">Strongest topic</p>
+          <p className="mt-1 truncate text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            {periodSummary.strongestTopic ?? 'Mark a problem solved to identify'}
+          </p>
+        </div>
+        <div className="weekly-stat-pill rounded-xl px-4 py-3">
+          <p className="text-xs font-medium text-muted">Needs more practice</p>
+          <p className="mt-1 truncate text-xs font-medium text-amber-600 dark:text-amber-400">
+            {periodSummary.weakestTopic ?? 'All topics covered'}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    {/* 3. Top KPI Strip */}
+    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard
+        title={isAuthenticated ? 'Verified solves' : 'Local solves (unverified)'}
+        value={String(isAuthenticated ? verifiedSolvedIds.length : difficultyStats.totalSolved)}
+        note={isAuthenticated
+          ? unverifiedSolvedIds.length > 0
+            ? `of ${difficultyStats.totalProblems} · +${unverifiedSolvedIds.length} local unverified`
+            : `of ${difficultyStats.totalProblems} · server-verified solves`
+          : `of ${difficultyStats.totalProblems} · local browser data (sign in to verify)`}
+        detail={isAuthenticated ? 'Server-verified' : 'Local only'}
+      />
+      <StatCard
+        title="Consistency streak"
+        value={`${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`}
+        note={`Supporting signal · Best: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`}
+        detail={`${completedDailyCount} ${completedDailyCount === 1 ? 'daily' : 'dailies'} done`}
+      />
+      <StatCard
+        title="Est. avg solve time"
+        value={solvingTimeStats.overallAvgSeconds !== null ? formatSolveTime(solvingTimeStats.overallAvgSeconds) : '—'}
+        note={solvingTimeStats.fastestSeconds !== null
+          ? `Fastest: ${formatSolveTime(solvingTimeStats.fastestSeconds)} · ${formatDuration(practiceSeconds)} est. practice`
+          : `Estimated practice time: ${formatDuration(practiceSeconds)}`}
+        detail={solvingTimeStats.timedCount ? `${solvingTimeStats.timedCount} timed` : 'Active workspace time'}
+      />
+      <StatCard
+        title="Attempt acceptance rate"
+        value={submissionAnalytics.acceptanceRate !== null ? `${submissionAnalytics.acceptanceRate}%` : '—'}
+        note={submissionAnalytics.total > 0
+          ? `${verifiedAttemptsCount} engine run${verifiedAttemptsCount === 1 ? '' : 's'}${manualAttemptsCount > 0 ? ` · ${manualAttemptsCount} self-logged (unverified)` : ''}`
+          : 'No code submissions or manual logs yet'}
+        detail={submissionAnalytics.wrongAnswer ? `${submissionAnalytics.wrongAnswer} WA` : manualAttemptsCount > 0 ? 'Includes local logs' : 'Runs'}
+      />
+    </section>
+
+    <AdaptiveSkillBrainCard />
+
+    {/* 4. Difficulty Statistics + Attempt Log */}
     <section className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
       {/* Difficulty Statistics */}
       <div className="panel-card p-5 sm:p-6">
@@ -721,108 +580,8 @@ export default function Progress() {
       </div>
     </section>
 
-    {/* 5. Topic Mastery + 6. Average Solving Time */}
-    <section className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-      {/* Topic Mastery */}
-      <div className="panel-card p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="section-title">Topic mastery</h3>
-            <p className="mt-1 text-xs text-muted">Strengths and areas to reinforce across DSA topics</p>
-          </div>
-          <div className="flex flex-wrap gap-1 rounded-xl border p-1" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-            {([
-              ['all', `All (${topicMastery.length})`],
-              ['strong', `Strengths (${strongTopics.length})`],
-              ['needs_focus', `Needs practice (${weakTopics.length})`],
-            ] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setTopicFilter(value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${topicFilter === value ? 'border border-[var(--ca-border)] bg-[var(--ca-surface)] text-primary' : 'text-muted hover:text-primary'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-3">
-          {visibleTopics.length ? (
-            <>
-              {displayedTopics.map((item) => {
-            const barClass = item.status === 'strong'
-              ? 'bg-emerald-500'
-              : item.status === 'building'
-                ? 'bg-amber-500'
-                : 'bg-rose-400/75';
-            const pillClass = item.status === 'strong'
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-              : item.status === 'building'
-                ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
-                : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300';
-            const statusText = item.status === 'strong' ? 'Strong' : item.status === 'building' ? 'In progress' : 'Needs practice';
-            return (
-              <div key={item.topic} className="rounded-xl border p-3" style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-xs font-medium text-primary">{item.topic}</span>
-                    <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${pillClass}`}>{statusText}</span>
-                  </div>
-                  <div className="flex items-center gap-2.5 text-xs">
-                    {item.avgSolveSeconds !== null && (
-                      <span className="text-xs text-muted tabular-nums">Avg {formatSolveTime(item.avgSolveSeconds)}</span>
-                    )}
-                    <span className="font-semibold text-primary tabular-nums">{item.solved}/{item.total}</span>
-                    {item.nextProblemId && (
-                      <Link
-                        to={`/workspace/${item.nextProblemId}`}
-                        className="inline-flex items-center gap-0.5 text-xs font-medium themed-link"
-                        title={`Practice ${item.nextProblemTitle}`}
-                      >
-                        Practice <ArrowUpRight size={12}/>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
-                  <div className={`h-full rounded-full ${barClass} transition-[width] duration-300`} style={{ width: `${Math.max(item.solved > 0 ? 6 : 0, item.masteryPct)}%` }}/>
-                </div>
-              </div>
-            );
-          })}
-
-          {visibleTopics.length > 4 && (
-            <button
-              type="button"
-              onClick={() => setIsTopicExpanded((prev) => !prev)}
-              className="btn-secondary mt-1 flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-medium"
-              aria-expanded={isTopicExpanded}
-            >
-              {isTopicExpanded ? (
-                <>
-                  <span>Show fewer topics</span>
-                  <ChevronUp size={14} />
-                </>
-              ) : (
-                <>
-                  <span>View all {visibleTopics.length} topics ({visibleTopics.length - 4} more)</span>
-                  <ChevronDown size={14} />
-                </>
-              )}
-            </button>
-          )}
-        </>
-      ) : (
-            <div className="rounded-xl px-4 py-8 text-center" style={{ background: 'var(--ca-surface-muted)' }}>
-              <p className="text-xs font-medium text-primary">No topics in this filter yet</p>
-              <p className="mt-1 text-xs text-muted">Solve problems in the library to build mastery across DSA topics.</p>
-            </div>
-          )}
-        </div>
-      </div>
-
+    {/* 5. Average Solving Time + Recent Activity */}
+    <section className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
       {/* Average Solving Time */}
       <div className="panel-card flex flex-col justify-between p-5 sm:p-6">
         <div>
@@ -885,73 +644,31 @@ export default function Progress() {
           </div>
         </div>
       </div>
-    </section>
-
-    {/* Spaced Repetition & Retention Engine */}
-    <section className="panel-card p-5 sm:p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Brain size={16} strokeWidth={1.5} className="text-muted shrink-0" />
-            <h3 className="section-title">Spaced repetition &amp; memory retention</h3>
+      {/* Recent Activity Feed */}
+      <div className="panel-card p-5 sm:p-6">
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <h3 className="section-title">Recent activity</h3>
+            <p className="mt-1 text-xs text-muted">Your latest problem-solving sessions and logged submissions</p>
           </div>
-          <p className="mt-1 text-xs text-muted">
-            Automated 3-day, 7-day, and 21-day review intervals for failed submissions and slow solves
-          </p>
+          <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
         </div>
-        <div className="flex items-center gap-2">
-          <Link to="/problems?filter=review_due" className="btn-secondary py-1.5 px-3 text-xs font-medium inline-flex items-center gap-1.5">
-            <Clock size={14} strokeWidth={1.5} />
-            <span>View Due Problems ({spacedRepetition.dueItems.length})</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Leitner Box Stage Progression Meter */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        {/* Stage 1: 3 Days */}
-        <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 1 · 3 days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Short-term</span>
+        {activityLog.length ? (
+          <div className="space-y-4">
+            {activityLog.slice(0, 12).map((event) => <ActivityRow key={event.id} event={event}/>)}
           </div>
-          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[1]}</p>
-          <p className="mt-0.5 text-xs text-muted">Initial recall review</p>
-        </div>
-
-        {/* Stage 2: 7 Days */}
-        <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 2 · 7 days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Consolidation</span>
+        ) : (
+          <div className="rounded-xl px-4 py-8 text-center" style={{ background: 'var(--ca-surface-muted)' }}>
+            <Activity size={22} className="mx-auto text-muted"/>
+            <p className="mt-3 text-xs font-medium text-primary">Your activity will show up here</p>
+            <p className="mt-1 text-xs text-muted">Solve a problem or spend time in the workspace to start building your history.</p>
+            <Link to="/problems" className="mt-4 inline-flex items-center gap-1 text-xs font-medium themed-link">Browse problems <ArrowRight size={13}/></Link>
           </div>
-          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[2]}</p>
-          <p className="mt-0.5 text-xs text-muted">Medium-term retention</p>
-        </div>
-
-        {/* Stage 3: 21 Days */}
-        <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Stage 3 · 21 days</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary font-medium">Long-term</span>
-          </div>
-          <p className="mt-2 text-2xl font-medium text-primary font-mono tabular-nums">{spacedRepetition.summary.byStage[3]}</p>
-          <p className="mt-0.5 text-xs text-muted">Final mastery validation</p>
-        </div>
-
-        {/* Graduated */}
-        <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Mastered</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium">Graduated</span>
-          </div>
-          <p className="mt-2 text-2xl font-medium text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{spacedRepetition.summary.graduatedCount}</p>
-          <p className="mt-0.5 text-xs text-muted tabular-nums">{spacedRepetition.summary.retentionRatePct}% retention success</p>
-        </div>
+        )}
       </div>
     </section>
 
-    {/* 7. Milestone Achievements */}
+    {/* 6. Milestone Achievements */}
     <section className="panel-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1050,87 +767,6 @@ export default function Progress() {
               </div>
             </div>
           </div>
-        </div>
-      )}
-    </section>
-
-    {/* Learning Paths Roadmap Summary */}
-    <section className="panel-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Compass size={16} strokeWidth={1.5} className="text-muted shrink-0"/>
-            <h3 className="section-title">Learning paths roadmap</h3>
-          </div>
-          <p className="mt-1 text-xs text-muted">Static 8-path DSA sequence tracked against your local solved problems</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {continueLearning && (
-            <Link to={`/workspace/${continueLearning.problem.id}`} className="btn-primary py-1.5 text-xs">
-              Continue learning <ArrowRight size={13}/>
-            </Link>
-          )}
-          <Link to="/learning-paths" className="btn-secondary py-1.5 text-xs">
-            Explore all {learningPaths.length} paths <ArrowUpRight size={13}/>
-          </Link>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {evaluatedPaths.map((item) => (
-          <Link
-            key={item.path.id}
-            to={`/learning-paths/${item.path.id}`}
-            className="rounded-xl border p-4 transition-colors hover:border-[var(--ca-accent-solid)]"
-            style={{ borderColor: 'var(--ca-border)', background: 'color-mix(in srgb, var(--ca-surface-muted) 45%, var(--ca-surface))' }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-medium text-muted tabular-nums">{String(item.path.order).padStart(2, '0')}</span>
-              <span className="text-xs font-medium text-primary tabular-nums">
-                {item.totalProblems > 0 ? `${item.solvedCount}/${item.totalProblems}` : 'Upcoming'}
-              </span>
-            </div>
-            <p className="mt-1.5 truncate text-xs font-medium text-primary">{item.path.title}</p>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
-              <div
-                className="h-full rounded-full transition-[width] duration-300"
-                style={{
-                  width: `${item.progressPct}%`,
-                  background: item.status === 'completed' ? '#16a34a' : 'var(--ca-accent-solid)',
-                }}
-              />
-            </div>
-            <p className="mt-1.5 truncate text-xs text-muted">
-              {item.status === 'completed'
-                ? 'All modules complete'
-                : item.nextProblem
-                  ? `Next: ${item.nextProblem.title}`
-                  : `${item.modules.length} curriculum modules`}
-            </p>
-          </Link>
-        ))}
-      </div>
-    </section>
-
-    {/* Recent Activity Feed */}
-    <section className="panel-card p-5 sm:p-6">
-      <div className="mb-5 flex items-center justify-between">
-        <div>
-          <h3 className="section-title">Recent activity</h3>
-          <p className="mt-1 text-xs text-muted">Your latest problem-solving sessions and logged submissions</p>
-        </div>
-        <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
-      </div>
-      {activityLog.length ? (
-        <div className="space-y-4">
-          {activityLog.slice(0, 12).map((event) => <ActivityRow key={event.id} event={event}/>)}
-        </div>
-      ) : (
-        <div className="rounded-xl px-4 py-8 text-center" style={{ background: 'var(--ca-surface-muted)' }}>
-          <Activity size={22} className="mx-auto text-muted"/>
-          <p className="mt-3 text-xs font-medium text-primary">Your activity will show up here</p>
-          <p className="mt-1 text-xs text-muted">Solve a problem or spend time in the workspace to start building your history.</p>
-          <Link to="/problems" className="mt-4 inline-flex items-center gap-1 text-xs font-medium themed-link">Browse problems <ArrowRight size={13}/></Link>
         </div>
       )}
     </section>

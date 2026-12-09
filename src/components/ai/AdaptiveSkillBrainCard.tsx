@@ -335,9 +335,6 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
                 {profile.overallReadiness}% readiness
               </span>
             </div>
-            <p className="mt-1 text-xs text-secondary">
-              Cross-platform diagnosis from submissions, pattern coverage, and sandbox-verified fixes
-            </p>
           </div>
         </div>
 
@@ -374,7 +371,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/40 p-4">
           <ReadinessRadar axes={profile.axes} />
           <div className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-xs">
@@ -387,13 +384,13 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-2.5">
+        <div className="space-y-4">
+          <div className="space-y-2">
             <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted">
               <Target size={14} strokeWidth={1.5} />
               <span>Recommended next moves</span>
             </h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {profile.recommendations.map(rec => (
                 <Link
                   key={rec.problemId}
@@ -413,29 +410,21 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
             </div>
           </div>
 
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-medium text-muted">Failure pattern diagnosis</h3>
-            {profile.failureSignatures.length > 0 ? (
-              <div className="space-y-2">
-                {profile.failureSignatures.map(sig => (
-                  <div
-                    key={sig.outcome}
-                    className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/45 px-3 py-2.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-primary">{sig.label}</span>
-                      <span className="font-mono text-xs text-muted tabular-nums">{sig.count}×</span>
-                    </div>
-                    <p className="mt-1 text-xs text-secondary">{sig.guidance}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/45 p-3 text-xs text-secondary">
-                No recurring failure signatures detected yet. Submit solutions or use Find Counterexample in a workspace to calibrate your radar.
-              </div>
-            )}
-          </div>
+          {profile.failureSignatures.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-medium text-muted">Recent patterns:</span>
+              {profile.failureSignatures.map(sig => (
+                <span
+                  key={sig.outcome}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/60 px-2.5 py-1 text-xs text-secondary"
+                  title={sig.guidance}
+                >
+                  <span className="font-medium text-primary">{sig.label}</span>
+                  <span className="font-mono text-muted tabular-nums">{sig.count}×</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
