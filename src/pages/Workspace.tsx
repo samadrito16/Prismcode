@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
+  Cpu,
   FileCode2,
   FlaskConical,
   Keyboard,
