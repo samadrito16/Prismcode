@@ -1,0 +1,522 @@
+{
+  "resumes": [
+    {
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "fileName": "Software Developer Resume.pdf",
+      "fileSize": 104735,
+      "rawText": "Aarav Mehta\nSoftware Developer\nBengaluru, India | [REDACTED_PHONE] | [REDACTED_EMAIL] | github.com/aaravmehta | linkedin.com/in/aaravmehta\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience designing, building, and scaling full-stack web\napplications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL,\nwith a strong track record of improving API performance, automating CI/CD workflows, and delivering\nreliable production systems.\nTECHNICAL SKILLS\nLanguages \tTypeScript, JavaScript (ES6+), Python, Go, SQL\nFrameworks \tReact, Next.js, Node.js, Express, FastAPI\nDatabases \tPostgreSQL, Redis, MongoDB, Elasticsearch\nCloud & DevOps AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions, Linux\nTools & Practices Git, REST APIs, GraphQL, Microservices, Jest, Pytest, CI/CD\nPROFESSIONAL EXPERIENCE\nSoftware Developer — Nimbus Cloud Systems \tJul 2023 – Present\nBengaluru, India\nArchitected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\nOptimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from\n1.8s to 320ms.\nLed the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nBuilt automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions\nby 40%.\nJunior Software Developer — Verve Digital Labs \tJun 2021 – Jun 2023\nBengaluru, India\nDeveloped customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for\na logistics platform serving 45,000+ monthly active users.\nIntegrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured\nlogging.\nDiagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nSELECTED PROJECTS\nPulseTrace — Go, React, PostgreSQL, Docker \tgithub.com/aaravmehta/pulsetrace\nBuilt a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email\nwebhooks.\nImplemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\n\n-- 1 of 2 --\n\nQuickDiff — TypeScript, Next.js, Tailwind CSS \tquickdiff.demo.dev\nCreated a browser-based JSON and YAML schema comparison utility with syntax highlighting and\nshareable diff links.\nEDUCATION\nB.Tech in Computer Science and Engineering — National Institute of Technology,\nSurathkal\n2021\nSurathkal, India | CGPA: 8.6 / 10.0\n\n-- 2 of 2 --",
+      "parsed": {
+        "name": "Aarav Mehta",
+        "summary": "Software Developer with 4+ years of experience designing, building, and scaling full-stack web applications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL, with a strong track record of improving API performance, automating CI/CD workflows, and delivering reliable production systems.",
+        "education": [
+          {
+            "institution": "National Institute of Technology, Surathkal",
+            "degree": "B.Tech in Computer Science and Engineering",
+            "years": "2021",
+            "grade": "CGPA: 8.6 / 10.0"
+          }
+        ],
+        "experience": [
+          {
+            "company": "Nimbus Cloud Systems",
+            "title": "Software Developer",
+            "dates": "Jul 2023 – Present",
+            "bullets": [
+              "Architected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL, processing over 1.2M daily API events with 99.95% uptime.",
+              "Optimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from 1.8s to 320ms.",
+              "Led the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and improving Lighthouse performance scores.",
+              "Built automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions by 40%."
+            ]
+          },
+          {
+            "company": "Verve Digital Labs",
+            "title": "Junior Software Developer",
+            "dates": "Jun 2021 – Jun 2023",
+            "bullets": [
+              "Developed customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for a logistics platform serving 45,000+ monthly active users.",
+              "Integrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured logging.",
+              "Diagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support escalations by 30%."
+            ]
+          }
+        ],
+        "projects": [
+          {
+            "name": "PulseTrace",
+            "tech": [
+              "Go",
+              "React",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "bullets": [
+              "Built a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email webhooks.",
+              "Implemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+ monitored endpoints."
+            ]
+          },
+          {
+            "name": "QuickDiff",
+            "tech": [
+              "TypeScript",
+              "Next.js",
+              "Tailwind CSS"
+            ],
+            "bullets": [
+              "Created a browser-based JSON and YAML schema comparison utility with syntax highlighting and shareable diff links."
+            ]
+          }
+        ],
+        "skills": [
+          "TypeScript",
+          "JavaScript (ES6+)",
+          "Python",
+          "Go",
+          "SQL",
+          "React",
+          "Next.js",
+          "Node.js",
+          "Express",
+          "FastAPI",
+          "PostgreSQL",
+          "Redis",
+          "MongoDB",
+          "Elasticsearch",
+          "AWS (EC2, S3, RDS, Lambda)",
+          "Docker",
+          "Kubernetes",
+          "GitHub Actions",
+          "Linux",
+          "Git",
+          "REST APIs",
+          "GraphQL",
+          "Microservices",
+          "Jest",
+          "Pytest",
+          "CI/CD"
+        ],
+        "certifications": []
+      },
+      "analysis": null,
+      "jobDescription": null,
+      "costMicroUsd": 3716,
+      "id": "d1025028-59d1-4b0f-abe3-b51a2963bc5e",
+      "createdAt": "2026-12-10T07:12:35.880Z",
+      "updatedAt": "2026-12-10T07:12:35.880Z"
+    }
+  ],
+  "sessions": [
+    {
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "resumeId": null,
+      "mode": "live",
+      "githubUrl": "https://github.com/samadrito16/",
+      "githubSummary": {
+        "username": "samadrito16",
+        "bio": "CS Undergrad, loves exploring new technologies and build new things.",
+        "company": null,
+        "publicRepos": 1,
+        "repos": [
+          {
+            "name": "Prismcode",
+            "description": null,
+            "language": "TypeScript",
+            "stars": 0,
+            "topics": [],
+            "readmeExcerpt": "# PrismCode\n\nPrismCode is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.\n\n<p>\n  <img src=\"https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=20232A\" alt=\"React 18\" />\n  <img src=\"https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white\" alt=\"TypeScript 5\" />\n  <img src=\"https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white\" alt=\"Vite 5\" />\n  <img src=\"https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white\" alt=\"Express 4\" />\n</p>\n\n## Features\n\n- **Coding practice** with a searchable problem library, editorials, daily challenges, and saved progress.\n- **In-browser workspace** with Monaco Editor and support for JavaScript, TypeScript, Python, Java, C++, C, Go, and Rust.\n- **Guided study** with learning paths and algorithm pattern lessons, quizzes, drills, and coding practice.\n- **Interview and placement preparation** with timed assessments, question review, and scorecards.\n- **Code review practice** with multi-file scenarios, inline annotations, hints, and review feedback.\n- **P"
+          }
+        ],
+        "status": "ok"
+      },
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Engineer",
+      "level": "mid",
+      "interviewType": "mixed",
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your mid Software Engineer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "completed",
+      "totalInputTokens": 587,
+      "totalOutputTokens": 597,
+      "totalCostMicroUsd": 3328,
+      "id": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "startedAt": "2026-12-10T06:31:09.503Z",
+      "endedAt": "2026-12-10T06:32:21.029Z"
+    }
+  ],
+  "messages": [
+    {
+      "role": "interviewer",
+      "content": "Hi there! It's",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "38c2ff96-30b0-4621-88f9-cb7670a90b2d",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.029Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "great to meet",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "dc355512-ae9e-4f5c-ac69-bce144d0912e",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.030Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "you today for this",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "64cf2b74-ab60-419f-9176-d91f6c306408",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.031Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "mock interview. I was",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "31b6164c-d5ae-4405-b83b-7e5a838fe969",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.032Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "taking a look at your",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "5eaaf66e-2ba9-41ba-8234-0c05fc010c83",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.033Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "GitHub profile",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "d71c4871-ddd6-4789-99ca-6485097496e4",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.034Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "and noticed your work",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "ebe2963b-ae87-4284-985d-2f92d7997cfb",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.035Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "on the Prismcode repository.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "33ba7325-abf9-433a-afa6-3165e99c3c1d",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.036Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Since",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "9e8983a9-4641-4713-9b6e-2d2fefdd765b",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.037Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "it's a full-stack project",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "01ad8d67-0056-4ec6-8373-63865793acd9",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.038Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "built with React,",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "fb55903f-5fb9-4321-84e5-05beb594c080",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.039Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "TypeScript, and Express,",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "8660c424-ecaf-44ec-9046-b867f46c91ad",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.040Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "could you",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "9c800f4e-f6a9-4401-884e-53eb7e53d928",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.041Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "walk me through a key",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "82db4ec6-214d-4680-a352-9a87b3f3ff1e",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.042Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "architectural decision",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "7934e047-9659-442d-af1b-96a92d2d377a",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.043Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "you made during development",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "3bd674e8-9ba0-4b7f-b15e-1ab8c2b77b51",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.044Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "and the trade-offs",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "46763ff4-5314-4559-a19e-f3ffe1112f0a",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.045Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "you considered?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "e75d4b4f-9b20-4fcd-b691-796c0517d572",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.046Z"
+    },
+    {
+      "role": "candidate",
+      "content": "I prioritized using one thing, that's TypeScript. I genuinely took TypeScript as the backend because it's type safe. And a lot faster. Although I have integrated AI, Python was a bit easier because of its libraries, but I love new challenges. I used Python to do a project beforehand. But now I wanted to try out TypeScript.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "df248d7c-909d-4924-93e6-70364d6d1161",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.047Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "That's a solid",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "769ea5a1-4c1e-4627-a946-69d93e6472f6",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.048Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "choice for maintaining",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "ba62d480-884f-4c58-ad79-f9d4735591a1",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.049Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "type safety across",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "957aa92a-3c60-4044-a196-cd9b5a387646",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.050Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "the entire stack.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "86046b0c-9dd3-436a-ae44-ad42f5575c09",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.051Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Since you mentioned",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "5c21e6be-eef8-4d57-991a-39ed9cd741db",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.052Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Python has stronger",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "f16e0f88-2856-46f8-8e5f-b5c460f4b739",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.053Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "libraries for AI,",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "a8a164f3-2e8a-459b-b69c-7ef7dad21e3e",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.054Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "how did you handle",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "f6869637-be24-4384-b522-4f1c2fdb7ba3",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.055Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "the communication between",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "a7c067ff-db28-49a7-9912-bc0696e161a4",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.056Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "your TypeScript backend",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "04eed128-2857-43f1-8341-5ebd146592dd",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.057Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "and any AI services,",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "5983bafc-ec66-4495-95c6-591962286548",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.058Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "and what were",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "dcea98e3-068c-48ce-b661-d715868540be",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.059Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "the integration challenges",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "61d067f1-33ea-4596-86e1-3fd4f70cc72b",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.060Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "there?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "6a620d47-2ce5-4573-961a-bb2c6433e5cb",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "createdAt": "2026-12-10T06:32:21.061Z"
+    }
+  ],
+  "evaluations": [
+    {
+      "questionIndex": 0,
+      "questionText": "you considered?",
+      "phase": "warmup",
+      "evaluation": {
+        "scores": {
+          "relevance": 3,
+          "structure": 2,
+          "specificity": 2,
+          "clarity": 2
+        },
+        "strengths": [
+          "Identifies a specific technology choice (TypeScript vs. Python) and mentions explicit trade-offs like type safety and library availability."
+        ],
+        "gaps": [
+          "Lacks technical depth and clear benchmarks when claiming TypeScript is 'a lot faster'.",
+          "Uses personal preference ('wanted to try out TypeScript') rather than objective architectural needs as the primary justification for tech selection.",
+          "Structure is conversational and informal rather than using a clear decision-making framework."
+        ],
+        "evidence_quotes": [
+          "\"I prioritized using one thing, that's TypeScript.\"",
+          "\"I genuinely took TypeScript as the backend because it's type safe. And a lot faster.\"",
+          "\"Although I have integrated AI, Python was a bit easier because of its libraries, but I love new challenges.\""
+        ],
+        "improved_answer": "When selecting the tech stack for the backend, I evaluated TypeScript against Python. Python offered richer native libraries for the AI features I was integrating, based on prior project experience. However, I ultimately selected TypeScript for the core backend services to leverage static typing for better maintainability and catch errors early in development, while maintaining high performance for API execution."
+      },
+      "id": "930be9de-a714-4c99-a8ae-b3a5041f9a15",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b"
+    }
+  ],
+  "reports": [
+    {
+      "id": "74e5f537-ff23-4b60-b439-15ca39190dd0",
+      "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "overall": {
+        "overall_score": 2.2,
+        "hire_signal": "no_hire",
+        "summary": "This was a practice session for a mid-level Software Engineer role evaluating trade-offs and decision-making. The candidate touched on relevant language ecosystems, but relied heavily on informal reasoning and personal interest rather than structured architectural evaluation. Please note that this is practice feedback to guide preparation, not an actual hiring outcome.",
+        "top_strengths": [
+          "Identified clear, real-world technologies (TypeScript vs. Python) for direct comparison.",
+          "Acknowledged core ecosystem trade-offs such as static typing versus library availability."
+        ],
+        "top_improvements": [
+          "Ground technical claims (e.g., performance differences) in objective benchmarks and runtime realities rather than generic generalizations.",
+          "Adopt a structured decision-making framework (e.g., trade-off matrices, functional requirements, team expertise) instead of personal preference.",
+          "Improve delivery clarity by structuring responses logically (Context, Options, Trade-offs, Final Decision) rather than using an informal narrative."
+        ],
+        "practice_next": "Practice answering system design and architecture rationale questions using a structured decision framework, focusing on how technical choices map directly to scale, maintainability, and business constraints."
+      },
+      "totalCostMicroUsd": 3328,
+      "totalInputTokens": 587,
+      "totalOutputTokens": 597,
+      "questionCount": 1,
+      "userFeedback": null,
+      "createdAt": "2026-12-10T06:32:21.029Z"
+    }
+  ],
+  "dailyUsage": {
+    "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21:resume_analysis:2026-12-10": 2
+  }
+}

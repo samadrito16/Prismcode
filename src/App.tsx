@@ -37,7 +37,9 @@ import PublicProfile from './pages/PublicProfile';
 import CertificateVerification from './pages/CertificateVerification';
 import Contests from './pages/Contests';
 import ContestArena from './pages/ContestArena';
-import InterviewRound from './pages/InterviewRound';
+import ResumeAnalyzer from './pages/ResumeAnalyzer';
+import MockInterviewHub from './pages/MockInterviewHub';
+import MockInterviewReport from './pages/MockInterviewReport';
 
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
@@ -207,14 +209,17 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/review" element={<ReviewHub />} />
           <Route path="/interview" element={<InterviewHub />} />
-          <Route path="/interview-round" element={<InterviewRound />} />
           <Route path="/u/:identifier" element={<PublicProfile />} />
           <Route path="/p/:identifier" element={<PublicProfile />} />
           <Route path="/verify/:certId" element={<CertificateVerification />} />
 
           {/* Protected Application Routes (Requires login; intercepts and redirects to login) */}
           <Route element={<RequireAuth />}>
+            <Route path="/interview-round" element={<Navigate to="/mock-interview" replace />} />
             <Route path="/interview/:roundId" element={<InterviewStudio />} />
+            <Route path="/resume" element={<ResumeAnalyzer />} />
+            <Route path="/mock-interview" element={<MockInterviewHub />} />
+            <Route path="/mock-interview/report/:sessionId" element={<MockInterviewReport />} />
             <Route path="/review/:slug" element={<ReviewStudio />} />
             <Route path="/mastery" element={<MasteryHub />} />
             <Route path="/mastery/:slug" element={<MasteryStudio />} />

@@ -113,6 +113,19 @@ describe('Phase 2 Shell & Navigation', () => {
     expect(practiceBtn.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('exposes the live interviewer in the Prep menu', async () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <TopNavbar />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Prep' }));
+    expect(screen.queryByRole('menuitem', { name: /Live Interview/ })).toBeNull();
+    const link = await screen.findByRole('menuitem', { name: /Mock Interview/ });
+    expect(link.getAttribute('href')).toBe('/mock-interview');
+  });
+
   it('filters CommandPalette results by category tab and executes selected item', () => {
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

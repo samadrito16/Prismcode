@@ -71,9 +71,9 @@ export const config = {
     anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
     models: {
       gemini: {
-        small: process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.5-flash-lite',
-        mid: process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
-        frontier: process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
+        small: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.5-flash-lite',
+        mid: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
+        frontier: process.env.LLM_MODEL_STRONG || process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
         live: process.env.AI_GEMINI_LIVE_MODEL || GEMINI_4_LIVE_MODEL,
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },

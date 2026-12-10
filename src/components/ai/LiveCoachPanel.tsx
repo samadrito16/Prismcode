@@ -146,16 +146,16 @@ export function LiveCoachContent({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 id="live-coach-title" className="truncate text-sm font-semibold tracking-tight text-primary">
-                    {live.debrief ? 'Live Debrief' : 'Live Coach'}
+                    {live.interview ? 'Live Interview' : live.debrief ? 'Live Debrief' : 'Live Coach'}
                   </h2>
-                  {ready && <AiWaveformMeter active={!live.muted} label="Live Coach audio" />}
+                  {ready && <AiWaveformMeter active={!live.muted} label={live.interview ? 'Interview audio' : 'Live Coach audio'} />}
                 </div>
                 <p className="truncate text-xs text-muted">
                   {ready
-                    ? `Live session${time ? ` · ${time} left` : ''}`
+                    ? `${live.interview ? 'Interview' : 'Live session'}${time ? ` · ${time} left` : ''}`
                     : connecting
                     ? 'Connecting audio session…'
-                    : 'Voice and screen assistance'}
+                    : live.interview ? 'Resume-based technical and behavioral interview' : 'Voice and screen assistance'}
                 </p>
               </div>
             </div>
@@ -167,7 +167,7 @@ export function LiveCoachContent({
             </AiCloseButton>
           </div>
 
-          {drawerAvailable && !live.debrief && (
+          {drawerAvailable && !live.debrief && !live.interview && (
             <AiWorkspaceSwitcher mode="live" onChange={mode => {
               if (mode === 'live') return;
               if (live.phase !== 'idle') live.stop();
@@ -275,7 +275,7 @@ export function LiveCoachContent({
                     }
                   >
                     <div className="flex items-center justify-between gap-2 text-xs opacity-75">
-                      <span className="font-semibold">{isUser ? 'You' : 'PrismCode AI'}</span>
+                      <span className="font-semibold">{isUser ? 'You' : live.interview ? 'AI interviewer' : 'PrismCode AI'}</span>
                       <time dateTime={new Date(caption.timestamp).toISOString()}>
                         {new Date(caption.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                       </time>
@@ -327,15 +327,17 @@ export function LiveCoachContent({
                   />
                 </button>
 
-                <button
-                  type="button"
-                  className={`ai-action-chip ${live.screen ? 'border-[var(--ca-accent-solid)]' : ''}`}
-                  onClick={() => void live.toggleScreen()}
-                  disabled={live.screenPending}
-                >
-                  {live.screen ? <MonitorOff size={13} /> : <Monitor size={13} />}
-                  <span>{live.screen ? 'Stop sharing' : 'Share screen'}</span>
-                </button>
+                {!live.interview && (
+                  <button
+                    type="button"
+                    className={`ai-action-chip ${live.screen ? 'border-[var(--ca-accent-solid)]' : ''}`}
+                    onClick={() => void live.toggleScreen()}
+                    disabled={live.screenPending}
+                  >
+                    {live.screen ? <MonitorOff size={13} /> : <Monitor size={13} />}
+                    <span>{live.screen ? 'Stop sharing' : 'Share screen'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -346,7 +348,7 @@ export function LiveCoachContent({
                   }}
                 >
                   <PhoneOff size={13} />
-                  <span>End Live</span>
+                  <span>{live.interview ? 'End interview' : 'End Live'}</span>
                 </button>
               </div>
             </div>
@@ -360,21 +362,27 @@ export function LiveCoachContent({
                 background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
               }}
             >
-              <p className="text-primary font-medium">Real-time voice &amp; visual coaching</p>
+              <p className="text-primary font-medium">{live.interview ? 'Live Interview' : 'Real-time voice & visual coaching'}</p>
               <p className="text-secondary">
-                Live Coach sends microphone audio and typed messages to Gemini. If you choose to share a screen, window, or tab, its frames are sent too.
+                {live.interview
+                  ? 'The interviewer uses your resume to ask technical and behavioral questions. Your microphone audio and typed messages are sent to Gemini; a transcript appears during the session.'
+                  : 'Live Coach sends microphone audio and typed messages to Gemini. If you choose to share a screen, window, or tab, its frames are sent too.'}
               </p>
+              {live.interview && (
+                <p className="text-muted">When you finish, ask for a report or use the Finish and get feedback button. Your resume and transcript are not saved by PrismCode.</p>
+              )}
               {live.debrief && (
                 <p className="text-secondary">
                   Starting a debrief also includes a summary of this scorecard.
                 </p>
               )}
               <p className="text-muted">
-                Screen sharing uses 2 credits/min. Sessions automatically disconnect after 2 minutes of inactivity.
+                {live.interview ? 'Voice uses 1 credit/min. Sessions automatically disconnect after 2 minutes of inactivity.'
+                  : 'Screen sharing uses 2 credits/min. Sessions automatically disconnect after 2 minutes of inactivity.'}
               </p>
             </div>
 
-            {!live.debrief && (
+            {!live.debrief && !live.interview && (
               <div
                 className="flex items-center justify-between gap-4 rounded-2xl border p-4"
                 style={{
@@ -462,7 +470,7 @@ export function LiveCoachContent({
                   onClick={() => void live.start()}
                 >
                   <Mic size={14} strokeWidth={2} />
-                  <span>Start Live</span>
+                  <span>{live.interview ? 'Start Interview' : 'Start Live'}</span>
                 </button>
               )}
             </div>

@@ -32,7 +32,8 @@ const baseMobileItems = [
   ['/review', 'Code Review'],
   ['/projects', 'Projects'],
   ['/interview', 'Coding Round'],
-  ['/interview-round', 'Interview Round'],
+  ['/resume', 'Resume Analyzer'],
+  ['/mock-interview', 'Mock Interview'],
   ['/year', 'Year Planner'],
   ['/contests', 'Contests'],
   ['/leaderboard', 'Leaderboard'],
@@ -53,7 +54,8 @@ export default function Layout() {
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
   const isProjectWorkspace = location.pathname.startsWith('/projects/') && location.pathname !== '/projects';
   const isInterviewHub = location.pathname === '/interview';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena;
+  const isResumeAnalyzer = location.pathname === '/resume';
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena || isResumeAnalyzer;
   const isWorkspaceLike =
     isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena || isProjectWorkspace;
 
