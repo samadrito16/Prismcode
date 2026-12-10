@@ -9,6 +9,7 @@ import { loadServerFacts } from './serverFacts.js';
 import { SCREEN_RATE, VOICE_RATE } from './liveSession.js';
 import { isGemini4Live, liveVoiceName, selectLiveVoice } from './liveVoices.js';
 import type { AiRuntimeFlags } from './types.js';
+import { consumeInterviewResume, consumePreparedInterviewPrompt } from './interviewResume.js';
 
 const id = z.string().min(1).max(120);
 export const liveProblemId = id.optional();
@@ -23,7 +24,19 @@ export const liveRequestSchema = z.object({
   sharePage: z.boolean().optional(),
   editor: z.literal(true).optional(),
   debriefScope: debriefScope.optional(),
-}).strict();
+  interview: z.object({ resumeId: id }).strict().optional(),
+  mockInterview: z.object({ sessionId: id }).strict().optional(),
+}).strict().superRefine((request, context) => {
+  if ((request.interview || request.mockInterview) && (request.problemId || request.editor || request.debriefScope)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Resume interviews cannot share coding or debrief contexts.',
+    });
+  }
+  if (request.interview && request.mockInterview) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Choose one interview context.' });
+  }
+});
 
 export type LiveRequest = z.infer<typeof liveRequestSchema>;
 interface LiveTicket {
@@ -32,6 +45,9 @@ interface LiveTicket {
   voice: string;
   expiresAt: number;
   localSessionId?: string;
+  interviewResume?: string;
+  mockInterviewPrompt?: string;
+  expiryTimer: NodeJS.Timeout;
 }
 const tickets = new Map<string, LiveTicket>();
 const TICKET_SECONDS = 30;
@@ -73,18 +89,39 @@ export async function authorizeLiveSession(user: PublicUser | undefined, request
 export async function createLiveTicket(user: PublicUser | undefined, request: LiveRequest, localSessionId?: string) {
   if (!user) throw new AppError('Sign in to use Live Coach.', 401, 'SESSION_EXPIRED');
   await authorizeLiveSession(user, request);
+  const interviewResume = request.interview
+    ? consumeInterviewResume(request.interview.resumeId, user.id)
+    : undefined;
+  if (request.interview && !interviewResume) {
+    throw new AppError('Resume session expired. Upload your resume again.', 410, 'RESUME_SESSION_EXPIRED');
+  }
+  const mockInterviewPrompt = request.mockInterview
+    ? consumePreparedInterviewPrompt(request.mockInterview.sessionId, user.id)
+    : undefined;
+  if (request.mockInterview && !mockInterviewPrompt) {
+    throw new AppError('Mock interview context expired. Prepare it again.', 410, 'INTERVIEW_CONTEXT_EXPIRED');
+  }
   const voice = await selectLiveVoice(request.voice);
   const now = Date.now();
   for (const [key, ticket] of tickets) {
-    if (ticket.expiresAt <= now || ticket.user.id === user.id) tickets.delete(key);
+    if (ticket.expiresAt <= now || ticket.user.id === user.id) {
+      clearTimeout(ticket.expiryTimer);
+      tickets.delete(key);
+    }
   }
   const token = randomBytes(32).toString('base64url');
-  tickets.set(token, { user, request, voice, localSessionId, expiresAt: now + TICKET_SECONDS * 1000 });
+  const expiresAt = now + TICKET_SECONDS * 1000;
+  const expiryTimer = setTimeout(() => tickets.delete(token), TICKET_SECONDS * 1000);
+  expiryTimer.unref();
+  tickets.set(token, {
+    user, request, voice, localSessionId, expiresAt, interviewResume, mockInterviewPrompt, expiryTimer,
+  });
   return { token, expiresInSeconds: TICKET_SECONDS };
 }
 
 export function consumeLiveTicket(token: string): LiveTicket | undefined {
   const ticket = tickets.get(token);
+  if (ticket) clearTimeout(ticket.expiryTimer);
   tickets.delete(token);
   if (ticket && ticket.expiresAt > Date.now()) return ticket;
 }

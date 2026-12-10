@@ -14,6 +14,7 @@ import { authorizeLiveSession, consumeLiveTicket, liveAvailability, liveProblemI
 import { isGemini4Live } from './liveVoices.js';
 import { LiveSession, type LiveSessionEndReason } from './liveSession.js';
 import { buildSanitizedProblemBrief } from './pipeline.js';
+import { buildResumeInterviewInstructions } from './interviewResume.js';
 import { calculateCostMicroUsd } from './providers/types.js';
 import { loadServerFacts } from './serverFacts.js';
 import type { ServerFacts } from './types.js';
@@ -148,7 +149,9 @@ export function attachLiveAiWebSocketServer(
   });
 }
 
-async function openLiveRelay(ws: WebSocket, { user, request, voice, localSessionId }: Ticket, connectLive: ConnectLive) {
+async function openLiveRelay(ws: WebSocket, {
+  user, request, voice, localSessionId, interviewResume, mockInterviewPrompt,
+}: Ticket, connectLive: ConnectLive) {
   let ended = false;
   let ready = false;
   let setupComplete = false;
@@ -161,7 +164,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
   let lastPongAt = Date.now();
   const model = config.ai.models.gemini.live;
   const deeperReasoning = request.deeperReasoning === true;
-  const editorTools = request.editor === true && !request.problemId && !request.debriefScope;
+  const editorTools = request.editor === true && !request.problemId && !request.debriefScope && !request.interview;
   const sessionId = randomUUID();
   const pendingEditorTools = new Map<string, { providerId: string; name: string; timer: NodeJS.Timeout }>();
   const setupTimer = setTimeout(() => providerDisconnected('setup timeout'), 20_000);
@@ -264,6 +267,14 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
         type: 'ready', voice, maxSessionSeconds: config.ai.live.maxSessionSeconds,
         voiceFallback: Boolean(request.voice && request.voice !== voice),
       });
+      if (interviewResume || mockInterviewPrompt) {
+        provider.sendClientContent({
+          turns: [{ role: 'user', parts: [{ text: mockInterviewPrompt
+            ? 'Begin the live mock interview now. Welcome the candidate and ask the first tailored question immediately.'
+            : 'Begin the interview now. Welcome the candidate, ask which role and level they are targeting, and then proceed one question at a time.' }] }],
+          turnComplete: true,
+        });
+      }
     }
 
     let speechId = 0;
@@ -455,11 +466,13 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
             }
             break;
           case 'screen_state':
+            if (request.interview) return;
             if (screenRequested === message.active) return;
             screenRequested = message.active;
             void sessionMeter.setScreenSharing(message.active).catch(liveUnavailable);
             break;
           case 'video': {
+            if (request.interview) return;
             if (contextUpdating || !sessionMeter.canForwardMedia(true) || now - lastVideoAt < VIDEO_INTERVAL_MS
               || !MEDIA_BASE64.test(message.data)) return;
             const jpeg = Buffer.from(message.data, 'base64');
@@ -486,6 +499,7 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
             break;
           }
           case 'context_update': {
+            if (request.interview) return;
             if (!message.editorRevision || message.problemId) editorContext = undefined;
             if (contextUpdating || now - lastContextAt < VIDEO_INTERVAL_MS) return;
             lastContextAt = now;
@@ -567,6 +581,8 @@ async function openLiveRelay(ws: WebSocket, { user, request, voice, localSession
           MODE_MODULES.live_coach,
           'Preserve the original language in user transcriptions. Transcribe English speech in English, Bengali in Bengali, and Hindi in Hindi. Never translate the transcript. Reply in the dominant language of the latest user speech or typed request, even when it switches. Keep code and technical terms intact. Do not infer language from shared screens, code or earlier replies. If speech is unclear, ask the user to repeat it.',
           request.debriefScope ? 'Verified completed-attempt debrief. Explain performance and improvements within the completed scope.' : '',
+          interviewResume ? buildResumeInterviewInstructions(interviewResume) : '',
+          mockInterviewPrompt ? mockInterviewPrompt : '',
           editorTools ? `Use the standalone editor policy below only when the latest shared page context includes editorRevision. Otherwise the usual Live Coach hint level applies.
 ${standaloneEditorPolicy}
 Call write_editor_file for replace_file, rewrite_editor_code for rewrite, debug_editor_lines for debug, or execute_editor_program for execute. Echo the latest editorRevision and group the request into one tool call. Use the tool result to report what was applied.` : '',

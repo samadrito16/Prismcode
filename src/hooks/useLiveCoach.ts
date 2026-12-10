@@ -17,6 +17,7 @@ export type LiveEditorActionResult = { ok: boolean; message: string };
 type LiveEditorActionHandler = (action: EditorAgentAction, revision: string, signal: AbortSignal) => Promise<LiveEditorActionResult>;
 interface LaunchOptions {
   problemId?: string;
+  interviewResumeId?: string;
   debriefScope?: LiveDebriefScope;
   page?: LivePageContext;
 }
@@ -62,7 +63,8 @@ const pageTitles: Record<string, string> = {
   dashboard: 'Dashboard', problems: 'Problem catalog', mastery: 'Pattern Mastery', review: 'Code Review',
   progress: 'Progress', 'learning-paths': 'Learning Paths', 'daily-challenges': 'Daily Challenges',
   year: 'Year Planner', editor: 'Code editor',
-  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Coding round', 'interview-round': 'Interview round',
+  leaderboard: 'Leaderboard', contests: 'Contest hub', interview: 'Coding round', 'interview-round': 'Live Interview',
+  projects: 'DSA Projects',
 };
 
 export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {
@@ -142,7 +144,9 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     }
   }, [editorRoute, sharePage, locked, launch?.debriefScope]);
   useLayoutEffect(() => {
-    if (launch && (locked || launch.userId !== userId || (launch.debriefScope && launch.route !== route))) {
+    if (launch && (locked || launch.userId !== userId
+      || (launch.interviewResumeId && launch.route !== route)
+      || (launch.debriefScope && launch.route !== route))) {
       stop();
       setOpen(false);
       setLaunch(undefined);
@@ -152,6 +156,8 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
 
   const show = (options: LaunchOptions = {}) => {
     if ((routeLocked || accountLocked) && !options.debriefScope) return;
+    if (connection.current && options.interviewResumeId
+      && options.interviewResumeId !== launch?.interviewResumeId) stop();
     if (connection.current && (options.debriefScope || launch?.debriefScope)
         && (options.problemId !== launch?.problemId
           || JSON.stringify(options.debriefScope) !== JSON.stringify(launch?.debriefScope))) stop();
@@ -194,11 +200,13 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
         if (connection.current === active && send({ type: 'audio', data })) setMicLevel(rms);
       });
       if (connection.current !== active) return;
-      const problemId = launch.route === route ? launch.problemId
+      const problemId = launch.interviewResumeId ? undefined : launch.route === route ? launch.problemId
         ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
       const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
         method: 'POST', body: JSON.stringify({
-          voice, deeperReasoning, problemId, sharePage, debriefScope: launch.debriefScope,
+          voice, deeperReasoning, problemId, sharePage: launch.interviewResumeId ? false : sharePage,
+          debriefScope: launch.debriefScope,
+          interview: launch.interviewResumeId ? { resumeId: launch.interviewResumeId } : undefined,
           editor: editorRoute && !launch.debriefScope && !problemId ? true : undefined,
         }),
         signal: active.abort.signal, silent: true,
@@ -299,6 +307,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
 
   useEffect(() => {
     if (phase !== 'ready' || locked) return;
+    if (launch?.interviewResumeId) return;
     const data = launch?.debriefScope
       ? { problemId: launch.problemId, ...launch.page }
       : pageContext?.route === route ? pageContext.data : { title: pageTitles[route.split(/[/?]/)[1]] ?? 'PrismCode' };
@@ -363,6 +372,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     phase, message, billing, voice: currentVoice ?? voice, deeperReasoning, thinking, expiresAt, captions, muted, micLevel,
     screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage, setLiveEditorActionHandler,
     locked, debrief: Boolean(launch?.debriefScope),
+    interview: Boolean(launch?.interviewResumeId),
     sendText: (text: string) => send({ type: 'text', text }),
   };
 }

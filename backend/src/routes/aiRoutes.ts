@@ -1,6 +1,8 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { CONSTITUTION_VERSION, MODE_CREDIT_COSTS } from '../ai/constitution.js';
+import { requireAuth } from '../middleware/auth.js';
 import { aiAutocompleteLimiter, aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
 import { autocompleteRequestSchema, executeAutocompleteRequest } from '../services/ai/autocomplete.js';
 import { executeTopicSuggestRequest, topicSuggestRequestSchema } from '../services/ai/topicSuggest.js';
@@ -22,6 +24,7 @@ import { listLiveVoices, liveVoiceQuery } from '../services/ai/liveVoices.js';
 import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
 import { editorAgentRequestSchema, executeEditorAgent } from '../services/ai/editorAgent.js';
 import { buildAdaptiveBrainProfile } from '../services/ai/adaptiveBrain.js';
+import { MAX_RESUME_BYTES, storeInterviewResume } from '../services/ai/interviewResume.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -30,6 +33,10 @@ router.use((_req, res, next) => {
 });
 
 const VALID_MODES = new Set<AiMode>(AI_MODES);
+const resumeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_RESUME_BYTES, files: 1, fields: 0 },
+}).single('resume');
 
 router.post('/dictation', aiMinuteLimiter, aiConcurrencyLimiter(), async (req, res, next) => {
   const started = Date.now();
@@ -260,6 +267,31 @@ router.get('/live/voices', async (req, res, next) => {
 router.post('/live/session', aiMinuteLimiter, async (req, res, next) => {
   try {
     res.status(201).json(await createLiveTicket(req.user, liveRequestSchema.parse(req.body), req.sessionRecord?.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/interview/resume', requireAuth, aiMinuteLimiter, (req, res, next) => {
+  resumeUpload(req, res, error => {
+    if (error instanceof multer.MulterError) {
+      const message = error.code === 'LIMIT_FILE_SIZE'
+        ? 'Resume files must be 2 MB or smaller.'
+        : 'Upload one resume file at a time.';
+      next(new AppError(message, error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, 'INVALID_RESUME_UPLOAD'));
+      return;
+    }
+    if (error) {
+      next(error);
+      return;
+    }
+    next();
+  });
+}, async (req, res, next) => {
+  try {
+    if (!req.user || !req.file) throw new AppError('Choose a resume file to continue.', 400, 'RESUME_REQUIRED');
+    const resumeId = await storeInterviewResume(req.file, req.user.id);
+    res.status(201).json({ resumeId });
   } catch (error) {
     next(error);
   }

@@ -111,6 +111,42 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
     return requestJson<{ token?: string; error?: { code: string } }>('/api/ai/live/session', body, signedIn);
   }
 
+  function uploadResume(signedIn = true): Promise<{
+    status: number;
+    data: { resumeId?: string; error?: { code: string } };
+  }> {
+    const boundary = '----PrismCodeResumeBoundary';
+    const text = 'Senior software engineer with experience building distributed services. Led a backend project that improved API latency using TypeScript and PostgreSQL. Contact: candidate@example.com';
+    const payload = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="resume"; filename="candidate.txt"\r\nContent-Type: text/plain\r\n\r\n`),
+      Buffer.from(text),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    return new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port,
+        path: '/api/ai/interview/resume',
+        method: 'POST',
+        headers: {
+          'Content-Type': `multipart/form-data; boundary=${boundary}`,
+          'Content-Length': payload.length,
+          ...(signedIn && { Cookie: `${config.cookieName}=${rawSession}` }),
+        },
+      }, response => {
+        let data = '';
+        response.setEncoding('utf8').on('data', chunk => { data += chunk; });
+        response.on('end', () => resolve({
+          status: response.statusCode ?? 0,
+          data: JSON.parse(data) as { resumeId?: string; error?: { code: string } },
+        }));
+        response.on('error', reject);
+      });
+      request.on('error', reject);
+      request.end(payload);
+    });
+  }
+
   function open(token?: string, origin = validOrigin) {
     const socket = new WebSocket(`ws://127.0.0.1:${port}/api/ai/live`,
       token ? ['prismcode-live', 'ticket.' + token] : ['prismcode-live'], { origin });
@@ -373,6 +409,30 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   ] });
   editorSocket.close();
   await once(editorSocket, 'close');
+
+  assert.equal((await uploadResume(false)).status, 401);
+  const uploaded = await uploadResume();
+  assert.equal(uploaded.status, 201);
+  assert.ok(uploaded.data.resumeId);
+  const resumeTicket = await preflight({ interview: { resumeId: uploaded.data.resumeId } });
+  assert.equal(resumeTicket.status, 201);
+  assert.equal((await preflight({ interview: { resumeId: uploaded.data.resumeId } })).data.error?.code,
+    'RESUME_SESSION_EXPIRED');
+  const contextCountBeforeInterview = sentContext.length;
+  const interviewSocket = open(resumeTicket.data.token);
+  await receive(interviewSocket, 'ready');
+  assert.match(String(connections[3].config?.systemInstruction), /RESUME-BASED LIVE INTERVIEW/);
+  assert.match(String(connections[3].config?.systemInstruction), /improved API latency/);
+  assert.doesNotMatch(String(connections[3].config?.systemInstruction), /candidate@example\.com/);
+  for (let attempt = 0; attempt < 20 && sentContext.length < contextCountBeforeInterview + 1; attempt++) await delay(10);
+  assert.match(JSON.stringify(sentContext.at(-1)), /Begin the interview now/);
+  const interviewContextCount = sentContext.length;
+  interviewSocket.send(JSON.stringify({ type: 'context_update', title: 'Unexpected page content' }));
+  interviewSocket.send(JSON.stringify({ type: 'screen_state', active: true }));
+  await delay(50);
+  assert.equal(sentContext.length, interviewContextCount);
+  interviewSocket.close();
+  await once(interviewSocket, 'close');
 
   const lastTicket = await preflight({});
   assert.equal(lastTicket.status, 201);
