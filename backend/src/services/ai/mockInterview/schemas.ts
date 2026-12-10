@@ -108,10 +108,10 @@ export type TurnDecision = z.infer<typeof TurnDecisionSchema>;
 
 export const AnswerEvaluationSchema = z.object({
   scores: z.object({
-    relevance: z.number().int().min(1).max(5),
-    structure: z.number().int().min(1).max(5),
-    specificity: z.number().int().min(1).max(5),
-    clarity: z.number().int().min(1).max(5),
+    relevance: z.number().int().min(1).max(10),
+    structure: z.number().int().min(1).max(10),
+    specificity: z.number().int().min(1).max(10),
+    clarity: z.number().int().min(1).max(10),
   }),
   strengths: z.array(z.string()).min(1),
   gaps: z.array(z.string()).default([]),
@@ -122,7 +122,7 @@ export const AnswerEvaluationSchema = z.object({
 export type AnswerEvaluation = z.infer<typeof AnswerEvaluationSchema>;
 
 export const FinalReportSchema = z.object({
-  overall_score: z.number().min(1).max(5),
+  overall_score: z.number().min(0).max(10),
   hire_signal: z.enum(['strong_hire', 'hire', 'lean_hire', 'lean_no_hire', 'no_hire']),
   summary: z.string().min(10),
   top_strengths: z.array(z.string()).min(1).max(4),

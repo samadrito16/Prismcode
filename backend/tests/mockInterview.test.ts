@@ -238,7 +238,7 @@ test('MockInterview routes end-to-end: upload -> analyze -> start -> answer -> f
       }
       if (params.systemStaticPrefix.includes('interview evaluator')) {
         return JSON.stringify({
-          scores: { relevance: 4, structure: 4, specificity: 5, clarity: 4 },
+          scores: { relevance: 8, structure: 8, specificity: 10, clarity: 8 },
           strengths: ['Mentioned 10k rps scale'],
           gaps: ['Could detail backpressure'],
           evidence_quotes: ['Scaled the queue to 10k rps using partitioned consumers'],
@@ -246,7 +246,7 @@ test('MockInterview routes end-to-end: upload -> analyze -> start -> answer -> f
         });
       }
       return JSON.stringify({
-        overall_score: 4.2,
+        overall_score: 5.0,
         hire_signal: 'hire',
         summary: 'Strong technical depth grounded in BetaCorp experience. Practice feedback only.',
         top_strengths: ['Concrete throughput metrics', 'Clear communication'],
@@ -329,8 +329,11 @@ test('MockInterview routes end-to-end: upload -> analyze -> start -> answer -> f
     // 6. Finish & Report
     const finRes = await fetch(`${base}/${sid}/finish`, { method: 'POST' });
     assert.equal(finRes.status, 200);
-    const finJson = await finRes.json() as { report: { overall: { overall_score: number } }; evaluations: Array<{ evaluation: { evidence_quotes: string[] } }> };
-    assert.equal(finJson.report.overall.overall_score, 4.2);
+    const finJson = await finRes.json() as { report: { scoreScale: number; overall: { overall_score: number } }; evaluations: Array<{ evaluation: { scores: { relevance: number; specificity: number }; evidence_quotes: string[] } }> };
+    assert.equal(finJson.report.scoreScale, 10);
+    assert.equal(finJson.report.overall.overall_score, 8.5);
+    assert.equal(finJson.evaluations[0].evaluation.scores.relevance, 8);
+    assert.equal(finJson.evaluations[0].evaluation.scores.specificity, 10);
     assert.equal(finJson.evaluations[0].evaluation.evidence_quotes.length, 1);
 
     // 7. Submit Beta Feedback

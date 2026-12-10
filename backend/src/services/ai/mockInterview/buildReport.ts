@@ -25,7 +25,7 @@ export async function buildReportWithGemini(
   if (input.evaluationsSummary.length === 0) {
     return {
       report: {
-        overall_score: 1,
+        overall_score: 0,
         hire_signal: 'lean_no_hire',
         summary: 'The interview ended before any questions were answered. Complete at least a few questions to receive a full evaluation.',
         top_strengths: ['Started a structured practice session'],
@@ -52,5 +52,9 @@ export async function buildReportWithGemini(
     schema: FinalReportSchema,
     label: 'report builder',
   });
-  return { report: data, metrics };
+  const rubricScores = input.evaluationsSummary.flatMap(({ scores }) => Object.values(scores));
+  const overallScore = rubricScores.length
+    ? Number((rubricScores.reduce((sum, score) => sum + score, 0) / rubricScores.length).toFixed(1))
+    : 0;
+  return { report: { ...data, overall_score: overallScore }, metrics };
 }

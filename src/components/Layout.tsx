@@ -54,8 +54,9 @@ export default function Layout() {
   const isContestArena = location.pathname.startsWith('/contests/') && location.pathname !== '/contests';
   const isProjectWorkspace = location.pathname.startsWith('/projects/') && location.pathname !== '/projects';
   const isInterviewHub = location.pathname === '/interview';
+  const isInterviewReport = location.pathname.startsWith('/mock-interview/report/');
   const isResumeAnalyzer = location.pathname === '/resume';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewStudio || isContestArena || isResumeAnalyzer;
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewReport || isInterviewStudio || isContestArena || isResumeAnalyzer;
   const isWorkspaceLike =
     isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena || isProjectWorkspace;
 

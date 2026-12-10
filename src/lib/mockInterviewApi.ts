@@ -118,6 +118,7 @@ export interface StoredInterviewReport {
     top_improvements: string[];
     practice_next: string;
   };
+  scoreScale?: 10;
   totalCostMicroUsd: number;
   totalInputTokens: number;
   totalOutputTokens: number;

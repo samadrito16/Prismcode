@@ -86,6 +86,7 @@ export interface StoredInterviewReport {
   sessionId: string;
   userId: string;
   overall: FinalReport;
+  scoreScale?: 10;
   totalCostMicroUsd: number;
   totalInputTokens: number;
   totalOutputTokens: number;
@@ -111,6 +112,34 @@ const EMPTY_STORE = (): MockInterviewStoreSchema => ({
   reports: [],
   dailyUsage: {},
 });
+
+function toTenPointReport(report: StoredInterviewReport): StoredInterviewReport {
+  if (report.scoreScale === 10) return report;
+  return {
+    ...report,
+    scoreScale: 10,
+    overall: {
+      ...report.overall,
+      overall_score: Number((report.overall.overall_score * 2).toFixed(1)),
+    },
+  };
+}
+
+function toTenPointEvaluation(evaluation: StoredQuestionEvaluation): StoredQuestionEvaluation {
+  const scores = evaluation.evaluation.scores;
+  return {
+    ...evaluation,
+    evaluation: {
+      ...evaluation.evaluation,
+      scores: {
+        relevance: scores.relevance * 2,
+        structure: scores.structure * 2,
+        specificity: scores.specificity * 2,
+        clarity: scores.clarity * 2,
+      },
+    },
+  };
+}
 
 function defaultStorePath(): string {
   if (process.env.MOCK_INTERVIEW_STORE_PATH) {
@@ -414,6 +443,7 @@ export class MockInterviewStore {
         sessionId,
         userId,
         overall: reportOverall,
+        scoreScale: 10,
         totalCostMicroUsd: session.totalCostMicroUsd,
         totalInputTokens: session.totalInputTokens,
         totalOutputTokens: session.totalOutputTokens,
@@ -476,6 +506,7 @@ export class MockInterviewStore {
         sessionId,
         userId,
         overall: reportOverall,
+        scoreScale: 10,
         totalCostMicroUsd: session.totalCostMicroUsd,
         totalInputTokens: session.totalInputTokens,
         totalOutputTokens: session.totalOutputTokens,
@@ -503,7 +534,13 @@ export class MockInterviewStore {
         .filter((e) => e.sessionId === sessionId)
         .sort((a, b) => a.questionIndex - b.questionIndex);
       const messages = this.store.messages.filter((m) => m.sessionId === sessionId);
-      return { session, evaluations, report, messages };
+      const isLegacyScale = report.scoreScale !== 10;
+      return {
+        session,
+        evaluations: isLegacyScale ? evaluations.map(toTenPointEvaluation) : evaluations,
+        report: toTenPointReport(report),
+        messages,
+      };
     });
   }
 
@@ -520,7 +557,7 @@ export class MockInterviewStore {
         submittedAt: new Date().toISOString(),
       };
       await this.persist();
-      return report;
+      return toTenPointReport(report);
     });
   }
 
