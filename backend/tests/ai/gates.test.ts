@@ -53,8 +53,8 @@ test('markdown removes active markup and remote images and preserves inert examp
   assert.equal(sanitizeAiMarkdown(safe), safe);
 });
 
-test('server facts lock all three proctored owners and clamp client hint and plan claims', async () => {
-  for (const owner of ['contest', 'interview', 'placement'] as const) {
+test('server facts lock proctored owners and clamp client hint and plan claims', async () => {
+  for (const owner of ['contest', 'interview'] as const) {
     const problem = getPool(owner)[0];
     const result = await loadServerFacts({ user, catalogUserId: user.id, mode: 'learn', problemId: problem.id, requestedHintLevel: 4, nowMs: 0 });
     assert.equal(result.integrityLock, true, owner);

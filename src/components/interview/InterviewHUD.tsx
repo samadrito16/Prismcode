@@ -56,16 +56,32 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(0)}
-              className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
+              className={`apple-press flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors border ${
                 round.currentProblemIndex === 0
-                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
-                  : 'text-muted hover:bg-white/5 border border-transparent'
+                  ? ''
+                  : 'text-muted hover:bg-[var(--ca-surface-muted)] border-transparent'
               }`}
+              style={
+                round.currentProblemIndex === 0
+                  ? {
+                      backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                      color: 'var(--ca-accent-solid)',
+                      borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                    }
+                  : undefined
+              }
             >
               {p1Solved ? (
                 <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
               ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-500/10 text-xs text-indigo-500 border border-indigo-500/20 tabular-nums">
+                <span
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md text-xs border tabular-nums"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                  }}
+                >
                   1
                 </span>
               )}
@@ -78,16 +94,32 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={() => onSwitchProblem(1)}
-              className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
+              className={`apple-press flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors border ${
                 round.currentProblemIndex === 1
-                  ? 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/30'
-                  : 'text-muted hover:bg-white/5 border border-transparent'
+                  ? ''
+                  : 'text-muted hover:bg-[var(--ca-surface-muted)] border-transparent'
               }`}
+              style={
+                round.currentProblemIndex === 1
+                  ? {
+                      backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                      color: 'var(--ca-accent-solid)',
+                      borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                    }
+                  : undefined
+              }
             >
               {p2Solved ? (
                 <CheckCircle2 size={14} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
               ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-indigo-500/10 text-xs text-indigo-500 border border-indigo-500/20 tabular-nums">
+                <span
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md text-xs border tabular-nums"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                  }}
+                >
                   2
                 </span>
               )}
@@ -101,11 +133,20 @@ export default function InterviewHUD({
               <button
                 type="button"
                 onClick={onToggleBriefCollapse}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ml-1 ${
+                className={`apple-press flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ml-1 border ${
                   isBriefCollapsed
-                    ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
-                    : 'text-muted hover:bg-white/5 border border-transparent hover:border-white/10'
+                    ? ''
+                    : 'text-muted hover:bg-[var(--ca-surface-muted)] border-transparent'
                 }`}
+                style={
+                  isBriefCollapsed
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                        borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                      }
+                    : undefined
+                }
                 title={isBriefCollapsed ? 'Show problem statement' : 'Collapse problem statement for full-width code editor'}
               >
                 {isBriefCollapsed ? (
@@ -163,10 +204,10 @@ export default function InterviewHUD({
 
       {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl p-6 border space-y-5"
-            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-5"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">

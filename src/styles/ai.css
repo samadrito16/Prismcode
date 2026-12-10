@@ -1,0 +1,174 @@
+/* ========================================================================== */
+/* Prism Intelligence Action Pills, Composers, Insight Cards & Waveforms      */
+/* ========================================================================== */
+
+.ai-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--ca-text);
+  background: color-mix(in srgb, var(--ca-surface-muted) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ca-text) 8%, var(--ca-border));
+  transition:
+    transform 110ms ease-out,
+    background-color 150ms var(--ca-ease),
+    border-color 150ms var(--ca-ease),
+    box-shadow 150ms var(--ca-ease);
+}
+.ai-action-chip:hover:not(:disabled) {
+  background: var(--ca-surface);
+  border-color: color-mix(in srgb, var(--ca-text) 16%, var(--ca-border));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.ai-action-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.ai-action-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@property --ai-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes ai-composer-border-beam {
+  to { --ai-beam-angle: 360deg; }
+}
+
+.standalone-run-beam {
+  --run-fill: color-mix(in srgb, var(--ca-accent-solid) 15%, var(--ca-surface));
+  --run-edge: color-mix(in srgb, var(--ca-accent-solid) 24%, var(--ca-border));
+  --run-light: color-mix(in srgb, #60a5fa 72%, var(--ca-accent-solid));
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ca-text);
+  cursor: pointer;
+  background: linear-gradient(var(--run-fill), var(--run-fill)) padding-box,
+    conic-gradient(from var(--ai-beam-angle), var(--run-edge) 0deg 270deg,
+      var(--run-light) 334deg, var(--run-edge) 360deg) border-box;
+  animation: ai-composer-border-beam 2.8s linear infinite;
+}
+.standalone-run-beam:hover:not(:disabled) {
+  --run-fill: color-mix(in srgb, var(--ca-accent-solid) 23%, var(--ca-surface));
+}
+.standalone-run-beam:disabled { opacity: 0.65; cursor: wait; }
+
+.ai-composer-box {
+  border-color: var(--ca-border);
+  transition: border-color 150ms var(--ca-ease), box-shadow 150ms var(--ca-ease);
+}
+.ai-composer-box:focus-within {
+  border-color: var(--ca-accent-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ca-accent-solid) 12%, transparent);
+}
+.ai-composer-box--beam {
+  --ai-beam-angle: 0deg;
+  border-color: color-mix(in srgb, var(--ca-border) 74%, var(--ca-surface));
+  isolation: isolate;
+}
+.ai-composer-box--beam::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ai-beam-angle),
+    transparent 0deg 288deg,
+    color-mix(in srgb, var(--ca-accent-solid) 38%, transparent) 312deg,
+    var(--ca-accent-solid) 335deg,
+    color-mix(in srgb, var(--ca-accent-solid) 52%, transparent) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 5px var(--ca-accent-solid))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--ca-accent-solid) 48%, transparent));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ca-ease);
+}
+.ai-composer-box--beam > * {
+  position: relative;
+  z-index: 1;
+}
+.ai-composer-box--beam:focus-within::before {
+  opacity: 1;
+  animation: ai-composer-border-beam 2.8s linear infinite;
+}
+.ai-composer-box--beam:focus-within {
+  border-color: color-mix(in srgb, var(--ca-border) 48%, var(--ca-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ca-accent-solid) 8%, transparent);
+}
+.ai-composer-box .ai-composer-textarea:focus-visible {
+  outline: none;
+}
+
+.ai-user-bubble {
+  background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
+  border: 1px solid var(--ca-border);
+  color: var(--ca-text);
+}
+
+.ai-insight-card {
+  border: 1px solid color-mix(in srgb, var(--ca-text) 8%, var(--ca-border));
+  background: color-mix(in srgb, var(--ca-surface-muted) 42%, var(--ca-surface));
+  border-radius: 0.75rem;
+}
+
+.ai-insight-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--ca-border);
+  padding: 0.5rem 0.75rem;
+}
+
+.ai-diff-line-add {
+  background: rgba(16, 185, 129, 0.11);
+  color: #10b981;
+}
+html:not(.dark) .ai-diff-line-add { color: #047857; }
+
+.ai-diff-line-del {
+  background: rgba(244, 63, 94, 0.11);
+  color: #fb7185;
+}
+html:not(.dark) .ai-diff-line-del { color: #be123c; }
+
+@keyframes ai-wave-pulse {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.ai-waveform-bar {
+  width: 2.5px;
+  border-radius: 9999px;
+  background: var(--ca-accent-solid);
+  transform-origin: center;
+  animation: ai-wave-pulse 1.1s var(--ca-ease) infinite;
+}
+
+.ai-radar-ring {
+  stroke: var(--ca-border);
+  fill: none;
+}
+
+.ai-radar-area {
+  fill: color-mix(in srgb, var(--ca-accent-solid) 18%, transparent);
+  stroke: var(--ca-accent-solid);
+  stroke-width: 1.75;
+}

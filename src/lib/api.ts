@@ -33,7 +33,8 @@ export async function apiRequest<T>(
 export async function apiFetch(path: string, options: ApiRequestOptions = {}): Promise<Response> {
   const { silent, ...fetchOptions } = options;
   const headers = new Headers(fetchOptions.headers);
-  if (fetchOptions.body && !headers.has('Content-Type')) {
+  const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
+  if (fetchOptions.body && !isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 

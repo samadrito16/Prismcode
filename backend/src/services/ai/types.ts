@@ -5,8 +5,8 @@ export type ModelTier = 'small' | 'mid' | 'frontier';
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type AiLocale = 'en' | 'bn' | 'hi';
 
-export const AI_MODES = ['learn', 'fix', 'explain_trace', 'find_bug', 'repo_fix', 'mastery',
-  'role_specific', 'editor', 'placement_practice', 'debrief', 'concept', 'site_help', 'live_coach', 'autocomplete',
+export const AI_MODES = ['learn', 'fix', 'find_bug', 'repo_fix', 'mastery',
+  'editor', 'debrief', 'concept', 'live_coach', 'autocomplete',
   'counterexample', 'adaptive_coach'] as const;
 export type AiMode = typeof AI_MODES[number];
 
@@ -55,10 +55,9 @@ export interface ServerFacts {
   isAdmin: boolean;
   mode: AiMode;
   problemId?: string;
-  problemOwner?: 'practice' | 'daily' | 'interview' | 'placement' | 'contest' | 'mastery' | 'review' | 'role_specific';
+  problemOwner?: 'practice' | 'daily' | 'interview' | 'contest' | 'mastery' | 'review';
   contestId?: string;
   roundId?: string;
-  assessmentId?: string;
   integrityLock: boolean;
   integrityReason?: string;
   allowedHintLevel: HintLevel;

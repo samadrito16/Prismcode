@@ -15,33 +15,6 @@ export interface RoadmapCardData {
 
 export const platformRoadmapCards: RoadmapCardData[] = [
   {
-    id: 'placement-simulator',
-    badge: 'TCS · Infosys · Wipro',
-    title: 'Company Online Assessment Simulator',
-    description:
-      'Practice realistic multi-section online recruitment exams with countdown section timers, on-screen calculators, TCS iON question matrices, and national percentile scorecards.',
-    link: '/placement',
-    linkText: 'Launch Placement Mocks',
-    sections: [
-      {
-        title: 'Full Recruitment Elimination Rounds',
-        bullets: [
-          'Quantitative Aptitude, Logical Reasoning & Verbal Ability',
-          'CS Core Fundamentals: OOPs, DBMS ACID, OS Scheduling & CIDR Subnets',
-          'Technical Pseudocode Stack Tracing and Bitwise Hacks',
-        ],
-      },
-      {
-        title: 'Diagnostic Placement Scorecard',
-        bullets: [
-          'National percentile estimation modeled on standard Gaussian recruitment distribution',
-          'Company qualifying verdicts: TCS Ninja/Digital, Infosys SP/DSE',
-          'Step-by-step mathematical solutions and code reference reviews',
-        ],
-      },
-    ],
-  },
-  {
     id: 'problem-arena',
     badge: 'Practice Arena',
     title: 'Curated Problem Arena',
@@ -100,7 +73,7 @@ export const platformRoadmapCards: RoadmapCardData[] = [
   {
     id: 'ai-code-review',
     badge: 'Senior & AI-Era',
-    title: 'Code Review & Debugging Arena',
+    title: 'Code Review',
     description:
       'The critical interview dimension missed by traditional platforms. Audit multi-file broken repositories, detect subtle concurrency race conditions, and catch flawed AI-generated PR code.',
     link: '/review',

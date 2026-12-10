@@ -12,7 +12,6 @@ import {
   type AdaptiveBrainProfile,
 } from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
-import { AiCreditsPill, AiPlanBadge, AiStreamingBadge, AiThinkingIndicator } from './AiUiPrimitives';
 
 interface YearPlanRecord {
   id: string;
@@ -279,40 +278,37 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
     return (
       <section
         aria-label="Adaptive Skill Brain summary"
-        className="rounded-2xl border p-5"
+        className="flex h-full flex-col justify-between gap-4 rounded-2xl border p-6"
         style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary">
-              <Brain size={16} strokeWidth={1.5} />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold tracking-tight text-primary">Adaptive Skill Brain</h2>
-                <span className="font-mono text-xs font-medium text-muted tabular-nums">
-                  {profile.overallReadiness}% readiness
-                </span>
-                <AiPlanBadge plan={profile.plan} />
-              </div>
-              <p className="mt-1 text-xs text-secondary">
-                {weakest ? `Highest leverage focus: ${weakest.label} (${weakest.score}%)` : 'Track your pattern readiness'}
-                {nextRec ? ` · Next drill: ${nextRec.title}` : ''}
-              </p>
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary">
+            <Brain size={16} strokeWidth={1.5} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold tracking-tight text-primary">Adaptive Skill Brain</h2>
+              <span className="font-mono text-xs font-medium text-muted tabular-nums">
+                {profile.overallReadiness}% readiness
+              </span>
             </div>
+            <p className="mt-1.5 text-xs leading-5 text-secondary">
+              {weakest ? `Highest leverage focus: ${weakest.label} (${weakest.score}%)` : 'Track your pattern readiness'}
+              {nextRec ? ` · Next drill: ${nextRec.title}` : ''}
+            </p>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {nextRec && (
-              <Link to={`/workspace/${nextRec.problemId}`} className="btn-primary text-xs">
-                <span>Practice {nextRec.title}</span>
-                <ArrowRight size={14} strokeWidth={1.5} />
-              </Link>
-            )}
-            <Link to="/progress" className="btn-secondary text-xs">
-              Open Readiness Radar
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: 'var(--ca-border)' }}>
+          {nextRec && (
+            <Link to={`/workspace/${nextRec.problemId}`} className="btn-primary text-xs">
+              <span>Practice {nextRec.title}</span>
+              <ArrowRight size={14} strokeWidth={1.5} />
             </Link>
-          </div>
+          )}
+          <Link to="/progress" className="btn-secondary text-xs">
+            Open Readiness Radar
+          </Link>
         </div>
       </section>
     );
@@ -338,16 +334,11 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
               <span className="font-mono text-xs font-medium text-secondary tabular-nums">
                 {profile.overallReadiness}% readiness
               </span>
-              <AiPlanBadge plan={profile.plan} />
             </div>
-            <p className="mt-1 text-xs text-secondary">
-              Cross-platform diagnosis from submissions, pattern coverage, and sandbox-verified fixes
-            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {status && <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />}
           <button
             type="button"
             className="ai-action-chip"
@@ -365,7 +356,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
             onClick={() => void generatePrescription()}
           >
             {prescriptionBusy ? <LoaderCircle size={13} className="animate-spin" /> : <MessageSquare size={13} strokeWidth={1.5} />}
-            <span>{profile.aiAssistStats.deepRoadmapUnlocked ? 'Generate Pro roadmap' : 'AI study prescription'}</span>
+            <span>AI study prescription</span>
           </button>
         </div>
       </div>
@@ -380,7 +371,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/40 p-4">
           <ReadinessRadar axes={profile.axes} />
           <div className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-xs">
@@ -393,13 +384,13 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-2.5">
+        <div className="space-y-4">
+          <div className="space-y-2">
             <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted">
               <Target size={14} strokeWidth={1.5} />
               <span>Recommended next moves</span>
             </h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {profile.recommendations.map(rec => (
                 <Link
                   key={rec.problemId}
@@ -419,47 +410,29 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
             </div>
           </div>
 
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-medium text-muted">Failure pattern diagnosis</h3>
-            {profile.failureSignatures.length > 0 ? (
-              <div className="space-y-2">
-                {profile.failureSignatures.map(sig => (
-                  <div
-                    key={sig.outcome}
-                    className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/45 px-3 py-2.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-primary">{sig.label}</span>
-                      <span className="font-mono text-xs text-muted tabular-nums">{sig.count}×</span>
-                    </div>
-                    <p className="mt-1 text-xs text-secondary">{sig.guidance}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/45 p-3 text-xs text-secondary">
-                No recurring failure signatures detected yet. Submit solutions or use Find Counterexample in a workspace to calibrate your radar.
-              </div>
-            )}
-          </div>
+          {profile.failureSignatures.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-medium text-muted">Recent patterns:</span>
+              {profile.failureSignatures.map(sig => (
+                <span
+                  key={sig.outcome}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ca-border)] bg-[var(--ca-surface-muted)]/60 px-2.5 py-1 text-xs text-secondary"
+                  title={sig.guidance}
+                >
+                  <span className="font-medium text-primary">{sig.label}</span>
+                  <span className="font-mono text-muted tabular-nums">{sig.count}×</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       {prescriptionError && <p role="alert" className="text-xs text-rose-500">{prescriptionError}</p>}
-      {prescriptionBusy && !prescription && (
-        <AiThinkingIndicator
-          state="weaving"
-          label={profile.aiAssistStats.deepRoadmapUnlocked ? 'Weaving your Pro roadmap…' : 'Building study prescription…'}
-        />
-      )}
       {prescription && (
         <div className="ai-insight-card p-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-muted">
-            <span className="inline-flex items-center gap-2">
-              <span>Adaptive prescription</span>
-              {prescriptionBusy && <AiStreamingBadge />}
-            </span>
-            {profile.aiAssistStats.deepRoadmapUnlocked && <AiPlanBadge label="Pro Depth" />}
+            <span>Adaptive prescription</span>
           </div>
           <AiMarkdown text={prescription} />
         </div>

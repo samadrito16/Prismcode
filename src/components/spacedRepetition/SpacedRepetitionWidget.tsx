@@ -62,12 +62,26 @@ export default function SpacedRepetitionWidget() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="space-y-1 max-w-xl">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
-              <Brain size={14} strokeWidth={1.5} className="text-purple-400" />
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                color: 'var(--ca-accent-solid)',
+                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+              }}
+            >
+              <Brain size={14} strokeWidth={1.5} />
               Spaced Repetition
             </span>
             {summary.dueNowCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-purple-500/15 text-purple-300 border border-purple-500/30 tabular-nums">
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium border tabular-nums"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                }}
+              >
                 {summary.dueNowCount} Due for Review
               </span>
             ) : (
@@ -90,10 +104,10 @@ export default function SpacedRepetitionWidget() {
         </div>
 
         {/* Retention Metrics */}
-        <div className="flex items-center gap-4 shrink-0 bg-black/5 dark:bg-white/5 p-3 rounded-xl border tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="flex items-center gap-4 shrink-0 p-3 rounded-xl border tabular-nums" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}>
           <div className="text-center px-1">
             <p className="text-xs font-medium text-muted">Retention</p>
-            <p className="text-base sm:text-lg font-medium text-purple-400 font-mono">
+            <p className="text-base sm:text-lg font-medium font-mono" style={{ color: 'var(--ca-accent-solid)' }}>
               {summary.retentionRatePct}%
             </p>
           </div>
@@ -119,15 +133,30 @@ export default function SpacedRepetitionWidget() {
         <button
           type="button"
           onClick={() => setActiveTab('due')}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 ${
+          className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 border ${
             activeTab === 'due'
-              ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
-              : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+              ? ''
+              : 'border-transparent text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
           }`}
+          style={
+            activeTab === 'due'
+              ? {
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                }
+              : undefined
+          }
         >
           <Clock size={14} strokeWidth={1.5} />
           <span>Due for Review</span>
-          <span className="text-xs font-mono px-1.5 py-0.5 rounded-md bg-purple-500/20 text-purple-300 tabular-nums">
+          <span
+            className="text-xs font-mono px-1.5 py-0.5 rounded-md tabular-nums"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 18%, transparent)',
+              color: 'var(--ca-accent-solid)',
+            }}
+          >
             {dueItems.length}
           </span>
         </button>
@@ -135,15 +164,27 @@ export default function SpacedRepetitionWidget() {
         <button
           type="button"
           onClick={() => setActiveTab('upcoming')}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 ${
+          className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 border ${
             activeTab === 'upcoming'
-              ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
-              : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+              ? ''
+              : 'border-transparent text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
           }`}
+          style={
+            activeTab === 'upcoming'
+              ? {
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                }
+              : undefined
+          }
         >
           <Calendar size={14} strokeWidth={1.5} />
           <span>Upcoming Queue</span>
-          <span className="text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-500/20 text-muted tabular-nums">
+          <span
+            className="text-xs font-mono px-1.5 py-0.5 rounded-md text-muted tabular-nums"
+            style={{ backgroundColor: 'var(--ca-surface-muted)' }}
+          >
             {upcomingItems.length}
           </span>
         </button>
@@ -151,11 +192,20 @@ export default function SpacedRepetitionWidget() {
         <button
           type="button"
           onClick={() => setActiveTab('graduated')}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 ${
+          className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 border ${
             activeTab === 'graduated'
-              ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
-              : 'text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5'
+              ? ''
+              : 'border-transparent text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'
           }`}
+          style={
+            activeTab === 'graduated'
+              ? {
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                }
+              : undefined
+          }
         >
           <GraduationCap size={14} strokeWidth={1.5} />
           <span>Mastered / Graduated</span>
@@ -167,8 +217,15 @@ export default function SpacedRepetitionWidget() {
 
       {/* Cards List or Empty State */}
       {displayedList.length === 0 ? (
-        <div className="p-8 text-center rounded-xl border space-y-3 bg-black/5 dark:bg-white/5" style={{ borderColor: 'var(--ca-border)' }}>
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20">
+        <div className="p-8 text-center rounded-xl border space-y-3" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}>
+          <div
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+              color: 'var(--ca-accent-solid)',
+              borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+            }}
+          >
             {activeTab === 'due' ? <CheckCircle2 size={20} strokeWidth={1.5} /> : <Brain size={20} strokeWidth={1.5} />}
           </div>
           <div>
@@ -203,13 +260,13 @@ export default function SpacedRepetitionWidget() {
             return (
               <div
                 key={item.problemId}
-                className="group relative flex flex-col justify-between rounded-xl p-4 border transition-colors"
+                className="group overview-card-interactive relative flex flex-col justify-between rounded-xl p-4 border transition-colors"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ca-surface) 95%, black 5%)',
+                  backgroundColor: 'var(--ca-surface-muted)',
                   borderColor: schedule.isOverdue
                     ? 'color-mix(in srgb, var(--ca-border) 70%, #f43f5e 30%)'
                     : schedule.isDueToday
-                    ? 'color-mix(in srgb, var(--ca-border) 70%, #8b5cf6 30%)'
+                    ? 'color-mix(in srgb, var(--ca-border) 70%, var(--ca-accent-solid) 30%)'
                     : 'var(--ca-border)',
                 }}
               >
@@ -217,15 +274,26 @@ export default function SpacedRepetitionWidget() {
                   {/* Top meta tags */}
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ${
+                      className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md border ${
                         item.isGraduated
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                           : schedule.isOverdue
-                          ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
                           : schedule.isDueToday
-                          ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                          : 'bg-slate-500/10 text-muted border border-border/30'
+                          ? ''
+                          : 'text-muted'
                       }`}
+                      style={
+                        !item.isGraduated && !schedule.isOverdue
+                          ? schedule.isDueToday
+                            ? {
+                                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                                color: 'var(--ca-accent-solid)',
+                                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 28%, transparent)',
+                              }
+                            : { backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }
+                          : undefined
+                      }
                     >
                       {item.isGraduated ? (
                         <>
@@ -246,14 +314,21 @@ export default function SpacedRepetitionWidget() {
                       )}
                     </span>
 
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-sm bg-purple-500/10 text-purple-400 font-medium border border-purple-500/20 tabular-nums">
+                    <span
+                      className="text-xs font-mono px-2 py-0.5 rounded-sm font-medium border tabular-nums"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                        borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                      }}
+                    >
                       Stage {item.stage} ({intervalDays}d)
                     </span>
                   </div>
 
                   {/* Problem Title & Difficulty */}
                   <div>
-                    <h4 className="font-display text-sm font-medium text-primary group-hover:text-purple-400 transition-colors line-clamp-1">
+                    <h4 className="font-display text-sm font-medium text-primary group-hover:text-[var(--ca-accent-solid)] transition-colors line-clamp-1">
                       {title}
                     </h4>
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -281,7 +356,7 @@ export default function SpacedRepetitionWidget() {
                 <div className="mt-4 pt-3 border-t border-[color:var(--ca-border)] flex items-center justify-between gap-2">
                   <Link
                     to={`/workspace/${item.problemId}?mode=review`}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-colors"
+                    className="btn-primary apple-press inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg"
                   >
                     <Play size={12} strokeWidth={1.5} className="fill-current" /> Review Now
                   </Link>
@@ -321,14 +396,14 @@ export default function SpacedRepetitionWidget() {
 
       {/* Quick Review Modal */}
       {reviewModalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="w-full max-w-md rounded-2xl border p-6 space-y-5"
-            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+            className="apple-glass-sheet w-full max-w-md rounded-2xl border p-6 space-y-5"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Brain size={18} strokeWidth={1.5} className="text-purple-400" />
+                <Brain size={18} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
                 <h3 className="font-display text-base font-medium text-primary">Log Spaced Review</h3>
               </div>
               <button

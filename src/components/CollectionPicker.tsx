@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Check, FolderCheck, FolderPlus, Plus } from 'lucide-react';
 import type { ProblemCollection } from '../types';
+
+const POPOVER_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
 interface CollectionPickerProps {
   problemId: string;
@@ -54,81 +57,90 @@ export default function CollectionPicker({
   }
 
   return (
-    <div className="relative" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={`Manage collections for ${problemTitle}`}
-        title={memberCount ? `In ${memberCount} ${memberCount === 1 ? 'collection' : 'collections'}` : 'Add to collection'}
-        className={`study-action-btn ${memberCount > 0 ? 'study-action-btn-active' : ''} ${compact ? 'h-8 px-2' : 'h-8 px-2.5'}`}
-      >
-        {memberCount > 0 ? <FolderCheck size={14}/> : <FolderPlus size={14}/>}
-        {!compact && <span>Collections</span>}
-        {memberCount > 0 && <span className="study-action-count tabular-nums">{memberCount}</span>}
-      </button>
-
-      {open && (
-        <div
-          className={`collection-popover ${align === 'left' ? 'left-0' : 'right-0'}`}
-          role="dialog"
-          aria-label={`Collections for ${problemTitle}`}
+    <MotionConfig reducedMotion="user">
+      <div className="relative" ref={containerRef}>
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label={`Manage collections for ${problemTitle}`}
+          title={memberCount ? `In ${memberCount} ${memberCount === 1 ? 'collection' : 'collections'}` : 'Add to collection'}
+          className={`study-action-btn apple-press ${memberCount > 0 ? 'study-action-btn-active' : ''} ${compact ? 'h-8 px-2' : 'h-8 px-2.5'}`}
         >
-          <div className="border-b pb-2" style={{ borderColor: 'var(--ca-border)' }}>
-            <p className="text-xs font-medium text-primary">Add to collection</p>
-            <p className="mt-0.5 truncate text-xs text-muted">{problemTitle}</p>
-          </div>
+          {memberCount > 0 ? <FolderCheck size={14}/> : <FolderPlus size={14}/>}
+          {!compact && <span>Collections</span>}
+          {memberCount > 0 && <span className="study-action-count tabular-nums">{memberCount}</span>}
+        </button>
 
-          <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
-            {collections.length ? collections.map((collection) => {
-              const checked = collection.problemIds.includes(problemId);
-              return (
-                <button
-                  key={collection.id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleProblem(collection.id, problemId)}
-                  className={`collection-option ${checked ? 'collection-option-active' : ''}`}
-                >
-                  <span className={`collection-check ${checked ? 'collection-check-active' : ''}`}>
-                    {checked && <Check size={12} strokeWidth={1.5} />}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-primary">
-                    {collection.name}
-                  </span>
-                  <span className="font-mono text-xs text-muted tabular-nums">{collection.problemIds.length}</span>
-                </button>
-              );
-            }) : (
-              <p className="py-2 text-center text-xs text-muted">No collections yet. Create one below.</p>
-            )}
-          </div>
-
-          <form onSubmit={handleCreate} className="mt-2.5 flex items-center gap-1.5 border-t pt-2.5" style={{ borderColor: 'var(--ca-border)' }}>
-            <input
-              type="text"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="New collection"
-              aria-label="New collection name"
-              className="collection-create-input"
-            />
-            <button
-              type="submit"
-              disabled={!newName.trim()}
-              className="btn-primary px-2.5 py-1 text-xs disabled:opacity-45"
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              className={`collection-popover apple-glass-popover ${align === 'left' ? 'left-0' : 'right-0'}`}
+              role="dialog"
+              aria-label={`Collections for ${problemTitle}`}
+              initial={{ opacity: 0, scale: 0.96, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -4 }}
+              transition={{ duration: 0.16, ease: POPOVER_EASE }}
+              style={{ transformOrigin: align === 'left' ? 'top left' : 'top right' }}
             >
-              <Plus size={12} strokeWidth={1.5} /> Add
-            </button>
-          </form>
+              <div className="border-b pb-2" style={{ borderColor: 'var(--ca-border)' }}>
+                <p className="text-xs font-medium text-primary">Add to collection</p>
+                <p className="mt-0.5 truncate text-xs text-muted">{problemTitle}</p>
+              </div>
 
-          <p className="mt-2 text-xs leading-4 text-muted">
-            Stored locally in this browser.
-          </p>
-        </div>
-      )}
-    </div>
+              <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+                {collections.length ? collections.map((collection) => {
+                  const checked = collection.problemIds.includes(problemId);
+                  return (
+                    <button
+                      key={collection.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      onClick={() => onToggleProblem(collection.id, problemId)}
+                      className={`collection-option apple-press ${checked ? 'collection-option-active' : ''}`}
+                    >
+                      <span className={`collection-check ${checked ? 'collection-check-active' : ''}`}>
+                        {checked && <Check size={12} strokeWidth={1.5} />}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-primary">
+                        {collection.name}
+                      </span>
+                      <span className="font-mono text-xs text-muted tabular-nums">{collection.problemIds.length}</span>
+                    </button>
+                  );
+                }) : (
+                  <p className="py-2 text-center text-xs text-muted">No collections yet. Create one below.</p>
+                )}
+              </div>
+
+              <form onSubmit={handleCreate} className="mt-2.5 flex items-center gap-1.5 border-t pt-2.5" style={{ borderColor: 'var(--ca-border)' }}>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(event) => setNewName(event.target.value)}
+                  placeholder="New collection"
+                  aria-label="New collection name"
+                  className="collection-create-input"
+                />
+                <button
+                  type="submit"
+                  disabled={!newName.trim()}
+                  className="btn-primary apple-press px-2.5 py-1 text-xs disabled:opacity-45"
+                >
+                  <Plus size={12} strokeWidth={1.5} /> Add
+                </button>
+              </form>
+
+              <p className="mt-2 text-xs leading-4 text-muted">
+                Stored locally in this browser.
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

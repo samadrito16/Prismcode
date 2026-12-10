@@ -40,7 +40,7 @@ export function EditorLoadingSkeleton() {
       aria-label="Loading code editor"
     >
       <div className="flex items-center gap-2 text-xs font-medium text-muted">
-        <span className="h-2 w-2 rounded-full" style={{ background: 'var(--ca-accent-solid)' }} />
+        <span className="h-2 w-2 rounded-full animate-pulse" style={{ background: 'var(--ca-accent-solid)' }} />
         <span>Initializing code editor…</span>
       </div>
       <div className="space-y-2.5 pt-1">

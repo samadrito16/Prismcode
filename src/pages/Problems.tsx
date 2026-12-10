@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -25,7 +26,9 @@ import { useSpacedRepetition } from '../hooks/useSpacedRepetition';
 import CollectionPicker from '../components/CollectionPicker';
 import ProblemNotesPanel from '../components/ProblemNotesPanel';
 import ProblemPreviewModal from '../components/ProblemPreviewModal';
+import EmptyState from '../components/ui/EmptyState';
 import ErrorAlert from '../components/ui/ErrorAlert';
+import HubHeader from '../components/ui/HubHeader';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
 import { normalizeTopic } from '../lib/analytics';
@@ -261,13 +264,14 @@ export default function Problems() {
   const rangeStart = filtered.length ? startIndex + 1 : 0;
   const rangeEnd = Math.min(filtered.length, startIndex + paginated.length);
 
-  return <div className="space-y-5 page-content">
-    <section className="page-heading-row">
-      <div>
-        <h2 className="page-title mt-0">Problem library</h2>
-        <p className="page-subtitle">Find your next challenge, preview problem statements, and organize private notes and collections.</p>
-      </div>
-    </section>
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="space-y-6 page-content">
+        <HubHeader
+          kicker="Practice catalog"
+          title="Problem library"
+          description="Find your next challenge, preview problem statements, and organize private notes and collections."
+        />
 
     {problemsStatus === 'error' && problemsError && (
       <ErrorAlert
@@ -289,7 +293,7 @@ export default function Problems() {
     <section className="panel-card space-y-4 p-4 sm:p-5">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_155px_170px_195px]">
         <div className="search-field">
-          <Search size={17} className="text-slate-400"/>
+          <Search size={17} className="text-muted"/>
           <input
             value={filters.search}
             onChange={(event) => updateFilter('search', event.target.value)}
@@ -300,7 +304,7 @@ export default function Problems() {
             <button
               type="button"
               onClick={() => updateFilter('search', '')}
-              className="rounded-md p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="rounded-md p-1 text-muted hover:text-primary transition-colors apple-press"
               aria-label="Clear search"
             >
               <X size={13}/>
@@ -350,11 +354,11 @@ export default function Problems() {
               type="button"
               onClick={() => updateFilter('quickFilter', key)}
               aria-pressed={filters.quickFilter === key}
-              className={`collection-tab ${filters.quickFilter === key ? 'collection-tab-active' : ''}`}
+              className={`collection-tab apple-press ${filters.quickFilter === key ? 'collection-tab-active' : ''}`}
             >
               {key === 'bookmarked' && <Bookmark size={11}/>}
               {key === 'noted' && <StickyNote size={11}/>}
-              {key === 'review_due' && <Brain size={11} className="text-purple-400" />}
+              {key === 'review_due' && <Brain size={11} style={{ color: 'var(--ca-accent-solid)' }} />}
               <span>{label}</span>
             </button>
           ))}
@@ -364,11 +368,15 @@ export default function Problems() {
             type="button"
             onClick={() => setCollectionsOpen((prev) => !prev)}
             aria-expanded={collectionsOpen}
-            className={`collection-tab flex items-center gap-1.5 ${
+            className={`collection-tab apple-press flex items-center gap-1.5 ${
               filters.collectionId !== 'all' || collectionsOpen ? 'collection-tab-active font-semibold' : ''
             }`}
           >
-            <Folder size={12} className={filters.collectionId !== 'all' ? 'text-indigo-500' : 'themed-link'} />
+            <Folder
+              size={12}
+              className={filters.collectionId !== 'all' ? '' : 'themed-link'}
+              style={filters.collectionId !== 'all' ? { color: 'var(--ca-accent-solid)' } : undefined}
+            />
             <span>Collections</span>
             {activeCollection && (
               <span className="font-mono text-xs text-primary font-medium max-w-32 truncate">
@@ -397,8 +405,16 @@ export default function Problems() {
       </div>
 
       {/* Expandable Collections Drawer - Hidden by default */}
-      {collectionsOpen && (
-        <div className="flex flex-wrap items-center gap-2 border-t pt-4 animate-in fade-in" style={{ borderColor: 'var(--ca-border)' }}>
+      <AnimatePresence initial={false}>
+        {collectionsOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            className="flex flex-wrap items-center gap-2 border-t pt-4"
+            style={{ borderColor: 'var(--ca-border)' }}
+          >
           <button
             type="button"
             onClick={() => updateFilter('collectionId', 'all')}
@@ -459,13 +475,14 @@ export default function Problems() {
             <button
               type="button"
               onClick={() => setCreatingCollection(true)}
-              className="workspace-tc-add-button h-7"
+              className="workspace-tc-add-button apple-press h-7"
             >
               <Plus size={12}/> New collection
             </button>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
 
     {/* Problem List */}
@@ -572,7 +589,7 @@ export default function Problems() {
                   onClick={() => setPreviewProblemId(problem.id)}
                   aria-label={`Preview ${problem.title}`}
                   title="Quick preview"
-                  className={`study-action-btn h-8 w-8 justify-center px-0 ${previewProblemId === problem.id ? 'study-action-btn-active' : ''}`}
+                  className={`study-action-btn apple-press h-8 w-8 justify-center px-0 ${previewProblemId === problem.id ? 'study-action-btn-active' : ''}`}
                 >
                   <Eye size={14}/>
                 </button>
@@ -582,7 +599,7 @@ export default function Problems() {
                   aria-pressed={bookmarked}
                   aria-label={bookmarked ? `Remove bookmark for ${problem.title}` : `Bookmark ${problem.title}`}
                   title={bookmarked ? 'Bookmarked' : 'Bookmark problem'}
-                  className={`study-action-btn h-8 w-8 justify-center px-0 ${bookmarked ? 'study-action-btn-bookmark' : ''}`}
+                  className={`study-action-btn apple-press h-8 w-8 justify-center px-0 ${bookmarked ? 'study-action-btn-bookmark' : ''}`}
                 >
                   <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'}/>
                 </button>
@@ -600,13 +617,13 @@ export default function Problems() {
                   aria-expanded={noteOpen}
                   aria-label={hasNote ? `Edit private note for ${problem.title}` : `Add private note for ${problem.title}`}
                   title={hasNote ? 'Edit private note' : 'Add private note'}
-                  className={`study-action-btn h-8 w-8 justify-center px-0 ${hasNote || noteOpen ? 'study-action-btn-active' : ''}`}
+                  className={`study-action-btn apple-press h-8 w-8 justify-center px-0 ${hasNote || noteOpen ? 'study-action-btn-active' : ''}`}
                 >
                   <StickyNote size={14}/>
                 </button>
                 <Link
                   to={`/workspace/${problem.id}`}
-                  className="study-action-btn hidden h-8 w-8 items-center justify-center rounded-lg md:flex"
+                  className="study-action-btn apple-press hidden h-8 w-8 items-center justify-center rounded-lg md:flex"
                   aria-label={`Open ${problem.title}`}
                 >
                   <ArrowUpRight size={16}/>
@@ -629,21 +646,26 @@ export default function Problems() {
           </div>
         );
       }) : problemsStatus === 'ready' && (
-        <div className="px-6 py-16 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"><Search size={20}/></div>
-          <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">
-            {problems.length ? 'No problems match your filters' : 'No practice problems are available yet'}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            {!problems.length ? 'Check back after the next catalog update.' : activeCollection
-              ? `No matching problems in "${activeCollection.name}". Add problems to this collection or clear filters.`
-              : 'Try another search term, collection, or filter.'}
-          </p>
-          {hasActiveFilters && (
-            <button type="button" onClick={resetAllFilters} className="btn-secondary mt-4 py-1.5 text-xs">
-              Reset filters
-            </button>
-          )}
+        <div className="px-6 py-10">
+          <EmptyState
+            icon={<Search size={20} strokeWidth={1.5} />}
+            title={problems.length ? 'No problems match your filters' : 'No practice problems are available yet'}
+            description={
+              !problems.length
+                ? 'Check back after the next catalog update.'
+                : activeCollection
+                ? `No matching problems in "${activeCollection.name}". Add problems to this collection or clear filters.`
+                : 'Try another search term, collection, or filter.'
+            }
+            compact
+            action={
+              hasActiveFilters ? (
+                <button type="button" onClick={resetAllFilters} className="btn-secondary apple-press py-1.5 text-xs">
+                  Reset filters
+                </button>
+              ) : undefined
+            }
+          />
         </div>
       )}
 
@@ -673,7 +695,7 @@ export default function Problems() {
               type="button"
               onClick={() => updateFilter('page', Math.max(1, safePage - 1))}
               disabled={safePage <= 1}
-              className="problem-page-btn"
+              className="problem-page-btn apple-press"
               aria-label="Previous page"
             >
               <ChevronLeft size={14} strokeWidth={1.5} /> Previous
@@ -682,7 +704,7 @@ export default function Problems() {
               type="button"
               onClick={() => updateFilter('page', Math.min(totalPages, safePage + 1))}
               disabled={safePage >= totalPages}
-              className="problem-page-btn"
+              className="problem-page-btn apple-press"
               aria-label="Next page"
             >
               Next <ChevronRight size={14} strokeWidth={1.5} />
@@ -697,20 +719,25 @@ export default function Problems() {
       <span>Search filters, sorting, pagination, bookmarks, notes, and collections are stored in this browser.</span>
     </div>
 
-    {previewProblem && (
-      <ProblemPreviewModal
-        problem={previewProblem}
-        solved={solvedIds.includes(previewProblem.id)}
-        bookmarked={bookmarkedIds.includes(previewProblem.id)}
-        note={notes[previewProblem.id]}
-        collections={collections.filter((col) => col.problemIds.includes(previewProblem.id))}
-        currentIndex={previewIndex}
-        totalCount={filtered.length}
-        onPrev={previewIndex > 0 ? () => setPreviewProblemId(filtered[previewIndex - 1].id) : null}
-        onNext={previewIndex < filtered.length - 1 ? () => setPreviewProblemId(filtered[previewIndex + 1].id) : null}
-        onToggleBookmark={() => toggleBookmark(previewProblem.id)}
-        onClose={() => setPreviewProblemId(null)}
-      />
-    )}
-  </div>;
+    <AnimatePresence>
+      {previewProblem && (
+        <ProblemPreviewModal
+          key="problem-preview-drawer"
+          problem={previewProblem}
+          solved={solvedIds.includes(previewProblem.id)}
+          bookmarked={bookmarkedIds.includes(previewProblem.id)}
+          note={notes[previewProblem.id]}
+          collections={collections.filter((col) => col.problemIds.includes(previewProblem.id))}
+          currentIndex={previewIndex}
+          totalCount={filtered.length}
+          onPrev={previewIndex > 0 ? () => setPreviewProblemId(filtered[previewIndex - 1].id) : null}
+          onNext={previewIndex < filtered.length - 1 ? () => setPreviewProblemId(filtered[previewIndex + 1].id) : null}
+          onToggleBookmark={() => toggleBookmark(previewProblem.id)}
+          onClose={() => setPreviewProblemId(null)}
+        />
+      )}
+    </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
 }

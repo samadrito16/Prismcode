@@ -23,9 +23,9 @@ import certificateRoutes from './routes/certificateRoutes.js';
 import publicProfileRoutes from './routes/publicProfileRoutes.js';
 import contestRoutes from './routes/contestRoutes.js';
 import peerSolutionRoutes from './routes/peerSolutionRoutes.js';
+import mockInterviewRoutes from './routes/mockInterviewRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
-import { placementRouter } from './routes/placementRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { adminLearningPathRouter, learningPathRouter } from './routes/learningPathRoutes.js';
 import { CONSTITUTION_VERSION, computeConstitutionSha256 } from './ai/constitution.js';
@@ -111,8 +111,8 @@ app.use('/api/public', publicProfileRoutes);
 app.use('/api/contests', contestRoutes);
 app.use('/api/review', reviewRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/mock-interview', mockInterviewRoutes);
 app.use('/api/catalog', catalogRouter);
-app.use('/api/placement', placementRouter);
 app.use('/api', peerSolutionRoutes);
 
 // In production, serve the Vite app from the same origin as the API. This keeps

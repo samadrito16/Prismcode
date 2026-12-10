@@ -9,7 +9,6 @@ import { AiMarkdown } from './AiMarkdown';
 import { EditorAgentChat } from './EditorAgentChat';
 import {
   AiCloseButton,
-  AiCreditsPill,
   AiHeaderIcon,
   AiMaskedNotice,
   AiStreamingBadge,
@@ -31,7 +30,7 @@ type Props = {
   onClose?: () => void;
   editorAgent?: EditorAgentControls;
 } & (
-  | { mode: 'editor' | 'placement_practice' | 'explain_trace'; scope?: never }
+  | { mode: 'editor'; scope?: never }
   | { mode: 'debrief'; scope: Scope }
 );
 
@@ -164,9 +163,6 @@ function CoachRequestPanel({ mode, scope, title, actions, code, language, logs, 
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {status && (
-            <AiCreditsPill remaining={status.credits.remaining} limit={status.credits.limit} />
-          )}
           {onClose && <AiCloseButton onClick={onClose} label="Close AI Assistant" />}
         </div>
       </header>

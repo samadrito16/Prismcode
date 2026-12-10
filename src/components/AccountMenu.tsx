@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronsUpDown, LoaderCircle, LogOut, Settings, ShieldCheck, TrendingUp, UserRound } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { getProfileInitials } from '../lib/profileStorage';
 import ProfileAvatar from './ProfileAvatar';
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export default function AccountMenu({
   onAction,
@@ -64,144 +67,153 @@ export default function AccountMenu({
 
   if (variant === 'topbar') {
     return (
-      <div className="relative" ref={ref}>
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={`Account menu for ${displayName}`}
-          className="group flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs text-primary transition-colors select-none"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-        >
-          <div
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-medium text-primary"
-            style={{ background: 'var(--ca-surface)', border: '1px solid var(--ca-border)' }}
+      <MotionConfig reducedMotion="user">
+        <div className="relative" ref={ref}>
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-label={`Account menu for ${displayName}`}
+            className="apple-press group flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs text-primary transition-colors select-none"
+            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
-            {initials}
-          </div>
-          <span className="hidden sm:inline font-medium text-xs text-primary max-w-32 sm:max-w-40 truncate">
-            {displayName}
-          </span>
-          <ChevronDown
-            size={14}
-            strokeWidth={1.5}
-            className={`text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          />
-        </button>
-
-        {open && (
-          <div
-            className="glass-dropdown-menu absolute right-0 top-full mt-2 w-56 rounded-xl p-1.5 z-50 text-left"
-            role="menu"
-          >
-            <div className="mb-1 border-b px-2.5 py-2" style={{ borderColor: 'var(--ca-border)' }}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-xs font-medium text-primary">{displayName}</p>
-                {user?.role === 'admin' && (
-                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-secondary border" style={{ borderColor: 'var(--ca-border)' }}>
-                    <ShieldCheck size={12} strokeWidth={1.5} /> Admin
-                  </span>
-                )}
-              </div>
-              <p className="truncate text-xs text-muted">{user?.email ?? 'Guest user'}</p>
+            <div
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-medium text-primary"
+              style={{ background: 'var(--ca-surface)', border: '1px solid var(--ca-border)' }}
+            >
+              {initials}
             </div>
+            <span className="hidden sm:inline font-medium text-xs text-primary max-w-32 sm:max-w-40 truncate">
+              {displayName}
+            </span>
+            <ChevronDown
+              size={14}
+              strokeWidth={1.5}
+              className={`text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            />
+          </button>
 
-            {logoutError && (
-              <p className="px-2.5 py-1 text-xs text-rose-500 font-medium">{logoutError}</p>
-            )}
-
-            <Link
-              to="/profile"
-              onClick={() => {
-                setOpen(false);
-                onAction?.();
-              }}
-              className="dropdown-item text-xs"
-              role="menuitem"
-            >
-              <UserRound size={16} strokeWidth={1.5} className="text-muted" />
-              <span>Profile</span>
-            </Link>
-
-            <Link
-              to="/progress"
-              onClick={() => {
-                setOpen(false);
-                onAction?.();
-              }}
-              className="dropdown-item text-xs"
-              role="menuitem"
-            >
-              <TrendingUp size={16} strokeWidth={1.5} className="text-muted" />
-              <span>Progress</span>
-            </Link>
-
-            <Link
-              to="/settings"
-              onClick={() => {
-                setOpen(false);
-                onAction?.();
-              }}
-              className="dropdown-item text-xs"
-              role="menuitem"
-            >
-              <Settings size={16} strokeWidth={1.5} className="text-muted" />
-              <span>Settings</span>
-            </Link>
-
-            {user?.role === 'admin' && (
-              <Link
-                to="/admin"
-                onClick={() => {
-                  setOpen(false);
-                  onAction?.();
-                }}
-                className="dropdown-item text-xs"
-                role="menuitem"
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                key="account-topbar-menu"
+                initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.16, ease: EASE_OUT } }}
+                exit={{ opacity: 0, y: -3, scale: 0.97, transition: { duration: 0.11, ease: EASE_OUT } }}
+                style={{ transformOrigin: 'top right' }}
+                className="ca-glass-menu absolute right-0 top-full mt-2 w-56 rounded-xl p-1.5 z-50 text-left"
+                role="menu"
               >
-                <ShieldCheck size={16} strokeWidth={1.5} className="text-muted" />
-                <span>Admin dashboard</span>
-              </Link>
-            )}
+                <div className="mb-1 border-b px-2.5 py-2" style={{ borderColor: 'var(--ca-border)' }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-xs font-medium text-primary">{displayName}</p>
+                    {user?.role === 'admin' && (
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-secondary border" style={{ borderColor: 'var(--ca-border)' }}>
+                        <ShieldCheck size={12} strokeWidth={1.5} /> Admin
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-muted">{user?.email ?? 'Guest user'}</p>
+                </div>
 
-            <div className="my-1 border-t" style={{ borderColor: 'var(--ca-border)' }} />
-
-            {user ? (
-              <button
-                type="button"
-                disabled={isLoggingOut}
-                onClick={handleSignOut}
-                className="dropdown-item text-xs text-rose-600 dark:text-rose-400 disabled:opacity-60"
-                role="menuitem"
-              >
-                {isLoggingOut ? (
-                  <>
-                    <LoaderCircle size={16} strokeWidth={1.5} className="animate-spin" /> Signing out…
-                  </>
-                ) : (
-                  <>
-                    <LogOut size={16} strokeWidth={1.5} /> Sign out
-                  </>
+                {logoutError && (
+                  <p className="px-2.5 py-1 text-xs text-rose-500 font-medium">{logoutError}</p>
                 )}
-              </button>
-            ) : (
-              <Link
-                to="/login"
-                state={{ backgroundLocation: location }}
-                onClick={() => {
-                  setOpen(false);
-                  onAction?.();
-                }}
-                className="dropdown-item text-xs themed-link"
-                role="menuitem"
-              >
-                <UserRound size={16} strokeWidth={1.5} /> Sign in / register
-              </Link>
+
+                <Link
+                  to="/profile"
+                  onClick={() => {
+                    setOpen(false);
+                    onAction?.();
+                  }}
+                  className="dropdown-item text-xs"
+                  role="menuitem"
+                >
+                  <UserRound size={16} strokeWidth={1.5} className="text-muted" />
+                  <span>Profile</span>
+                </Link>
+
+                <Link
+                  to="/progress"
+                  onClick={() => {
+                    setOpen(false);
+                    onAction?.();
+                  }}
+                  className="dropdown-item text-xs"
+                  role="menuitem"
+                >
+                  <TrendingUp size={16} strokeWidth={1.5} className="text-muted" />
+                  <span>Progress</span>
+                </Link>
+
+                <Link
+                  to="/settings"
+                  onClick={() => {
+                    setOpen(false);
+                    onAction?.();
+                  }}
+                  className="dropdown-item text-xs"
+                  role="menuitem"
+                >
+                  <Settings size={16} strokeWidth={1.5} className="text-muted" />
+                  <span>Settings</span>
+                </Link>
+
+                {user?.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    onClick={() => {
+                      setOpen(false);
+                      onAction?.();
+                    }}
+                    className="dropdown-item text-xs"
+                    role="menuitem"
+                  >
+                    <ShieldCheck size={16} strokeWidth={1.5} className="text-muted" />
+                    <span>Admin dashboard</span>
+                  </Link>
+                )}
+
+                <div className="my-1 border-t" style={{ borderColor: 'var(--ca-border)' }} />
+
+                {user ? (
+                  <button
+                    type="button"
+                    disabled={isLoggingOut}
+                    onClick={handleSignOut}
+                    className="dropdown-item text-xs text-rose-600 dark:text-rose-400 disabled:opacity-60"
+                    role="menuitem"
+                  >
+                    {isLoggingOut ? (
+                      <>
+                        <LoaderCircle size={16} strokeWidth={1.5} className="animate-spin" /> Signing out…
+                      </>
+                    ) : (
+                      <>
+                        <LogOut size={16} strokeWidth={1.5} /> Sign out
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    state={{ backgroundLocation: location }}
+                    onClick={() => {
+                      setOpen(false);
+                      onAction?.();
+                    }}
+                    className="dropdown-item text-xs themed-link"
+                    role="menuitem"
+                  >
+                    <UserRound size={16} strokeWidth={1.5} /> Sign in / register
+                  </Link>
+                )}
+              </motion.div>
             )}
-          </div>
-        )}
-      </div>
+          </AnimatePresence>
+        </div>
+      </MotionConfig>
     );
   }
 

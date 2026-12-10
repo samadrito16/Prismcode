@@ -23,11 +23,18 @@ export default function EmptyState({
     <div
       role="status"
       className={`flex flex-col items-center justify-center rounded-2xl border border-dashed text-center ${compact ? 'px-4 py-6' : 'px-6 py-10'} ${className}`}
-      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+      style={{
+        borderColor: 'var(--ca-border-strong, var(--ca-border))',
+        background: 'color-mix(in srgb, var(--ca-surface-muted) 65%, transparent)',
+      }}
     >
       <div
         className={`flex items-center justify-center rounded-2xl border ${compact ? 'h-10 w-10' : 'h-12 w-12'}`}
-        style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)', color: 'var(--ca-accent-solid)' }}
+        style={{
+          borderColor: 'var(--ca-border)',
+          background: 'color-mix(in srgb, var(--ca-accent-solid) 8%, var(--ca-surface))',
+          color: 'var(--ca-accent-solid)',
+        }}
         aria-hidden="true"
       >
         {icon}

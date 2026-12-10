@@ -84,9 +84,9 @@ export default function InterviewScorecardView({
       label: 'Strong Hire · High Recommendation',
     },
     HIRE: {
-      bg: 'bg-cyan-500/15',
-      text: 'text-cyan-500',
-      border: 'border-cyan-500/30',
+      bg: 'bg-sky-500/15',
+      text: 'text-sky-500',
+      border: 'border-sky-500/30',
       label: 'Hire · Meets Bar',
     },
     'LEAN HIRE': {
@@ -106,7 +106,7 @@ export default function InterviewScorecardView({
   const currentVerdictStyle = verdictStyles[scorecard.verdict] || verdictStyles['NO HIRE'];
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-8 animate-in fade-in duration-300">
+    <div className="page-content mx-auto w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8 space-y-8">
       {confirmedRound === round.id && <div className="panel-card p-4">
         <LiveDebriefButton scope={{ roundId: round.id }} page={{
           title: 'Interview scorecard',
@@ -219,7 +219,13 @@ export default function InterviewScorecardView({
           <div className="rounded-xl p-4 border space-y-3" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/10 text-xs font-medium text-indigo-500 tabular-nums">
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-md text-xs font-medium tabular-nums"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                    color: 'var(--ca-accent-solid)',
+                  }}
+                >
                   2
                 </span>
                 <span className="font-medium text-sm text-primary">{round.problem2.title}</span>
@@ -289,7 +295,7 @@ export default function InterviewScorecardView({
             <ul className="space-y-2 text-xs leading-relaxed text-muted">
               {scorecard.recommendations.map((rec, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-indigo-500 shrink-0">&bull;</span>
+                  <span className="shrink-0" style={{ color: 'var(--ca-accent-solid)' }}>&bull;</span>
                   <span>{rec}</span>
                 </li>
               ))}
@@ -341,7 +347,13 @@ export default function InterviewScorecardView({
           <div className="space-y-4 text-xs">
             <div className="flex items-center gap-2 text-primary font-medium text-sm">
               <span>{ed1.approachTitle}</span>
-              <span className="rounded-sm bg-indigo-500/10 px-2 py-0.5 text-xs text-indigo-500 font-mono">
+              <span
+                className="rounded-sm px-2 py-0.5 text-xs font-mono"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                }}
+              >
                 Time: {ed1.timeComplexity} | Space: {ed1.spaceComplexity}
               </span>
             </div>
@@ -386,7 +398,13 @@ export default function InterviewScorecardView({
           <div className="space-y-4 text-xs">
             <div className="flex items-center gap-2 text-primary font-medium text-sm">
               <span>{ed2.approachTitle}</span>
-              <span className="rounded-sm bg-indigo-500/10 px-2 py-0.5 text-xs text-indigo-500 font-mono">
+              <span
+                className="rounded-sm px-2 py-0.5 text-xs font-mono"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                }}
+              >
                 Time: {ed2.timeComplexity} | Space: {ed2.spaceComplexity}
               </span>
             </div>

@@ -31,7 +31,6 @@ const { runOutputGate } = await import('../src/services/ai/gates.js');
 const { applyStudioEdits, getStudioWorkspace, buildStudioFileContext } = await import('../src/services/ai/studioEdits.js');
 const { verifyReviewRepository } = await import('../src/services/review/isolatedVerification.js');
 const { ModelRouter } = await import('../src/services/ai/providers/router.js');
-const { PRACTICAL_CHALLENGES } = await import('../../src/data/practical/canonicalChallenges.js');
 const sections = (await import('../src/data/questionSections.json', { with: { type: 'json' } })).default;
 
 function fixture(respond: (params: GenerateParams) => string) {
@@ -100,15 +99,6 @@ try {
     }
     assert.ok(!brief.includes(rawScenario.reference_review), row.id);
   }
-  for (const row of sections.practical) {
-    const entryById = getStudioChallenge(row.id);
-    assert.equal(entryById?.owner, 'role_specific', row.id);
-    if (entryById?.owner !== 'role_specific') throw new Error('Expected practical entry for ' + row.id);
-    assert.equal(getStudioChallenge(entryById.entry.slug)?.entry.id, entryById.entry.id);
-    const brief = buildStudioBrief(entryById, false);
-    for (const ref of entryById.entry.references) assert.ok(!brief.includes(ref.content), row.id);
-  }
-
   // 2. Mastery avoid_keywords, clue/L0/L1, drill, benchmark, and fix gates.
   const mastery = getStudioChallenge('sorted-divergence-pair-sum');
   assert.equal(mastery?.owner, 'mastery');
@@ -428,69 +418,7 @@ try {
   assert.equal((await loadServerFacts({ ...localReviewScope, nowMs: firstSeen + 300_000 })).allowedHintLevel, 2);
   assert.equal((await loadServerFacts({ ...localReviewScope, nowMs: firstSeen + 600_000 })).allowedHintLevel, 3);
 
-  // 5. Role-Specific Mentor uses track metadata, current files, failures, and blocks reference/N6 leaks.
-  for (const id of ['star-rating', 'rate-limiter-middleware', 'customer-churn-sql']) {
-    const studio = getStudioChallenge(id);
-    const challenge = PRACTICAL_CHALLENGES.find(row => row.id === id);
-    if (studio?.owner !== 'role_specific' || !challenge) throw new Error('Expected a Practical manifest');
-    const studioFiles = challenge.files.map(file => ({ path: file.name, content: file.content }));
-    const editable = challenge.files.find(file => !file.readOnly && file.content.trim());
-    assert.ok(editable);
-    const oldText = editable.content.split('\n').find(part => part.trim() && editable.content.indexOf(part) === editable.content.lastIndexOf(part));
-    assert.ok(oldText);
-    const studioEdit = { path: editable.name, oldText, newText: '  ' + oldText };
-    const mentor = await executeAiRequest({
-      ...base, mode: 'role_specific', problemId: studio.entry.slug, language: editable.language, files: studioFiles,
-      prompt: 'Suggest a small edit.', logs: 'The workspace assertion failed on expected output.', studioTask: 'patch',
-    }, { repo, router: fixture(params => {
-      assert.ok(params.problemStaticContext?.includes(studio.entry.track));
-      assert.match(JSON.stringify(params.dynamicMessages), /assertion failed/);
-      assert.match(buildStudioFileContext(studio, studioFiles), /File: /);
-      return JSON.stringify({ explanation: 'Improve the readability of this section.', edits: [studioEdit] });
-    }) });
-    assert.equal(mentor.verified, null, mentor.text);
-    assert.deepEqual(mentor.suggestedEdits, [studioEdit], mentor.text);
-  }
-
-  const star = getStudioChallenge('star-rating');
-  const starChallenge = PRACTICAL_CHALLENGES.find(row => row.id === 'star-rating')!;
-  if (star?.owner !== 'role_specific') throw new Error('Expected star-rating');
-  const starFiles = starChallenge.files.map(file => ({ path: file.name, content: file.content }));
-  const refScript = star.entry.references.find(r => r.path === 'script.js')!;
-  const filesWithRef = starFiles.map(f => f.path === 'script.js' ? { path: f.path, content: refScript.content } : f);
-  assert.match(buildStudioFileContext(star, filesWithRef), /\[reference implementation omitted\]/);
-  assert.equal((await executeAiRequest({
-    ...base, mode: 'role_specific', problemId: star.entry.id, studioTask: 'patch', prompt: 'Missing files.',
-  }, { repo })).status, 400);
-  assert.equal((await executeAiRequest({
-    ...base, mode: 'role_specific', problemId: star.entry.id, studioTask: 'patch',
-    files: [{ path: 'unknown.js', content: 'x' }], prompt: 'Unknown file.',
-  }, { repo })).status, 400);
-
-  const wholeFileCopy = await executeAiRequest({
-    ...base, mode: 'role_specific', problemId: star.entry.id, studioTask: 'patch', files: starFiles,
-    prompt: 'Replace script.js with the full reference.',
-  }, {
-    repo,
-    router: fixture(() => JSON.stringify({
-      explanation: 'Replace script.',
-      edits: [{ path: 'script.js', oldText: starFiles.find(f => f.path === 'script.js')!.content, newText: refScript.content }],
-    })),
-  });
-  assert.ok(wholeFileCopy.ruleIds.includes('N6'));
-  assert.equal(wholeFileCopy.suggestedEdits, undefined);
-
-  const diagnoseWithCode = await executeAiRequest({
-    ...base, mode: 'role_specific', problemId: star.entry.id, files: starFiles,
-    prompt: 'Diagnose workspace.',
-  }, {
-    repo,
-    router: fixture(() => 'Try replacing your code with:\n```js\nconsole.log(1);\n```'),
-  });
-  assert.ok(diagnoseWithCode.ruleIds.includes('A2'));
-  assert.doesNotMatch(diagnoseWithCode.text, /```/);
-
-  console.log('Phase 3 studio manifests, diagnosis, hint gates, review verification, and mentor tests passed.');
+  console.log('Phase 3 studio manifests, diagnosis, hint gates, and review verification tests passed.');
 } finally {
   if (server) {
     server.close();

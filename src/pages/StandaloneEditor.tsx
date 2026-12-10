@@ -87,10 +87,10 @@ const languageDots: Record<EditorLanguage, string> = {
   javascript: 'bg-amber-400',
   typescript: 'bg-blue-400',
   c: CODE_LANGUAGE_META.c.dotClass,
-  cpp: 'bg-violet-400',
+  cpp: 'bg-rose-400',
   java: 'bg-orange-400',
   rust: 'bg-orange-500',
-  go: 'bg-cyan-400',
+  go: 'bg-sky-500',
 };
 
 export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
@@ -1116,7 +1116,7 @@ export default function StandaloneEditor() {
       ────────────────────────────────────────────────────────────── */}
       {shortcutsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px] ca-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] ca-modal-backdrop"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setShortcutsOpen(false);
           }}
@@ -1125,7 +1125,8 @@ export default function StandaloneEditor() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="editor-shortcuts-title"
-            className="panel-card ca-modal-panel w-full max-w-md p-5 sm:p-6 shadow-2xl"
+            className="apple-glass-sheet ca-modal-panel w-full max-w-md rounded-2xl border p-5 sm:p-6"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <div
               className="flex items-center justify-between gap-3 border-b pb-3"

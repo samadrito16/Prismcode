@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import Tooltip from './ui/Tooltip';
+
+const POPOVER_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 import {
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
@@ -48,23 +51,34 @@ export default function EditorSettingsPopover({
   }, [open]);
 
   return (
-    <div className="relative" ref={containerRef}>
-      <Tooltip content="Editor settings" align="end" disabled={open}>
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label="Editor settings"
-          className={showLabel ? 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-primary hover:bg-[var(--ca-surface-muted)]' : `workspace-icon-button ${open ? 'workspace-icon-button-active' : ''}`}
-        >
-          <SlidersHorizontal size={13}/>
-          {showLabel && <span>Editor settings</span>}
-        </button>
-      </Tooltip>
+    <MotionConfig reducedMotion="user">
+      <div className="relative" ref={containerRef}>
+        <Tooltip content="Editor settings" align="end" disabled={open}>
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-label="Editor settings"
+            className={showLabel ? 'apple-press flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-primary hover:bg-[var(--ca-surface-muted)]' : `workspace-icon-button apple-press ${open ? 'workspace-icon-button-active' : ''}`}
+          >
+            <SlidersHorizontal size={13}/>
+            {showLabel && <span>Editor settings</span>}
+          </button>
+        </Tooltip>
 
-      {open && (
-        <div className="workspace-settings-popover" role="dialog" aria-label="Editor settings">
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              className="workspace-settings-popover apple-glass-popover"
+              role="dialog"
+              aria-label="Editor settings"
+              initial={{ opacity: 0, scale: 0.96, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -4 }}
+              transition={{ duration: 0.16, ease: POPOVER_EASE }}
+              style={{ transformOrigin: 'top right' }}
+            >
           <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--ca-border)' }}>
             <div>
               <p className="text-xs font-medium text-primary">Editor settings</p>
@@ -192,8 +206,10 @@ export default function EditorSettingsPopover({
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

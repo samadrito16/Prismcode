@@ -1,6 +1,8 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { CONSTITUTION_VERSION, MODE_CREDIT_COSTS } from '../ai/constitution.js';
+import { requireAuth } from '../middleware/auth.js';
 import { aiAutocompleteLimiter, aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
 import { autocompleteRequestSchema, executeAutocompleteRequest } from '../services/ai/autocomplete.js';
 import { executeTopicSuggestRequest, topicSuggestRequestSchema } from '../services/ai/topicSuggest.js';
@@ -22,6 +24,7 @@ import { listLiveVoices, liveVoiceQuery } from '../services/ai/liveVoices.js';
 import { dictationBody, transcribeDictation } from '../services/ai/dictation.js';
 import { editorAgentRequestSchema, executeEditorAgent } from '../services/ai/editorAgent.js';
 import { buildAdaptiveBrainProfile } from '../services/ai/adaptiveBrain.js';
+import { MAX_RESUME_BYTES, storeInterviewResume } from '../services/ai/interviewResume.js';
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -30,6 +33,10 @@ router.use((_req, res, next) => {
 });
 
 const VALID_MODES = new Set<AiMode>(AI_MODES);
+const resumeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_RESUME_BYTES, files: 1, fields: 0 },
+}).single('resume');
 
 router.post('/dictation', aiMinuteLimiter, aiConcurrencyLimiter(), async (req, res, next) => {
   const started = Date.now();
@@ -129,7 +136,6 @@ const aiRequestSchema = z.object({
   problemId: z.string().max(120).optional(),
   contestId: z.string().max(120).optional(),
   roundId: z.string().max(120).optional(),
-  assessmentId: z.string().max(120).optional(),
   gradeReceipt: z.string().max(2048).optional(),
   completionReceipt: z.string().max(2048).optional(),
   requestedHintLevel: z.number().int().min(0).max(4).optional(),
@@ -266,6 +272,31 @@ router.post('/live/session', aiMinuteLimiter, async (req, res, next) => {
   }
 });
 
+router.post('/interview/resume', requireAuth, aiMinuteLimiter, (req, res, next) => {
+  resumeUpload(req, res, error => {
+    if (error instanceof multer.MulterError) {
+      const message = error.code === 'LIMIT_FILE_SIZE'
+        ? 'Resume files must be 2 MB or smaller.'
+        : 'Upload one resume file at a time.';
+      next(new AppError(message, error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, 'INVALID_RESUME_UPLOAD'));
+      return;
+    }
+    if (error) {
+      next(error);
+      return;
+    }
+    next();
+  });
+}, async (req, res, next) => {
+  try {
+    if (!req.user || !req.file) throw new AppError('Choose a resume file to continue.', 400, 'RESUME_REQUIRED');
+    const resumeId = await storeInterviewResume(req.file, req.user.id);
+    res.status(201).json({ resumeId });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // GET /api/ai/hints/:problemId ($0 pre-generated ladder gated by ServerFacts)
 router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -273,18 +304,15 @@ router.get('/hints/:problemId', async (req: Request, res: Response, next: NextFu
     const problemId = studio?.entry.id ?? req.params.problemId;
     const contestId = typeof req.query.contestId === 'string' ? req.query.contestId : undefined;
     const roundId = typeof req.query.roundId === 'string' ? req.query.roundId : undefined;
-    const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : undefined;
 
     const catalogUserId = getCatalogUser(req, res);
     const facts = await loadServerFacts({
       user: req.user,
       catalogUserId,
-      mode: studio?.owner === 'mastery' ? 'mastery' : studio?.owner === 'review' ? 'find_bug'
-        : studio?.owner === 'role_specific' ? 'role_specific' : 'learn',
+      mode: studio?.owner === 'mastery' ? 'mastery' : studio?.owner === 'review' ? 'find_bug' : 'learn',
       problemId,
       contestId,
       roundId,
-      assessmentId,
     });
 
     if (facts.integrityLock) {
@@ -435,7 +463,6 @@ router.post(
         problemId: body.problemId,
         contestId: body.contestId,
         roundId: body.roundId,
-        assessmentId: body.assessmentId,
         gradeReceipt: body.gradeReceipt,
         completionReceipt: body.completionReceipt,
         requestedHintLevel: body.requestedHintLevel as HintLevel | undefined,

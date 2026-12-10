@@ -85,6 +85,11 @@ const PII_PATTERNS: Array<{ label: string; regex: RegExp; replacement: string }>
     regex: /(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3,5}\)|\d{3,5})[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\w)/g,
     replacement: '[REDACTED_PHONE]',
   },
+  {
+    label: 'phone_intl',
+    regex: /(?<!\w)\+\d{1,3}[\s.-]?\d{4,5}[\s.-]?\d{4,6}(?!\w)/g,
+    replacement: '[REDACTED_PHONE]',
+  },
 ];
 
 /**

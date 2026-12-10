@@ -12,6 +12,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import HubHeader from '../components/ui/HubHeader';
 import StreakVisualizer from '../components/StreakVisualizer';
 import { useApp } from '../context/AppContext';
 import { useLearningPaths, useProblems } from '../hooks/useDataServices';
@@ -89,34 +90,35 @@ export default function DailyChallenges() {
   );
 
   return (
-    <div className="space-y-8">
-      <section className="page-heading-row">
-        <div>
-          <p className="section-kicker">Daily habit</p>
-          <h2 className="page-title">Daily Challenges</h2>
-          <p className="page-subtitle">One focused problem each day to maintain problem-solving consistency.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            className="rounded-xl border px-4 py-2.5"
-            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-          >
-            <p className="text-xs font-medium text-muted">Current streak</p>
-            <p className="font-mono text-lg font-medium text-primary tabular-nums">
-              {currentStreak} <span className="text-xs font-normal text-muted">{currentStreak === 1 ? 'day' : 'days'}</span>
-            </p>
-          </div>
-          <div
-            className="rounded-xl border px-4 py-2.5"
-            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-          >
-            <p className="text-xs font-medium text-muted">Best streak</p>
-            <p className="font-mono text-lg font-medium text-primary tabular-nums">
-              {bestStreak} <span className="text-xs font-normal text-muted">{bestStreak === 1 ? 'day' : 'days'}</span>
-            </p>
-          </div>
-        </div>
-      </section>
+    <div className="page-content space-y-8">
+      <HubHeader
+        kicker="Daily habit"
+        title="Daily Challenges"
+        titleAs="h2"
+        description="One focused problem each day to maintain problem-solving consistency."
+        actions={(
+          <>
+            <div
+              className="rounded-xl border px-4 py-2.5"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+            >
+              <p className="text-xs font-medium text-muted">Current streak</p>
+              <p className="font-mono text-lg font-medium text-primary tabular-nums">
+                {currentStreak} <span className="text-xs font-normal text-muted">{currentStreak === 1 ? 'day' : 'days'}</span>
+              </p>
+            </div>
+            <div
+              className="rounded-xl border px-4 py-2.5"
+              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+            >
+              <p className="text-xs font-medium text-muted">Best streak</p>
+              <p className="font-mono text-lg font-medium text-primary tabular-nums">
+                {bestStreak} <span className="text-xs font-normal text-muted">{bestStreak === 1 ? 'day' : 'days'}</span>
+              </p>
+            </div>
+          </>
+        )}
+      />
 
       <section className="hero-panel p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[1.5fr_0.8fr] lg:items-center">
@@ -141,11 +143,11 @@ export default function DailyChallenges() {
                   <p className="mt-2 text-sm text-primary">{assignment.data.primer}</p>
                 )}
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <Link to={`/workspace/${daily.id}?daily=${todayKey}`} className="btn-primary">
+                  <Link to={`/workspace/${daily.id}?daily=${todayKey}`} className="btn-primary apple-press">
                     {dailyDone ? 'Review challenge' : 'Start today’s challenge'} <ArrowUpRight size={16} strokeWidth={1.5} />
                   </Link>
                   {dailyPath && (
-                    <Link to={`/learning-paths/${dailyPath.path.id}`} className="btn-secondary text-xs">
+                    <Link to={`/learning-paths/${dailyPath.path.id}`} className="btn-secondary apple-press text-xs">
                       Path: {dailyPath.path.title} <ArrowUpRight size={14} strokeWidth={1.5} />
                     </Link>
                   )}
@@ -169,7 +171,7 @@ export default function DailyChallenges() {
                     ? 'Finding a challenge for today…'
                     : assignment.error ?? 'Revisit earlier challenges or study a topic in Practice.'}
                 </p>
-                <Link to="/problems" className="btn-primary mt-5">
+                <Link to="/problems" className="btn-primary apple-press mt-5">
                   Explore problems <ArrowRight size={16} strokeWidth={1.5} />
                 </Link>
               </>

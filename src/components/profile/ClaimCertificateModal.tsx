@@ -48,15 +48,15 @@ export default function ClaimCertificateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 text-primary">
+      <div className="apple-glass-sheet relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 text-primary" style={{ borderColor: 'var(--ca-border)' }}>
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-4 border-b" style={{ borderColor: 'var(--ca-border)' }}>
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500 border border-amber-500/30">
               <GraduationCap size={18} />
             </span>
             <div>
@@ -72,14 +72,14 @@ export default function ClaimCertificateModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-slate-800 transition-colors"
+            className="apple-press p-1.5 rounded-lg text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)] transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-medium">
+          <div className="mt-4 p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs font-medium">
             {error}
           </div>
         )}
@@ -98,25 +98,26 @@ export default function ClaimCertificateModal({
                     ? 'border-emerald-500/40 bg-emerald-500/5'
                     : track.isEligible
                     ? 'border-amber-500/50 bg-amber-500/5'
-                    : 'border-slate-800 bg-slate-950/40 opacity-75'
+                    : 'opacity-75'
                 }`}
+                style={!alreadyIssued && !track.isEligible ? { borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' } : undefined}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-medium text-primary">{track.title}</h4>
                       {alreadyIssued ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/30">
                           <CheckCircle2 size={11} />
                           <span>Claimed</span>
                         </span>
                       ) : track.isEligible ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-400 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-500 border border-amber-500/30">
                           <Award size={11} />
                           <span>Ready to Claim</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-muted">
+                        <span className="tag-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                           <Lock size={10} />
                           <span>In Progress</span>
                         </span>
@@ -128,16 +129,16 @@ export default function ClaimCertificateModal({
                     {/* Criteria requirement pills */}
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="font-medium text-primary">Requires:</span>
-                      <span className="rounded-sm bg-slate-800/80 px-2 py-0.5 text-slate-300 tabular-nums">
+                      <span className="tag-pill tabular-nums">
                         {track.requiredSolved} Solved ({track.currentSolved} done)
                       </span>
                       {track.requiredMedium > 0 && (
-                        <span className="rounded-sm bg-slate-800/80 px-2 py-0.5 text-slate-300 tabular-nums">
+                        <span className="tag-pill tabular-nums">
                           {track.requiredMedium} Mediums ({track.currentMedium} done)
                         </span>
                       )}
                       {track.requiredHard > 0 && (
-                        <span className="rounded-sm bg-slate-800/80 px-2 py-0.5 text-slate-300 tabular-nums">
+                        <span className="tag-pill tabular-nums">
                           {track.requiredHard} Hards ({track.currentHard} done)
                         </span>
                       )}
@@ -147,7 +148,7 @@ export default function ClaimCertificateModal({
                   {/* Action button */}
                   <div className="sm:text-right shrink-0">
                     {alreadyIssued ? (
-                      <span className="text-xs font-medium text-emerald-400 flex items-center gap-1">
+                      <span className="text-xs font-medium text-emerald-500 flex items-center gap-1">
                         <ShieldCheck size={14} />
                         <span>Issued</span>
                       </span>
@@ -156,7 +157,7 @@ export default function ClaimCertificateModal({
                         type="button"
                         onClick={() => handleClaim(track.id)}
                         disabled={isClaiming}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-medium text-slate-950 transition-colors disabled:opacity-50"
+                        className="btn-primary apple-press inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium disabled:opacity-50"
                       >
                         {isClaiming ? (
                           <span>Issuing...</span>
@@ -172,9 +173,9 @@ export default function ClaimCertificateModal({
                         <span className="text-xs font-medium text-muted tabular-nums">
                           {track.progressPct}% Complete
                         </span>
-                        <div className="mt-1 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div className="progress-track mt-1 w-full">
                           <div
-                            className="h-full bg-indigo-500 rounded-full"
+                            className="progress-fill"
                             style={{ width: `${track.progressPct}%` }}
                           />
                         </div>

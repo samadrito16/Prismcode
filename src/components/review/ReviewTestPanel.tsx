@@ -1,14 +1,15 @@
-import React from 'react';
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   Loader2,
   Play,
   Terminal,
   Trophy,
-  Wrench,
   XCircle,
 } from 'lucide-react';
 import {
@@ -23,9 +24,10 @@ interface ReviewTestPanelProps {
   testResults: ReviewTestResult[];
   isRunning: boolean;
   runError: string | null;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   onRunTests: () => void;
-  onRevealReference: () => void;
-  onApplyReferenceFix: () => void;
+  onOpenReferenceFix: () => void;
 }
 
 export default function ReviewTestPanel({
@@ -34,9 +36,10 @@ export default function ReviewTestPanel({
   testResults,
   isRunning,
   runError,
+  collapsed,
+  onToggleCollapse,
   onRunTests,
-  onRevealReference,
-  onApplyReferenceFix,
+  onOpenReferenceFix,
 }: ReviewTestPanelProps) {
   const testCases = scenario.testSuite?.testCases || [];
   const totalCount = testCases.length;
@@ -44,262 +47,267 @@ export default function ReviewTestPanel({
   const passedCount = testResults.filter((r) => r.passed).length;
   const allPassed = hasRun && passedCount === totalCount && totalCount > 0;
   const isReferenceRevealed = Boolean(attempt.referenceRevealed);
+
+  const [selectedTestId, setSelectedTestId] = useState<string>(() => testCases[0]?.id || '');
+
+  // Keep active selection valid across scenario changes and auto-focus the first failing test after a run
+  useEffect(() => {
+    if (testCases.length === 0) {
+      setSelectedTestId('');
+      return;
+    }
+
+    const firstFailed = testResults.find((r) => !r.passed);
+    if (firstFailed && testCases.some((tc) => tc.id === firstFailed.testId)) {
+      setSelectedTestId(firstFailed.testId);
+      return;
+    }
+
+    if (!testCases.some((tc) => tc.id === selectedTestId)) {
+      setSelectedTestId(testCases[0].id);
+    }
+  }, [scenario.id, testResults]);
+
+  const activeCase = testCases.find((tc) => tc.id === selectedTestId) || testCases[0];
+  const activeResult = activeCase
+    ? testResults.find((r) => r.testId === activeCase.id)
+    : undefined;
+  const activeStatus = !activeResult ? 'pending' : activeResult.passed ? 'passed' : 'failed';
+
   const execModeLabel =
     scenario.testSuite?.executionMode === 'client_js'
       ? 'Instant Sandbox'
-      : 'Isolated Container (Python 3)';
+      : 'Python 3';
+
+  function handlePillKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
+    if (testCases.length < 2) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowRight' ? 1 : -1;
+    const next = (index + delta + testCases.length) % testCases.length;
+    setSelectedTestId(testCases[next].id);
+  }
 
   return (
-    <div
-      className="panel-card p-5 border space-y-5 rounded-xl"
-      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+    <section
+      aria-label="Test verification dock"
+      className={`review-test-dock ${collapsed ? 'review-test-dock-collapsed' : 'review-test-dock-open'}`}
     >
-      {/* Header + Run Button */}
+      {/* Compact Dock Header Bar */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
-        style={{ borderColor: 'var(--ca-border)' }}
+        className="flex min-h-[40px] shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5"
+        style={{ borderColor: collapsed ? 'transparent' : 'var(--ca-border)' }}
       >
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
-              allPassed
-                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
-            }`}
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand test dock' : 'Collapse test dock'}
+            title={collapsed ? 'Expand tests (Alt+J)' : 'Collapse tests (Alt+J)'}
+            className="apple-press inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-primary hover:bg-[var(--ca-surface-muted)]"
           >
-            {allPassed ? <Trophy size={16} strokeWidth={1.5} /> : <Terminal size={16} strokeWidth={1.5} />}
-          </div>
-          <div>
-            <h4 className="text-sm font-medium text-primary">End-to-End Verification Suite</h4>
-            <p className="text-xs text-muted">{execModeLabel} &middot; {totalCount} test cases</p>
-          </div>
+            {allPassed ? (
+              <Trophy size={14} strokeWidth={1.5} className="text-emerald-500" />
+            ) : (
+              <Terminal size={14} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
+            )}
+            <span>Tests</span>
+            {collapsed ? (
+              <ChevronUp size={13} strokeWidth={1.5} className="text-muted" />
+            ) : (
+              <ChevronDown size={13} strokeWidth={1.5} className="text-muted" />
+            )}
+          </button>
+
+          {hasRun ? (
+            <span
+              className={`font-mono text-xs font-medium px-2 py-0.5 rounded-md border tabular-nums ${
+                allPassed
+                  ? 'bg-emerald-500/12 text-emerald-500 border-emerald-500/30'
+                  : 'bg-rose-500/12 text-rose-500 border-rose-500/30'
+              }`}
+            >
+              {passedCount} / {totalCount} Passing
+            </span>
+          ) : (
+            <span className="font-mono text-xs text-muted tabular-nums">
+              {totalCount} checks &middot; {execModeLabel}
+            </span>
+          )}
+
+          {hasRun && (
+            <span className="hidden md:inline font-mono text-[11px] text-muted">
+              {execModeLabel}
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={onRunTests}
-          disabled={isRunning}
-          className={`h-9 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
-            allPassed
-              ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
-              : 'btn-primary'
-          }`}
-        >
-          {isRunning ? (
-            <>
-              <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
-              <span>Running Suite...</span>
-            </>
-          ) : (
-            <>
-              <Play size={14} strokeWidth={1.5} className="fill-current" />
-              <span>{hasRun ? 'Re-Run Tests' : 'Run Failing Tests'}</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenReferenceFix}
+            className="btn-secondary apple-press h-7 px-2.5 text-xs font-medium gap-1.5"
+            style={
+              isReferenceRevealed
+                ? {
+                    color: 'var(--ca-accent-solid)',
+                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, var(--ca-border))',
+                  }
+                : undefined
+            }
+          >
+            {isReferenceRevealed ? (
+              <>
+                <Award size={13} strokeWidth={1.5} />
+                <span>Reference Fix</span>
+              </>
+            ) : (
+              <>
+                <Eye size={13} strokeWidth={1.5} />
+                <span>Reveal Fix</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onRunTests}
+            disabled={isRunning}
+            className={`apple-press h-7 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
+              allPassed
+                ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
+                : 'btn-primary'
+            }`}
+          >
+            {isRunning ? (
+              <>
+                <Loader2 size={13} strokeWidth={1.5} className="animate-spin" />
+                <span>Running...</span>
+              </>
+            ) : (
+              <>
+                <Play size={12} strokeWidth={1.5} className="fill-current" />
+                <span>{hasRun ? 'Re-Run' : 'Run Tests'}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Status Summary Banner */}
-      {runError && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-400 space-y-1">
-          <div className="font-medium flex items-center gap-1.5">
-            <AlertTriangle size={14} strokeWidth={1.5} />
-            <span>Execution Error</span>
-          </div>
-          <pre className="font-mono text-xs whitespace-pre-wrap break-words opacity-90">
-            {runError}
-          </pre>
-        </div>
-      )}
-
-      {hasRun && (
-        <div
-          className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
-            allPassed
-              ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
-              : 'border-rose-500/25 bg-rose-500/[0.04]'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            {allPassed ? (
-              <CheckCircle2 size={20} strokeWidth={1.5} className="text-emerald-500 shrink-0" />
-            ) : (
-              <XCircle size={20} strokeWidth={1.5} className="text-rose-500 shrink-0" />
-            )}
-            <div>
-              <div className="text-xs font-medium text-primary">
-                {allPassed
-                  ? `Bug fix verified — ${scenario.review_rubric.max_score} pts earned`
-                  : `${totalCount - passedCount} of ${totalCount} tests failing`}
+      {/* Expanded Console Body */}
+      {!collapsed && (
+        <div className="flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3">
+          {runError && (
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400 space-y-1 shrink-0">
+              <div className="font-medium flex items-center gap-1.5">
+                <AlertTriangle size={13} strokeWidth={1.5} />
+                <span>Execution Error</span>
               </div>
-              <div className="text-xs text-muted">
-                {allPassed
-                  ? 'All regression checks and bug assertions passed against your patched code.'
-                  : 'Patch the repository files on the right and re-run until every test passes.'}
-              </div>
+              <pre className="font-mono text-xs whitespace-pre-wrap break-words opacity-90">
+                {runError}
+              </pre>
             </div>
-          </div>
+          )}
 
-          <span
-            className={`font-mono text-xs font-medium px-2.5 py-1 rounded-lg border tabular-nums ${
-              allPassed
-                ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                : 'bg-rose-500/15 text-rose-500 border-rose-500/30'
-            }`}
-          >
-            {passedCount} / {totalCount} Passing
-          </span>
-        </div>
-      )}
-
-      {/* Test Cases List */}
-      <div className="space-y-2.5">
-        {testCases.map((tc, idx) => {
-          const res = testResults.find((r) => r.testId === tc.id);
-          const status = !res ? 'pending' : res.passed ? 'passed' : 'failed';
-
-          return (
+          {/* Horizontal Interactive Pill Strip */}
+          {testCases.length > 0 && (
             <div
-              key={tc.id}
-              className="rounded-xl border p-4 text-xs space-y-2 transition-colors"
+              role="tablist"
+              aria-label="Verification test cases"
+              className="flex shrink-0 items-center gap-1.5 overflow-x-auto pb-0.5"
+            >
+              {testCases.map((tc, idx) => {
+                const res = testResults.find((r) => r.testId === tc.id);
+                const status = !res ? 'pending' : res.passed ? 'passed' : 'failed';
+                const isSelected = activeCase?.id === tc.id;
+
+                return (
+                  <button
+                    key={tc.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedTestId(tc.id)}
+                    onKeyDown={(e) => handlePillKeyDown(e, idx)}
+                    className={`review-test-pill ${isSelected ? 'review-test-pill-active' : ''}`}
+                  >
+                    {status === 'passed' ? (
+                      <CheckCircle2 size={13} strokeWidth={1.75} className="text-emerald-500 shrink-0" />
+                    ) : status === 'failed' ? (
+                      <XCircle size={13} strokeWidth={1.75} className="text-rose-500 shrink-0" />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-40 shrink-0" />
+                    )}
+                    <span className="font-mono text-[11px] text-muted tabular-nums">#{idx + 1}</span>
+                    <span className="truncate max-w-[160px]">{tc.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Selected Check Details */}
+          {activeCase && (
+            <div
+              role="tabpanel"
+              className="flex-1 min-h-0 rounded-lg border p-3 text-xs space-y-2"
               style={{
                 borderColor:
-                  status === 'passed'
+                  activeStatus === 'passed'
                     ? 'rgba(16, 185, 129, 0.3)'
-                    : status === 'failed'
+                    : activeStatus === 'failed'
                     ? 'rgba(244, 63, 94, 0.35)'
                     : 'var(--ca-border)',
-                background:
-                  status === 'passed'
-                    ? 'rgba(16, 185, 129, 0.04)'
-                    : status === 'failed'
-                    ? 'rgba(244, 63, 94, 0.04)'
-                    : 'var(--ca-surface-muted)',
+                background: 'var(--ca-surface-muted)',
               }}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-medium text-muted tabular-nums">
-                      #{idx + 1}
-                    </span>
-                    <span className="font-medium text-primary leading-snug">{tc.title}</span>
-                  </div>
-                  <p className="text-xs text-muted leading-relaxed">{tc.description}</p>
-                </div>
-
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-medium text-primary">{activeCase.title}</div>
                 <span
-                  className={`font-mono text-xs font-medium px-2 py-0.5 rounded-sm border shrink-0 ${
-                    status === 'passed'
-                      ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                      : status === 'failed'
-                      ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
-                      : 'bg-black/5 dark:bg-white/5 text-muted border-black/10 dark:border-white/10'
+                  className={`font-mono text-[11px] font-medium px-2 py-0.5 rounded border shrink-0 ${
+                    activeStatus === 'passed'
+                      ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25'
+                      : activeStatus === 'failed'
+                      ? 'bg-rose-500/10 text-rose-500 border-rose-500/25'
+                      : 'bg-black/5 dark:bg-white/5 text-muted border-[var(--ca-border)]'
                   }`}
                 >
-                  {status === 'passed' ? 'PASS' : status === 'failed' ? 'FAIL' : 'READY'}
+                  {activeStatus === 'passed' ? 'PASS' : activeStatus === 'failed' ? 'FAIL' : 'READY'}
                 </span>
               </div>
 
-              {res && !res.passed && (
-                <div className="mt-2 pt-2 border-t border-rose-500/20 font-mono text-xs space-y-1">
-                  {res.error && (
+              <p className="text-xs text-muted leading-relaxed">{activeCase.description}</p>
+
+              {activeResult && !activeResult.passed && (
+                <div className="pt-2 border-t border-rose-500/20 font-mono text-xs space-y-1.5">
+                  {activeResult.error && (
                     <div className="text-rose-400 break-words">
-                      <span className="font-medium">Error:</span> {res.error}
+                      <span className="font-semibold">Error:</span> {activeResult.error}
                     </div>
                   )}
-                  {res.expected && (
+                  {activeResult.expected && (
                     <div className="text-emerald-500/90 break-words">
-                      <span className="font-medium">Expected:</span> {res.expected}
+                      <span className="font-semibold">Expected:</span> {activeResult.expected}
                     </div>
                   )}
-                  {res.actual && (
+                  {activeResult.actual && (
                     <div className="text-rose-400 break-words">
-                      <span className="font-medium">Actual:</span> {res.actual}
+                      <span className="font-semibold">Actual:</span> {activeResult.actual}
                     </div>
                   )}
                 </div>
               )}
-            </div>
-          );
-        })}
-      </div>
 
-      {/* Reference Fix Section */}
-      {!isReferenceRevealed ? (
-        <div className="p-4 rounded-xl border border-dashed border-indigo-500/30 bg-indigo-500/5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs space-y-0.5">
-            <div className="font-medium text-primary">Inspect reference fix</div>
-            <div className="text-xs text-muted">
-              Reveal the root cause explanation and canonical multi-file patch.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onRevealReference}
-            className="btn-secondary h-8 px-3 text-xs font-medium gap-1.5"
-          >
-            <Eye size={14} strokeWidth={1.5} />
-            <span>Reveal Reference Fix</span>
-          </button>
-        </div>
-      ) : (
-        <div
-          className="space-y-4 pt-3 border-t animate-in fade-in"
-          style={{ borderColor: 'var(--ca-border)' }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Award size={16} strokeWidth={1.5} className="text-indigo-500" />
-              <h5 className="text-xs font-medium text-primary">
-                Staff Engineer reference fix
-              </h5>
-            </div>
-
-            {scenario.testSuite?.solutionFiles && (
-              <button
-                type="button"
-                onClick={onApplyReferenceFix}
-                className="btn-secondary h-8 px-2.5 text-xs font-medium gap-1.5 text-indigo-500 border-indigo-500/30"
-              >
-                <Wrench size={12} strokeWidth={1.5} />
-                <span>Apply Patch to Editor</span>
-              </button>
-            )}
-          </div>
-
-          <div
-            className="p-4 rounded-xl border font-sans text-xs text-primary leading-relaxed whitespace-pre-wrap"
-            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-          >
-            {scenario.reference_review}
-          </div>
-
-          <div className="space-y-2">
-            <h6 className="text-xs font-medium text-muted">
-              Root causes addressed
-            </h6>
-            {scenario.planted_bugs.map((bug) => (
-              <div
-                key={bug.bug_id}
-                className="rounded-xl border p-3 text-xs space-y-1"
-                style={{
-                  borderColor: 'var(--ca-border)',
-                  background: 'var(--ca-surface-muted)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-primary">{bug.title}</span>
-                  <span className="font-mono text-xs text-muted shrink-0 tabular-nums">
-                    {bug.file}:L{bug.line_range[0]}-L{bug.line_range[1]}
-                  </span>
+              {activeResult && activeResult.passed && (
+                <div className="pt-1 font-mono text-[11px] text-emerald-500">
+                  Assertion passed{typeof activeResult.durationMs === 'number' ? ` (${activeResult.durationMs}ms)` : ''}.
                 </div>
-                <p className="text-xs text-muted leading-relaxed">{bug.explanation}</p>
-              </div>
-            ))}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -8,7 +8,6 @@ import { compareOutputs, parseBatchCasesOutput } from '../dist/services/executio
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
 const { pools } = read('../src/data/questionCatalog.json');
 const tracks = read('../src/data/questionSections.json');
-const placements = read('../src/data/placementCatalog.json');
 const contests = read('../src/data/contests.json');
 const mastery = read('../../data/mastery/prism_code_mastery_catalog.json');
 const review = read('../../src/data/review/prism_review_scenarios.json');
@@ -72,23 +71,6 @@ for (const track of Object.values(tracks)) {
 }
 
 const assigned = new Set();
-for (const assessment of placements) {
-  const list = assessment.sections.flatMap(section => section.questions);
-  assert.ok(list.length > 0);
-  assert.equal(assessment.totalMarks, list.reduce((sum, q) => sum + q.marks, 0));
-  assert.equal(assessment.totalDurationMinutes, assessment.sections.reduce((sum, s) => sum + s.durationMinutes, 0));
-  for (const question of list) {
-    assert.ok(!assigned.has(question.id), `Question used in multiple mock slots: ${question.id}`);
-    assigned.add(question.id);
-    if (question.type === 'coding') {
-      assert.ok(pools.placement.some(p => p.id === question.problemId), question.id);
-    } else {
-      claim(question.id, question.id);
-      assert.equal(question.options.filter(option => option.id === question.correctOptionId).length, 1);
-      assert.ok(question.explanation.summary.trim());
-    }
-  }
-}
 for (const contest of contests) {
   assert.equal(contest.problems.length, 4, contest.id);
   for (const slot of contest.problems) {
@@ -97,7 +79,7 @@ for (const contest of contests) {
     assert.ok(pools.contest.some(p => p.id === slot.problemId), slot.problemId);
   }
 }
-assert.ok([...pools.placement, ...pools.contest].every(p => assigned.has(p.id)), 'Unassigned assessment question');
+assert.ok(pools.contest.every(p => assigned.has(p.id)), 'Unassigned assessment question');
 
 if (process.argv.includes('--references')) {
   const failed = [];
@@ -140,4 +122,4 @@ if (process.argv.includes('--references')) {
   for (const item of failed) console.error(item.id, item.error, JSON.stringify(item.cases.slice(0, 2)));
   assert.equal(failed.length, 0, 'One or more reference solutions failed.');
 }
-console.log(`Verified ${questions.length} coding questions, ${mastery.problems.length} Mastery blueprints, ${placements.length} placement mocks, and ${contests.length} contest sets.`);
+console.log(`Verified ${questions.length} coding questions, ${mastery.problems.length} Mastery blueprints, and ${contests.length} contest sets.`);

@@ -10,9 +10,8 @@ function isWorkspaceRoute(pathname: string): boolean {
   return (
     pathname.startsWith('/workspace') ||
     pathname.startsWith('/editor') ||
+    (pathname.startsWith('/projects/') && pathname !== '/projects') ||
     (pathname.startsWith('/interview/') && pathname !== '/interview') ||
-    (pathname.startsWith('/placement/') && pathname !== '/placement') ||
-    (pathname.startsWith('/role-specific/') && pathname !== '/role-specific') ||
     (pathname.startsWith('/contests/') && pathname !== '/contests')
   );
 }

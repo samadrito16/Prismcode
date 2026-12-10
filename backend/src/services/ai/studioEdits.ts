@@ -55,16 +55,13 @@ export function getStudioWorkspace(studio: RepositoryStudio, submitted: StudioFi
   const loaded = new Map(submitted.map(file => [file.path, file]));
   if (loaded.size !== submitted.length || submitted.some(file => !indexed.has(file.path))) return null;
   if (submitted.reduce((total, file) => total + file.content.length, 0) > 48_000) return null;
-  if (studio.owner === 'review') {
-    return studio.entry.files.map(file => loaded.get(file.path) ?? { path: file.path, content: file.starter });
-  }
-  return submitted;
+  return studio.entry.files.map(file => loaded.get(file.path) ?? { path: file.path, content: file.starter });
 }
 
 export function buildStudioFileContext(studio: RepositoryStudio, files: StudioFile[]): string {
-  const references = studio.owner === 'review' ? studio.entry.suite.references : studio.entry.references;
+  const references = studio.entry.suite.references;
   const editable = new Set(studio.entry.files.filter(file =>
-    !isProtectedPath(file.path, 'readOnly' in file && file.readOnly)).map(file => file.path));
+    !isProtectedPath(file.path, Boolean((file as { readOnly?: boolean }).readOnly))).map(file => file.path));
   return files.map(file => {
     if (!editable.has(file.path)) return 'Protected file: ' + file.path;
     const knownReference = references.find(reference => reference.path === file.path);
@@ -85,9 +82,8 @@ export function applyStudioEdits(
   workspace: StudioFile[],
   edits: StudioEdit[],
 ): StudioFile[] | null {
-  const editable = new Map(studio.entry.files.map(file => [file.path, !isProtectedPath(file.path, 'readOnly' in file && file.readOnly)]));
+  const editable = new Map(studio.entry.files.map(file => [file.path, !isProtectedPath(file.path, Boolean((file as { readOnly?: boolean }).readOnly))]));
   const byPath = new Map(workspace.map(file => [file.path, file.content]));
-  const references = studio.owner === 'review' ? studio.entry.suite.references : studio.entry.references;
   const changed = new Set<string>();
   for (const edit of edits) {
     if (!editable.get(edit.path) || changed.has(edit.path) || HARNESS_CHANGES.test(edit.newText)
@@ -97,9 +93,6 @@ export function applyStudioEdits(
     const at = original.indexOf(edit.oldText);
     const changedLines = Math.max(edit.oldText.split('\n').length, edit.newText.split('\n').length);
     if (at < 0 || original.indexOf(edit.oldText, at + 1) >= 0 || changedLines > 10) return null;
-    if (studio.owner === 'role_specific' && edit.oldText.trim() === original.trim()
-      && references.some(reference => reference.path === edit.path
-        && (reference.content.trim() === edit.newText.trim() || tokenSimilarity(reference.content, edit.newText) >= 0.84))) return null;
     byPath.set(edit.path, original.slice(0, at) + edit.newText + original.slice(at + edit.oldText.length));
     changed.add(edit.path);
   }

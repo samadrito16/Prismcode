@@ -14,7 +14,7 @@ PrismCode is a coding practice and interview preparation platform. It brings alg
 - **Coding practice** with a searchable problem library, editorials, daily challenges, and saved progress.
 - **In-browser workspace** with Monaco Editor and support for JavaScript, TypeScript, Python, Java, C++, C, Go, and Rust.
 - **Guided study** with learning paths and algorithm pattern lessons, quizzes, drills, and coding practice.
-- **Interview and placement preparation** with timed assessments, question review, and scorecards.
+- **Interview and placement preparation** with timed coding rounds, resume-based Live Interview practice, question review, and scorecards.
 - **Code review practice** with multi-file scenarios, inline annotations, hints, and review feedback.
 - **Progress tracking** with activity history, a yearly planner, contests, leaderboard, profiles, and certificates.
 - **Personalized interface** with light and dark modes and selectable color themes.
@@ -30,7 +30,7 @@ PrismCode is a coding practice and interview preparation platform. It brings alg
 
 ### Requirements
 
-- Node.js 20 or newer
+- Node.js 20.16+ or 22.3+
 - npm
 
 ### Install dependencies
@@ -63,6 +63,9 @@ The backend reads settings from `backend/.env`. Defaults start the API at `http:
 | `FRONTEND_URL` | Frontend origin allowed by the API. Defaults to `http://localhost:5173`. |
 | `SESSION_SECRET` | Session signing secret. Use a unique secret of at least 32 characters for production. |
 | `ONLINECOMPILER_API_KEY` | Enables isolated backend execution for compiled languages. |
+| `GEMINI_API_KEY` | Enables Live AI sessions, including Live Interview. |
+| `AI_LIVE_ENABLED` | Enables or disables Live AI sessions. Defaults to enabled when configured. |
+| `AI_LIVE_MAX_SESSION_SECONDS` | Maximum Live AI session duration (capped at 30 minutes). |
 | `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` | Enable Clerk authentication. |
 | `RESEND_API_KEY` | Enables verification and password reset emails through Resend. Without it, links are not emailed. |
 
@@ -71,6 +74,10 @@ The frontend uses `VITE_API_BASE_URL` from a root `.env` file if you need to cha
 Backend execution uses an isolated OnlineCompiler service when `ONLINECOMPILER_API_KEY` is configured. Local execution of submitted code on the backend is disabled by default. JavaScript and TypeScript browser execution runs in workers, while Python uses Pyodide in WebAssembly.
 
 Keep `.env` files and API keys private. The example file contains development placeholders and should not be used as a production configuration.
+
+### Live Interview privacy
+
+Open **Prep → Live Interview** to upload a PDF, DOCX, or UTF-8 TXT resume up to 2 MB. Resume text is extracted in backend memory; email addresses, phone numbers, and detected secrets are redacted before the remaining content is sent to the configured Gemini Live service to tailor the interview. PrismCode does not save the uploaded file, parsed resume, transcript, or practice report; the resume context expires after 15 minutes if no interview starts and is consumed for a single live session. The transcript and report remain in the current page session only.
 
 ### Start the app
 

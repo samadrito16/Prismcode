@@ -30,13 +30,22 @@ export default function TimeAllocationChart({
           <h4 className="text-sm font-medium text-primary">Time Allocation &amp; Pacing</h4>
         </div>
         <span
-          className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${
+          className={`rounded-md px-2.5 py-0.5 text-xs font-medium border ${
             pacingRating === 'Optimal Pacing'
-              ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+              ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
               : pacingRating === 'Balanced'
-              ? 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20'
-              : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+              ? ''
+              : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
           }`}
+          style={
+            pacingRating === 'Balanced'
+              ? {
+                  backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                  color: 'var(--ca-accent-solid)',
+                  borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                }
+              : undefined
+          }
         >
           {pacingRating}
         </span>
@@ -44,15 +53,15 @@ export default function TimeAllocationChart({
 
       {/* Progress Bar Visualization */}
       <div className="space-y-1.5">
-        <div className="h-3.5 w-full rounded-full bg-black/20 overflow-hidden flex p-0.5 border" style={{ borderColor: 'var(--ca-border)' }}>
+        <div className="h-3.5 w-full rounded-full overflow-hidden flex p-0.5 border" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}>
           <div
             style={{ width: `${p1Percent}%` }}
             className="h-full rounded-l-full bg-amber-500 transition-[width] duration-300"
             title={`Problem 1: ${p1Minutes}m (${p1Percent}%)`}
           />
           <div
-            style={{ width: `${p2Percent}%` }}
-            className="h-full rounded-r-full bg-indigo-500 transition-[width] duration-300"
+            style={{ width: `${p2Percent}%`, backgroundColor: 'var(--ca-accent-solid)' }}
+            className="h-full rounded-r-full transition-[width] duration-300"
             title={`Problem 2: ${p2Minutes}m (${p2Percent}%)`}
           />
         </div>
@@ -64,7 +73,7 @@ export default function TimeAllocationChart({
             <span>Problem 1: <span className="font-medium text-primary">{p1Minutes}m</span> (Target ~{idealP1Minutes}m)</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--ca-accent-solid)' }} />
             <span>Problem 2: <span className="font-medium text-primary">{p2Minutes}m</span> (Target ~{idealP2Minutes}m)</span>
           </div>
         </div>

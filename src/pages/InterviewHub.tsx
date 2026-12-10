@@ -20,6 +20,7 @@ import {
 } from '../lib/interview/progress';
 import { ActiveInterviewRound, InterviewPresetId } from '../types/interview';
 import InterviewHistoryModal from '../components/interview/InterviewHistoryModal';
+import HubHeader from '../components/ui/HubHeader';
 
 export default function InterviewHub() {
   const navigate = useNavigate();
@@ -77,67 +78,61 @@ export default function InterviewHub() {
   };
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-9 space-y-10 animate-in fade-in duration-300">
+    <div className="page-content mx-auto w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8 space-y-10">
       {launchError && <p role="alert" className="text-sm text-rose-500">{launchError}</p>}
-      <div
-        className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b"
-        style={{ borderColor: 'var(--ca-border)' }}
-      >
-        <div className="max-w-4xl space-y-3">
+      <HubHeader
+        badge={(
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--ca-border)] bg-[var(--ca-surface)] text-secondary">
             <Timer size={14} strokeWidth={1.5} className="text-muted" />
             <span>Simulated interview conditions</span>
           </div>
-
-          <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-primary">
-            Mock Technical Interview
-          </h1>
-          <p className="text-sm text-muted leading-relaxed">
-            Face timed 45-to-60 minute rounds pairing 1 Warm-up and 1 Anchor problem in full-screen proctored conditions with focus tracking and Big-O scorecards.
-          </p>
-        </div>
-
-        {/* Telemetry Stats Strip */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 text-xs font-mono shrink-0 tabular-nums">
-          {/* Clickable Rounds Completed Tile (Opens Attempt History Modal) */}
-          <button
-            type="button"
-            onClick={() => setIsHistoryModalOpen(true)}
-            className="flex items-center gap-3 rounded-xl p-3 border transition-colors group text-left cursor-pointer hover:border-[var(--ca-border-strong)]"
-            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
-            title="Click to view your complete interview attempt history"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
-              <Trophy size={16} strokeWidth={1.5} />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-sans font-medium text-muted group-hover:text-indigo-400 transition-colors">
-                <span>Rounds completed</span>
-                <ExternalLink size={12} strokeWidth={1.5} className="opacity-60 group-hover:opacity-100" />
+        )}
+        title="Coding Round"
+        description="Face timed 45-to-60 minute rounds pairing 1 Warm-up and 1 Anchor problem in full-screen proctored conditions with focus tracking and Big-O scorecards."
+        actions={(
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs font-mono tabular-nums">
+            <button
+              type="button"
+              onClick={() => setIsHistoryModalOpen(true)}
+              className="apple-press flex items-center gap-3 rounded-xl p-3 border transition-colors group text-left cursor-pointer hover:border-[var(--ca-border-strong)]"
+              style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
+              title="Click to view your complete interview attempt history"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+                <Trophy size={16} strokeWidth={1.5} />
               </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-sm font-medium text-primary">{totalRounds}</span>
-                <span className="text-xs font-sans text-indigo-400 font-medium group-hover:underline">
-                  View History →
-                </span>
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-sans font-medium text-muted group-hover:text-[var(--ca-accent-solid)] transition-colors">
+                  <span>Rounds completed</span>
+                  <ExternalLink size={12} strokeWidth={1.5} className="opacity-60 group-hover:opacity-100" />
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-medium text-primary">{totalRounds}</span>
+                  <span
+                    className="text-xs font-sans font-medium group-hover:underline"
+                    style={{ color: 'var(--ca-accent-solid)' }}
+                  >
+                    View History →
+                  </span>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          <div
-            className="flex items-center gap-2.5 rounded-xl p-3 border"
-            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
-              <TrendingUp size={16} strokeWidth={1.5} />
-            </div>
-            <div>
-              <div className="text-xs font-sans font-medium text-muted">Hire rate</div>
-              <div className="text-sm font-medium text-emerald-500">{passRate}%</div>
+            <div
+              className="flex items-center gap-2.5 rounded-xl p-3 border"
+              style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
+                <TrendingUp size={16} strokeWidth={1.5} />
+              </div>
+              <div>
+                <div className="text-xs font-sans font-medium text-muted">Hire rate</div>
+                <div className="text-sm font-medium text-emerald-500">{passRate}%</div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        )}
+      />
 
       {/* Presets Selection Section */}
       <div className="space-y-6">
@@ -154,25 +149,34 @@ export default function InterviewHub() {
               <div
                 key={preset.id}
                 onClick={() => setSelectedPreset(preset.id)}
-                className={`group rounded-2xl p-6 border cursor-pointer transition-colors flex flex-col justify-between space-y-6 relative overflow-hidden ${
+                className={`group overview-card-interactive rounded-2xl p-6 border cursor-pointer transition-colors flex flex-col justify-between space-y-6 relative overflow-hidden ${
                   isSelected
-                    ? 'border-[var(--ca-accent-solid)] bg-indigo-500/5'
+                    ? 'border-[var(--ca-accent-solid)]'
                     : 'hover:border-[var(--ca-border-strong)]'
                 }`}
                 style={{
-                  backgroundColor: isSelected ? undefined : 'var(--ca-surface)',
-                  borderColor: isSelected ? undefined : 'var(--ca-border)',
+                  backgroundColor: isSelected
+                    ? 'color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface))'
+                    : 'var(--ca-surface)',
+                  borderColor: isSelected ? 'var(--ca-accent-solid)' : 'var(--ca-border)',
                 }}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-medium text-indigo-500 bg-indigo-500/10 border border-indigo-500/20 tabular-nums">
+                    <span
+                      className="flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-medium border tabular-nums"
+                      style={{
+                        color: 'var(--ca-accent-solid)',
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                        borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                      }}
+                    >
                       <Clock size={12} strokeWidth={1.5} />
                       {preset.durationMinutes} Minutes
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-medium text-primary group-hover:text-indigo-400 transition-colors">
+                  <h3 className="text-lg font-medium text-primary group-hover:text-[var(--ca-accent-solid)] transition-colors">
                     {preset.title}
                   </h3>
                   <p className="text-xs text-muted leading-relaxed">
@@ -189,7 +193,7 @@ export default function InterviewHub() {
                       handleLaunchRound(preset.id);
                     }}
                     disabled={isGenerating}
-                    className="btn-primary flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
+                    className="btn-primary apple-press flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
                   >
                     <Play size={14} strokeWidth={1.5} />
                     <span>Start Round</span>

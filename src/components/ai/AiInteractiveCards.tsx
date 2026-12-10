@@ -1,9 +1,8 @@
-import { Check, FlaskConical, Gauge, GitCompare, Play, RotateCcw, Terminal } from 'lucide-react';
+import { Check, FlaskConical, Gauge, GitCompare, Play, RotateCcw } from 'lucide-react';
 import type {
   AiComplexityComparison,
   AiCounterexampleInsight,
   AiStructuredInsights,
-  AiTraceMarker,
 } from '../../services/aiService';
 
 interface InteractiveCardsProps {
@@ -12,9 +11,7 @@ interface InteractiveCardsProps {
   sourceCode?: string;
   canApplyCode?: boolean;
   canUndoCode?: boolean;
-  language?: string;
-  onLoadCounterexample?: (input: string, expected: string, runTrace?: boolean) => void;
-  onJumpToTraceStep?: (stepIndex: number | undefined, line: number) => void;
+  onLoadCounterexample?: (input: string, expected: string) => void;
   onApplyCode?: (code: string) => void;
   onUndoCode?: () => void;
 }
@@ -49,12 +46,10 @@ function buildCompactDiffLines(before: string, after: string) {
 
 export function CounterexampleCard({
   counterexample,
-  language,
   onLoadCounterexample,
 }: {
   counterexample: AiCounterexampleInsight;
-  language?: string;
-  onLoadCounterexample?: (input: string, expected: string, runTrace?: boolean) => void;
+  onLoadCounterexample?: (input: string, expected: string) => void;
 }) {
   return (
     <div className="ai-insight-card overflow-hidden" data-testid="ai-counterexample-card">
@@ -118,53 +113,13 @@ export function CounterexampleCard({
             <button
               type="button"
               className="ai-action-chip"
-              onClick={() => onLoadCounterexample(counterexample.input, counterexample.expected, false)}
+              onClick={() => onLoadCounterexample(counterexample.input, counterexample.expected)}
             >
               <Play size={12} strokeWidth={1.75} className="text-muted" />
               <span>Load test case</span>
             </button>
-            {language === 'python' && (
-              <button
-                type="button"
-                className="ai-action-chip"
-                onClick={() => onLoadCounterexample(counterexample.input, counterexample.expected, true)}
-              >
-                <Terminal size={12} strokeWidth={1.75} className="text-muted" />
-                <span>Trace this input</span>
-              </button>
-            )}
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-export function TraceJumpCard({
-  markers,
-  onJumpToTraceStep,
-}: {
-  markers: AiTraceMarker[];
-  onJumpToTraceStep: (stepIndex: number | undefined, line: number) => void;
-}) {
-  if (!markers.length) return null;
-  return (
-    <div className="ai-insight-card p-3 space-y-2" data-testid="ai-trace-jump-card">
-      <div className="flex items-center gap-2 text-xs font-medium text-secondary">
-        <Terminal size={14} strokeWidth={1.5} className="text-muted" />
-        <span>Jump to execution point</span>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {markers.map((marker, index) => (
-          <button
-            key={`${marker.line}-${marker.stepIndex ?? index}`}
-            type="button"
-            className="ai-action-chip font-mono tabular-nums"
-            onClick={() => onJumpToTraceStep(marker.stepIndex, marker.line)}
-          >
-            <span>{marker.label}</span>
-          </button>
-        ))}
       </div>
     </div>
   );
@@ -269,9 +224,7 @@ export function AiInteractiveCards({
   sourceCode,
   canApplyCode,
   canUndoCode,
-  language,
   onLoadCounterexample,
-  onJumpToTraceStep,
   onApplyCode,
   onUndoCode,
 }: InteractiveCardsProps) {
@@ -281,13 +234,9 @@ export function AiInteractiveCards({
       {insights?.counterexample && (
         <CounterexampleCard
           counterexample={insights.counterexample}
-          language={language}
           onLoadCounterexample={onLoadCounterexample}
         />
       )}
-      {insights?.traceMarkers?.length && onJumpToTraceStep ? (
-        <TraceJumpCard markers={insights.traceMarkers} onJumpToTraceStep={onJumpToTraceStep} />
-      ) : null}
       {insights?.complexityComparison && (
         <ComplexityScaleCard comparison={insights.complexityComparison} />
       )}

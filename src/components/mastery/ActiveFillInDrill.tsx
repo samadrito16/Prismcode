@@ -220,7 +220,7 @@ export default function ActiveFillInDrill({
   const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="page-content space-y-6">
       {/* 1. DRILL HUD & CONTROL BAR */}
       <div
         className="p-4 sm:p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4"
@@ -340,9 +340,17 @@ export default function ActiveFillInDrill({
                   status === 'correct'
                     ? 'border-emerald-500/40 bg-emerald-500/[0.06]'
                     : status === 'revealed'
-                    ? 'border-indigo-500/30 bg-indigo-500/[0.04]'
+                    ? ''
                     : 'border-amber-500/40 bg-amber-500/[0.04]'
                 }`}
+                style={
+                  status === 'revealed'
+                    ? {
+                        borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, transparent)',
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 6%, transparent)',
+                      }
+                    : undefined
+                }
               >
                 {/* Header Clue / Boundary Prompt */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-black/5 dark:border-white/5 font-sans text-xs">
@@ -362,7 +370,10 @@ export default function ActiveFillInDrill({
                       </span>
                     )}
                     {status === 'revealed' && (
-                      <span className="font-mono text-xs font-medium text-indigo-400 flex items-center gap-1">
+                      <span
+                        className="font-mono text-xs font-medium flex items-center gap-1"
+                        style={{ color: 'var(--ca-accent-solid)' }}
+                      >
                         <Eye size={14} strokeWidth={1.5} /> Blueprint Revealed
                       </span>
                     )}

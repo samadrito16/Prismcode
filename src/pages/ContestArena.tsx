@@ -323,7 +323,7 @@ export default function ContestArena() {
 
   return (
     <div
-      className="min-h-screen flex flex-col text-primary selection:bg-indigo-500/30"
+      className="min-h-screen flex flex-col text-primary"
       style={{ background: 'var(--ca-canvas)' }}
     >
       {/* 1. FocusGuard Proctoring Alert Banner */}
@@ -355,14 +355,18 @@ export default function ContestArena() {
 
       {/* 3. Auto-Submit / Finished Banner */}
       {isContestFinished && (
-        <div className="w-full bg-indigo-600 text-white px-4 py-3 text-center text-xs font-medium flex items-center justify-center gap-3">
+        <div
+          className="w-full px-4 py-3 text-center text-xs font-medium flex items-center justify-center gap-3"
+          style={{ background: 'var(--ca-accent-solid)', color: 'var(--ca-accent-text)' }}
+        >
           <CheckCircle2 size={16} strokeWidth={1.5} />
           <span>
             {finishReason || 'Contest session completed. Final scores and Campus Cup standings recorded.'}
           </span>
           <Link
             to="/contests"
-            className="ml-2 px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-white font-medium transition-colors text-xs"
+            className="apple-press ml-2 px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg font-medium transition-colors text-xs"
+            style={{ color: 'var(--ca-accent-text)' }}
           >
             Return to Contests Hub
           </Link>
@@ -398,7 +402,7 @@ export default function ContestArena() {
                 {userCollege && (
                   <>
                     <span>&bull;</span>
-                    <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-medium">
+                    <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
                       <GraduationCap size={12} strokeWidth={1.5} />
                       {userCollege}
                     </span>
@@ -411,8 +415,15 @@ export default function ContestArena() {
           {/* Proctoring Status & Timer */}
           <div className="flex flex-wrap items-center gap-3 self-end sm:self-center tabular-nums">
             {/* Proctoring Live Telemetry Badge */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-medium">
-              <ShieldCheck size={14} strokeWidth={1.5} className="text-indigo-500 shrink-0" />
+            <div
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 32%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                color: 'var(--ca-accent-solid)',
+              }}
+            >
+              <ShieldCheck size={14} strokeWidth={1.5} className="shrink-0" />
               <span>Tabs: {tabSwitches}/4</span>
               <span className="text-muted/40">&bull;</span>
               <span>FS Exits: {fullscreenExits}/3</span>
@@ -465,10 +476,10 @@ export default function ContestArena() {
 
         {/* Fullscreen Mandatory Lockdown Gate: strictly prohibits using contest while windowed */}
         {!isFullscreenActive && !isContestFinished && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 animate-in fade-in select-none">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs select-none">
             <div
-              className="max-w-md w-full rounded-2xl border p-6 sm:p-7 space-y-5 text-center"
-              style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+              className="apple-glass-sheet max-w-md w-full rounded-2xl border p-6 sm:p-7 space-y-5 text-center"
+              style={{ borderColor: 'var(--ca-border)' }}
             >
               <div className="mx-auto w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-500">
                 <ShieldAlert size={24} strokeWidth={1.5} />
@@ -668,11 +679,20 @@ export default function ContestArena() {
                   <button
                     type="button"
                     onClick={() => setCollegeFilter(userCollege)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       collegeFilter.toLowerCase() === userCollege.toLowerCase()
                         ? 'btn-primary'
-                        : 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 hover:bg-indigo-500/20'
+                        : 'border'
                     }`}
+                    style={
+                      collegeFilter.toLowerCase() === userCollege.toLowerCase()
+                        ? undefined
+                        : {
+                            color: 'var(--ca-accent-solid)',
+                            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                            borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 30%, transparent)',
+                          }
+                    }
                   >
                     <GraduationCap size={14} strokeWidth={1.5} />
                     <span>My College ({userCollege})</span>
@@ -682,7 +702,7 @@ export default function ContestArena() {
                 <select
                   value={collegeFilter}
                   onChange={(e) => setCollegeFilter(e.target.value)}
-                  className="h-8 px-2.5 rounded-lg border text-xs text-primary outline-hidden focus:border-indigo-500"
+                  className="h-8 px-2.5 rounded-lg border text-xs text-primary outline-hidden focus:ring-1 focus:ring-[var(--ca-accent-solid)]"
                   style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}
                 >
                   <option value="all">Select Specific Campus...</option>
@@ -737,7 +757,7 @@ export default function ContestArena() {
                           {isGold ? (
                             <Crown size={14} strokeWidth={1.5} className="text-amber-500" />
                           ) : isSilver ? (
-                            <Medal size={14} strokeWidth={1.5} className="text-slate-400" />
+                            <Medal size={14} strokeWidth={1.5} className="text-muted" />
                           ) : isBronze ? (
                             <Medal size={14} strokeWidth={1.5} className="text-amber-700" />
                           ) : null}
@@ -752,7 +772,7 @@ export default function ContestArena() {
                             <span className="text-xs text-muted">@{participant.handle}</span>
                           </div>
                           {participant.university && (
-                            <span className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--ca-accent-solid)' }}>
                               <GraduationCap size={12} strokeWidth={1.5} />
                               {participant.university}
                             </span>
@@ -785,7 +805,14 @@ export default function ContestArena() {
                           {participant.totalTimeMinutes}m
                         </span>
 
-                        <span className="w-20 text-right font-mono text-xs font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-md">
+                        <span
+                          className="w-20 text-right font-mono text-xs font-medium border px-2.5 py-1 rounded-md"
+                          style={{
+                            color: 'var(--ca-accent-solid)',
+                            backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 10%, transparent)',
+                            borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
+                          }}
+                        >
                           {participant.totalScore}
                         </span>
                       </div>
@@ -801,10 +828,10 @@ export default function ContestArena() {
 
       {/* Finish Contest Confirmation Modal */}
       {showFinishConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
           <div
-            className="max-w-md w-full rounded-2xl border p-6 space-y-4"
-            style={{ background: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+            className="apple-glass-sheet max-w-md w-full rounded-2xl border p-6 space-y-4"
+            style={{ borderColor: 'var(--ca-border)' }}
           >
             <h3 className="text-base font-medium text-primary">Finish and Submit Contest?</h3>
             <p className="text-xs text-muted leading-relaxed">

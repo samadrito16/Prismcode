@@ -8,7 +8,6 @@ import { InteractionStatus, LiveServerMessage, MediaModality, ThinkingLevel, Voi
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import WebSocket from 'ws';
-import assessments from '../../src/data/placementCatalog.json' with { type: 'json' };
 
 // Provider HTTP and WebSocket traffic is simulated.
 process.env.GEMINI_API_KEY = 'synthetic-live-test-key';
@@ -20,7 +19,6 @@ const { errorHandler } = await import('../../src/middleware/errorHandler.js');
 const { attachLiveAiWebSocketServer } = await import('../../src/services/ai/liveRelay.js');
 const { currentBillingPeriodStart, getAiRepository } = await import('../../src/services/ai/repository.js');
 const { default: routes } = await import('../../src/routes/aiRoutes.js');
-const { signPlacementCompletion } = await import('../../src/services/placementVerification.js');
 const { db, user } = await setupLearner();
 const repo = getAiRepository();
 await repo.init();
@@ -111,6 +109,42 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
 
   function preflight(body: object, signedIn = true) {
     return requestJson<{ token?: string; error?: { code: string } }>('/api/ai/live/session', body, signedIn);
+  }
+
+  function uploadResume(signedIn = true): Promise<{
+    status: number;
+    data: { resumeId?: string; error?: { code: string } };
+  }> {
+    const boundary = '----PrismCodeResumeBoundary';
+    const text = 'Senior software engineer with experience building distributed services. Led a backend project that improved API latency using TypeScript and PostgreSQL. Contact: candidate@example.com';
+    const payload = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="resume"; filename="candidate.txt"\r\nContent-Type: text/plain\r\n\r\n`),
+      Buffer.from(text),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    return new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port,
+        path: '/api/ai/interview/resume',
+        method: 'POST',
+        headers: {
+          'Content-Type': `multipart/form-data; boundary=${boundary}`,
+          'Content-Length': payload.length,
+          ...(signedIn && { Cookie: `${config.cookieName}=${rawSession}` }),
+        },
+      }, response => {
+        let data = '';
+        response.setEncoding('utf8').on('data', chunk => { data += chunk; });
+        response.on('end', () => resolve({
+          status: response.statusCode ?? 0,
+          data: JSON.parse(data) as { resumeId?: string; error?: { code: string } },
+        }));
+        response.on('error', reject);
+      });
+      request.on('error', reject);
+      request.end(payload);
+    });
   }
 
   function open(token?: string, origin = validOrigin) {
@@ -376,13 +410,29 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   editorSocket.close();
   await once(editorSocket, 'close');
 
-  const assessmentId = assessments[0].id;
-  const attempt = await db.startPlacementAttempt(user.id, assessmentId, 10);
-  const submittedAt = await db.completePlacementAttempt(user.id, assessmentId, attempt.id);
-  assert.ok(submittedAt);
-  const completionReceipt = signPlacementCompletion({ userId: user.id, assessmentId, attemptId: attempt.id, submittedAt });
-  assert.equal((await preflight({ debriefScope: { assessmentId, completionReceipt: 'invalid' } })).status, 403);
-  assert.equal((await preflight({ debriefScope: { assessmentId, completionReceipt } })).status, 201);
+  assert.equal((await uploadResume(false)).status, 401);
+  const uploaded = await uploadResume();
+  assert.equal(uploaded.status, 201);
+  assert.ok(uploaded.data.resumeId);
+  const resumeTicket = await preflight({ interview: { resumeId: uploaded.data.resumeId } });
+  assert.equal(resumeTicket.status, 201);
+  assert.equal((await preflight({ interview: { resumeId: uploaded.data.resumeId } })).data.error?.code,
+    'RESUME_SESSION_EXPIRED');
+  const contextCountBeforeInterview = sentContext.length;
+  const interviewSocket = open(resumeTicket.data.token);
+  await receive(interviewSocket, 'ready');
+  assert.match(String(connections[3].config?.systemInstruction), /RESUME-BASED LIVE INTERVIEW/);
+  assert.match(String(connections[3].config?.systemInstruction), /improved API latency/);
+  assert.doesNotMatch(String(connections[3].config?.systemInstruction), /candidate@example\.com/);
+  for (let attempt = 0; attempt < 20 && sentContext.length < contextCountBeforeInterview + 1; attempt++) await delay(10);
+  assert.match(JSON.stringify(sentContext.at(-1)), /Begin the interview now/);
+  const interviewContextCount = sentContext.length;
+  interviewSocket.send(JSON.stringify({ type: 'context_update', title: 'Unexpected page content' }));
+  interviewSocket.send(JSON.stringify({ type: 'screen_state', active: true }));
+  await delay(50);
+  assert.equal(sentContext.length, interviewContextCount);
+  interviewSocket.close();
+  await once(interviewSocket, 'close');
 
   const lastTicket = await preflight({});
   assert.equal(lastTicket.status, 201);

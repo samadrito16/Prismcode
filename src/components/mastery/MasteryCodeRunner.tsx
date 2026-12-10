@@ -423,13 +423,13 @@ export default function MasteryCodeRunner({
         {/* Docked Inline Blueprint Reference Tray */}
         {dockedReferenceTab !== 'none' && (
           <div
-            className="p-4 border-b space-y-3 bg-black/[0.03] dark:bg-black/30 animate-in slide-in-from-top-2 duration-150"
-            style={{ borderColor: 'var(--ca-border)' }}
+            className="p-4 border-b space-y-3"
+            style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}
           >
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium text-primary flex items-center gap-1.5">
-                  <BookOpen size={14} strokeWidth={1.5} className="text-indigo-500" />
+                  <BookOpen size={14} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
                   {dockedReferenceTab === 'subgoals' && 'Subgoals Architecture Guide'}
                   {dockedReferenceTab === 'hints' && 'Progressive Hint Ladder'}
                   {dockedReferenceTab === 'clues' && 'Pattern Diagnosis Clues'}
@@ -489,7 +489,10 @@ export default function MasteryCodeRunner({
 
             {dockedReferenceTab === 'solution' && (
               <div className="max-h-56 overflow-y-auto">
-                <pre className="p-3 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto border border-black/10 dark:border-white/10">
+                <pre
+                  className="p-3 rounded-xl font-mono text-xs overflow-x-auto border text-zinc-100"
+                  style={{ backgroundColor: '#0d1117', borderColor: 'var(--ca-border)' }}
+                >
                   <code>{problem.optimal_solution.code}</code>
                 </pre>
               </div>
@@ -505,11 +508,19 @@ export default function MasteryCodeRunner({
               <button
                 type="button"
                 onClick={() => setActiveTab('tests')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`apple-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   activeTab === 'tests'
-                    ? 'bg-indigo-500/15 text-indigo-500'
+                    ? ''
                     : 'text-muted hover:text-primary'
                 }`}
+                style={
+                  activeTab === 'tests'
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                      }
+                    : undefined
+                }
               >
                 <Layers size={14} />
                 <span>Test Cases ({testCases.length})</span>
@@ -518,11 +529,19 @@ export default function MasteryCodeRunner({
               <button
                 type="button"
                 onClick={() => setActiveTab('console')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`apple-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   activeTab === 'console'
-                    ? 'bg-indigo-500/15 text-indigo-500'
+                    ? ''
                     : 'text-muted hover:text-primary'
                 }`}
+                style={
+                  activeTab === 'console'
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 14%, transparent)',
+                        color: 'var(--ca-accent-solid)',
+                      }
+                    : undefined
+                }
               >
                 <Terminal size={14} />
                 <span>Execution Output</span>
@@ -544,12 +563,12 @@ export default function MasteryCodeRunner({
             {execResult && activeTab === 'console' && (
               <div className="flex items-center gap-3 text-xs font-mono text-muted tabular-nums">
                 <span className="flex items-center gap-1">
-                  <Clock size={12} strokeWidth={1.5} className="text-indigo-400" />
+                  <Clock size={12} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
                   {execResult.runtimeMs}ms
                 </span>
                 <span>&middot;</span>
                 <span className="flex items-center gap-1">
-                  <Cpu size={12} strokeWidth={1.5} className="text-indigo-400" />
+                  <Cpu size={12} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
                   {execResult.memoryMb}MB
                 </span>
               </div>
@@ -569,11 +588,16 @@ export default function MasteryCodeRunner({
                       setSelectedCaseIdx(idx);
                       setIsCustomActive(false);
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-xs font-medium transition-colors whitespace-nowrap border ${
                       !isCustomActive && selectedCaseIdx === idx
-                        ? 'bg-white dark:bg-slate-800 text-primary border border-black/15 dark:border-white/15'
-                        : 'bg-black/5 dark:bg-white/5 text-muted hover:text-primary'
+                        ? 'text-primary'
+                        : 'text-muted hover:text-primary'
                     }`}
+                    style={
+                      !isCustomActive && selectedCaseIdx === idx
+                        ? { backgroundColor: 'var(--ca-surface-elevated)', borderColor: 'var(--ca-border-strong)' }
+                        : { backgroundColor: 'var(--ca-surface-muted)', borderColor: 'transparent' }
+                    }
                   >
                     {tc.isScaleTest && <Flame size={12} strokeWidth={1.5} className="text-amber-500" />}
                     <span>{tc.isScaleTest ? 'Scale Stress Test' : `Case ${tc.caseNumber}`}</span>
@@ -583,11 +607,16 @@ export default function MasteryCodeRunner({
                 <button
                   type="button"
                   onClick={() => setIsCustomActive(true)}
-                  className={`px-3 py-1.5 rounded-lg font-mono text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`apple-press px-3 py-1.5 rounded-lg font-mono text-xs font-medium transition-colors whitespace-nowrap border ${
                     isCustomActive
-                      ? 'bg-white dark:bg-slate-800 text-primary border border-black/15 dark:border-white/15'
-                      : 'bg-black/5 dark:bg-white/5 text-muted hover:text-primary'
+                      ? 'text-primary'
+                      : 'text-muted hover:text-primary'
                   }`}
+                  style={
+                    isCustomActive
+                      ? { backgroundColor: 'var(--ca-surface-elevated)', borderColor: 'var(--ca-border-strong)' }
+                      : { backgroundColor: 'var(--ca-surface-muted)', borderColor: 'transparent' }
+                  }
                 >
                   + Custom Test
                 </button>
@@ -647,7 +676,8 @@ export default function MasteryCodeRunner({
                     value={customInput}
                     onChange={(e) => setCustomInput(e.target.value)}
                     placeholder="e.g. nums = [1, 2, 4, 6, 10], target = 8"
-                    className="w-full font-mono text-xs p-2.5 rounded-lg border bg-white dark:bg-slate-900 text-primary border-black/10 dark:border-white/10 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                    className="w-full font-mono text-xs p-2.5 rounded-lg border text-primary focus:outline-hidden focus:ring-1 focus:ring-[var(--ca-accent-solid)]"
+                    style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
                   />
                   <p className="text-xs text-muted">
                     Custom inputs will be evaluated when you click &ldquo;Run Tests&rdquo;.
@@ -662,7 +692,7 @@ export default function MasteryCodeRunner({
             <div className="space-y-4">
               {isExecuting && (
                 <div className="p-8 text-center space-y-3">
-                  <div className="inline-block animate-spin text-indigo-500">
+                  <div className="inline-block animate-spin" style={{ color: 'var(--ca-accent-solid)' }}>
                     <Loader2 size={24} strokeWidth={1.5} />
                   </div>
                   <p className="text-xs text-muted font-mono">
@@ -759,7 +789,10 @@ export default function MasteryCodeRunner({
                         Standard output &amp; error log
                       </span>
                       {execResult.stdout && (
-                        <pre className="p-3 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs overflow-x-auto">
+                        <pre
+                          className="p-3 rounded-xl font-mono text-xs overflow-x-auto text-zinc-100 border"
+                          style={{ backgroundColor: '#0d1117', borderColor: 'var(--ca-border)' }}
+                        >
                           {execResult.stdout}
                         </pre>
                       )}
@@ -780,18 +813,18 @@ export default function MasteryCodeRunner({
       {/* Blueprint Quick-Peek Drawer */}
       {isDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 animate-in fade-in"
+          className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
           onClick={() => setIsDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-xl h-full bg-white dark:bg-slate-900 border-l p-6 overflow-y-auto space-y-6"
+            className="apple-glass-sheet w-full max-w-xl h-full border-l p-6 overflow-y-auto space-y-6"
             style={{ borderColor: 'var(--ca-border)' }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-2">
-                <BookOpen size={18} strokeWidth={1.5} className="text-indigo-500" />
+                <BookOpen size={18} strokeWidth={1.5} style={{ color: 'var(--ca-accent-solid)' }} />
                 <h3 className="text-base font-medium text-primary">
                   {problem.title} &mdash; Blueprint Guide
                 </h3>
@@ -799,15 +832,21 @@ export default function MasteryCodeRunner({
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="btn-secondary h-8 w-8 p-0 rounded-lg text-muted hover:text-primary flex items-center justify-center"
+                className="btn-secondary apple-press h-8 w-8 p-0 rounded-lg text-muted hover:text-primary flex items-center justify-center"
               >
                 <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Pattern Clues */}
-            <div className="p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 space-y-2">
-              <span className="text-xs font-medium text-indigo-500 block">
+            <div
+              className="p-4 rounded-xl border space-y-2"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 26%, var(--ca-border))',
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 7%, var(--ca-surface))',
+              }}
+            >
+              <span className="text-xs font-medium block" style={{ color: 'var(--ca-accent-solid)' }}>
                 Pattern Diagnosis Clues
               </span>
               <ul className="space-y-1.5 text-xs text-primary list-disc list-inside">
@@ -878,7 +917,10 @@ export default function MasteryCodeRunner({
               <span className="text-xs font-medium text-muted block">
                 Reference Python Solution
               </span>
-              <pre className="p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto border border-black/10 dark:border-white/10">
+              <pre
+                className="p-4 rounded-xl text-zinc-100 font-mono text-xs overflow-x-auto border"
+                style={{ backgroundColor: '#0d1117', borderColor: 'var(--ca-border)' }}
+              >
                 <code>{problem.optimal_solution.code}</code>
               </pre>
             </div>

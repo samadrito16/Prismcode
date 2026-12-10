@@ -1,9 +1,6 @@
 import { findCatalogProblem } from '../../data/questionCatalog.js';
 import { db } from '../../db/database.js';
 import { resolveEffectiveUserPlan } from '../entitlements.js';
-import { readPlacementCompletion } from '../placementVerification.js';
-import rawAssessments from '../../data/placementCatalog.json' with { type: 'json' };
-import type { CompanyAssessment } from '../../types/placement.js';
 import type { PublicUser } from '../../types/index.js';
 import type { AiMode, HintLevel, ServerFacts } from './types.js';
 import { getStudioChallenge } from './catalogLoader.js';
@@ -20,7 +17,6 @@ export interface ServerFactsInput {
   problemId?: string;
   contestId?: string;
   roundId?: string;
-  assessmentId?: string;
   gradeReceipt?: string;
   completionReceipt?: string;
   requestedHintLevel?: HintLevel;
@@ -88,32 +84,10 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     }
   }
 
-  // 3. Live placement assessment proctoring lock (Rule N2)
-  if (!integrityLock && (input.assessmentId || problemOwner === 'placement')) {
-    let validDebriefReceipt = false;
-    if (input.mode === 'debrief' && input.assessmentId && input.completionReceipt) {
-      const completion = readPlacementCompletion(input.completionReceipt);
-      const assessment = (rawAssessments as unknown as CompanyAssessment[]).find(item => item.id === input.assessmentId);
-      const attempt = db.getPlacementAttempt(input.catalogUserId, input.assessmentId);
-      validDebriefReceipt = Boolean(
-        assessment && completion?.assessmentId === assessment.id && completion.userId === input.catalogUserId
-        && (attempt ? completion.attemptId === attempt.id && completion.submittedAt === attempt.submittedAt : !completion.attemptId)
-        && (!input.problemId || assessment.sections.some(section => section.questions.some(question =>
-          question.type === 'coding' && question.problemId === input.problemId))),
-      );
-    }
-
-    if (!validDebriefReceipt) {
-      integrityLock = true;
-      integrityReason =
-        'AI assistance is disabled during timed placement assessments. Complete and submit your assessment to review explanations.';
-    }
-  }
-
   if (!integrityLock && input.mode === 'debrief'
-    && [input.contestId, input.roundId, input.assessmentId].filter(Boolean).length !== 1) {
+    && [input.contestId, input.roundId].filter(Boolean).length !== 1) {
     integrityLock = true;
-    integrityReason = 'Open a completed round, assessment, or contest to request a debrief.';
+    integrityReason = 'Open a completed round or contest to request a debrief.';
   }
   if (!integrityLock && db.hasActiveAiProctorSession(input.catalogUserId, now)) {
     integrityLock = true;
@@ -151,7 +125,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       minutesOnProblem = Math.max(0, Math.floor((now - firstSeenMs) / 60_000));
     }
 
-    if (input.confirmAssistedReveal && !hasSolved && (!studio || studio.owner === 'role_specific')) {
+    if (input.confirmAssistedReveal && !hasSolved && !studio) {
       session = await db.unlockAiProblemSolution(input.catalogUserId, problemId);
     }
 
@@ -179,7 +153,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
       allowedHintLevel = 1;
     }
   } else if (!integrityLock) {
-    // Non-problem modes (editor, concept, site_help, placement_practice)
+    // Non-problem modes (editor, concept)
     allowedHintLevel = 4;
   } else {
     allowedHintLevel = 0;
@@ -202,7 +176,6 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     problemOwner,
     contestId: input.contestId,
     roundId: input.roundId,
-    assessmentId: input.assessmentId,
     integrityLock,
     integrityReason,
     allowedHintLevel,

@@ -41,7 +41,7 @@ export default function InterviewHistoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Interview Attempt History"
@@ -55,8 +55,8 @@ export default function InterviewHistoryModal({
 
       {/* Centered Modal Card */}
       <div
-        className="relative z-10 w-full max-w-4xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
-        style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+        className="apple-glass-sheet relative z-10 w-full max-w-4xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
+        style={{ borderColor: 'var(--ca-border)' }}
       >
         {/* Modal Header */}
         <div
@@ -153,7 +153,7 @@ export default function InterviewHistoryModal({
                             item.verdict === 'STRONG HIRE'
                               ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                               : item.verdict === 'HIRE'
-                              ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
+                              ? 'bg-sky-500/10 text-sky-500 border border-sky-500/20'
                               : item.verdict === 'LEAN HIRE'
                               ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                               : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'

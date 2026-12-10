@@ -36,7 +36,7 @@ export default function ClerkSetupScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div
-        className="max-w-xl w-full rounded-2xl border p-8 animate-in fade-in"
+        className="page-content max-w-xl w-full rounded-2xl border p-8"
         style={{
           background: 'var(--ca-surface)',
           borderColor: 'var(--ca-border)',
@@ -57,7 +57,13 @@ export default function ClerkSetupScreen() {
         {/* Quick Connect Key Input */}
         <div className="rounded-xl border p-5 mb-6" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
           <div className="flex items-start gap-3 mb-4">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 shrink-0">
+            <div
+              className="p-2 rounded-xl shrink-0"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
+                color: 'var(--ca-accent-solid)',
+              }}
+            >
               <Key size={18} />
             </div>
             <div>
@@ -114,8 +120,8 @@ export default function ClerkSetupScreen() {
         <div className="rounded-xl border p-4 mb-6 space-y-2.5 text-xs text-muted" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}>
           <p className="font-medium text-primary">Required API Keys:</p>
           <div className="space-y-1.5 font-mono text-xs">
-            <p className="text-indigo-400">1. Frontend: VITE_CLERK_PUBLISHABLE_KEY=pk_test_...</p>
-            <p className="text-emerald-400">2. Backend: CLERK_SECRET_KEY=sk_test_...</p>
+            <p style={{ color: 'var(--ca-accent-solid)' }}>1. Frontend: VITE_CLERK_PUBLISHABLE_KEY=pk_test_...</p>
+            <p className="text-emerald-500">2. Backend: CLERK_SECRET_KEY=sk_test_...</p>
           </div>
         </div>
 
@@ -143,7 +149,8 @@ export default function ClerkSetupScreen() {
             href="https://dashboard.clerk.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-500 hover:text-indigo-400 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline transition"
+            style={{ color: 'var(--ca-accent-solid)' }}
           >
             <span>Open Clerk Dashboard</span>
             <ExternalLink size={13} />

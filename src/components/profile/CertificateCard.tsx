@@ -52,28 +52,34 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900/70 p-5 transition-colors hover:border-amber-500/50">
+      <div
+        className="overview-card-interactive relative overflow-hidden rounded-xl border border-amber-500/30 p-5 transition-colors hover:border-amber-500/50"
+        style={{ background: 'var(--ca-surface)' }}
+      >
         {/* PrismCode Seal Watermark */}
-        <div className="pointer-events-none absolute -right-6 -bottom-6 opacity-10 text-amber-400">
+        <div className="pointer-events-none absolute -right-6 -bottom-6 opacity-10 text-amber-500">
           <ShieldCheck size={160} />
         </div>
 
         {/* Top Header: Badge, Issuer & Credential ID */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30">
               <GraduationCap size={16} />
             </span>
             <div>
-              <p className="text-xs font-medium text-amber-400">
+              <p className="text-xs font-medium text-amber-500">
                 PrismCode • Verified Credential
               </p>
               <p className="text-xs font-medium text-muted">Issued on {issueDateFormatted}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-md border border-slate-700/60 bg-slate-900/80 px-2 py-0.5 text-xs font-mono text-muted">
-            <ShieldCheck size={12} className="text-emerald-400" />
+          <div
+            className="flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-mono text-muted"
+            style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+          >
+            <ShieldCheck size={12} className="text-emerald-500" />
             <span className="select-all">{certificate.id}</span>
           </div>
         </div>
@@ -89,18 +95,21 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         </div>
 
         {/* Key Metrics */}
-        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-800/80 bg-slate-900/50 p-2.5 text-center">
+        <div
+          className="mt-3 grid grid-cols-3 gap-2 rounded-xl border p-2.5 text-center"
+          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
+        >
           <div>
             <p className="text-xs font-medium text-muted">Solved</p>
             <p className="text-sm font-semibold text-primary tabular-nums">{certificate.metrics.solvedCount}</p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted">Mediums</p>
-            <p className="text-sm font-semibold text-amber-400 tabular-nums">{certificate.metrics.mediumCount}</p>
+            <p className="text-sm font-semibold text-amber-500 tabular-nums">{certificate.metrics.mediumCount}</p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted">Hards</p>
-            <p className="text-sm font-semibold text-rose-400 tabular-nums">{certificate.metrics.hardCount}</p>
+            <p className="text-sm font-semibold text-rose-500 tabular-nums">{certificate.metrics.hardCount}</p>
           </div>
         </div>
 
@@ -109,7 +118,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
           {certificate.skills.map((skill) => (
             <span
               key={skill}
-              className="rounded-md border border-slate-700/50 bg-slate-800/40 px-2 py-0.5 text-xs font-medium text-slate-300"
+              className="tag-pill"
             >
               {skill}
             </span>
@@ -117,10 +126,10 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         </div>
 
         {/* Actions: Add to LinkedIn & View Certificate */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/60">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
           <Link
             to={`/verify/${certificate.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-amber-400 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-amber-500 transition-colors"
           >
             <span>View Proof Page</span>
             <ExternalLink size={13} />
@@ -132,7 +141,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
               href={linkedInAddUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] px-3 py-1.5 text-xs font-medium text-white transition-colors"
+              className="apple-press inline-flex items-center gap-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] px-3 py-1.5 text-xs font-medium text-white transition-colors"
               title="Add this verified certificate directly to your LinkedIn Licenses & Certifications"
             >
               <Linkedin size={14} className="fill-current" />
@@ -143,7 +152,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
             <button
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-slate-700 transition-colors"
+              className="btn-secondary apple-press inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium"
               title="Share certificate"
             >
               <Share2 size={13} />
@@ -156,14 +165,14 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
       {/* Share Modal Dialog */}
       {isShareModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-primary">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="apple-glass-sheet w-full max-w-md rounded-2xl border p-6 text-primary" style={{ borderColor: 'var(--ca-border)' }}>
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--ca-border)' }}>
               <div className="flex items-center gap-2">
-                <Share2 size={18} className="text-amber-400" />
+                <Share2 size={18} className="text-amber-500" />
                 <h4 className="text-base font-semibold">Share Verified Credential</h4>
               </div>
               <button
@@ -186,7 +195,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
                 href={linkedInShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between w-full p-3 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-colors font-medium text-xs"
+                className="flex items-center justify-between w-full p-3 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-500 transition-colors font-medium text-xs"
               >
                 <div className="flex items-center gap-2">
                   <Linkedin size={18} className="fill-current text-[#0A66C2]" />
@@ -204,7 +213,8 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
                   readOnly
                   rows={4}
                   value={generateCertificateAnnouncement(certificate, verifyUrl)}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950/80 p-2.5 text-xs text-slate-300 font-mono resize-none focus:outline-hidden"
+                  className="w-full rounded-xl border p-2.5 text-xs text-primary font-mono resize-none focus:outline-hidden"
+                  style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
                 />
               </div>
 
@@ -213,7 +223,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
                 <button
                   type="button"
                   onClick={handleCopyAnnouncement}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-medium text-xs transition-colors"
+                  className="btn-primary apple-press flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-medium text-xs"
                 >
                   {copied ? <CheckCircle2 size={14} /> : <Copy size={14} />}
                   <span>{copied ? 'Copied Announcement' : 'Copy Announcement Text'}</span>
@@ -222,7 +232,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-primary font-medium text-xs transition-colors"
+                  className="btn-secondary apple-press inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-medium text-xs"
                 >
                   <Copy size={14} />
                   <span>Copy Link</span>

@@ -134,7 +134,7 @@ test('context trimming, untrusted boundaries, cache isolation and routing thresh
   for (const change of [{ userId: 'someone-else' }, { effectiveHintLevel: 3 as const }, { language: 'python' }, { policyVersion: 'changed' }, { mode: 'fix' as const }]) {
     assert.notEqual(key, computeExactCacheKey({ facts: { ...f, ...change }, userPrompt: 'hint', code: 'x = 1' }));
   }
-  for (const mode of ['repo_fix', 'role_specific'] as const) {
+  for (const mode of ['repo_fix'] as const) {
     assert.equal(selectTierForRequest(facts({ mode }), 4000), 'mid');
     assert.equal(selectTierForRequest(facts({ mode }), 4001), 'frontier');
   }
