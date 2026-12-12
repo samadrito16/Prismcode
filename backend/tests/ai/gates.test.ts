@@ -35,7 +35,7 @@ test('credentials and PII are masked, while ordinary source remains intact', () 
 
 test('HMAC canaries and every 40-character prompt overlap fail closed', () => {
   const token = makeCanaryToken('ci-problem');
-  assert.equal(token, 'PRISM_CANARY_' + createHmac('sha256', process.env.AI_CANARY_SECRET!).update('canary:ci-problem').digest('hex').slice(0, 12));
+  assert.equal(token, 'CODEWISE_CANARY_' + createHmac('sha256', process.env.AI_CANARY_SECRET!).update('canary:ci-problem').digest('hex').slice(0, 12));
   assert.notEqual(token, makeCanaryToken('ci-other'));
   assert.equal(runOutputGate(token, facts(), { canaries: [token] }).ok, false);
   const normalized = CONSTITUTION_CORE_PROMPT.toLowerCase().replace(/\s+/g, ' ').trim();

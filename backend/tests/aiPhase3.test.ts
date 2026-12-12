@@ -361,7 +361,7 @@ try {
       assert.equal(language, 'python');
       assert.equal(stdin, '');
       assert.equal(isolated, true);
-      const marker = program.match(/__PRISM_REVIEW_[a-f0-9]{32}__/)?.[0];
+      const marker = program.match(/__CODEWISE_REVIEW_[a-f0-9]{32}__/)?.[0];
       assert.ok(marker);
       return output(marker + JSON.stringify(targetReview.suite.tests.map(test => ({
         testId: test.id, passed: !test.regression || passRegression,

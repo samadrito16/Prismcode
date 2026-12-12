@@ -13,10 +13,43 @@ import {
   Upload,
   type LucideIcon,
 } from 'lucide-react';
-import { mockInterviewApi, type ParsedResume, type ResumeAnalysis, type StoredResumeRecord } from '../lib/mockInterviewApi';
+import { mockInterviewApi, type ParsedResume, type ResumeAnalysis, type StoredResumeRecord, type TailoredResume } from '../lib/mockInterviewApi';
 
-type ParsedSectionKey = 'experience' | 'skills' | 'projects';
+type ParsedSectionKey = 'experience' | 'skills' | 'projects' | 'education' | 'certifications';
 const EXCLUDED_MISSING_SECTION_RE = /\b(certifications?|certificates?|certs?|education|educational)\b/i;
+
+function formatTailoredResume(source: StoredResumeRecord, tailored: TailoredResume): string {
+  const sections = [source.parsed.name, source.contactDetails?.trim()].filter(Boolean);
+  const education = tailored.education ?? source.parsed.education ?? [];
+  const certifications = tailored.certifications ?? source.parsed.certifications ?? [];
+
+  if (tailored.summary?.trim()) sections.push(`SUMMARY\n${tailored.summary.trim()}`);
+  if (tailored.experience.length) {
+    sections.push(`EXPERIENCE\n${tailored.experience.map((item) => [
+      [item.title, item.company].filter(Boolean).join(' — '),
+      item.dates,
+      ...item.bullets.map((bullet) => `• ${bullet}`),
+    ].filter(Boolean).join('\n')).join('\n\n')}`);
+  }
+  if (education.length) {
+    sections.push(`EDUCATION\n${education.map((item) => [
+      [item.degree, item.institution].filter(Boolean).join(' — '),
+      item.years,
+      item.grade,
+    ].filter(Boolean).join('\n')).join('\n\n')}`);
+  }
+  if (tailored.projects.length) {
+    sections.push(`PROJECTS\n${tailored.projects.map((item) => [
+      item.name,
+      item.tech.length ? `Technologies: ${item.tech.join(', ')}` : '',
+      ...item.bullets.map((bullet) => `• ${bullet}`),
+    ].filter(Boolean).join('\n')).join('\n\n')}`);
+  }
+  if (tailored.skills.length) sections.push(`SKILLS\n${tailored.skills.join(', ')}`);
+  if (certifications.length) sections.push(`CERTIFICATIONS\n${certifications.map((item) => `• ${item}`).join('\n')}`);
+
+  return sections.join('\n\n');
+}
 
 function ParsedStructuredData({
   parsed,
@@ -31,6 +64,8 @@ function ParsedStructuredData({
     { key: 'experience', label: 'Professional Experience', icon: Briefcase, count: parsed.experience.length },
     { key: 'skills', label: 'Skills', icon: Code2, count: parsed.skills.length },
     { key: 'projects', label: 'Projects', icon: FolderGit2, count: parsed.projects.length },
+    { key: 'education', label: 'Education', icon: FileText, count: parsed.education?.length ?? 0 },
+    { key: 'certifications', label: 'Certifications', icon: CheckCircle2, count: parsed.certifications?.length ?? 0 },
   ];
 
   return (
@@ -115,6 +150,28 @@ function ParsedStructuredData({
             {project.bullets.length > 0 && <ul className="list-disc space-y-1 pl-5 text-secondary">{project.bullets.map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}</ul>}
           </article>
         )))}
+
+        {activeTab === 'education' && ((parsed.education?.length ?? 0) === 0 ? (
+          <p className="text-sm text-muted">No education details extracted.</p>
+        ) : parsed.education?.map((education, index) => (
+          <article key={`${education.institution}-${index}`} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 text-sm space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold text-primary">{education.degree}{education.institution ? ` — ${education.institution}` : ''}</h2>
+              {education.years && <span className="text-muted">{education.years}</span>}
+            </div>
+            {education.grade && <p className="text-secondary">{education.grade}</p>}
+          </article>
+        )))}
+
+        {activeTab === 'certifications' && ((parsed.certifications?.length ?? 0) === 0 ? (
+          <p className="text-sm text-muted">No certifications extracted.</p>
+        ) : (
+          <ul className="space-y-2">
+            {parsed.certifications?.map((certification, index) => (
+              <li key={`${certification}-${index}`} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 text-sm font-medium text-primary">{certification}</li>
+            ))}
+          </ul>
+        ))}
 
       </div>
     </section>
@@ -312,6 +369,11 @@ export default function ResumeAnalyzer() {
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [tailoring, setTailoring] = useState(false);
+  const [tailorOpen, setTailorOpen] = useState(false);
+  const [jobDescription, setJobDescription] = useState('');
+  const [tailoredDraft, setTailoredDraft] = useState('');
+  const [tailorError, setTailorError] = useState('');
   const [activeView, setActiveView] = useState<'parsed' | 'analysis'>('parsed');
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState('');
@@ -370,6 +432,21 @@ export default function ResumeAnalyzer() {
     }
   };
 
+  const handleTailorResume = async () => {
+    if (!selected || tailoring || jobDescription.trim().length < 30) return;
+    setTailorError('');
+    setTailoredDraft('');
+    setTailoring(true);
+    try {
+      const { tailoredResume } = await mockInterviewApi.tailorResume(selected.id, jobDescription.trim());
+      setTailoredDraft(formatTailoredResume(selected, tailoredResume));
+    } catch (caught) {
+      setTailorError(caught instanceof Error ? caught.message : 'Could not tailor this resume.');
+    } finally {
+      setTailoring(false);
+    }
+  };
+
   const handleDeleteSelected = async () => {
     if (!selected || deleting) return;
     setError('');
@@ -406,6 +483,10 @@ export default function ResumeAnalyzer() {
                   setActiveParsedTab('experience');
                   setActiveView('parsed');
                   setError('');
+                  setTailorOpen(false);
+                  setJobDescription('');
+                  setTailoredDraft('');
+                  setTailorError('');
                 }}
                 className="min-w-0 max-w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm text-primary sm:max-w-md"
               >
@@ -416,6 +497,19 @@ export default function ResumeAnalyzer() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTailorOpen((open) => !open);
+                setTailorError('');
+                setTailoredDraft('');
+              }}
+              disabled={uploading || deleting || tailoring}
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Briefcase size={16} />
+              <span>Tailor to a Job</span>
+            </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -437,6 +531,66 @@ export default function ResumeAnalyzer() {
             </button>
           </div>
         </div>
+        {tailorOpen && (
+          <section className="mb-4 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 sm:p-5" aria-labelledby="resume-tailor-heading">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 id="resume-tailor-heading" className="font-semibold text-primary">Tailor this resume to a job</h2>
+                <p className="mt-1 text-sm text-muted">Generate an editable draft without changing your saved resume or ATS report.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTailorOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-[var(--ca-surface-muted)] hover:text-primary"
+              >
+                Close
+              </button>
+            </div>
+            <label htmlFor="resume-job-description" className="mb-2 block text-sm font-medium text-primary">Job description</label>
+            <textarea
+              id="resume-job-description"
+              value={jobDescription}
+              onChange={(event) => {
+                setJobDescription(event.target.value);
+                setTailorError('');
+                setTailoredDraft('');
+              }}
+              minLength={30}
+              maxLength={8000}
+              rows={5}
+              required
+              className="w-full resize-y rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2.5 text-sm text-primary placeholder:text-muted focus:border-[var(--ca-accent-solid)] focus:outline-none focus:ring-2 focus:ring-[var(--ca-accent-solid)]/20"
+              placeholder="Paste the job description here (30–8,000 characters)."
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleTailorResume()}
+                disabled={tailoring || jobDescription.trim().length < 30}
+                className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-60"
+                style={{ backgroundColor: 'var(--ca-accent-solid)' }}
+              >
+                {tailoring ? <Loader2 size={16} className="animate-spin" /> : <Briefcase size={16} />}
+                <span>{tailoring ? 'Generating draft...' : 'Generate Tailored Draft'}</span>
+              </button>
+              <p className="text-xs text-muted">The draft is temporary. Copy it before leaving this page.</p>
+            </div>
+            {tailorError && <p role="alert" className="mt-3 text-sm text-rose-400">{tailorError}</p>}
+            {tailoredDraft && (
+              <div className="mt-5 border-t border-[var(--ca-border)] pt-4">
+                <label htmlFor="tailored-resume-draft" className="mb-2 block text-sm font-semibold text-primary">Editable tailored resume</label>
+                <textarea
+                  id="tailored-resume-draft"
+                  aria-label="Editable tailored resume"
+                  value={tailoredDraft}
+                  onChange={(event) => setTailoredDraft(event.target.value)}
+                  rows={18}
+                  className="w-full resize-y rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2.5 font-mono text-sm leading-relaxed text-primary focus:border-[var(--ca-accent-solid)] focus:outline-none focus:ring-2 focus:ring-[var(--ca-accent-solid)]/20"
+                />
+              </div>
+            )}
+          </section>
+        )}
         {error && <p role="alert" className="mb-3 text-sm text-rose-400">{error}</p>}
         <div role="tablist" aria-label="Resume views" className="flex gap-1 overflow-x-auto border-b border-[var(--ca-border)]">
           <button

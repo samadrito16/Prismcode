@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { editor as monacoEditor } from 'monaco-editor';
 import { useAi } from '../context/AiContext';
 import { LiveEditorEffects } from '../lib/ai/liveEditorEffects';
+import { recordEditorAiOutcome } from '../lib/editorAiOutcomes';
 import { streamEditorAgent, type EditorAgentAction, type EditorAgentRequest } from '../services/aiService';
 import type { LiveEditorActionResult } from './useLiveCoach';
 
@@ -31,6 +32,12 @@ export function useEditorAgent(context: EditorContext) {
   const editor = useRef<Editor>();
   const modelSubscription = useRef<{ dispose: () => void }>();
   const effects = useRef<LiveEditorEffects>();
+  const lastRewrite = useRef<Verification>();
+  const getRunVerification = () => {
+    const rewrite = lastRewrite.current;
+    return rewrite && effects.current === rewrite.effects && rewrite.effects.model.getVersionId() === rewrite.version
+      ? rewrite : undefined;
+  };
   const effectModels = useRef(new Map<LiveEditorEffects['model'], LiveEditorEffects>());
   const active = useRef<AbortController>();
   const nextId = useRef(0);
@@ -137,9 +144,12 @@ export function useEditorAgent(context: EditorContext) {
           ? `Rewrote line ${action.edits[0].startLine}`
           : `Rewrote lines ${action.edits[0].startLine}–${action.edits[0].endLine}`
         : `Applied ${changed} rewrites`;
+    const verification = action.type === 'rewrite'
+      ? { effects: controller, version: controller.model.getVersionId() } : undefined;
+    if (verification) lastRewrite.current = verification;
     updateTurn(id, turn => ({
       ...turn, badge,
-      verify: action.type === 'rewrite' ? { effects: controller, version: controller.model.getVersionId() } : undefined,
+      verify: verification,
     }));
     if (action.type === 'rewrite' && action.autoRun) {
       signal.throwIfAborted();
@@ -166,7 +176,6 @@ export function useEditorAgent(context: EditorContext) {
     const { model } = controller;
     const code = model.getValue();
     const snapshot = { effects: controller, version: model.getVersionId() };
-    let actionResult: Promise<LiveEditorActionResult> | undefined;
     try {
       if (code.length > 24_576) throw new Error('The editor assistant supports up to 24,576 characters of code.');
       const history = turns.filter(turn => turn.text && !turn.notice && !turn.live).slice(-8)
@@ -175,24 +184,19 @@ export function useEditorAgent(context: EditorContext) {
         prompt: command, code, language: source.language, consoleOutput: source.consoleOutput?.slice(-8192),
         consoleError: source.consoleError?.slice(-8192), pendingInputPrompt: source.pendingInputPrompt?.slice(0, 1024),
         history, trackedMarkers: controller.trackedMarkers.slice(0, 40),
-      }, signal, {
-        onDelta: delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })),
-        onAction: action => {
-          if (actionResult || signal.aborted) return;
-          actionResult = applyAction(action, snapshot, source.revision, id, signal).catch(error => ({
-            ok: false, message: signal.aborted ? 'Stopped.' : error instanceof Error ? error.message : 'The editor could not apply the action.',
-          }));
-        },
-      });
+      }, signal, delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })));
+      signal.throwIfAborted();
       updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
-      const outcome = await actionResult;
+      const action = result.status === 'ok' ? result.actions[0] : undefined;
+      const outcome = action && await applyAction(action, snapshot, source.revision, id, signal).catch(error => ({
+        ok: false, message: error instanceof Error ? error.message : 'The editor could not apply the action.',
+      }));
       if (outcome && !outcome.ok && !signal.aborted) updateTurn(id, turn => ({ ...turn, notice: outcome.message }));
       else if (outcome?.ok) updateTurn(id, turn => ({ ...turn, badge: turn.badge || outcome.message }));
       signal.throwIfAborted();
     } catch (error) {
       const message = signal.aborted ? 'Stopped.' : error instanceof Error ? error.message : 'The editor assistant could not respond.';
       request.abort();
-      await actionResult;
       updateTurn(id, turn => ({ ...turn, notice: message }));
     } finally {
       finish(request);
@@ -252,8 +256,13 @@ export function useEditorAgent(context: EditorContext) {
     canRevert: effects.current?.canRevert ?? false,
     newChat: () => { stop(); setTurns([]); },
     clear: () => { if (!active.current) effects.current?.clear(); },
-    completeRun: (code: string, lang: string, clearDebug: boolean) => {
+    getRunVerification,
+    completeRun: (code: string, lang: string, clearDebug: boolean, verification?: Verification) => {
       if (contextRef.current.language !== lang || effects.current?.model.getValue() !== code) return code;
+      if (clearDebug && verification && verification === getRunVerification()) {
+        recordEditorAiOutcome('verifiedRun');
+        lastRewrite.current = undefined;
+      }
       effects.current.completeRun(clearDebug);
       return effects.current.model.getValue();
     },

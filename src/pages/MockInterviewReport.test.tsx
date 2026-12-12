@@ -9,6 +9,7 @@ vi.mock('../lib/mockInterviewApi', () => ({
   mockInterviewApi: {
     getReport: vi.fn(),
     submitFeedback: vi.fn(),
+    saveItemFeedback: vi.fn(),
     deleteSession: vi.fn(),
   },
 }));
@@ -154,6 +155,20 @@ describe('MockInterviewReport', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Question review/i }));
     expect(screen.getByRole('progressbar', { name: 'Relevance' }).getAttribute('aria-valuenow')).toBe('9');
     expect(screen.getByRole('progressbar', { name: 'Clarity' }).getAttribute('aria-valuenow')).toBe('10');
+    vi.mocked(mockInterviewApi.saveItemFeedback).mockResolvedValue({
+      report: {
+        ...reportResponse.report,
+        itemFeedback: [{ targetId: 'question:evaluation:evaluation-1', vote: 'down', unrealistic: false, updatedAt: '2026-12-10T00:11:00.000Z' }],
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thumbs down for question 1' }));
+    await waitFor(() => expect(mockInterviewApi.saveItemFeedback).toHaveBeenCalledWith(
+      'session-1', 'question:evaluation:evaluation-1', { vote: 'down' },
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Flag as unrealistic: answer strength 1' }));
+    await waitFor(() => expect(mockInterviewApi.saveItemFeedback).toHaveBeenCalledWith(
+      'session-1', 'feedback:evaluation:evaluation-1:strength:0', { unrealistic: true },
+    ));
     fireEvent.click(screen.getByRole('button', { name: /evidence for clarity score/i }));
     expect(document.activeElement?.textContent).toBe('I measured the interaction delay.');
     expect(screen.getByText(/Answer context/)).toBeTruthy();
@@ -187,6 +202,7 @@ describe('MockInterviewReport', () => {
             structure: [], specificity: [], clarity: [],
           },
           evidence_quotes: ['measured'],
+          improved_answer: null,
         },
       }],
       report: {
@@ -209,5 +225,7 @@ describe('MockInterviewReport', () => {
     await waitFor(() => expect(screen.getByText('At least three of the four dimensions need verified transcript evidence to calculate an overall score.')).toBeTruthy());
     expect(screen.getAllByText('Insufficient evidence').length).toBeGreaterThan(0);
     expect(screen.queryByRole('img', { name: /Overall interview score/ })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Question review/i }));
+    expect(screen.queryByText('View stronger sample answer')).toBeNull();
   });
 });

@@ -1,73 +1,27 @@
-import type { ModelRouter } from '../providers/router.js';
 import type { CompanySimulation, InterviewFormat } from './formats.js';
-import { buildFinalReportPrompt, type InterviewLevel, type InterviewType } from './prompts.js';
-import {
-  callGeminiJsonWithRetry,
-  FinalReportSchema,
-  type FinalReport,
-  type LlmCallMetrics,
-} from './schemas.js';
+import type { FinalReport } from './schemas.js';
 
 const SCORING_DIMENSIONS = ['relevance', 'structure', 'specificity', 'clarity'] as const;
 type ScoringDimension = typeof SCORING_DIMENSIONS[number];
-type VerifiedScores = Record<ScoringDimension, number | null>;
 
-export async function buildReportWithGemini(
-  input: {
-    role: string;
-    level: InterviewLevel;
-    interviewType: InterviewType;
-    format?: InterviewFormat;
-    companySimulation?: CompanySimulation;
-    evaluationsSummary: Array<{
-      questionIndex: number;
-      questionText: string;
-      scores: VerifiedScores;
-      strengths: string[];
-      gaps: string[];
-    }>;
-  },
-  router: ModelRouter,
-): Promise<{ report: FinalReport; metrics: LlmCallMetrics }> {
-  if (input.evaluationsSummary.length === 0) {
-    return {
-      report: {
-        overall_score: null,
-        hire_signal: null,
-        evidence_status: 'insufficient_evidence',
-        summary: 'The interview ended before any questions were answered. Complete at least a few questions to receive a full evaluation.',
-        top_strengths: ['Started a structured practice session'],
-        top_improvements: ['Answer at least 3-5 questions so the evaluator can assess your responses'],
-        practice_next: input.companySimulation === 'campus_placement'
-          ? 'Try another early-career round and explain your project choices and problem-solving steps with specific examples.'
-          : input.companySimulation === 'startup_round'
-            ? 'Try another ambiguous product or engineering scenario and make your assumptions and priorities explicit.'
-            : input.companySimulation === 'leadership_principles'
-              ? 'Try another behavioral round and make your individual decisions, actions, and outcomes easy to follow.'
-              : input.format === 'group_discussion'
-          ? 'Try another group discussion and respond to a specific point before offering your own.'
-          : 'Try another round and support each answer with concrete details.',
-      },
-      metrics: {
-        inputTokens: 0,
-        outputTokens: 0,
-        costMicroUsd: 0,
-        provider: 'gemini',
-        model: 'none',
-      },
-    };
-  }
+export function performanceTier(score: number | null): FinalReport['hire_signal'] {
+  if (score === null) return null;
+  if (score >= 9) return 'strong_hire';
+  if (score >= 7) return 'hire';
+  if (score >= 5) return 'lean_hire';
+  if (score >= 3) return 'lean_no_hire';
+  return 'no_hire';
+}
 
-  const { system, user } = buildFinalReportPrompt(input);
-  const { data, metrics } = await callGeminiJsonWithRetry(router, {
-    tier: 'frontier',
-    systemStaticPrefix: system,
-    dynamicMessages: [{ role: 'user', content: user }],
-    maxOutputTokens: 1200,
-    temperature: 0.2,
-    schema: FinalReportSchema,
-    label: 'report builder',
-  });
+export function buildReport(input: {
+  format?: InterviewFormat;
+  companySimulation?: CompanySimulation;
+  evaluationsSummary: Array<{
+    scores: Record<ScoringDimension, number | null>;
+    strengths: string[];
+    gaps: string[];
+  }>;
+}): FinalReport {
   const verifiedScores = input.evaluationsSummary.flatMap(({ scores }) =>
     SCORING_DIMENSIONS.flatMap((dimension) => {
       const value = scores[dimension];
@@ -79,13 +33,25 @@ export async function buildReportWithGemini(
   const overallScore = enoughEvidence && verifiedScores.length
     ? Number((verifiedScores.reduce((sum, score) => sum + score.value, 0) / verifiedScores.length).toFixed(1))
     : null;
+  const practiceTips: Partial<Record<CompanySimulation, string>> = {
+    campus_placement: 'Practice explaining your project choices and problem-solving steps with specific examples.',
+    startup_round: 'Practice an ambiguous scenario and make your assumptions and priorities explicit.',
+    leadership_principles: 'Practice a behavioral example that explains your decisions, actions, and outcomes.',
+  };
+  const practiceNext = (input.companySimulation && practiceTips[input.companySimulation])
+    || (input.format === 'group_discussion'
+      ? 'In your next group discussion, respond to a specific point before offering your own.'
+      : 'In your next practice round, support each answer with concrete details.');
   return {
-    report: {
-      ...data,
-      overall_score: overallScore,
-      hire_signal: enoughEvidence ? data.hire_signal : null,
-      evidence_status: enoughEvidence ? 'ready' : 'insufficient_evidence',
-    },
-    metrics,
+    overall_score: overallScore,
+    hire_signal: performanceTier(overallScore),
+    evidence_status: enoughEvidence ? 'ready' : 'insufficient_evidence',
+    coaching_verified: true,
+    summary: enoughEvidence
+      ? 'Your overall score is based on the rubric scores with verified transcript citations.'
+      : 'There was insufficient transcript evidence to calculate an overall score.',
+    top_strengths: [...new Set(input.evaluationsSummary.flatMap(item => item.strengths))].slice(0, 4),
+    top_improvements: [...new Set(input.evaluationsSummary.flatMap(item => item.gaps))].slice(0, 4),
+    practice_next: practiceNext,
   };
 }

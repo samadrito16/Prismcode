@@ -11,30 +11,8 @@
     <script>
       (function() {
         try {
-          function migrateStorage(storage) {
-            var prefixes = ['prismcode-', 'codearena-', 'prismcode_', 'codearena_'];
-            var initialLength = storage.length;
-            for (var i = 0; i < initialLength; i += 1) {
-              var key = storage.key(i);
-              if (!key) continue;
-              for (var j = 0; j < prefixes.length; j += 1) {
-                if (!key.startsWith(prefixes[j])) continue;
-                var nextKey = 'codewise' + key.slice('prismcode'.length);
-                if (storage.getItem(nextKey) === null) {
-                  var value = storage.getItem(key);
-                  if (value !== null) storage.setItem(nextKey, value);
-                }
-                break;
-              }
-            }
-          }
-          migrateStorage(localStorage);
-          migrateStorage(sessionStorage);
-
           function readPreference(name) {
-            var value = localStorage.getItem('codewise-' + name)
-              || localStorage.getItem('prismcode-' + name)
-              || localStorage.getItem('codearena-' + name);
+            var value = localStorage.getItem('codewise-' + name);
             try { return JSON.parse(value); } catch (_) { return value; }
           }
           var theme = readPreference('theme');

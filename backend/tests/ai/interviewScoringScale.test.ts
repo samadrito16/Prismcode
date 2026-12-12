@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildEvaluateAnswerPrompt, buildFinalReportPrompt, buildLiveMockInterviewSystemPrompt } from '../../src/services/ai/mockInterview/prompts.js';
+import { buildEvaluateAnswerPrompt, buildLiveMockInterviewSystemPrompt } from '../../src/services/ai/mockInterview/prompts.js';
 import { MockInterviewStore } from '../../src/services/ai/mockInterview/store.js';
 import { AnswerEvaluationSchema, FinalReportSchema } from '../../src/services/ai/mockInterview/schemas.js';
 import { buildInterviewerPersonaInstructions, LIVE_TURN_TAKING_INSTRUCTIONS } from '../../src/services/ai/mockInterview/personas.js';
@@ -84,14 +84,7 @@ test('interview score schemas and prompts use a ten-point scale', () => {
     whatGoodLooksLike: 'Clear ownership and evidence',
     qaTranscript: 'I added retries and monitored the error rate.',
   });
-  const reportPrompt = buildFinalReportPrompt({
-    role: 'Software Engineer',
-    level: 'mid',
-    interviewType: 'mixed',
-    evaluationsSummary: [],
-  });
   assert.match(answerPrompt.system, /integer 1-10/);
-  assert.match(reportPrompt.system, /0\.0-10\.0/);
 });
 
 test('legacy five-point reports are returned on a ten-point scale without modifying stored values', async () => {
@@ -107,13 +100,14 @@ test('legacy five-point reports are returned on a ten-point scale without modify
       questionIndex: 0,
       evaluation: {
         scores: { relevance: 4, structure: 3, specificity: 5, clarity: 2 },
+        improved_answer: "An unverified historical sample.",
       },
     }],
     reports: [{
       id: 'report-1',
       sessionId: 'session-1',
       userId: 'user-1',
-      overall: { overall_score: 4.2 },
+      overall: { overall_score: 4.2, hire_signal: 'no_hire', top_strengths: ['Unverified historical claim'] },
       totalCostMicroUsd: 0,
       totalInputTokens: 0,
       totalOutputTokens: 0,
@@ -132,6 +126,9 @@ test('legacy five-point reports are returned on a ten-point scale without modify
     assert.ok(secondRead);
     assert.equal(firstRead.report.scoreScale, 10);
     assert.equal(firstRead.report.overall.overall_score, 8.4);
+    assert.equal(firstRead.report.overall.hire_signal, 'hire');
+    assert.deepEqual(firstRead.report.overall.top_strengths, []);
+    assert.equal(firstRead.evaluations[0].evaluation.improved_answer, null);
     assert.deepEqual(firstRead.evaluations[0].evaluation.scores, {
       relevance: 8,
       structure: 6,

@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { ProblemProgress, MasteryProgressStore, OverallMasteryStats, PatternId, RecallResult } from '../../types/mastery';
 import { masteryCatalog, SUPPORTED_PATTERNS } from './catalog';
 
-const STORAGE_KEY = 'prism_mastery_progress_v1';
-const EVENT_NAME = 'prism:mastery-progress-update';
+const STORAGE_KEY = 'codewise-mastery-progress-v1';
+const EVENT_NAME = 'codewise:mastery-progress-update';
 
 const DEFAULT_PROBLEM_PROGRESS: ProblemProgress = {
   diagnosed: false,

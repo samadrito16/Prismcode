@@ -40,7 +40,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [announcement, setAnnouncement] = useState('');
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(() => {
     try {
-      return localStorage.getItem('prism_sidebar_collapsed') === 'true';
+      return localStorage.getItem('codewise-sidebar-collapsed') === 'true';
     } catch {
       return false;
     }
@@ -50,7 +50,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     setSidebarCollapsedState((prev) => {
       const next = typeof action === 'function' ? action(prev) : action;
       try {
-        localStorage.setItem('prism_sidebar_collapsed', String(next));
+        localStorage.setItem('codewise-sidebar-collapsed', String(next));
       } catch {
         // ignore
       }

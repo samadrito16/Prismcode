@@ -317,7 +317,7 @@ Apply the following exact patches to `codewise_first_25_problems.json`. Every `l
 Adapt folder prefixes (`src/app/` for Next.js App Router, `src/pages/` for Vite/React Router) to match your existing Codewise project structure, while keeping the `mastery` namespace strictly isolated:
 
 ```text
-prism-code/
+codewise/
 ├── docs/
 │   └── PATTERN_MASTERY_README.md               # This file
 ├── data/
@@ -398,7 +398,7 @@ Design this as a **clean, distraction-free vertical or split-pane studio** with 
 
 5. **Module 5: Personal Mistake Log & Mark Complete**
    - A lightweight textarea: *"What tripped you up or what boundary condition should you remember 48 hours from now?"*
-   - Persist progress + personal note in `localStorage` under a namespaced key (`prism_mastery_progress_v1`) so Feature 1 works immediately with zero database migrations (ready to sync to your user DB later).
+   - Persist progress + personal note in `localStorage` under a namespaced key (`codewise-mastery-progress-v1`) so Feature 1 works immediately with zero database migrations (ready to sync to your user DB later).
    - Footer navigation: `Previous Problem` and `Next Problem in Track`.
 
 ---
@@ -448,7 +448,7 @@ Before writing any UI code:
 ```text
 Now implement the isolated data layer for the Pattern Mastery section following Section 4 of docs/PATTERN_MASTERY_README.md:
 1. Create lib/mastery/catalog.ts to load codewise_first_25_problems.json with full TypeScript typing, helper functions to group problems by supported_pattern_order, get a problem by slug, and get previous/next problem links.
-2. Create lib/mastery/progress.ts using localStorage (namespaced key: prism_mastery_progress_v1) to store per-problem state: diagnosed (boolean), hintsUnlocked (number), recallResults (record of lineNumber -> 'got_it' | 'missed'), mistakeNote (string), and completed (boolean).
+2. Create lib/mastery/progress.ts using localStorage (namespaced key: codewise-mastery-progress-v1) to store per-problem state: diagnosed (boolean), hintsUnlocked (number), recallResults (record of lineNumber -> 'got_it' | 'missed'), mistakeNote (string), and completed (boolean).
 3. Add a single navigation link titled "Pattern Mastery" (with a subtle "Core 25" badge) to the existing top navbar pointing to /mastery. Do NOT touch /problems or any existing problem components.
 ```
 

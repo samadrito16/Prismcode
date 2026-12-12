@@ -118,7 +118,7 @@ export const AnswerEvaluationSchema = z.object({
   strengths: z.array(z.string()).max(4).default([]),
   gaps: z.array(z.string()).default([]),
   evidence_quotes: z.array(z.string()).max(12).default([]),
-  improved_answer: z.string().min(10),
+  improved_answer: z.string().min(10).nullable(),
 });
 
 export interface TranscriptEvidence {
@@ -135,10 +135,11 @@ export type AnswerEvaluation = z.infer<typeof AnswerEvaluationSchema> & {
 export const FinalReportSchema = z.object({
   overall_score: z.number().min(0).max(10).nullable(),
   hire_signal: z.enum(['strong_hire', 'hire', 'lean_hire', 'lean_no_hire', 'no_hire']).nullable(),
+  coaching_verified: z.literal(true).optional(),
   evidence_status: z.enum(['ready', 'insufficient_evidence']).optional(),
   summary: z.string().min(10),
-  top_strengths: z.array(z.string()).min(1).max(4),
-  top_improvements: z.array(z.string()).min(1).max(4),
+  top_strengths: z.array(z.string()).max(4),
+  top_improvements: z.array(z.string()).max(4),
   practice_next: z.string().min(5),
 });
 

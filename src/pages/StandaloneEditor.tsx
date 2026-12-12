@@ -42,6 +42,7 @@ import { useEditorAgent } from '../hooks/useEditorAgent';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../lib/localAutocomplete';
 import { reportsMissingInput, usesBulkStandardInput, usesStandardInput } from '../lib/editorStdin';
 import { CODE_LANGUAGE_META } from '../lib/codeLanguages';
+import { recordEditorAiOutcome } from '../lib/editorAiOutcomes';
 
 type ConsoleInput = { kind: 'batch' | 'line'; stdin: string; code: string; language: EditorLanguage };
 type RunSubmission = { stdin: string; ended: boolean; lines?: string[]; fresh?: boolean };
@@ -388,6 +389,7 @@ export default function StandaloneEditor() {
     completionStyle: 'single_line',
     language,
     fileName,
+    onOutcome: recordEditorAiOutcome,
   }, true);
   const aiTabStatus = getAutocompleteStatusLabel(
     aiAutocomplete.status,
@@ -558,6 +560,7 @@ export default function StandaloneEditor() {
     setPendingInput(null);
     runningRef.current = true;
     setIsRunning(true);
+    const verification = agent.getRunVerification();
 
     try {
       const res = await executeEditorCode({
@@ -570,7 +573,8 @@ export default function StandaloneEditor() {
         },
       });
 
-      const cleanCode = res.success && !res.needsInput ? agent.completeRun(source, language, !res.stderr?.trim()) : source;
+      const cleanCode = res.success && !res.needsInput
+        ? agent.completeRun(source, language, !res.stderr?.trim(), verification) : source;
       setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: res.stderr || (res.success ? undefined : res.details || res.verdict) });
       if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
         setOutput(res.stdout);

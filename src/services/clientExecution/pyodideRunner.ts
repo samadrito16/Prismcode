@@ -88,8 +88,8 @@ function createPyodideWorkerScript(): string {
           });
 
           // Set up sys.stdin using io.StringIO so input() and sys.stdin.read() work seamlessly
-          py.globals.set('_prism_stdin_value', stdin);
-          py.runPython('import sys, io\\nsys.stdin = io.StringIO(_prism_stdin_value)\\ndel _prism_stdin_value');
+          py.globals.set('_codewise_stdin_value', stdin);
+          py.runPython('import sys, io\\nsys.stdin = io.StringIO(_codewise_stdin_value)\\ndel _codewise_stdin_value');
 
           var pyResult;
           var scope = py.runPython('{"__name__": "__main__"}');
@@ -98,7 +98,7 @@ function createPyodideWorkerScript(): string {
           } finally {
             scope.destroy();
             try {
-              await py.runPythonAsync('import sys as _prism_sys\\n_prism_sys.stdout.flush()\\n_prism_sys.stderr.flush()\\ndel _prism_sys');
+              await py.runPythonAsync('import sys as _codewise_sys\\n_codewise_sys.stdout.flush()\\n_codewise_sys.stderr.flush()\\ndel _codewise_sys');
             } catch (_) {
               // Preserve the program result if it replaced either stream.
             }

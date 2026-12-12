@@ -217,13 +217,43 @@ it.each([
   expect(runJsInWorker).not.toHaveBeenCalled();
 });
 
-function executionStream(action: EditorAgentAction, summary: string) {
+function executionStream(action: EditorAgentAction, summary: string, complete = true) {
   return new Response([
     `event: action\ndata: ${JSON.stringify(action)}\n\n`,
     `event: delta\ndata: ${JSON.stringify({ delta: summary })}\n\n`,
-    `event: done\ndata: ${JSON.stringify({ summary, status: 'ok', actions: [action], maskedSecrets: [] })}\n\n`,
+    complete ? `event: done\ndata: ${JSON.stringify({ summary, status: 'ok', actions: [action], maskedSecrets: [] })}\n\n` : '',
   ].join(''), { headers: { 'content-type': 'text/event-stream' } });
 }
+
+it('discards a rewrite and its auto-run when the assistant stream ends before completion', async () => {
+  const starter = 'console.log("original");';
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('javascript'));
+  localStorage.setItem('codewise-editor-code-javascript', JSON.stringify(starter));
+  vi.mocked(apiFetch).mockResolvedValueOnce(executionStream({
+    type: 'rewrite', autoRun: true, edits: [
+      { startLine: 1, endLine: 1, oldText: starter, newText: 'console.log("edited");', explanation: 'Update the message.' },
+    ],
+  }, 'Updated the message.', false));
+
+  render(<StandaloneEditor />);
+  fireEvent.click(screen.getByRole('button', { name: 'AI Assistant' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask the editor assistant' }), {
+    target: { value: 'Update the message and run the code' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Send command' }));
+
+  await screen.findByText('The editor assistant stream ended early. Please try again.');
+  expect(screen.getByText('Updated the message.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Revert AI edit' })).toBeNull();
+  expect(runJsInWorker).not.toHaveBeenCalled();
+
+  vi.mocked(runJsInWorker).mockResolvedValueOnce({
+    success: true, verdict: 'Accepted', stdout: 'original', runtimeMs: 1, engine: 'isolated-worker',
+  });
+  fireEvent.click(screen.getByTitle('Run code (Ctrl+Enter)'));
+  await screen.findByText('original');
+  expect(runJsInWorker).toHaveBeenCalledWith(starter, '', false, 5000, { ended: false });
+});
 
 it('runs Python from chat, sends stdin from voice dictation, and keeps both turns until New chat', async () => {
   const code = 'value = input("Name? ")\nprint("Hello", value)';
@@ -278,6 +308,7 @@ it('sends a multi-line Java batch from the editor assistant', async () => {
 });
 
 it('writes the entire generated program into the editor before running it', async () => {
+  sessionStorage.removeItem('codewise:editor-ai:verifiedRun');
   const starter = '// Starter\nconsole.log("hello");\n';
   const program = `const values = Array.from({ length: 20 }, (_, index) => index + 1);
 for (let index = 0; index < values.length - 1; index++) {
@@ -309,6 +340,7 @@ console.log(values.join(' '));`;
   fireEvent.click(screen.getByRole('button', { name: 'Send command' }));
   await screen.findByText('20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1', {}, { timeout: 3000 });
   expect(await screen.findByText('Rewrote lines 1–3 · Ran code')).toBeTruthy();
+  expect(sessionStorage.getItem('codewise:editor-ai:verifiedRun')).toBe('1');
   expect(screen.queryByRole('button', { name: 'Revert AI edit' })).toBeNull();
 });
 

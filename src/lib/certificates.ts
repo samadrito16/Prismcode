@@ -1,14 +1,11 @@
 import type { IssuedCertificate, VerifiedBadge } from '../types';
 
 export function displayCertificateId(id: string): string {
-  return id.replace(/^PRISM-CERT-/i, 'CODEWISE-CERT-');
+  return id;
 }
 
 export function displayBadgeVerificationHash(hash?: string | null): string {
-  if (!hash) return 'CODEWISE-VERIFIED';
-  return hash
-    .replace(/^PRISM-BDG-/i, 'CODEWISE-BDG-')
-    .replace(/^PRISM-VERIFIED$/i, 'CODEWISE-VERIFIED');
+  return hash || 'CODEWISE-VERIFIED';
 }
 
 /**

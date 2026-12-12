@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ModelRouter } from '../../src/services/ai/providers/router.js';
-import { buildReportWithGemini } from '../../src/services/ai/mockInterview/buildReport.js';
+import { buildReport } from '../../src/services/ai/mockInterview/buildReport.js';
 import { evaluateAnswerWithGemini } from '../../src/services/ai/mockInterview/evaluateAnswer.js';
 
 function fixtureRouter(respond: (system: string) => string, onCall?: (system: string) => void): ModelRouter {
@@ -63,7 +63,7 @@ test('answer scores survive only exact candidate quotes and get one citation rep
     turns,
   }, router);
 
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.deepEqual(result.evaluation.scores, { relevance: 8, structure: 7, specificity: 9, clarity: 8 });
   assert.equal(result.evaluation.evidence_quotes.length, 4);
   for (const evidence of Object.values(result.evaluation.scoreEvidence ?? {}).flat()) {
@@ -71,7 +71,7 @@ test('answer scores survive only exact candidate quotes and get one citation rep
     assert.equal(evidence.kind, 'quote');
     assert.ok(turns[1].content.slice(evidence.start, evidence.end));
   }
-  assert.equal(result.metrics.costMicroUsd, 10);
+  assert.equal(result.metrics.costMicroUsd, 15);
 });
 
 test('a failed evidence repair withholds the unsupported dimension and quote', async () => {
@@ -88,45 +88,54 @@ test('a failed evidence repair withholds the unsupported dimension and quote', a
   }, router);
 
   assert.equal(result.evaluation.scores.structure, null);
+  assert.deepEqual(result.evaluation.strengths, []);
+  assert.deepEqual(result.evaluation.gaps, []);
+  assert.equal(result.evaluation.improved_answer, null);
   assert.deepEqual(result.evaluation.scoreEvidence?.structure, []);
   assert.ok(!result.evaluation.evidence_quotes.includes('Tell me about the approach'));
 });
 
-const reportResponse = JSON.stringify({
-  overall_score: 1,
-  hire_signal: 'hire',
-  summary: 'Clear practice feedback based on the verified answers.',
-  top_strengths: ['Specific actions'],
-  top_improvements: ['Explain the trade-off'],
-  practice_next: 'Practice a concise project explanation.',
+test('overall score uses verified values and requires three distinct dimensions', () => {
+  const sufficient = buildReport({
+    evaluationsSummary: [
+      { scores: { relevance: 8, structure: null, specificity: 6, clarity: null }, strengths: ['Clear'], gaps: [] },
+      { scores: { relevance: 10, structure: 8, specificity: null, clarity: null }, strengths: ['Grounded'], gaps: [] },
+    ],
+  });
+  assert.equal(sufficient.evidence_status, 'ready');
+  assert.equal(sufficient.overall_score, 8);
+  assert.equal(sufficient.hire_signal, 'hire');
+  assert.deepEqual(sufficient.top_strengths, ['Clear', 'Grounded']);
+  assert.deepEqual(sufficient.top_improvements, []);
+
+  const insufficient = buildReport({
+    evaluationsSummary: [
+      { scores: { relevance: 8, structure: 7, specificity: null, clarity: null }, strengths: ['Clear'], gaps: [] },
+      { scores: { relevance: 6, structure: 8, specificity: null, clarity: null }, strengths: ['Grounded'], gaps: [] },
+    ],
+  });
+  assert.equal(insufficient.evidence_status, 'insufficient_evidence');
+  assert.equal(insufficient.overall_score, null);
+  assert.equal(insufficient.hire_signal, null);
 });
 
-test('overall score uses verified values and requires three distinct dimensions', async () => {
-  const router = fixtureRouter(() => reportResponse);
-  const common = {
-    role: 'Software Engineer',
-    level: 'mid' as const,
-    interviewType: 'mixed' as const,
-  };
-  const sufficient = await buildReportWithGemini({
-    ...common,
-    evaluationsSummary: [
-      { questionIndex: 0, questionText: 'Q1', scores: { relevance: 8, structure: null, specificity: 6, clarity: null }, strengths: ['Clear'], gaps: [] },
-      { questionIndex: 1, questionText: 'Q2', scores: { relevance: 10, structure: 8, specificity: null, clarity: null }, strengths: ['Grounded'], gaps: [] },
-    ],
-  }, router);
-  assert.equal(sufficient.report.evidence_status, 'ready');
-  assert.equal(sufficient.report.overall_score, 8);
-  assert.equal(sufficient.report.hire_signal, 'hire');
+test('only coaching approved with exact source evidence reaches the evaluation', async () => {
+  const router = fixtureRouter(system => system.startsWith('Verify coaching')
+    ? JSON.stringify({ supported: [
+      { item: 0, evidence: [{ source: 'candidate', turn: 2, quote: 'I compared the options' }] },
+      { item: 1, evidence: [{ source: 'candidate', turn: 1, quote: 'Tell me about the approach' }] },
+      { item: 2, evidence: [{ source: 'resume', quote: 'cut retries by 90%' }] },
+    ] })
+    : JSON.stringify(baseEvaluation));
 
-  const insufficient = await buildReportWithGemini({
-    ...common,
-    evaluationsSummary: [
-      { questionIndex: 0, questionText: 'Q1', scores: { relevance: 8, structure: 7, specificity: null, clarity: null }, strengths: ['Clear'], gaps: [] },
-      { questionIndex: 1, questionText: 'Q2', scores: { relevance: 6, structure: 8, specificity: null, clarity: null }, strengths: ['Grounded'], gaps: [] },
-    ],
+  const { evaluation } = await evaluateAnswerWithGemini({
+    role: 'Software Engineer',
+    level: 'mid',
+    questionText: 'Tell me about the approach you chose.',
+    whatGoodLooksLike: 'Grounded reasoning.',
+    turns,
   }, router);
-  assert.equal(insufficient.report.evidence_status, 'insufficient_evidence');
-  assert.equal(insufficient.report.overall_score, null);
-  assert.equal(insufficient.report.hire_signal, null);
+  assert.deepEqual(evaluation.strengths, ['Explained the comparison.']);
+  assert.deepEqual(evaluation.gaps, []);
+  assert.equal(evaluation.improved_answer, null);
 });

@@ -5,7 +5,7 @@ export function getEditorThemeName(palette: PaletteId, theme: ThemeMode): string
   return `codewise-${palette}-${theme}`;
 }
 
-export function registerPrismEditorThemes(monaco: any): void {
+export function registerCodewiseEditorThemes(monaco: any): void {
   if (!monaco?.editor?.defineTheme) return;
 
   themePalettes.forEach((colors) => {

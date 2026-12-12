@@ -542,7 +542,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
     codingInterview: { roundId: codingRoundId, problemId: codingProblem1.id },
   })), (error: { code?: string }) => error.code === 'SESSION_EXPIRED');
 
-  t.mock.method(defaultModelRouter, 'generateWithFailover', async params => ({
+  t.mock.method(defaultModelRouter, 'generateWithFailover', async (params: Parameters<typeof defaultModelRouter.generateWithFailover>[0]) => ({
     text: JSON.stringify({ problems: [codingProblem1, codingProblem2].map(problem => ({
       problemId: problem.id,
       objective: 'Observe how the candidate explains assumptions, correctness, and trade-offs.',

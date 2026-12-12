@@ -94,10 +94,7 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
   }
 
   // 2. Check local cookie or bearer session token
-  const sessionId = req.cookies?.[config.cookieName]
-    || req.cookies?.['prismcode_session']
-    || req.cookies?.['codearena_session']
-    || bearerToken;
+  const sessionId = req.cookies?.[config.cookieName] || bearerToken;
   if (sessionId) {
     const session = db.findSessionById(sessionId);
     if (session) {

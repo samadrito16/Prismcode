@@ -76,7 +76,7 @@ export async function verifyReviewRepository(
   execute: ReviewExecutor = executeCode,
 ): Promise<boolean> {
   if (!entry.suite.tests.some(test => test.regression) || !entry.suite.tests.some(test => !test.regression)) return false;
-  const sentinel = '__PRISM_REVIEW_' + randomBytes(16).toString('hex') + '__';
+  const sentinel = '__CODEWISE_REVIEW_' + randomBytes(16).toString('hex') + '__';
   const python = entry.suite.runtime === 'python';
   if (python ? !isSupportedPythonReviewScenario(entry.id) : !entry.suite.harness) return false;
 

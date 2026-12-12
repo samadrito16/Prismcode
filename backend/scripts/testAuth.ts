@@ -57,7 +57,7 @@ async function request<T = any>(
 
 function extractSessionCookie(cookies: string[]): string {
   for (const c of cookies) {
-    const match = c.match(/(?:codewise_session|prismcode_session|codearena_session)=([^;]+)/);
+    const match = c.match(/codewise_session=([^;]+)/);
     if (match) return `${config.cookieName}=${match[1]}`;
   }
   return '';

@@ -23,6 +23,7 @@ import type { ServerFacts } from './types.js';
 import { authorizeEditorAction, editorToolDeclarations, parseEditorTool, standaloneEditorPolicy, validateEditorAction } from './editorAgent.js';
 import { BACKCHANNEL_THRESHOLD_MS, exceedsLongAnswerThreshold, InterviewTurnDetector, LONG_ANSWER_THRESHOLD_MS } from './liveTurnTaking.js';
 import { panelSentences, synthesizePanelSpeech } from './mockInterview/panelAudio.js';
+import { connectGeminiLive, LIVE_LANGUAGE_INSTRUCTIONS, MOCK_INTERVIEW_OPENING, MOCK_INTERVIEW_SPEECH_INSTRUCTIONS } from './liveProvider.js';
 
 const MAX_FRAME_BYTES = 256 * 1024;
 const VIDEO_INTERVAL_MS = 1_000;
@@ -155,9 +156,7 @@ function codingInterviewerOutputGuard(caption: string, facts: ServerFacts) {
 export function attachLiveAiWebSocketServer(
   server: Server,
   isAllowedOrigin: (origin: string) => boolean,
-  connectLive: ConnectLive = params => new GoogleGenAI({
-    apiKey: config.ai.geminiApiKey, vertexai: false, httpOptions: { apiVersion: 'v1beta' },
-  }).live.connect(params),
+  connectLive: ConnectLive = connectGeminiLive,
 ): void {
   const relay = new WebSocketServer({
     noServer: true, maxPayload: Math.ceil(MAX_FRAME_BYTES / 3) * 4 + 1024, perMessageDeflate: false,
@@ -353,7 +352,7 @@ async function openLiveRelay(ws: WebSocket, {
       } else if (interviewResume || mockInterviewPrompt) {
         provider.sendClientContent({
           turns: [{ role: 'user', parts: [{ text: mockInterviewPrompt
-            ? 'Begin the selected live mock interview format now, using the opening and speaker cues in your instructions.'
+            ? MOCK_INTERVIEW_OPENING
             : 'Begin the interview now. Welcome the candidate, ask which role and level they are targeting, and then proceed one question at a time.' }] }],
           turnComplete: true,
         });
@@ -1029,8 +1028,8 @@ async function openLiveRelay(ws: WebSocket, {
             'Use L4 only for the shared standalone editor with a current editorRevision and no problem scope. Use L1 everywhere else.',
           ) : CONSTITUTION_LIVE_PROMPT,
           codingInterviewPrompt || mockInterviewPrompt ? '' : MODE_MODULES.live_coach,
-          'Preserve the original language in user transcriptions. Transcribe English speech in English, Bengali in Bengali, and Hindi in Hindi. Never translate the transcript. Reply in the dominant language of the latest user speech or typed request, even when it switches. Keep code and technical terms intact. Do not infer language from shared screens, code or earlier replies. If speech is unclear, ask the user to repeat it.',
-          request.mockInterview ? 'Keep each spoken interviewer turn under 25 words when possible, except for a requested closing report. Ask one question at a time. If audio is garbled, clipped, or unintelligible, say “Sorry, I didn’t catch that. Could you say it again?” in the candidate’s language. Do not invent a transcript, grade the audio, or advance the interview after unclear speech.' : '',
+          LIVE_LANGUAGE_INSTRUCTIONS,
+          request.mockInterview ? MOCK_INTERVIEW_SPEECH_INSTRUCTIONS : '',
           request.debriefScope ? 'Verified completed-attempt debrief. Explain performance and improvements within the completed scope.' : '',
           interviewResume ? buildResumeInterviewInstructions(interviewResume) : '',
           mockInterviewPrompt ? mockInterviewPrompt : '',

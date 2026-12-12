@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { useAiInlineAutocomplete } from '../../hooks/useAiInlineAutocomplete';
 import { useEditorPreferences } from '../../hooks/useEditorPreferences';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
-import { getEditorThemeName, registerPrismEditorThemes } from '../../lib/monacoTheme';
+import { getEditorThemeName, registerCodewiseEditorThemes } from '../../lib/monacoTheme';
 import { PlantedBug, ReviewFile } from '../../types/review';
 import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
 import EditorSettingsPopover from '../EditorSettingsPopover';
@@ -242,7 +242,7 @@ export default function FileDiffViewer({
           language={monacoLanguage}
           value={currentContent}
           loading={<EditorLoadingSkeleton />}
-          beforeMount={registerPrismEditorThemes}
+          beforeMount={registerCodewiseEditorThemes}
           theme={editorThemeName}
           onChange={(val) => onUpdateFile(activeFile.filename, val ?? '')}
           onMount={(editor, monaco) => {

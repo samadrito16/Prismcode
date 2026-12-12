@@ -134,7 +134,7 @@ export interface AnswerEvaluation {
   strengths: string[];
   gaps: string[];
   evidence_quotes: string[];
-  improved_answer: string;
+  improved_answer: string | null;
   scoreEvidence?: Record<keyof AnswerEvaluation['scores'], TranscriptEvidence[]>;
 }
 
@@ -184,7 +184,15 @@ export interface StoredInterviewReport {
     wantedNext: string;
     submittedAt: string;
   } | null;
+  itemFeedback?: InterviewItemFeedback[];
   createdAt: string;
+}
+
+export interface InterviewItemFeedback {
+  targetId: string;
+  vote: 'up' | 'down' | null;
+  unrealistic: boolean;
+  updatedAt: string;
 }
 
 export interface InterviewCoachingCompetency {
@@ -354,6 +362,16 @@ export const mockInterviewApi = {
     apiRequest<{ report: StoredInterviewReport }>(`/mock-interview/report/${encodeURIComponent(sessionId)}/feedback`, {
       method: 'POST',
       body: JSON.stringify(feedback),
+    }),
+
+  saveItemFeedback: (
+    sessionId: string,
+    targetId: string,
+    feedback: { vote?: 'up' | 'down' | null; unrealistic?: boolean },
+  ) =>
+    apiRequest<{ report: StoredInterviewReport }>(`/mock-interview/report/${encodeURIComponent(sessionId)}/item-feedback`, {
+      method: 'POST',
+      body: JSON.stringify({ targetId, ...feedback }),
     }),
 
   deleteSession: (sessionId: string) =>

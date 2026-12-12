@@ -1,6 +1,6 @@
 """
 Mastery Blueprints Automated Verification Harness
-Auto-verifies each of the 25 curated blueprints by:
+Auto-verifies each blueprint in the active catalog by:
 1. Executing both the brute-force solution and optimal solution.
 2. Checking they match Example 1 and Example 2 expected outputs.
 3. Fuzzing with randomized inputs to verify that brute_force(input) == optimal_solution(input).
@@ -13,6 +13,12 @@ import os
 import re
 import inspect
 import time
+
+# The verifier prints Unicode checkmarks; force UTF-8 on Windows consoles too.
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 def get_catalog_path():
     candidates = [
@@ -60,6 +66,38 @@ def values_match(actual, expected, pid=None):
     if pid == 'tp-005':
         return sorted([sorted(x) for x in actual]) == sorted([sorted(x) for x in expected])
     return normalize_val(actual) == normalize_val(expected)
+
+def build_scale_args(pid, n):
+    if pid == 'tp-001':
+        return list(range(n)), 2 * n - 3
+    if pid == 'tp-002':
+        return list(range(1, n + 1)), n + 1
+    if pid == 'sw-001':
+        return list(range(n)), max(1, n // 2)
+    if pid == 'sw-002':
+        alphabet = 'abcdefghijklmnopqrstuvwxyz'
+        return ''.join(alphabet[i % len(alphabet)] for i in range(n)),
+    if pid == 'sw-003':
+        return max(1, n // 2), [1] * n
+    if pid == 'sw-004':
+        return [i % 2 for i in range(n)], max(1, n // 20)
+    if pid == 'hm-001':
+        return list(range(n)), 2 * n - 3
+    if pid == 'dp-001':
+        return n,
+    if pid == 'dp-002':
+        return [1] * n,
+    if pid == 'bfs-005':
+        from itertools import product
+        words = ['baaa', 'bbaa', 'bbba', 'bbbb']
+        for letters in product('abcdefghijklmnopqrstuvwxyz', repeat=4):
+            word = ''.join(letters)
+            if word not in words and word != 'aaaa':
+                words.append(word)
+            if len(words) >= n:
+                break
+        return 'aaaa', 'bbbb', words[:n]
+    raise ValueError(f"No scale input generator is defined for catalog problem {pid}.")
 
 def run_tests():
     catalog = load_catalog()
@@ -156,7 +194,9 @@ def run_tests():
                     f"Problem {pid} Test Case {tc_idx} BRUTE FORCE MISMATCH! Expected {expected_val}, got {bf_res} on input: {raw_in}"
             total_test_cases_verified += 1
 
-        print(f"  ✓ {pid} ({title}): Verified {len(p['statement']['examples'])} examples & {len(p['statement']['test_cases'])} test cases agree with reference solutions.")
+        examples = p['statement'].get('examples', [])
+        test_cases = p['statement'].get('test_cases', [])
+        print(f"  ✓ {pid} ({title}): Verified {len(examples)} examples & {len(test_cases)} test cases agree with reference solutions.")
 
     print(f"\n[PHASE 1 COMPLETE] All {total_examples_verified} statement examples and {total_test_cases_verified} test cases match reference solutions with zero draft thoughts.\n")
 
@@ -169,7 +209,7 @@ def run_tests():
         pid = p['id']
         title = p['title']
         pattern = p['pattern']
-        print(f"[{idx:02d}/25] Testing {pid}: {title} ({pattern})...")
+        print(f"[{idx:02d}/{len(problems):02d}] Testing {pid}: {title} ({pattern})...")
 
         # Compile brute force and optimal code
         bf_code = p['brute_force']['code']
@@ -521,6 +561,9 @@ def run_tests():
                 ("red", "tax", ["ted","tex","red","tax","tad","den","rex","pee"]),
             ]
 
+        if not test_inputs:
+            raise AssertionError(f"No differential test inputs are defined for catalog problem {pid}.")
+
         # Execute all test cases through both brute_force and optimal_solution
         for t_idx, args in enumerate(test_inputs):
             # Deepcopy args if mutable
@@ -564,12 +607,12 @@ def run_tests():
         total_passed += 1
 
     print("\n" + "=" * 65)
-    print(f"ALL 25 BLUEPRINTS VERIFIED! ({total_passed}/25 passed, {total_fuzz_tests} total differential tests)")
+    print(f"ALL {len(problems)} BLUEPRINTS VERIFIED! ({total_passed}/{len(problems)} passed, {total_fuzz_tests} total differential tests)")
     print("Zero placeholders. Every brute force & optimal solution mathematically identical.")
     print("=" * 65 + "\n")
 
-    # Phase 3: Verifying High-N Scale Benchmarks (Time Complexity Claims)
-    print("=== Phase 3: Verifying High-N Scale Benchmarks (Proving TLE vs Optimal Pass) ===\n")
+    # Phase 3: Check high-N execution time for each optimal solution.
+    print("=== Phase 3: Checking High-N Performance of Optimal Solutions ===\n")
 
     scale_passed = 0
     for idx, p in enumerate(problems, start=1):
@@ -591,14 +634,17 @@ def run_tests():
                 break
         opt_fn = opt_scope[fn_name]
 
-        # Execute input assignment in clean scope
-        input_scope = {}
-        assignment_lines = re.split(r',\s*(?=[a-zA-Z_]\w*\s*=)', sb['input'])
-        exec('\n'.join(assignment_lines), input_scope)
-
         # Inspect parameters of opt_fn
         sig = inspect.signature(opt_fn)
-        args = [input_scope[param] for param in sig.parameters.keys()]
+        raw_input = sb.get('input', '').strip()
+        if raw_input:
+            input_scope = {}
+            assignment_lines = re.split(r',\s*(?=[a-zA-Z_]\w*\s*=)', raw_input)
+            exec('\n'.join(assignment_lines), input_scope)
+            args = [input_scope[param] for param in sig.parameters.keys()]
+        else:
+            args = list(build_scale_args(pid, sb['n_size']))
+        assert len(args) == len(sig.parameters), f"Scale input does not match {pid} solution signature."
 
         # Measure optimal solution execution time on scale input
         t0 = time.perf_counter()
@@ -608,14 +654,13 @@ def run_tests():
         # Assert optimal finishes well within 350ms
         assert elapsed_ms < 350, f"Optimal solution too slow for {pid}: {elapsed_ms:.1f}ms on N={sb['n_size']}"
 
-        print(f"[{idx:02d}/25] Scale Test {pid}: {title} (N={sb['n_size']})")
+        print(f"[{idx:02d}/{len(problems):02d}] Scale Test {pid}: {title} (N={sb['n_size']})")
         print(f"       ✓ Optimal ({sb['optimal_complexity']}): Executed in {elapsed_ms:.2f}ms (< 350ms limit)")
-        print(f"       ⏱ Naive Brute Force ({sb['brute_force_complexity']}): {sb['brute_force_benchmark']}")
         scale_passed += 1
 
     print("\n" + "=" * 65)
-    print(f"SCALE VERIFICATION COMPLETE! ({scale_passed}/25 scale benchmarks verified)")
-    print("Empirically proven: Optimal executes in < 350ms, Naive brute force TLEs.")
+    print(f"SCALE VERIFICATION COMPLETE! ({scale_passed}/{len(problems)} scale benchmarks verified)")
+    print("Checked: each optimal solution completed its generated high-N input under 350ms.")
     print("=" * 65 + "\n")
 
 if __name__ == '__main__':

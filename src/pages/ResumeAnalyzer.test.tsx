@@ -183,23 +183,25 @@ describe('ResumeAnalyzer', () => {
       },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Run Resume Analysis' }));
+    fireEvent.click(screen.getByRole('tab', { name: /ATS report/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run ATS review' }));
     await waitFor(() => {
-      expect(screen.getByText('ATS Readiness Score')).toBeTruthy();
-      expect(screen.getByText('Suggested Bullet Rewrites')).toBeTruthy();
+      expect(screen.getByRole('img', { name: 'ATS readiness score 88 out of 100' })).toBeTruthy();
+      expect(screen.getByText('Top priorities')).toBeTruthy();
     });
     expect(mockInterviewApi.analyzeResume).toHaveBeenCalledWith('res-1');
     expect(screen.getByText('Add measurable impact to project bullets.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bullet improvements' }));
     expect(screen.getByText('Built a tool used by 2,000 engineers.')).toBeTruthy();
-    expect(screen.queryByText('Parsed Structured Data')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Professional Experience/i })).toBeNull();
     expect(screen.queryByText('Bullet 4')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'View Parsed Data' }));
-    expect(screen.getByText('Parsed Structured Data')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Parsed resume' }));
+    expect(screen.getByRole('tab', { name: /Professional Experience/i })).toBeTruthy();
     expect(screen.getByText('AWS Certified Developer')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'View ATS Results' }));
-    expect(screen.getByText('ATS Readiness Score')).toBeTruthy();
-    expect(screen.queryByText('Parsed Structured Data')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /ATS report/i }));
+    expect(screen.getByRole('img', { name: 'ATS readiness score 88 out of 100' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Professional Experience/i })).toBeNull();
   });
 });

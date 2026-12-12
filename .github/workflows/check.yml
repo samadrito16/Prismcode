@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
@@ -49,7 +50,7 @@ jobs:
       - run: node backend/tests/learningPathPublishing.test.mjs
   ai-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -76,6 +77,20 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v6
+      - name: Detect mock-interview prompt or model changes
+        id: interview-changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            interview_eval:
+              - 'backend/src/services/ai/mockInterview/**'
+              - 'backend/src/services/ai/providers/**'
+              - 'backend/src/services/ai/types.ts'
+              - 'backend/src/config.ts'
+              - '.github/workflows/check.yml'
+              - 'backend/tests/ai/interviewGoldenSet.ts'
+              - 'backend/tests/ai/interviewEvaluationHarness.ts'
+              - 'backend/tests/ai/runInterviewEvaluation.ts'
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -92,6 +107,17 @@ jobs:
           DIRECT_DATABASE_URL: ${{ env.AI_TEST_DATABASE_URL }}
       - name: Backend regressions and AI quality gates
         run: npm --prefix backend test
+      - name: Run live mock-interview golden evaluation after prompt or model changes
+        if: steps.interview-changes.outputs.interview_eval == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ] || [ -n "$ANTHROPIC_API_KEY" ]; then
+            npm --prefix backend run eval:ai:interview-live
+          else
+            echo "::notice::Live interview evaluation skipped because provider secrets are unavailable."
+          fi
       - name: Upload synthetic AI evaluation reports
         if: always()
         uses: actions/upload-artifact@v4

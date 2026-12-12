@@ -4,11 +4,7 @@ export type StorageWriteResult =
 
 export function readStorage<T>(key: string, fallback: T): T {
   try {
-    let raw = localStorage.getItem(key);
-    if (raw === null && key.startsWith('codewise-')) {
-      const suffix = key.slice('codewise-'.length);
-      raw = localStorage.getItem(`prismcode-${suffix}`) ?? localStorage.getItem(`codearena-${suffix}`);
-    }
+    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;

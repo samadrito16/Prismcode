@@ -261,7 +261,7 @@ export function makeCanaryToken(problemId: string): string {
     .update(`canary:${problemId}`)
     .digest('hex')
     .slice(0, 12);
-  return `PRISM_CANARY_${digest}`;
+  return `CODEWISE_CANARY_${digest}`;
 }
 
 function normalizeForMatch(text: string): string {

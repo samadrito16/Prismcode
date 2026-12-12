@@ -46,14 +46,12 @@ function setSessionCookie(res: Response, sessionId: string) {
 }
 
 function clearSessionCookie(res: Response) {
-  for (const name of [config.cookieName, 'prismcode_session', 'codearena_session']) {
-    res.clearCookie(name, {
-      httpOnly: true,
-      secure: config.isProduction,
-      sameSite: config.isProduction ? 'strict' : 'lax',
-      path: '/',
-    });
-  }
+  res.clearCookie(config.cookieName, {
+    httpOnly: true,
+    secure: config.isProduction,
+    sameSite: config.isProduction ? 'strict' : 'lax',
+    path: '/',
+  });
 }
 
 // POST /api/auth/register (also supports /register and /auth/register)

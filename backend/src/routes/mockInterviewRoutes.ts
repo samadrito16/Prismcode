@@ -13,7 +13,7 @@ import { getAiRepository, type AiRepository } from '../services/ai/repository.js
 import { analyzeInterviewCamera, CameraSnapshots, type InterviewCameraFeedback } from '../services/ai/mockInterview/analyzeCamera.js';
 import { analyzeResumeWithGemini } from '../services/ai/mockInterview/analyzeResume.js';
 import { analyzeRealInterviewDebriefWithGemini } from '../services/ai/mockInterview/analyzeRealInterviewDebrief.js';
-import { buildReportWithGemini } from '../services/ai/mockInterview/buildReport.js';
+import { buildReport } from '../services/ai/mockInterview/buildReport.js';
 import { evaluateAnswerWithGemini } from '../services/ai/mockInterview/evaluateAnswer.js';
 import { runNextTurnWithGemini } from '../services/ai/mockInterview/nextTurn.js';
 import { parseResumeWithGemini } from '../services/ai/mockInterview/parseResume.js';
@@ -111,6 +111,14 @@ const feedbackSchema = z.object({
   confusingPart: z.string().trim().max(1000).default(''),
   wouldUseAgain: z.enum(['yes', 'maybe', 'no']),
   wantedNext: z.string().trim().max(1000).default(''),
+});
+
+const itemFeedbackSchema = z.object({
+  targetId: z.string().trim().min(1).max(220),
+  vote: z.enum(['up', 'down']).nullable().optional(),
+  unrealistic: z.boolean().optional(),
+}).strict().refine(value => value.vote !== undefined || value.unrealistic !== undefined, {
+  message: 'Add a rating or an unrealistic flag.',
 });
 
 const profileInspectSchema = z.object({
@@ -835,24 +843,11 @@ export function createMockInterviewRouter(deps?: {
         };
       });
 
-      const { report: reportOverall, metrics: reportMetrics } = await buildReportWithGemini({
-        role: data.session.role,
-        level: data.session.level,
-        interviewType: data.session.interviewType,
+      const reportOverall = buildReport({
         format,
         companySimulation: data.session.companySimulation,
-        evaluationsSummary: evaluated.map((evaluation) => ({
-          questionIndex: evaluation.questionIndex,
-          questionText: evaluation.questionText,
-          scores: evaluation.evaluation.scores,
-          strengths: evaluation.evaluation.strengths,
-          gaps: evaluation.evaluation.gaps,
-        })),
-      }, router);
-      addedInput += reportMetrics.inputTokens;
-      addedOutput += reportMetrics.outputTokens;
-      addedCost += reportMetrics.costMicroUsd;
-      await logUsage(repo, req.user!.id, data.session.id, policyVersion, reportMetrics);
+        evaluationsSummary: evaluated.map(item => item.evaluation),
+      });
 
       let cameraFeedback: InterviewCameraFeedback | undefined;
       if (body.cameraSnapshots) {
@@ -1000,26 +995,11 @@ export function createMockInterviewRouter(deps?: {
         } satisfies Omit<StoredQuestionEvaluation, 'id' | 'sessionId'>;
       });
 
-      const { report, metrics: reportMetrics } = await buildReportWithGemini(
-        {
-          role: data.session.role,
-          level: data.session.level,
-          interviewType: data.session.interviewType,
-          evaluationsSummary: evaluated.map((e) => ({
-            questionIndex: e.questionIndex,
-            questionText: e.questionText,
-            scores: e.evaluation.scores,
-            strengths: e.evaluation.strengths,
-            gaps: e.evaluation.gaps,
-          })),
-        },
-        router,
-      );
-
-      addedInput += reportMetrics.inputTokens;
-      addedOutput += reportMetrics.outputTokens;
-      addedCost += reportMetrics.costMicroUsd;
-      await logUsage(repo, req.user!.id, data.session.id, policyVersion, reportMetrics);
+      const report = buildReport({
+        format: data.session.format,
+        companySimulation: data.session.companySimulation,
+        evaluationsSummary: evaluated.map(item => item.evaluation),
+      });
 
       const saved = await store.saveCompletedEvaluationAndReport(
         req.user!.id,
@@ -1056,6 +1036,21 @@ export function createMockInterviewRouter(deps?: {
     try {
       const body = feedbackSchema.parse(req.body);
       const updated = await store.saveReportFeedback(req.user!.id, req.params.id, body);
+      if (!updated) throw new AppError('Report not found.', 404, 'REPORT_NOT_FOUND');
+      res.json({ report: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  r.post('/report/:id/item-feedback', async (req, res, next) => {
+    try {
+      const body = itemFeedbackSchema.parse(req.body);
+      const updated = await store.saveReportItemFeedback(req.user!.id, req.params.id, body.targetId, {
+        ...(body.vote !== undefined ? { vote: body.vote } : {}),
+        ...(body.unrealistic !== undefined ? { unrealistic: body.unrealistic } : {}),
+      });
+      if (updated === 'invalid_target') throw new AppError('That feedback item is not part of this report.', 400, 'INVALID_FEEDBACK_TARGET');
       if (!updated) throw new AppError('Report not found.', 404, 'REPORT_NOT_FOUND');
       res.json({ report: updated });
     } catch (err) {

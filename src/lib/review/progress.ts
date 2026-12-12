@@ -8,8 +8,8 @@ import {
 import { getReviewScenarioBySlug, reviewCatalog } from './catalog';
 import { apiRequest } from '../api';
 
-const STORAGE_KEY = 'prism_review_progress_v2';
-const EVENT_NAME = 'prism-review-progress-changed';
+const STORAGE_KEY = 'codewise-review-progress-v2';
+const EVENT_NAME = 'codewise-review-progress-changed';
 
 type ReviewProgressEvent =
   | { event: 'started' | 'completed' | 'hint_used' }

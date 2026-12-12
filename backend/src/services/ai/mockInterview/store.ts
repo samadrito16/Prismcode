@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { InterviewCameraFeedback } from './analyzeCamera.js';
+import { buildReport, performanceTier } from './buildReport.js';
 import type { CompanySimulation, InterviewFormat, InterviewSpeaker } from './formats.js';
 import type { InterviewLengthPreset, InterviewLevel, InterviewType } from './prompts.js';
 import type { InterviewerPersonaId } from './personas.js';
@@ -100,6 +101,13 @@ export interface StoredBetaFeedback {
   submittedAt: string;
 }
 
+export interface StoredInterviewItemFeedback {
+  targetId: string;
+  vote: 'up' | 'down' | null;
+  unrealistic: boolean;
+  updatedAt: string;
+}
+
 export interface StoredInterviewReport {
   id: string;
   sessionId: string;
@@ -113,6 +121,7 @@ export interface StoredInterviewReport {
   totalOutputTokens: number;
   questionCount: number;
   userFeedback: StoredBetaFeedback | null;
+  itemFeedback?: StoredInterviewItemFeedback[];
   createdAt: string;
 }
 
@@ -215,15 +224,24 @@ const COACHING_COMPETENCIES: Record<InterviewCompetencyKey, Omit<StoredWeakInter
 };
 
 function toTenPointReport(report: StoredInterviewReport): StoredInterviewReport {
-  if (report.scoreScale === 10) return report;
+  const overall = report.overall;
+  const score = typeof overall.overall_score === 'number'
+    ? report.scoreScale === 10 ? overall.overall_score : Number((overall.overall_score * 2).toFixed(1))
+    : null;
+  const fallback = buildReport({ evaluationsSummary: [] });
   return {
     ...report,
     scoreScale: 10,
     overall: {
-      ...report.overall,
-      overall_score: typeof report.overall.overall_score === 'number'
-        ? Number((report.overall.overall_score * 2).toFixed(1))
-        : null,
+      ...overall,
+      ...(!overall.coaching_verified && {
+        summary: 'Evidence-checked coaching is unavailable for this report.',
+        top_strengths: [],
+        top_improvements: [],
+        practice_next: fallback.practice_next,
+      }),
+      overall_score: score,
+      hire_signal: performanceTier(score),
     },
   };
 }
@@ -673,7 +691,8 @@ export class MockInterviewStore {
       const userSessions = this.store.sessions.filter((s) => s.userId === userId);
       return userSessions.map((s) => {
         const messageCount = this.store.messages.filter((m) => m.sessionId === s.id).length;
-        const report = this.store.reports.find((r) => r.sessionId === s.id && r.userId === userId);
+        const storedReport = this.store.reports.find((r) => r.sessionId === s.id && r.userId === userId);
+        const report = storedReport && toTenPointReport(storedReport);
         return {
           ...s,
           messageCount,
@@ -774,6 +793,7 @@ export class MockInterviewStore {
         totalOutputTokens: session.totalOutputTokens,
         questionCount: savedEvals.length,
         userFeedback: null,
+        itemFeedback: [],
         createdAt: new Date().toISOString(),
       };
       this.store.reports.unshift(report);
@@ -841,6 +861,7 @@ export class MockInterviewStore {
         totalOutputTokens: session.totalOutputTokens,
         questionCount: savedEvals.length,
         userFeedback: null,
+        itemFeedback: [],
         createdAt: new Date().toISOString(),
       };
       this.store.reports.unshift(report);
@@ -867,7 +888,14 @@ export class MockInterviewStore {
       const isLegacyScale = report.scoreScale !== 10;
       return {
         session,
-        evaluations: isLegacyScale ? evaluations.map(toTenPointEvaluation) : evaluations,
+        evaluations: evaluations.map(item => {
+          const scaled = isLegacyScale ? toTenPointEvaluation(item) : item;
+          if (report.overall.coaching_verified) return scaled;
+          return {
+            ...scaled,
+            evaluation: { ...scaled.evaluation, strengths: [], gaps: [], improved_answer: null },
+          };
+        }),
         report: toTenPointReport(report),
         messages,
       };
@@ -886,6 +914,52 @@ export class MockInterviewStore {
         ...feedback,
         submittedAt: new Date().toISOString(),
       };
+      await this.persist();
+      return toTenPointReport(report);
+    });
+  }
+
+  public async saveReportItemFeedback(
+    userId: string,
+    sessionId: string,
+    targetId: string,
+    patch: { vote?: 'up' | 'down' | null; unrealistic?: boolean },
+  ): Promise<StoredInterviewReport | 'invalid_target' | null> {
+    return this.withLock(async () => {
+      const report = this.store.reports.find((r) => r.sessionId === sessionId && r.userId === userId);
+      if (!report) return null;
+      const evaluations = this.store.evaluations.filter((item) => item.sessionId === sessionId);
+      const messages = this.store.messages.filter((item) => item.sessionId === sessionId);
+      const validTarget = targetId.startsWith('question:evaluation:')
+        ? evaluations.some(item => targetId === `question:evaluation:${item.id}`)
+        : targetId.startsWith('question:message:')
+          ? messages.some(item => targetId === `question:message:${item.id}` && item.role === 'interviewer')
+          : targetId.startsWith('feedback:evaluation:')
+            ? evaluations.some(item => {
+              if (targetId === `feedback:evaluation:${item.id}:improved_answer`) return true;
+              const match = targetId.match(new RegExp(`^feedback:evaluation:${item.id}:(strength|gap):(\\d+)$`));
+              if (!match) return false;
+              const index = Number(match[2]);
+              return match[1] === 'strength'
+                ? index < item.evaluation.strengths.length
+                : index < item.evaluation.gaps.length;
+            })
+            : targetId === 'feedback:overall:summary' || targetId === 'feedback:overall:practice_next'
+              || [...report.overall.top_strengths.keys()].some(index => targetId === `feedback:overall:strength:${index}`)
+              || [...report.overall.top_improvements.keys()].some(index => targetId === `feedback:overall:improvement:${index}`);
+      if (!validTarget) return 'invalid_target';
+
+      const entries = report.itemFeedback ?? [];
+      const existing = entries.find(entry => entry.targetId === targetId);
+      const next: StoredInterviewItemFeedback = {
+        targetId,
+        vote: patch.vote !== undefined ? patch.vote : existing?.vote ?? null,
+        unrealistic: patch.unrealistic !== undefined ? patch.unrealistic : existing?.unrealistic ?? false,
+        updatedAt: new Date().toISOString(),
+      };
+      report.itemFeedback = existing
+        ? entries.map(entry => entry.targetId === targetId ? next : entry)
+        : [...entries, next];
       await this.persist();
       return toTenPointReport(report);
     });

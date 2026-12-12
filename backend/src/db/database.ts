@@ -220,7 +220,7 @@ export class Database {
 
   public findUserByEmail(email: string): User | undefined {
     const normalized = email.trim().toLowerCase();
-    return this.data.users.find((u) => u.email.toLowerCase() === normalized);
+    return this.data.users.find((u) => typeof u.email === 'string' && u.email.toLowerCase() === normalized);
   }
 
   public async createUser(user: User): Promise<User> {
@@ -859,7 +859,7 @@ export class Database {
 
       const existing = collegeMap.get(university);
       const studentName = progress?.profile?.displayName || user.name;
-      const studentHandle = user.email.split('@')[0];
+      const studentHandle = typeof user.email === 'string' ? user.email.split('@')[0] : 'coder';
       const avatarColor = progress?.profile?.avatarColor || 'indigo';
 
       if (existing) {
@@ -997,7 +997,7 @@ export class Database {
         rank: standings.length + 1,
         userId,
         displayName: progress?.profile?.displayName || user?.name || 'Contestant',
-        handle: user?.email.split('@')[0] || 'coder',
+        handle: typeof user?.email === 'string' ? user.email.split('@')[0] || 'coder' : 'coder',
         avatarColor: progress?.profile?.avatarColor || 'indigo',
         university: progress?.profile?.university,
         totalScore: 0,
@@ -1042,22 +1042,16 @@ export class Database {
     if (!this.data.certificates) return [];
     return this.data.certificates
       .filter((c) => c.userId === userId)
-      .map((certificate) => ({ ...certificate, id: this.codewiseCertificateId(certificate.id) }));
+      .map((certificate) => ({ ...certificate }));
   }
 
   public findCertificateById(certId: string): IssuedCertificate | undefined {
     if (!this.data.certificates || !certId) return undefined;
-    const normalized = this.codewiseCertificateId(certId.trim()).toUpperCase();
+    const normalized = certId.trim().toUpperCase();
     const certificate = this.data.certificates.find(
-      (entry) => this.codewiseCertificateId(entry.id).toUpperCase() === normalized,
+      (entry) => entry.id.toUpperCase() === normalized,
     );
-    return certificate
-      ? { ...certificate, id: this.codewiseCertificateId(certificate.id) }
-      : undefined;
-  }
-
-  private codewiseCertificateId(certId: string): string {
-    return certId.replace(/^PRISM-CERT-/i, 'CODEWISE-CERT-');
+    return certificate ? { ...certificate } : undefined;
   }
 
   public async createCertificate(cert: IssuedCertificate): Promise<IssuedCertificate> {
@@ -1226,7 +1220,9 @@ export class Database {
     if (byId) return byId;
 
     // 2. Email username match (e.g. coder from coder@example.com)
-    const byEmailPrefix = this.data.users.find((u) => u.email.split('@')[0].toLowerCase() === clean);
+    const byEmailPrefix = this.data.users.find((u) =>
+      typeof u.email === 'string' && u.email.split('@')[0].toLowerCase() === clean,
+    );
     if (byEmailPrefix) return byEmailPrefix;
 
     // 3. Display name slug match

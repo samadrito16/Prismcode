@@ -8,6 +8,7 @@ export type AutocompleteContext = Pick<InlineCompletionRequest, 'completionStyle
     enabled: boolean;
     autoContinue?: boolean;
     onStatus?: (status: AutocompleteStatus) => void;
+    onOutcome?: (outcome: 'suggestionShown' | 'suggestionAccepted') => void;
     consumeExplicitCompletionStyle?: () => InlineCompletionRequest['completionStyle'] | undefined;
   };
 
@@ -29,6 +30,10 @@ type EditorRegistration = {
 const registries = new WeakMap<Monaco, {
   providers: Map<string, Registration>;
   editors: Map<Editor, EditorRegistration>;
+}>();
+const outcomeCallbacks = new WeakMap<monacoLanguages.InlineCompletion, {
+  report: NonNullable<AutocompleteContext['onOutcome']>;
+  shown: boolean;
 }>();
 export const AI_INLINE_SUGGEST_OPTIONS = {
   mode: 'prefix',
@@ -201,8 +206,10 @@ function makeEditorProvider(
     const items = (completion: string): monacoLanguages.InlineCompletions => {
       if (completion.trim()) {
         lastShown = { text: completion, modelUri };
+        const item = { insertText: completion, range: monaco.Range.fromPositions(position) };
+        if (context.onOutcome) outcomeCallbacks.set(item, { report: context.onOutcome, shown: false });
         return {
-          items: [{ insertText: completion, range: monaco.Range.fromPositions(position) }],
+          items: [item],
           enableForwardStability: true,
         };
       }
@@ -396,7 +403,22 @@ export function attachAiInlineAutocomplete(
             entry.languages.has(language)
             && entry.editor.getModel() === model
             && (explicit || entry.editor.hasTextFocus()));
-          return owners.length === 1 ? owners[0].provide(model, position, context, token) : { items: [] };
+          if (owners.length !== 1) return { items: [] };
+          return owners[0].provide(model, position, context, token);
+        },
+        handleItemDidShow(_completions, item) {
+          const outcome = outcomeCallbacks.get(item);
+          if (outcome && !outcome.shown) {
+            outcome.shown = true;
+            outcome.report('suggestionShown');
+          }
+        },
+        handleEndOfLifetime(_completions, item, reason) {
+          const outcome = outcomeCallbacks.get(item);
+          outcomeCallbacks.delete(item);
+          if (outcome?.shown && reason.kind === monaco.languages.InlineCompletionEndOfLifeReasonKind.Accepted) {
+            outcome.report('suggestionAccepted');
+          }
         },
         disposeInlineCompletions() {},
       };

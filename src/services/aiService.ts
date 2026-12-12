@@ -271,14 +271,13 @@ interface EditorAgentResult {
 export async function streamEditorAgent(
   request: EditorAgentRequest,
   signal: AbortSignal,
-  { onDelta, onAction }: { onDelta: (text: string) => void; onAction: (action: EditorAgentAction) => void },
+  onDelta: (text: string) => void,
 ): Promise<EditorAgentResult> {
   const response = await apiFetch('/ai/editor/agent', {
     method: 'POST', headers: { Accept: 'text/event-stream' }, body: JSON.stringify(request), signal, silent: true,
   });
   for await (const { event, data } of readCoachEvents(response)) {
     if (event === 'delta') onDelta((data as { delta: string }).delta);
-    if (event === 'action') onAction(data as EditorAgentAction);
     if (event === 'done') return data as EditorAgentResult;
   }
   throw new Error('The editor assistant stream ended early. Please try again.');

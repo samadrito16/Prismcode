@@ -46,6 +46,7 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     editor: { EditorOption: { readOnly: 1 } },
     languages: {
       InlineCompletionTriggerKind: { Automatic: 0, Explicit: 1 },
+      InlineCompletionEndOfLifeReasonKind: { Accepted: 0, Rejected: 1, Ignored: 2 },
       registerInlineCompletionsProvider: (_language: string, next: any) => {
         provider = next;
         return disposable;
@@ -63,11 +64,13 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     onDidChangeModelContent: () => disposable,
   };
   let explicitStyle: 'smart' | undefined;
+  const onOutcome = vi.fn();
   const context: any = {
     enabled: true,
     language: 'javascript',
     completionStyle: 'single_line',
     onStatus: (next: string) => status.push(next),
+    onOutcome,
     consumeExplicitCompletionStyle: () => {
       const next = explicitStyle;
       explicitStyle = undefined;
@@ -93,12 +96,32 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     status,
     provide,
     detach,
+    onOutcome,
+    show: (result: any) => provider.handleItemDidShow(result, result.items[0]),
+    end: (result: any, kind: number) => provider.handleEndOfLifetime(result, result.items[0], { kind }),
     markNextExplicitAsSmart: () => { explicitStyle = 'smart'; },
   };
 }
 
 describe('AI autocomplete provider', () => {
   afterEach(() => vi.useRealTimers());
+
+  it('counts visible suggestions once and only records Monaco-confirmed acceptance', async () => {
+    const setup = makeAiProvider(async () => ({ completion: '42', cached: false }));
+    const rejected = await setup.provide(1);
+    expect(setup.onOutcome).not.toHaveBeenCalled();
+    setup.show(rejected);
+    setup.show(rejected);
+    setup.end(rejected, 1);
+    const accepted = await setup.provide(1);
+    setup.show(accepted);
+    setup.end(accepted, 0);
+    setup.end(accepted, 0);
+    expect(setup.onOutcome.mock.calls).toEqual([
+      ['suggestionShown'], ['suggestionShown'], ['suggestionAccepted'],
+    ]);
+    setup.detach();
+  });
 
   it.each([
     ['42;</suffix><CURSOR>', ['42;']],

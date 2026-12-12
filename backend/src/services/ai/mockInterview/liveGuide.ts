@@ -145,7 +145,10 @@ export async function generateLiveMockInterviewGuide(input: {
   jobDescription?: string;
   privateQuestions?: { id: string; question: string }[];
   community?: BankQuestion[];
-}, router: ModelRouter): Promise<{ guide: LiveMockInterviewGuide & { questions: PrivateGuideQuestion[] }; metrics: LlmCallMetrics | null }> {
+}, router: ModelRouter): Promise<{
+  guide: Omit<LiveMockInterviewGuide, 'questions'> & { questions: PrivateGuideQuestion[] };
+  metrics: LlmCallMetrics | null;
+}> {
   const claims = collectSourceClaims(input);
   const shortlist = shortlistQuestions({
     ...input,

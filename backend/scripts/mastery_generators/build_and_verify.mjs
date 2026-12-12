@@ -92,7 +92,7 @@ console.log('[PASS] ZERO collisions! None of the 100 Mastery problems match any 
 // 4. Construct Catalog Schema
 const fullCatalog = {
   schema_version: '2.0.0',
-  catalog_id: 'prism_code_mastery_100',
+  catalog_id: 'codewise_mastery_100',
   platform: 'Codewise',
   title: 'Codewise 100 Foundational Mastery Blueprints',
   description: '100 rigorously constructed algorithmic blueprints with subgoals, line-by-line pedagogical breakdown, hardest lines to test, and progressive hint ladders.',

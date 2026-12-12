@@ -82,7 +82,7 @@ router.post(
       const catalogUser = getCatalogUser(req, res);
       const clientIp = (req.ip || req.socket.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
       await db.incrementExecutionUsage(req.user?.id ?? null, clientIp);
-      const sentinel = '__PRISM_REVIEW_' + randomBytes(16).toString('hex') + '__';
+      const sentinel = '__CODEWISE_REVIEW_' + randomBytes(16).toString('hex') + '__';
       const program = buildPythonReviewProgram(scenarioId, files).replace('___REVIEW_TEST_RESULTS___', sentinel);
       const compilerId = getCompilerId('python');
       const execResult = await executeCode('python', compilerId, program, '', true);

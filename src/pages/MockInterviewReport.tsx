@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
+import InterviewItemFeedbackControls from '../components/interview/InterviewItemFeedbackControls';
 import { getInterviewFormat, INTERVIEW_FORMATS } from '../lib/mockInterviewFormats';
 import { getCompanySimulationLabel } from '../lib/companyInterviewSimulations';
 import {
@@ -23,6 +24,7 @@ import {
   type StoredQuestionEvaluation,
   type StoredInterviewMessage,
   type InterviewSpeaker,
+  type InterviewItemFeedback,
 } from '../lib/mockInterviewApi';
 import {
   evidenceKey,
@@ -235,6 +237,8 @@ export default function MockInterviewReport() {
   const [evaluations, setEvaluations] = useState<StoredQuestionEvaluation[]>([]);
   const [report, setReport] = useState<StoredInterviewReport | null>(null);
   const [messages, setMessages] = useState<StoredInterviewMessage[]>([]);
+  const [itemFeedback, setItemFeedback] = useState<Record<string, InterviewItemFeedback>>({});
+  const [savingItemFeedback, setSavingItemFeedback] = useState<Record<string, boolean>>({});
   const [activeSection, setActiveSection] = useState<ReportSection>('overview');
   const [activeQuestionKey, setActiveQuestionKey] = useState<string | null>(null);
   const [evidenceView, setEvidenceView] = useState<{
@@ -270,6 +274,7 @@ export default function MockInterviewReport() {
         setSession(data.session);
         setEvaluations(data.evaluations);
         setReport(data.report);
+        setItemFeedback(Object.fromEntries((data.report.itemFeedback ?? []).map(item => [item.targetId, item])));
         setMessages(data.messages);
         const firstQuestionEvaluation = data.evaluations.find((evaluation) => !isOverallEvaluation(evaluation));
         const firstInterviewerMessage = data.messages.find((message) => message.role === 'interviewer');
@@ -309,6 +314,43 @@ export default function MockInterviewReport() {
       setError(err instanceof Error ? err.message : 'Could not submit feedback.');
     } finally {
       setSavingFeedback(false);
+    }
+  };
+
+  const handleItemFeedbackChange = async (
+    targetId: string,
+    patch: { vote?: 'up' | 'down' | null; unrealistic?: boolean },
+  ) => {
+    if (!sessionId || savingItemFeedback[targetId]) return;
+    const previous = itemFeedback[targetId];
+    const optimistic: InterviewItemFeedback = {
+      targetId,
+      vote: patch.vote !== undefined ? patch.vote : previous?.vote ?? null,
+      unrealistic: patch.unrealistic !== undefined ? patch.unrealistic : previous?.unrealistic ?? false,
+      updatedAt: new Date().toISOString(),
+    };
+    setItemFeedback(current => ({ ...current, [targetId]: optimistic }));
+    setSavingItemFeedback(current => ({ ...current, [targetId]: true }));
+    setError('');
+    try {
+      const result = await mockInterviewApi.saveItemFeedback(sessionId, targetId, patch);
+      const saved = result.report.itemFeedback?.find(item => item.targetId === targetId);
+      if (saved) setItemFeedback(current => ({ ...current, [targetId]: saved }));
+      setReport(result.report);
+    } catch (err) {
+      setItemFeedback(current => {
+        const next = { ...current };
+        if (previous) next[targetId] = previous;
+        else delete next[targetId];
+        return next;
+      });
+      setError(err instanceof Error ? err.message : 'Could not save this feedback.');
+    } finally {
+      setSavingItemFeedback(current => {
+        const next = { ...current };
+        delete next[targetId];
+        return next;
+      });
     }
   };
 
@@ -389,6 +431,13 @@ export default function MockInterviewReport() {
   const activeQuestionPosition = activeQuestion ? questionReviewItems.indexOf(activeQuestion) : -1;
   const activeEvaluation = activeQuestion?.evaluation ?? null;
   const activeEvaluationScore = activeEvaluation ? questionScore(activeEvaluation.evaluation.scores) : null;
+  const activeQuestionTargetId = activeQuestion
+    ? activeQuestion.evaluation
+      ? `question:evaluation:${activeQuestion.evaluation.id}`
+      : activeQuestion.key.startsWith('message-')
+        ? `question:message:${activeQuestion.key.slice('message-'.length)}`
+        : null
+    : null;
   const activeEvaluationPosition = activeQuestionPosition;
   const unclassifiedTranscript = hasOverallOnlyEvaluation || hasUnreliableLegacyTranscript;
   const evidenceFor = (evaluation: StoredQuestionEvaluation, dimension?: RubricDimension) => {
@@ -421,6 +470,14 @@ export default function MockInterviewReport() {
       evidenceRef={highlightedPassage}
       time={formatTurnTime(message.capturedAtMs, firstCapture)}
       speakers={message.role === 'interviewer' && !unclassifiedTranscript ? session.speakers : undefined}
+    />
+  );
+  const feedbackControls = (targetId: string, label: string) => (
+    <InterviewItemFeedbackControls
+      label={label}
+      feedback={itemFeedback[targetId]}
+      disabled={Boolean(savingItemFeedback[targetId])}
+      onChange={patch => void handleItemFeedbackChange(targetId, patch)}
     />
   );
 
@@ -567,27 +624,30 @@ export default function MockInterviewReport() {
             <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
               <h2 className="mb-2 text-lg font-semibold text-primary">Summary</h2>
               <p className="text-base leading-relaxed text-secondary">{report.overall.summary}</p>
+              {feedbackControls('feedback:overall:summary', 'overall summary')}
             </section>
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
                 <h2 className="mb-4 text-lg font-semibold text-primary">Strengths</h2>
+                {report.overall.top_strengths.length === 0 && <p className="text-sm text-secondary">No verified strengths to show.</p>}
                 <ul className="space-y-3 text-sm text-secondary">
                   {report.overall.top_strengths.map((strength, index) => (
                     <li key={index} className="flex items-start gap-2.5">
                       <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
-                      <span>{strength}</span>
+                      <div className="min-w-0"><span>{strength}</span>{feedbackControls(`feedback:overall:strength:${index}`, `strength ${index + 1}`)}</div>
                     </li>
                   ))}
                 </ul>
               </section>
               <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
                 <h2 className="mb-4 text-lg font-semibold text-primary">Focus areas</h2>
+                {report.overall.top_improvements.length === 0 && <p className="text-sm text-secondary">No verified focus areas to show.</p>}
                 <ul className="space-y-3 text-sm text-secondary">
                   {report.overall.top_improvements.map((improvement, index) => (
                     <li key={index} className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-xs font-semibold text-amber-400">{index + 1}</span>
-                      <span>{improvement}</span>
+                      <div className="min-w-0"><span>{improvement}</span>{feedbackControls(`feedback:overall:improvement:${index}`, `focus area ${index + 1}`)}</div>
                     </li>
                   ))}
                 </ul>
@@ -597,6 +657,7 @@ export default function MockInterviewReport() {
             <section className="rounded-2xl border border-[var(--ca-accent-solid)]/20 bg-[var(--ca-accent-solid)]/5 p-5 lg:p-6">
               <h2 className="mb-1 text-sm font-semibold text-primary">Practice next</h2>
               <p className="text-sm leading-relaxed text-secondary">{report.overall.practice_next}</p>
+              {feedbackControls('feedback:overall:practice_next', 'next practice suggestion')}
             </section>
           </div>
         )}
@@ -668,6 +729,7 @@ export default function MockInterviewReport() {
                       </ScoreEvidenceButton>
                     ) : <span className="rounded-xl bg-[var(--ca-surface-muted)] px-4 py-2 text-sm font-medium text-muted">Insufficient evidence</span>}
                   </div>
+                  {activeQuestionTargetId && feedbackControls(activeQuestionTargetId, `${exchangeLabel.toLowerCase()} ${activeEvaluationPosition + 1}`)}
                   <RubricBars
                     scores={activeEvaluation.evaluation.scores}
                     evidenceFor={(dimension) => evidenceFor(activeEvaluation, dimension)}
@@ -679,14 +741,24 @@ export default function MockInterviewReport() {
                   <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6">
                     <h3 className="mb-3 text-base font-semibold text-emerald-400">Strengths</h3>
                     <ul className="list-disc space-y-2 pl-5 text-sm text-secondary">
-                      {activeEvaluation.evaluation.strengths.map((strength, index) => <li key={index}>{strength}</li>)}
+                      {activeEvaluation.evaluation.strengths.map((strength, index) => (
+                        <li key={index}>
+                          <span>{strength}</span>
+                          {feedbackControls(`feedback:evaluation:${activeEvaluation.id}:strength:${index}`, `answer strength ${index + 1}`)}
+                        </li>
+                      ))}
                     </ul>
                   </section>
                   <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6">
                     <h3 className="mb-3 text-base font-semibold text-amber-400">Gaps</h3>
                     {activeEvaluation.evaluation.gaps.length > 0 ? (
                       <ul className="list-disc space-y-2 pl-5 text-sm text-secondary">
-                        {activeEvaluation.evaluation.gaps.map((gap, index) => <li key={index}>{gap}</li>)}
+                        {activeEvaluation.evaluation.gaps.map((gap, index) => (
+                          <li key={index}>
+                            <span>{gap}</span>
+                            {feedbackControls(`feedback:evaluation:${activeEvaluation.id}:gap:${index}`, `answer improvement ${index + 1}`)}
+                          </li>
+                        ))}
                       </ul>
                     ) : <p className="text-sm text-secondary">No specific gaps were recorded.</p>}
                   </section>
@@ -714,16 +786,20 @@ export default function MockInterviewReport() {
                   </section>
                 )}
 
-                <details className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
-                  <summary className="cursor-pointer text-base font-semibold text-primary">View stronger sample answer</summary>
-                  <p className="mt-4 text-sm leading-relaxed text-secondary">{activeEvaluation.evaluation.improved_answer}</p>
-                </details>
+                {activeEvaluation.evaluation.improved_answer && (
+                  <details className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
+                    <summary className="cursor-pointer text-base font-semibold text-primary">View stronger sample answer</summary>
+                    <p className="mt-4 text-sm leading-relaxed text-secondary">{activeEvaluation.evaluation.improved_answer}</p>
+                    {feedbackControls(`feedback:evaluation:${activeEvaluation.id}:improved_answer`, 'stronger sample answer')}
+                  </details>
+                )}
               </article>
             )}
             {!hasOverallOnlyEvaluation && activeQuestion && !activeEvaluation && (
               <article className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:col-span-8 lg:p-8">
                 <div className="mb-2 text-sm font-medium text-muted">{exchangeLabel} {activeQuestionPosition + 1}</div>
                 <h2 className="text-xl font-semibold leading-snug text-primary">{activeQuestion.questionText}</h2>
+                {activeQuestionTargetId && feedbackControls(activeQuestionTargetId, `${exchangeLabel.toLowerCase()} ${activeQuestionPosition + 1}`)}
                 <p className="mt-4 text-sm leading-relaxed text-secondary">No separate answer was captured for this question, so answer feedback is not available.</p>
               </article>
             )}

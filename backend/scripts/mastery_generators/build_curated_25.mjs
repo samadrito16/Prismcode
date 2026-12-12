@@ -75,7 +75,7 @@ console.log('\\n[PASS] All structural, non-placeholder, and quality checks passe
 // Construct Catalog
 const catalog = {
   schema_version: '2.0.0',
-  catalog_id: 'prism_code_mastery_25',
+  catalog_id: 'codewise_mastery_25',
   platform: 'Codewise',
   title: 'Codewise 25 Foundational Mastery Blueprints',
   description: '25 rigorously constructed algorithmic blueprints with subgoals, line-by-line pedagogical breakdown, verified executable brute force and optimal solutions, and progressive hints.',

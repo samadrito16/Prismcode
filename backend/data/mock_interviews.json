@@ -798,5 +798,13 @@
     "usr_830be09b-4b90-41f7-bef0-9609d34281f5:resume_analysis:2026-12-11": 1,
     "usr_a1c8a039-ce0a-4e3e-9ec1-a78b6a9d1155:interview_start:2026-12-11": 2,
     "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20
+  },
+  "coachingProfiles": {
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1": {
+      "weakCompetencies": [],
+      "completedInterviewCount": 0,
+      "basedOnInterviewCount": 0,
+      "updatedAt": null
+    }
   }
 }

@@ -75,7 +75,7 @@ function isProtectedPath(path: string, readOnly: boolean): boolean {
     || /(?:^|\/)\.|(?:^|\/)(?:package\.json|.*lockfile.*|.*\.ya?ml)$/i.test(path);
 }
 
-const HARNESS_CHANGES = /\b(?:xfail|skipif|skiptest|skiptests|disabletests|monkeypatch|mockimplementation|PRISM_REVIEW|REVIEW_TEST_RESULTS)\b|\b(?:test|describe|it)\s*\.\s*(?:only|skip)\b/i;
+const HARNESS_CHANGES = /\b(?:xfail|skipif|skiptest|skiptests|disabletests|monkeypatch|mockimplementation|CODEWISE_REVIEW|REVIEW_TEST_RESULTS)\b|\b(?:test|describe|it)\s*\.\s*(?:only|skip)\b/i;
 
 export function applyStudioEdits(
   studio: RepositoryStudio,
