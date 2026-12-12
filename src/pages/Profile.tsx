@@ -216,7 +216,7 @@ export default function Profile() {
   );
 
   const profilePreset = getAvatarColorPreset(profile.avatarColor);
-  const profileDisplayName = profile.displayName.trim() || 'PrismCode Learner';
+  const profileDisplayName = profile.displayName.trim() || 'Codewise Learner';
   const profileBio = profile.bio.trim();
 
   const userHandle = useMemo(() => {
@@ -257,7 +257,7 @@ export default function Profile() {
         progress: a.progress,
         target: a.target,
         progressLabel: a.progressLabel,
-        verificationHash: `PRISM-BDG-${a.id.toUpperCase().slice(0, 8)}`,
+        verificationHash: `CODEWISE-BDG-${a.id.toUpperCase().slice(0, 8)}`,
       };
     });
   }, [achievements]);
@@ -733,7 +733,7 @@ export default function Profile() {
                 Verified badges &amp; official certificates
               </h2>
               <p className="text-xs text-muted mt-0.5">
-                PrismCode verifiable credentials with a unique ID for LinkedIn or recruiter sharing
+                Codewise verifiable credentials with a unique ID for LinkedIn or recruiter sharing
               </p>
             </div>
 
@@ -755,7 +755,7 @@ export default function Profile() {
                   <Award size={14} strokeWidth={1.5} className="text-muted" /> Official certificates ({certificates.length})
                 </h3>
                 <span className="text-xs text-muted">
-                  Issuing authority: PrismCode
+                  Issuing authority: Codewise
                 </span>
               </div>
 
@@ -770,7 +770,7 @@ export default function Profile() {
                   <Award size={20} strokeWidth={1.5} className="mx-auto text-muted" />
                   <h4 className="mt-3 text-sm font-medium text-primary">No certificates claimed yet</h4>
                   <p className="mt-1 text-xs text-muted max-w-md mx-auto">
-                    Complete milestone challenges to earn official PrismCode certifications and share your verifiable credentials on LinkedIn.
+                    Complete milestone challenges to earn official Codewise certifications and share your verifiable credentials on LinkedIn.
                   </p>
                   <button
                     type="button"
@@ -870,7 +870,7 @@ export default function Profile() {
 
                 <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
                   <ProfileAvatar
-                    displayName={draft.displayName.trim() || 'PrismCode Learner'}
+                    displayName={draft.displayName.trim() || 'Codewise Learner'}
                     avatarMode={draft.avatarMode}
                     avatarColor={draft.avatarColor}
                     avatarImage={draft.avatarImage}

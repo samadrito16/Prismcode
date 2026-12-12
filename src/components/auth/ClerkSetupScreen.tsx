@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Code2, Key, ExternalLink, ShieldCheck, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
-import { PrismMark } from '../PrismLogo';
+import { CodewiseMark } from '../CodewiseLogo';
 
 export default function ClerkSetupScreen() {
   const [publishableKey, setPublishableKey] = useState('');
@@ -44,13 +44,13 @@ export default function ClerkSetupScreen() {
       >
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
-            <PrismMark size={56} />
+            <CodewiseMark size={56} />
           </div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-primary">
             Clerk Authentication Ready
           </h1>
           <p className="mt-2 text-xs text-muted">
-            The PrismCode frontend & Express backend are wired for Clerk.
+            The Codewise frontend & Express backend are wired for Clerk.
           </p>
         </div>
 

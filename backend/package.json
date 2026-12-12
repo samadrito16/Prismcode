@@ -1,7 +1,7 @@
 {
-  "name": "prismcode-backend",
+  "name": "codewise-backend",
   "version": "1.0.0",
-  "description": "PrismCode TypeScript / Node.js Backend API",
+  "description": "Codewise TypeScript / Node.js Backend API",
   "main": "dist/index.js",
   "type": "module",
   "scripts": {

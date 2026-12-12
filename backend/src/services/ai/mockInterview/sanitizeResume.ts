@@ -118,14 +118,6 @@ export function sanitizeParsedResume(parsed: ParsedResume): ParsedResume {
   return {
     name: cleanedName,
     summary: cleanedSummary,
-    education: parsed.education
-      .map((edu) => ({
-        institution: stripPersonalContactAndSocials(edu.institution),
-        degree: stripPersonalContactAndSocials(edu.degree),
-        years: stripPersonalContactAndSocials(edu.years),
-        grade: stripPersonalContactAndSocials(edu.grade),
-      }))
-      .filter((edu) => Boolean(edu.institution || edu.degree || edu.years || edu.grade)),
     experience: parsed.experience
       .map((exp) => ({
         company: stripPersonalContactAndSocials(exp.company),
@@ -149,9 +141,6 @@ export function sanitizeParsedResume(parsed: ParsedResume): ParsedResume {
       .filter((proj) => Boolean(proj.name || proj.bullets.length > 0 || proj.tech.length > 0)),
     skills: parsed.skills
       .map((s) => stripPersonalContactAndSocials(s))
-      .filter(Boolean),
-    certifications: parsed.certifications
-      .map((c) => stripPersonalContactAndSocials(c))
       .filter(Boolean),
   };
 }

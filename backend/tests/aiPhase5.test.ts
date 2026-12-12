@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 
-const scratch = await mkdtemp(join(tmpdir(), 'prismcode-ai-phase5-'));
+const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-phase5-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'), AI_STORE_PATH: join(scratch, 'ai.json'),
   DATABASE_URL: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', ONLINECOMPILER_API_KEY: '',

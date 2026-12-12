@@ -1,6 +1,6 @@
 /**
  * Breadth-First Search Pattern Mastery Blueprints (20 distinct problems)
- * Guaranteed 0 overlap with 408 normal questions in Codearena library.
+ * Guaranteed 0 overlap with 408 normal questions in Codewise library.
  */
 import { formatMasteryProblem } from './two_pointers.mjs';
 

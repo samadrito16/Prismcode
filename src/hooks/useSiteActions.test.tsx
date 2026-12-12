@@ -35,7 +35,7 @@ it('runs an explicit chat theme command and leaves instructional questions alone
     expect(result.current.run('Go to settings and turn on dark mode', 'chat')).toBe(true);
   });
   expect(app.setTheme.mock.calls).toEqual([['dark']]);
-  expect(JSON.parse(localStorage.getItem('prismcode-theme')!)).toBe('dark');
+  expect(JSON.parse(localStorage.getItem('codewise-theme')!)).toBe('dark');
   expect(app.navigate).toHaveBeenCalledWith('/settings');
 });
 

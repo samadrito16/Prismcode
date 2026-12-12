@@ -1,10 +1,10 @@
-export const SENTINEL_START = '__CODEARENA_RESULT_START__';
-export const SENTINEL_END = '__CODEARENA_RESULT_END__';
-export const SENTINEL_CASE_START = '__CODEARENA_CASE_START__';
-export const SENTINEL_CASE_END = '__CODEARENA_CASE_END__';
-export const SENTINEL_ERROR_START = '__CODEARENA_ERROR_START__';
-export const SENTINEL_ERROR_END = '__CODEARENA_ERROR_END__';
-export const SENTINEL_CASE_DELIMITER = '<<<__CODEARENA_CASE__>>>';
+export const SENTINEL_START = '__CODEWISE_RESULT_START__';
+export const SENTINEL_END = '__CODEWISE_RESULT_END__';
+export const SENTINEL_CASE_START = '__CODEWISE_CASE_START__';
+export const SENTINEL_CASE_END = '__CODEWISE_CASE_END__';
+export const SENTINEL_ERROR_START = '__CODEWISE_ERROR_START__';
+export const SENTINEL_ERROR_END = '__CODEWISE_ERROR_END__';
+export const SENTINEL_CASE_DELIMITER = '<<<__CODEWISE_CASE__>>>';
 
 export interface TestCaseInput {
   caseNumber: number;

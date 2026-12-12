@@ -14,8 +14,8 @@ export interface EditorPreferences {
   aiAutocomplete: boolean;
 }
 
-const STORAGE_KEY = 'prismcode-editor-preferences';
-const PREFERENCES_EVENT = 'prismcode-editor-preferences-change';
+const STORAGE_KEY = 'codewise-editor-preferences';
+const PREFERENCES_EVENT = 'codewise-editor-preferences-change';
 export const MIN_FONT_SIZE = 11;
 export const MAX_FONT_SIZE = 22;
 

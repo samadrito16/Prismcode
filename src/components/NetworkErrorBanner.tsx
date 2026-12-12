@@ -45,18 +45,14 @@ export default function NetworkErrorBanner() {
       void checkConnection();
     };
 
-    window.addEventListener('prismcode:network-error', handleNetworkError);
-    window.addEventListener('codearena:network-error', handleNetworkError);
-    window.addEventListener('prismcode:network-recovered', handleNetworkRecovered);
-    window.addEventListener('codearena:network-recovered', handleNetworkRecovered);
+    window.addEventListener('Codewise:network-error', handleNetworkError);
+    window.addEventListener('Codewise:network-recovered', handleNetworkRecovered);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
     return () => {
-      window.removeEventListener('prismcode:network-error', handleNetworkError);
-      window.removeEventListener('codearena:network-error', handleNetworkError);
-      window.removeEventListener('prismcode:network-recovered', handleNetworkRecovered);
-      window.removeEventListener('codearena:network-recovered', handleNetworkRecovered);
+      window.removeEventListener('Codewise:network-error', handleNetworkError);
+      window.removeEventListener('Codewise:network-recovered', handleNetworkRecovered);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
@@ -77,7 +73,7 @@ export default function NetworkErrorBanner() {
       <div className="flex items-center gap-2.5 min-w-0">
         <WifiOff size={16} strokeWidth={1.5} className="text-rose-500 shrink-0" />
         <span className="truncate">
-          <span className="font-medium text-rose-600 dark:text-rose-400">Connection interrupted:</span> Unable to reach the PrismCode server. Submissions and cloud saves are paused.
+          <span className="font-medium text-rose-600 dark:text-rose-400">Connection interrupted:</span> Unable to reach the Codewise server. Submissions and cloud saves are paused.
         </span>
       </div>
 

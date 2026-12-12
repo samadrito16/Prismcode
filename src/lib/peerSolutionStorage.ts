@@ -1,7 +1,7 @@
 import { PeerSolution } from '../types';
 
-const STORAGE_PREFIX = 'prismcode_peer_solutions_';
-const UPVOTED_PREFIX = 'prismcode_peer_solution_upvoted_';
+const STORAGE_PREFIX = 'codewise_peer_solutions_';
+const UPVOTED_PREFIX = 'codewise_peer_solution_upvoted_';
 
 /**
  * Initial peer solutions map (empty by default; populated by genuine user submissions).

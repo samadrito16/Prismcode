@@ -172,7 +172,7 @@ export async function executeTopicSuggestRequest(
   input.signal?.throwIfAborted();
 
   const systemStaticPrefix = [
-    'You are PrismCode\'s Computer Science autocomplete engine.',
+    'You are Codewise\'s Computer Science autocomplete engine.',
     'Given a partial user query, generate 4 to 5 concise, high-value autocomplete suggestions strictly within Computer Science, programming, algorithms, data structures, Big-O complexity, operating systems, databases, computer networks, distributed systems, compilers, system design, security, and AI/ML engineering.',
     'GUARDRAIL: If the query is clearly NOT about Computer Science or software engineering (for example: cricket/sports scores, weather, movies, celebrities, recipes, politics, or stock prices), you MUST set "onTopic": false and "suggestions": [].',
     'For each suggestion, "label" should be a short scannable title (3-7 words) and "prompt" should be a complete natural question.',

@@ -8,6 +8,8 @@ import {
   type ResumeAnalysis,
 } from './schemas.js';
 
+const EXCLUDED_MISSING_SECTION_RE = /\b(certifications?|certificates?|certs?|education|educational)\b/i;
+
 export async function analyzeResumeWithGemini(
   parsedResume: ParsedResume,
   rawText: string,
@@ -27,5 +29,8 @@ export async function analyzeResumeWithGemini(
   if (!jobDescription?.trim()) {
     data.jd_match = null;
   }
+  data.missing_sections = data.missing_sections.filter((section) =>
+    section.trim() && !EXCLUDED_MISSING_SECTION_RE.test(section),
+  );
   return { analysis: data, metrics };
 }

@@ -18,14 +18,20 @@ import {
   saveInterviewHistoryItem,
   saveStoredActiveRound,
 } from '../lib/interview/progress';
-import { ActiveInterviewRound, InterviewPresetId } from '../types/interview';
+import { ActiveInterviewRound, InterviewerPersonaId, InterviewPresetId } from '../types/interview';
 import InterviewHistoryModal from '../components/interview/InterviewHistoryModal';
+import InterviewerPersonaSelector from '../components/interview/InterviewerPersonaSelector';
 import HubHeader from '../components/ui/HubHeader';
+import { useAuth } from '../context/AuthContext';
+import { getCoachStatus } from '../services/aiService';
 
 export default function InterviewHub() {
   const navigate = useNavigate();
+  const { status: authStatus, user } = useAuth();
 
   const [selectedPreset, setSelectedPreset] = useState<InterviewPresetId>('faang_standard');
+  const [personaId, setPersonaId] = useState<InterviewerPersonaId>('standard');
+  const [practiceSignalsEnabled, setPracticeSignalsEnabled] = useState(false);
   const [launchError, setLaunchError] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
@@ -60,13 +66,38 @@ export default function InterviewHub() {
     setLaunchError('');
     const pid = presetId || selectedPreset;
 
-    // Request fullscreen on user gesture
-    if (typeof document !== 'undefined' && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
+    // Request fullscreen synchronously from the click gesture before doing preflight requests.
+    const fullscreenRequest = typeof document !== 'undefined' && document.documentElement.requestFullscreen
+      ? document.documentElement.requestFullscreen().catch(() => undefined)
+      : Promise.resolve(undefined);
 
     try {
-      const round = await generateInterviewRound(pid);
+      if (authStatus !== 'authenticated' || !user) {
+        throw new Error('Sign in before starting a timed coding round with the AI interviewer.');
+      }
+      const coach = await getCoachStatus();
+      const rate = coach.liveCoach?.voiceCreditPerMinute ?? 1;
+      if (!coach.globalEnabled || !coach.liveAvailable || !coach.liveCoach?.enabled || coach.disabledModes.live_coach) {
+        throw new Error('The AI interviewer is temporarily unavailable. The timed round has not started.');
+      }
+      if (coach.credits.remaining < rate) {
+        throw new Error(`At least ${rate} Live Coach credit is required to begin. The round uses ${rate} credit per minute.`);
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Microphone access is unavailable in this browser. The timed round has not started.');
+      }
+      let permissionStream: MediaStream;
+      try {
+        permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        throw new Error('Microphone permission is required. The timed round has not started.');
+      }
+      permissionStream.getTracks().forEach(track => track.stop());
+
+      await fullscreenRequest;
+      const round = practiceSignalsEnabled
+        ? await generateInterviewRound(pid, personaId, true)
+        : await generateInterviewRound(pid, personaId);
       saveStoredActiveRound(round);
       navigate(`/interview/${round.id}`);
     } catch (error) {
@@ -88,7 +119,7 @@ export default function InterviewHub() {
           </div>
         )}
         title="Coding Round"
-        description="Face timed 45-to-60 minute rounds pairing 1 Warm-up and 1 Anchor problem in full-screen proctored conditions with focus tracking and Big-O scorecards."
+        description="Practice timed 45-to-60 minute rounds pairing 1 Warm-up and 1 Anchor problem in full-screen conditions with focus tracking and technical scorecards."
         actions={(
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs font-mono tabular-nums">
             <button
@@ -126,13 +157,34 @@ export default function InterviewHub() {
                 <TrendingUp size={16} strokeWidth={1.5} />
               </div>
               <div>
-                <div className="text-xs font-sans font-medium text-muted">Hire rate</div>
+                <div className="text-xs font-sans font-medium text-muted">On track rate</div>
                 <div className="text-sm font-medium text-emerald-500">{passRate}%</div>
               </div>
             </div>
           </div>
         )}
       />
+
+      <div className="rounded-xl border px-4 py-3 text-xs text-secondary" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
+        Voice-only AI interviewer · microphone required · <strong className="text-primary">1 Live Coach credit per minute</strong>. Your transcript and separate reasoning feedback stay in this browser's interview history.
+      </div>
+
+      <label className="flex items-start gap-3 rounded-xl border p-4 text-xs text-secondary" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
+        <input
+          type="checkbox"
+          checked={practiceSignalsEnabled}
+          onChange={(event) => setPracticeSignalsEnabled(event.target.checked)}
+          className="mt-0.5 accent-[var(--ca-accent-solid)]"
+        />
+        <span>
+          <span className="block font-medium text-primary">Include optional speech-timing practice signals</span>
+          <span className="mt-1 block leading-relaxed">If enabled, your report can show response timing and changes in speaking pace with transcript evidence. This is private practice feedback; no raw audio or code activity trace is saved, and it does not change your technical score.</span>
+        </span>
+      </label>
+
+      <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
+        <InterviewerPersonaSelector value={personaId} onChange={setPersonaId} />
+      </div>
 
       {/* Presets Selection Section */}
       <div className="space-y-6">

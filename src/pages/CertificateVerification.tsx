@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { verifyCertificate, type VerifyCertificateResponse } from '../services/certificatesService';
 import {
+  displayCertificateId,
   getLinkedInCertAddUrl,
   getLinkedInSharePostUrl,
   generateCertificateAnnouncement,
@@ -59,7 +60,7 @@ export default function CertificateVerification() {
       <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-          <p className="text-sm font-semibold text-muted">Verifying credential ID on PrismCode...</p>
+          <p className="text-sm font-semibold text-muted">Verifying credential ID on Codewise...</p>
         </div>
       </div>
     );
@@ -74,14 +75,14 @@ export default function CertificateVerification() {
           </div>
           <h2 className="mt-4 text-xl font-semibold text-primary">Certificate Not Found</h2>
           <p className="mt-2 text-xs text-muted leading-relaxed">
-            The certificate identifier <code className="text-rose-400 font-mono">{certId}</code> could not be verified on the official PrismCode credential registry.
+            The certificate identifier <code className="text-rose-400 font-mono">{certId}</code> could not be verified on the official Codewise credential registry.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link
               to="/problems"
               className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-medium text-slate-950 transition-colors"
             >
-              <span>Explore PrismCode</span>
+              <span>Explore Codewise</span>
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -149,7 +150,7 @@ export default function CertificateVerification() {
             </div>
 
             <p className="mt-6 text-xs font-medium tracking-wider text-amber-400">
-              PrismCode Credential Authority
+              Codewise Credential Authority
             </p>
 
             <h1 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-white sm:text-4xl">
@@ -219,14 +220,14 @@ export default function CertificateVerification() {
             <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-6 border-t border-slate-800/80 pt-6 text-left">
               <div>
                 <p className="text-xs text-muted font-medium">Credential Identifier</p>
-                <p className="text-xs font-mono font-medium text-slate-200 select-all">{certificate.id}</p>
-                <p className="text-xs text-muted mt-0.5">Unique ID: {certificate.id} • Hash: {certificate.credentialHash.slice(0, 16)}...</p>
+                <p className="text-xs font-mono font-medium text-slate-200 select-all">{displayCertificateId(certificate.id)}</p>
+                <p className="text-xs text-muted mt-0.5">Unique ID: {displayCertificateId(certificate.id)} • Hash: {certificate.credentialHash.slice(0, 16)}...</p>
               </div>
 
               <div className="text-center sm:text-right">
                 <p className="text-xs text-muted font-medium">Issue Date</p>
                 <p className="text-xs font-medium text-slate-200">{issueDate}</p>
-                <p className="text-xs text-emerald-400 font-medium mt-0.5">PrismCode Credential Authority</p>
+                <p className="text-xs text-emerald-400 font-medium mt-0.5">Codewise Credential Authority</p>
               </div>
             </div>
           </div>
@@ -286,7 +287,7 @@ export default function CertificateVerification() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-xs font-medium text-amber-400 border border-amber-500/30">
                 <Award size={12} />
-                <span>PrismCode Algorithmic Training</span>
+                <span>Codewise Algorithmic Training</span>
               </span>
               <h3 className="mt-2 text-lg font-semibold text-white sm:text-xl">
                 Ready to earn your own verified algorithmic certification?

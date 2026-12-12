@@ -1,6 +1,11 @@
 import { apiRequest } from '../lib/api';
 import type { User } from '../types';
 
+// Reserved local addresses are provisioned in the Codewise backend.
+export function isLocalAccountEmail(email: string): boolean {
+  return email.trim().toLowerCase().endsWith('.local');
+}
+
 interface UserResponse {
   id: string;
   name: string;

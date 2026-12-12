@@ -11,11 +11,11 @@ import {
   Lock,
   MessageSquare,
   RotateCcw,
-  ShieldAlert,
   ShieldCheck,
   Trophy,
 } from 'lucide-react';
 import { ActiveInterviewRound, InterviewScorecard } from '../../types/interview';
+import InterviewPracticeSignalsPanel from './InterviewPracticeSignalsPanel';
 import { editorialsService } from '../../services/editorialsService';
 import type { ProblemEditorial } from '../../types';
 import TimeAllocationChart from './TimeAllocationChart';
@@ -76,34 +76,36 @@ export default function InterviewScorecardView({
     };
   }, [round.problem1.id, round.problem2.id]);
 
-  const verdictStyles: Record<string, { bg: string; text: string; border: string; label: string }> = {
+  const verdictStyles: Record<string, { bg: string; text: string; border: string }> = {
     'STRONG HIRE': {
       bg: 'bg-emerald-500/15',
       text: 'text-emerald-500',
       border: 'border-emerald-500/30',
-      label: 'Strong Hire · High Recommendation',
     },
     HIRE: {
       bg: 'bg-sky-500/15',
       text: 'text-sky-500',
       border: 'border-sky-500/30',
-      label: 'Hire · Meets Bar',
     },
     'LEAN HIRE': {
       bg: 'bg-amber-500/15',
       text: 'text-amber-500',
       border: 'border-amber-500/30',
-      label: 'Lean Hire · Borderline Qualified',
     },
     'NO HIRE': {
       bg: 'bg-rose-500/15',
       text: 'text-rose-500',
       border: 'border-rose-500/30',
-      label: 'No Hire · Further Practice Required',
     },
   };
 
   const currentVerdictStyle = verdictStyles[scorecard.verdict] || verdictStyles['NO HIRE'];
+  const practicePerformanceLabel: Record<string, string> = {
+    'STRONG HIRE': 'Strong',
+    HIRE: 'On track',
+    'LEAN HIRE': 'Developing',
+    'NO HIRE': 'Keep practicing',
+  };
 
   return (
     <div className="page-content mx-auto w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8 space-y-8">
@@ -142,10 +144,10 @@ export default function InterviewScorecardView({
               <span>Technical interview evaluation</span>
             </div>
             <h1 className={`text-3xl sm:text-4xl font-medium tracking-tight ${currentVerdictStyle.text}`}>
-              {scorecard.verdict}
+              {practicePerformanceLabel[scorecard.verdict]}
             </h1>
             <p className="text-sm text-muted font-medium max-w-xl">
-              {currentVerdictStyle.label}. Based on execution correctness, time allocation pacing, and interview integrity.
+              Practice performance tier based on execution correctness, time allocation, and attempts. Focus events are recorded separately and do not affect this score.
             </p>
             {scorecard.autoSubmitReason && (
               <div className="rounded-xl p-3 bg-rose-500/20 border border-rose-500/30 text-rose-300 font-medium text-xs flex items-center gap-2 mt-2">
@@ -173,6 +175,65 @@ export default function InterviewScorecardView({
           </div>
         </div>
       </div>
+
+      <InterviewPracticeSignalsPanel enabled={scorecard.practiceSignalsEnabled} signals={scorecard.practiceSignals} />
+
+      {(scorecard.reasoningDebrief || scorecard.reasoningTranscript?.length) && (
+        <section className="rounded-2xl border p-5 sm:p-6 space-y-4" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
+          <div>
+            <h2 className="text-lg font-medium text-primary">Reasoning &amp; communication</h2>
+            <p className="mt-1 text-xs text-muted">Separate feedback based on the spoken discussion. It does not change your technical score or verdict.</p>
+          </div>
+          {scorecard.reasoningDebrief ? (
+            <>
+              <p className="text-sm text-primary leading-relaxed">{scorecard.reasoningDebrief.summary}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <h3 className="text-xs font-semibold text-emerald-500">What came through well</h3>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-secondary">
+                    {scorecard.reasoningDebrief.strengths.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="text-xs font-semibold text-[var(--ca-accent-solid)]">Practice next</h3>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-secondary">
+                    {scorecard.reasoningDebrief.nextSteps.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              </div>
+              {scorecard.reasoningDebrief.evidence?.length ? (
+                <div className="space-y-2 border-t pt-3" style={{ borderColor: 'var(--ca-border)' }}>
+                  <h3 className="text-xs font-semibold text-secondary">Transcript evidence</h3>
+                  {scorecard.reasoningDebrief.evidence.map((item, index) => (
+                    <blockquote key={index} className="rounded-lg bg-[var(--ca-surface-muted)] p-3 text-xs text-secondary">
+                      <span className="mr-2 text-[10px] text-muted">{item.relatesTo === 'strength' ? 'Strength' : 'Practice next'} · {new Date(item.timestamp).toLocaleTimeString()}</span>
+                      <p className="mt-1">“{item.quote}”</p>
+                    </blockquote>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-xs text-muted">The transcript was saved, but AI feedback could not be generated for this round.</p>
+          )}
+          {scorecard.reasoningTranscript?.length ? (
+            <details className="border-t pt-3" style={{ borderColor: 'var(--ca-border)' }}>
+              <summary className="cursor-pointer text-xs font-medium text-secondary">View timestamped transcript ({scorecard.reasoningTranscript.length} turns)</summary>
+              <ol className="mt-3 max-h-72 space-y-3 overflow-y-auto pr-2">
+                {scorecard.reasoningTranscript.map((turn, index) => (
+                  <li key={`${turn.timestamp}-${index}`} className="rounded-lg border p-3" style={{ borderColor: 'var(--ca-border)' }}>
+                    <div className="mb-1 flex items-center justify-between gap-3 text-[11px] text-muted">
+                      <span className="font-medium text-secondary">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</span>
+                      <time dateTime={new Date(turn.timestamp).toISOString()}>{new Date(turn.timestamp).toLocaleTimeString()}</time>
+                    </div>
+                    <p className="whitespace-pre-wrap text-xs text-primary">{turn.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </section>
+      )}
 
       {/* Grid: Problem Correctness Cards & Time Allocation */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -256,20 +317,25 @@ export default function InterviewScorecardView({
             </div>
           </div>
 
-          {/* Interview Integrity Badge */}
+          {/* Focus activity observations */}
           <div className="rounded-xl p-4 border flex items-center justify-between text-xs" style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}>
-            <div className="flex items-center gap-2.5">
-              {scorecard.integrity.tabSwitches === 0 ? (
-                <ShieldCheck size={18} strokeWidth={1.5} className="text-emerald-500" />
-              ) : (
-                <ShieldAlert size={18} strokeWidth={1.5} className="text-amber-500" />
-              )}
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck size={18} strokeWidth={1.5} className="mt-0.5 text-muted" />
               <div>
-                <div className="font-medium text-primary">Interview Integrity: {scorecard.integrity.rating}</div>
-                <div className="text-muted text-xs tabular-nums">{scorecard.integrity.tabSwitches} tab-switching infractions recorded</div>
+                <div className="font-medium text-primary">Focus activity · not scored</div>
+                <div className="text-muted text-xs tabular-nums">{scorecard.integrity.tabSwitches} tab switches · {scorecard.integrity.fullscreenExits} fullscreen exits</div>
+                {scorecard.integrity.events?.length ? (
+                  <ol className="mt-2 space-y-1 text-muted">
+                    {scorecard.integrity.events.map((event, index) => (
+                      <li key={`${event.type}-${event.timestamp}-${index}`}>
+                        {event.type === 'tab_switch' ? 'Tab switch' : 'Fullscreen exit'} · {new Date(event.timestamp).toLocaleTimeString()}
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
               </div>
             </div>
-            <span className="font-mono text-muted text-xs">45m HUD Guard</span>
+            <span className="font-mono text-muted text-xs">Focus tracking</span>
           </div>
         </div>
 

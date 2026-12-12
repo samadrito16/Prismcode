@@ -79,8 +79,9 @@ assert.match((await runJsInWorker('import thing from "./thing";', '', true)).std
 console.log('JavaScript and TypeScript runner regressions passed.');
 
 // Opt in with the pinned Pyodide distribution used by the editor.
-if (process.env.PRISMCODE_TEST_PYODIDE_DIR) {
-  const runtimePath = resolve(process.env.PRISMCODE_TEST_PYODIDE_DIR);
+const pyodideDir = process.env.CODEWISE_TEST_PYODIDE_DIR;
+if (pyodideDir) {
+  const runtimePath = resolve(pyodideDir);
   const { loadPyodide } = require(resolve(runtimePath, 'pyodide.js'));
   const pythonSource = readFileSync(new URL('../src/services/clientExecution/pyodideRunner.ts', import.meta.url), 'utf8');
   const pythonModule = {};

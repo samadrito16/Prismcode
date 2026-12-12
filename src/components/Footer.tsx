@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { PrismMark } from './PrismLogo';
+import { CodewiseMark } from './CodewiseLogo';
 
 const FOOTER_LINKS = [
   { to: '/problems', label: 'Problems' },
@@ -19,8 +19,8 @@ export default function Footer() {
     >
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <PrismMark size={16} className="shrink-0 opacity-85" />
-          <span>&copy; 2026 PrismCode</span>
+          <CodewiseMark size={16} className="shrink-0 opacity-85" />
+          <span>&copy; 2026 Codewise</span>
         </div>
 
         <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -42,7 +42,7 @@ export default function Footer() {
           </span>
           <span className="inline-flex items-center gap-1">
             <kbd className="ca-kbd">⌘⇧A</kbd>
-            <span>Prism AI</span>
+            <span>Codewise AI</span>
           </span>
         </div>
       </div>

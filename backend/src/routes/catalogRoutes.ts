@@ -11,10 +11,10 @@ const roundDurations = { faang_standard: 45, senior_technical: 45, bar_raiser: 6
 
 export function getCatalogUser(req: Request, res: Response): string {
   if (req.user) return req.user.id;
-  const existing: unknown = req.cookies?.prismcode_catalog_guest;
+  const existing: unknown = req.cookies?.codewise_catalog_guest;
   if (typeof existing === 'string' && /^[a-f0-9]{48}$/.test(existing)) return `guest:${existing}`;
   const token = crypto.randomBytes(24).toString('hex');
-  res.cookie('prismcode_catalog_guest', token, {
+  res.cookie('codewise_catalog_guest', token, {
     httpOnly: true, sameSite: 'lax', secure: config.isProduction, maxAge: 30 * 86_400_000,
   });
   return `guest:${token}`;
@@ -47,6 +47,7 @@ catalogRouter.post('/interview/rounds', async (req, res, next) => {
       userId: getCatalogUser(req, res),
       questions: [first, second].map(problem => ({ id: problem.id, version: problem.version })),
       expiresAt: startedAt + durationMinutes * 60_000,
+      durationSeconds: durationMinutes * 60,
     });
     res.status(201).json({ id, startedAt, version: catalogVersion, problems: [publicQuestion(first), publicQuestion(second)] });
   } catch (error) {
@@ -120,7 +121,7 @@ catalogRouter.post('/daily/assignment', async (req, res, next) => {
 });
 
 catalogRouter.get('/daily/history', (req, res) => {
-  const userId = req.user?.id || (req.cookies?.prismcode_catalog_guest ? 'guest:' + req.cookies.prismcode_catalog_guest : '');
+  const userId = req.user?.id || (req.cookies?.codewise_catalog_guest ? 'guest:' + req.cookies.codewise_catalog_guest : '');
   const ids = new Set(Object.values(db.getDailyAssignments(userId)));
   res.json(getPool('daily').filter(problem => ids.has(problem.id)).map(publicQuestion));
 });

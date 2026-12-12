@@ -338,7 +338,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
       {offTopicBlocked ? (
         <p role="status" className="mt-4 flex items-start gap-2 text-xs text-secondary">
           <ShieldCheck size={15} strokeWidth={1.5} className="shrink-0 text-muted" />
-          PrismCode AI only suggests and answers computer science, coding, and platform topics.
+          Codewise AI only suggests and answers computer science, coding, and platform topics.
         </p>
       ) : (
         <>
@@ -423,7 +423,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                 </AiHeaderIcon>
                 <div className="min-w-0">
                   <h2 id="global-ai-title" className="truncate text-sm font-medium tracking-tight text-primary">
-                    PrismCode AI
+                    Codewise AI
                   </h2>
                   <p className="truncate text-xs text-muted">Your coding assistant</p>
                 </div>
@@ -552,7 +552,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium tracking-tight text-muted">PrismCode AI</span>
+                    <span className="text-xs font-medium tracking-tight text-muted">Codewise AI</span>
                     {isStreaming && turn.answer && <AiStreamingBadge />}
                   </div>
 

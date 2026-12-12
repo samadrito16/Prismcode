@@ -1,7 +1,7 @@
 import type { ProjectLanguage } from '../data/dsaProjects';
 import { readStorage, writeStorage } from './storage';
 
-const PROJECTS_STORAGE_KEY = 'prismcode-projects-progress-v1';
+const PROJECTS_STORAGE_KEY = 'codewise-projects-progress-v1';
 
 export interface ProjectsProgressStore {
   completedMilestones: Record<string, string[]>;

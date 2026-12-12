@@ -91,7 +91,7 @@ export default function DashboardHero() {
             </div>
 
             <div className="hero-quickfacts">
-              <div className="hero-fact-list" role="group" aria-label="PrismCode practice library overview">
+              <div className="hero-fact-list" role="group" aria-label="Codewise practice library overview">
                 <HeroFact label="problems" status={problems.status} value={problems.data.length} />
                 <HeroFact label="learning paths" status={learningPaths.status} value={learningPaths.data.length} />
                 <HeroFact label="languages" status="ready" value={CODE_LANGUAGES.length} />

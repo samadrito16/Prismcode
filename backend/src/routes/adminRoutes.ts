@@ -4,6 +4,7 @@ import { db } from '../db/database.js';
 import { requireRole } from '../middleware/auth.js';
 import type { Problem } from '../types/index.js';
 import { adminAiRouter } from './adminAiRoutes.js';
+import { createAdminInterviewQuestionBankRouter } from './adminInterviewQuestionBankRoutes.js';
 
 const router = Router();
 
@@ -11,6 +12,8 @@ const router = Router();
 router.use(requireRole('admin'));
 
 router.use('/ai', adminAiRouter);
+
+router.use('/interview-question-bank', createAdminInterviewQuestionBankRouter());
 
 // GET /api/admin/stats
 router.get('/problems/drafts', (_req, res) => {

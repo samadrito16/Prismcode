@@ -41,14 +41,14 @@ export default function ContestArena() {
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isContestFinished, setIsContestFinished] = useState(() => {
     try {
-      return localStorage.getItem(`prismcode_contest_finished_${contestId}`) === 'true';
+      return localStorage.getItem(`codewise_contest_finished_${contestId}`) === 'true';
     } catch {
       return false;
     }
   });
   const [finishReason, setFinishReason] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(`prismcode_contest_finish_reason_${contestId}`) || null;
+      return localStorage.getItem(`codewise_contest_finish_reason_${contestId}`) || null;
     } catch {
       return null;
     }
@@ -60,7 +60,7 @@ export default function ContestArena() {
   const [tabSwitchAlert, setTabSwitchAlert] = useState<number | null>(null);
   const [fullscreenExits, setFullscreenExits] = useState<number>(() => {
     try {
-      const stored = sessionStorage.getItem(`prismcode_contest_fs_exits_${contestId}`);
+      const stored = sessionStorage.getItem(`codewise_contest_fs_exits_${contestId}`);
       return stored ? parseInt(stored, 10) : 0;
     } catch {
       return 0;
@@ -71,7 +71,7 @@ export default function ContestArena() {
 
   const [userSolves, setUserSolves] = useState<Record<string, { status: 'accepted' | 'wrong_answer'; elapsedMinutes: number }>>(() => {
     try {
-      const stored = localStorage.getItem(`prismcode_contest_solves_${contestId}`);
+      const stored = localStorage.getItem(`codewise_contest_solves_${contestId}`);
       return stored ? JSON.parse(stored) : {};
     } catch {
       return {};
@@ -115,8 +115,8 @@ export default function ContestArena() {
             const reason = 'Auto-submitted: Exceeded maximum allowed tab switches (4)';
             setFinishReason(reason);
             try {
-              localStorage.setItem(`prismcode_contest_finished_${contestId}`, 'true');
-              localStorage.setItem(`prismcode_contest_finish_reason_${contestId}`, reason);
+              localStorage.setItem(`codewise_contest_finished_${contestId}`, 'true');
+              localStorage.setItem(`codewise_contest_finish_reason_${contestId}`, reason);
             } catch {}
             if (document.fullscreenElement) {
               document.exitFullscreen().catch(() => {});
@@ -145,7 +145,7 @@ export default function ContestArena() {
         setFullscreenExits((prev) => {
           const nextCount = prev + 1;
           try {
-            sessionStorage.setItem(`prismcode_contest_fs_exits_${contestId}`, String(nextCount));
+            sessionStorage.setItem(`codewise_contest_fs_exits_${contestId}`, String(nextCount));
           } catch {}
 
           // Auto-submit if candidate exits fullscreen 3 times
@@ -155,8 +155,8 @@ export default function ContestArena() {
             setFinishReason(reason);
             setFullscreenExitAlert(false);
             try {
-              localStorage.setItem(`prismcode_contest_finished_${contestId}`, 'true');
-              localStorage.setItem(`prismcode_contest_finish_reason_${contestId}`, reason);
+              localStorage.setItem(`codewise_contest_finished_${contestId}`, 'true');
+              localStorage.setItem(`codewise_contest_finish_reason_${contestId}`, reason);
             } catch {}
             return nextCount;
           }
@@ -194,8 +194,8 @@ export default function ContestArena() {
     const reason = 'Contest session completed! Final scores and Campus Cup standings recorded.';
     setFinishReason(reason);
     try {
-      localStorage.setItem(`prismcode_contest_finished_${contestId}`, 'true');
-      localStorage.setItem(`prismcode_contest_finish_reason_${contestId}`, reason);
+      localStorage.setItem(`codewise_contest_finished_${contestId}`, 'true');
+      localStorage.setItem(`codewise_contest_finish_reason_${contestId}`, reason);
     } catch {}
     exitAppFullscreen().catch(() => {});
   };
@@ -225,7 +225,7 @@ export default function ContestArena() {
 
     // Sync latest solves from localStorage
     try {
-      const stored = localStorage.getItem(`prismcode_contest_solves_${contestId}`);
+      const stored = localStorage.getItem(`codewise_contest_solves_${contestId}`);
       if (stored) setUserSolves(JSON.parse(stored));
     } catch {}
 

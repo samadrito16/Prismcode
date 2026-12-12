@@ -117,7 +117,7 @@ export default function PublicProfile() {
           <h2 className="mt-4 text-xl font-semibold text-primary">{profile.name}</h2>
           <p className="text-xs text-muted font-mono mt-0.5">@{profile.handle}</p>
           <p className="mt-3 text-xs text-muted leading-relaxed">
-            This student has set their PrismCode profile visibility to private.
+            This student has set their Codewise profile visibility to private.
           </p>
           <div className="mt-6">
             <Link
@@ -155,7 +155,7 @@ export default function PublicProfile() {
                 />
                 <span
                   className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-zinc-950 ring-2 ring-[var(--ca-surface)]"
-                  title="Verified PrismCode Student"
+                  title="Verified Codewise Student"
                 >
                   <ShieldCheck size={14} className="stroke-[3]" />
                 </span>
@@ -319,7 +319,7 @@ export default function PublicProfile() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-xs font-medium text-amber-500 border border-amber-500/30">
                 <Award size={12} />
-                <span>PrismCode Algorithmic Training</span>
+                <span>Codewise Algorithmic Training</span>
               </span>
               <h3 className="mt-2 text-xl font-semibold text-primary">
                 Learn algorithms and earn your verified credentials

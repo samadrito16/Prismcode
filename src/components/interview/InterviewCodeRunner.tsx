@@ -40,6 +40,8 @@ interface InterviewCodeRunnerProps {
     runtimeMs?: number;
     memoryMb?: number;
   }) => void;
+  onRunOutcome?: (results: { passed: boolean; passedCount: number; totalCount: number; runtimeMs?: number }) => void;
+  onBeforeSubmit?: () => Promise<void> | void;
   isBriefCollapsed?: boolean;
   onToggleBriefCollapse?: () => void;
 }
@@ -53,6 +55,8 @@ export default function InterviewCodeRunner({
   isSolved,
   onCodeChange,
   onSubmissionResult,
+  onRunOutcome,
+  onBeforeSubmit,
   isBriefCollapsed,
   onToggleBriefCollapse,
 }: InterviewCodeRunnerProps) {
@@ -89,15 +93,15 @@ export default function InterviewCodeRunner({
     setActiveTab('cases');
   }, [problem.id]);
 
-  const editorThemeName = `prismcode-${palette}-${theme}`;
+  const editorThemeName = `codewise-${palette}-${theme}`;
 
-  // Register identical custom PrismCode Monaco themes
+  // Register identical custom Codewise Monaco themes
   const registerEditorTheme = (monaco: any) => {
     themePalettes.forEach((colors: ThemePalette) => {
       (['light', 'dark'] as const).forEach((mode) => {
         const isDark = mode === 'dark';
         const activeAccent = isDark && colors.darkPrimary ? colors.darkPrimary : colors.primary;
-        monaco.editor.defineTheme(`prismcode-${colors.id}-${mode}`, {
+        monaco.editor.defineTheme(`codewise-${colors.id}-${mode}`, {
           base: isDark ? 'vs-dark' : 'vs',
           inherit: true,
           rules: [
@@ -168,11 +172,15 @@ export default function InterviewCodeRunner({
       });
 
       setRunResult(res);
+      onRunOutcome?.({
+        passed: res.verdict === 'Accepted', passedCount: res.totalPassed,
+        totalCount: res.totalTests, runtimeMs: res.runtimeMs,
+      });
       if ((!res.cases || res.cases.length === 0) && res.stderr) {
         setActiveTab('console');
       }
     } catch (e: any) {
-      setRunResult({
+      const failed: ExecutionResponse = {
         success: false,
         verdict: 'Runtime Error',
         runtimeMs: 0,
@@ -181,7 +189,9 @@ export default function InterviewCodeRunner({
         totalTests: (problem.testCases || []).filter(test => !test.isHidden).length,
         cases: [],
         stderr: e.message || 'Execution failed',
-      });
+      };
+      setRunResult(failed);
+      onRunOutcome?.({ passed: false, passedCount: 0, totalCount: failed.totalTests, runtimeMs: 0 });
       setActiveTab('console');
     } finally {
       setIsRunning(false);
@@ -191,6 +201,11 @@ export default function InterviewCodeRunner({
   // Submit code against all official test cases
   const handleSubmitCode = async () => {
     setIsSubmitting(true);
+    try {
+      await onBeforeSubmit?.();
+    } catch {
+      // The timed coding round and its submission remain available if AI is unavailable.
+    }
     setShowDrawer(true);
     setSelectedCaseIdx(0);
     setActiveTab('cases');
@@ -207,6 +222,9 @@ export default function InterviewCodeRunner({
         setActiveTab('console');
       }
       const passed = res.verdict === 'Accepted';
+      onRunOutcome?.({
+        passed, passedCount: res.totalPassed, totalCount: res.totalTests, runtimeMs: res.runtimeMs,
+      });
       onSubmissionResult({
         problemId: problem.id, code, language: currentLang,
         passed,
@@ -216,7 +234,7 @@ export default function InterviewCodeRunner({
         memoryMb: res.memoryMb,
       });
     } catch (e: any) {
-      setRunResult({
+      const failed: ExecutionResponse = {
         success: false,
         verdict: 'Runtime Error',
         runtimeMs: 0,
@@ -225,7 +243,9 @@ export default function InterviewCodeRunner({
         totalTests: problem.testCount ?? 0,
         cases: [],
         stderr: e.message || 'Submission failed',
-      });
+      };
+      setRunResult(failed);
+      onRunOutcome?.({ passed: false, passedCount: 0, totalCount: failed.totalTests, runtimeMs: 0 });
       setActiveTab('console');
     } finally {
       setIsSubmitting(false);

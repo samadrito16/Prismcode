@@ -1,5 +1,5 @@
 import sections from '../../../backend/src/data/questionSections.json';
-import rawCatalog from '../../../data/mastery/prism_code_mastery_catalog.json';
+import rawCatalog from '../../../data/mastery/codewise_mastery_catalog.json';
 import { MasteryCatalog, MasteryProblem, PatternId } from '../../types/mastery';
 
 export type { PatternId };

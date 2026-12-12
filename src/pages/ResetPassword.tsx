@@ -4,7 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import { authService } from '../services/authService';
 import { ApiError } from '../lib/api';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 
 interface ResetPasswordProps {
   isModal?: boolean;
@@ -66,7 +66,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
         if (err.code === 'INVALID_RESET_TOKEN' || err.status === 400) {
           setSubmitError('This password reset link is invalid or has expired. Please request a new link.');
         } else if (err.code === 'NETWORK_ERROR' || err.status === 0) {
-          setSubmitError('Cannot connect to PrismCode server. Please check your network connection.');
+          setSubmitError('Cannot connect to Codewise server. Please check your network connection.');
         } else {
           setSubmitError(err.message || 'Unable to reset password.');
         }
@@ -95,7 +95,7 @@ export default function ResetPassword({ isModal = false, onClose }: ResetPasswor
 
         {/* Top Centered Brand Icon Badge */}
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
-          <PrismMark size={28} />
+          <CodewiseMark size={28} />
         </div>
 
         <div className="text-center mt-4 mb-6">

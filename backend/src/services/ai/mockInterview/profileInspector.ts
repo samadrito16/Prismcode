@@ -46,7 +46,7 @@ export async function inspectGithubProfile(urlOrUsername: string): Promise<GitHu
   const username = githubUsername(urlOrUsername);
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'CodeArena',
+    'User-Agent': 'Codewise',
   };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
@@ -130,7 +130,7 @@ export async function inspectLinkedinProfile(url: string): Promise<LinkedInProfi
     const response = await fetch(parsed.toString(), {
       redirect: 'manual',
       signal: AbortSignal.timeout(5000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CodeArena/1.0)', Accept: 'text/html' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Codewise/1.0)', Accept: 'text/html' },
     });
     if (!response.ok || response.status === 999 || response.status === 403) {
       return { status: 'blocked', url: parsed.toString(), summary: null, message: 'LinkedIn blocked automated access. Paste your About/Experience text below or rely on your uploaded resume.' };

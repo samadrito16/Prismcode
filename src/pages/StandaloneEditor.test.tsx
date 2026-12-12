@@ -96,10 +96,10 @@ it.each(SUPPORTED_LANGUAGES)('runs the $name starter through the editor and rend
   const stdout = `Output for ${id}`;
   const result = { success: true, verdict: 'Accepted', stdout, runtimeMs: 42, exitCode: 0 } as const;
   const stdin = '';
-  if (id !== 'c') localStorage.setItem('prismcode-editor-lang', JSON.stringify(id));
-  localStorage.setItem('prismcode-editor-stdin', JSON.stringify(stdin));
+  if (id !== 'c') localStorage.setItem('codewise-editor-lang', JSON.stringify(id));
+  localStorage.setItem('codewise-editor-stdin', JSON.stringify(stdin));
   if (id === 'java') {
-    localStorage.setItem('prismcode-editor-code-java', JSON.stringify(defaultCode.replace('import java.util.stream.IntStream;\n', '')));
+    localStorage.setItem('codewise-editor-code-java', JSON.stringify(defaultCode.replace('import java.util.stream.IntStream;\n', '')));
   }
   vi.mocked(apiRequest).mockResolvedValue(result);
   vi.mocked(runJsInWorker).mockResolvedValue({ ...result, engine: 'isolated-worker' });
@@ -137,8 +137,8 @@ const stdinPrograms = [
 
 it.each(stdinPrograms)('accepts compiled program input in the output console for %s', async (id, code) => {
   const result = { success: true, verdict: 'Accepted', stdout: 'Output after input', runtimeMs: 42, exitCode: 0 } as const;
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify(id));
-  localStorage.setItem(`prismcode-editor-code-${id}`, JSON.stringify(code));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify(id));
+  localStorage.setItem(`codewise-editor-code-${id}`, JSON.stringify(code));
   vi.mocked(apiRequest).mockResolvedValue(result);
   vi.mocked(runJsInWorker).mockResolvedValue({ ...result, engine: 'isolated-worker' });
   vi.mocked(runPythonInPyodide).mockResolvedValue({ ...result, engine: 'pyodide-wasm' });
@@ -162,7 +162,7 @@ it.each(stdinPrograms)('accepts compiled program input in the output console for
 });
 
 it('shows a prompt and accepts multiple lines in the output console', async () => {
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify('javascript'));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('javascript'));
   const result = { success: true, verdict: 'Accepted', runtimeMs: 1, engine: 'isolated-worker' } as const;
   vi.mocked(runJsInWorker)
     .mockResolvedValueOnce({ ...result, stdout: 'First name?', needsInput: true })
@@ -208,8 +208,8 @@ it.each([
   ['javascript', 'console.log(stdin)'],
   ['typescript', 'console.log(readAll())'],
 ] as const)('automatically asks for full stdin in the %s console', async (language, code) => {
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify(language));
-  localStorage.setItem(`prismcode-editor-code-${language}`, JSON.stringify(code));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify(language));
+  localStorage.setItem(`codewise-editor-code-${language}`, JSON.stringify(code));
   render(<StandaloneEditor />);
   fireEvent.click(screen.getByTitle('Run code (Ctrl+Enter)'));
   expect(await screen.findByRole('textbox', { name: 'Standard input (stdin)' })).toBe(document.activeElement);
@@ -227,7 +227,7 @@ function executionStream(action: EditorAgentAction, summary: string) {
 
 it('runs Python from chat, sends stdin from voice dictation, and keeps both turns until New chat', async () => {
   const code = 'value = input("Name? ")\nprint("Hello", value)';
-  localStorage.setItem('prismcode-editor-code-python', JSON.stringify(code));
+  localStorage.setItem('codewise-editor-code-python', JSON.stringify(code));
   const initial = { success: false, verdict: 'Runtime Error', stdout: 'Name? ', stderr: 'EOFError: EOF when reading a line',
     runtimeMs: 1, engine: 'pyodide-wasm' } as const;
   vi.mocked(runPythonInPyodide)
@@ -263,8 +263,8 @@ it('runs Python from chat, sends stdin from voice dictation, and keeps both turn
 
 it('sends a multi-line Java batch from the editor assistant', async () => {
   const code = 'var scanner = new Scanner(System.in);\nscanner.nextInt();\nscanner.next();';
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify('java'));
-  localStorage.setItem('prismcode-editor-code-java', JSON.stringify(code));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('java'));
+  localStorage.setItem('codewise-editor-code-java', JSON.stringify(code));
   vi.mocked(apiFetch).mockResolvedValueOnce(executionStream({ type: 'execute', stdin: '5\nAlice' }, 'Running with both inputs.'));
   vi.mocked(apiRequest).mockResolvedValue({ success: true, verdict: 'Accepted', stdout: '5 Alice', runtimeMs: 3, exitCode: 0 });
   render(<StandaloneEditor />);
@@ -288,8 +288,8 @@ for (let index = 0; index < values.length - 1; index++) {
   [values[index], values[largest]] = [values[largest], values[index]];
 }
 console.log(values.join(' '));`;
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify('javascript'));
-  localStorage.setItem('prismcode-editor-code-javascript', JSON.stringify(starter));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('javascript'));
+  localStorage.setItem('codewise-editor-code-javascript', JSON.stringify(starter));
   vi.mocked(apiFetch).mockResolvedValueOnce(executionStream({
     type: 'rewrite', autoRun: true, edits: [
       { startLine: 1, endLine: 3, oldText: starter, newText: program, explanation: 'Write descending selection sort.' },
@@ -313,7 +313,7 @@ console.log(values.join(' '));`;
 });
 
 it('matches the main composer layout and keeps suggestions and the language out of the drawer', () => {
-  localStorage.setItem('prismcode-editor-lang', JSON.stringify('c'));
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('c'));
   render(<StandaloneEditor />);
   fireEvent.click(screen.getByRole('button', { name: 'AI Assistant' }));
   const panel = within(screen.getByRole('complementary', { name: 'AI Assistant' }));

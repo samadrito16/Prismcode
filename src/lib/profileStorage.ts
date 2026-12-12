@@ -1,8 +1,8 @@
 import { readStorage, removeStorage, writeStorage } from './storage';
 import type { AvatarColorId, AvatarMode, LocalProfile, PrivacySettings, ProfileVisibility } from '../types';
 
-export const PROFILE_STORAGE_KEY = 'prismcode-local-profile';
-export const PRIVACY_STORAGE_KEY = 'prismcode-privacy-settings';
+export const PROFILE_STORAGE_KEY = 'codewise-local-profile';
+export const PRIVACY_STORAGE_KEY = 'codewise-privacy-settings';
 export const MAX_DISPLAY_NAME_LENGTH = 50;
 export const MAX_BIO_LENGTH = 180;
 export const MAX_AVATAR_IMAGE_LENGTH = 200_000;
@@ -94,7 +94,7 @@ export function getProfileInitials(displayName: string): string {
 }
 
 export function createDefaultProfile(fallbackName?: string): LocalProfile {
-  const safeName = (fallbackName ?? '').trim().slice(0, MAX_DISPLAY_NAME_LENGTH) || 'PrismCode Learner';
+  const safeName = (fallbackName ?? '').trim().slice(0, MAX_DISPLAY_NAME_LENGTH) || 'Codewise Learner';
   return {
     displayName: safeName,
     bio: '',

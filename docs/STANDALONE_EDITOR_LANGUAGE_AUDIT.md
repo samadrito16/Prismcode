@@ -1,6 +1,6 @@
 # Standalone editor language audit
 
-**Baseline audit, December 3, 2026 · Local PrismCode at `http://localhost:8139/editor`**
+**Baseline audit, December 3, 2026 · Local Codewise at `http://localhost:8139/editor`**
 
 All seven languages offered by the standalone editor have at least one reproducible execution or output issue. This audit covered the editor’s execution paths. The authenticated browser Run button and console were not exercised end to end because browser automation stopped when it could no longer verify the current URL.
 
@@ -38,4 +38,4 @@ The compiled language checks called the live API through Vite with the same `scr
 - TypeScript runs one script at a time. It transpiles the code and reports syntax errors. The runner skips type checking and rejects static imports and exports.
 - Python captures partial writes to both output streams, including output printed before an exception.
 - Java's starter imports `IntStream`. An untouched copy of the previous starter is upgraded when the editor loads it.
-- Run `node scripts/test_client_execution.mjs` to check JavaScript and TypeScript. Set `PRISMCODE_TEST_PYODIDE_DIR` to the local Pyodide 0.26.4 distribution to include Python's partial output check.
+- Run `node scripts/test_client_execution.mjs` to check JavaScript and TypeScript. Set `CODEWISE_TEST_PYODIDE_DIR` to the local Pyodide 0.26.4 distribution to include Python's partial output check.

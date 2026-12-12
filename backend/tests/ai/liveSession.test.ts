@@ -103,6 +103,16 @@ test('two silent minutes end the session before the next charge', async () => {
   assert.equal(timers.size, 0);
 });
 
+test('one remaining credit starts voice, then exhaustion stops the AI session at the next minute', async () => {
+  const { session, charges, ended, tick } = setup(1, 45 * 60_000);
+  assert.equal(await session.start(), true);
+  assert.deepEqual(charges, [1]);
+  await tick(60_000);
+  assert.deepEqual(charges, [1, 1]);
+  assert.deepEqual(ended, ['credits_exhausted']);
+  assert.equal(session.canForwardMedia(), false);
+});
+
 test('only user activity extends the deadline, including while screen frames keep flowing', async () => {
   const { session, charges, ended, tick } = setup();
   await session.start();

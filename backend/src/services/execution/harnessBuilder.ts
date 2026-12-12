@@ -1710,7 +1710,7 @@ public class Main {
 
     const method = options.functionNameHint || trimmed.match(/^\s*[\w:<>&* ]+\s+(\w+)\([^\n]*\)\s*\{/m)?.[1];
     const cppDispatchBody = method && /^[a-zA-Z_]\w*$/.test(method)
-      ? 'CodeArenaHelper::invoke(sol, &Solution::' + method + ', tokens);'
+      ? 'CodewiseHelper::invoke(sol, &Solution::' + method + ', tokens);'
       : 'throw std::invalid_argument("No Solution entry point found");';
 
     const cppTreeNodeDef = /\b(?:struct|class)\s+TreeNode\b/.test(trimmed)
@@ -1753,7 +1753,7 @@ public class Main {
 ${cppTreeNodeDef}${cppListNodeDef}
 ${trimmed}
 
-namespace CodeArenaHelper {
+namespace CodewiseHelper {
     static std::string trim(const std::string& str) {
         size_t first = str.find_first_not_of(" \\t\\n\\r");
         if (first == std::string::npos) return "";
@@ -1772,12 +1772,12 @@ int main() {
     bool earlyExit = ${Boolean(options.earlyExit)};
 
     auto runCase = [](int caseNum, const std::string& raw) -> bool {
-        std::string rawInput = CodeArenaHelper::trim(raw);
-        auto tokens = CodeArenaHelper::split(rawInput);
+        std::string rawInput = CodewiseHelper::trim(raw);
+        auto tokens = CodewiseHelper::split(rawInput);
         for (auto& token : tokens) {
             size_t eq = token.find('=');
             if (eq != std::string::npos && token.find('"') > eq && token.find('[') > eq) {
-                token = CodeArenaHelper::trim(token.substr(eq + 1));
+                token = CodewiseHelper::trim(token.substr(eq + 1));
             }
         }
 

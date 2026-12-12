@@ -125,7 +125,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 function loadSolvedIds(): string[] {
-  const stored = readStorage<unknown>('prismcode-solved', []);
+  const stored = readStorage<unknown>('codewise-solved', []);
   return Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : ['two-sum', 'valid-parentheses'];
 }
 
@@ -144,7 +144,7 @@ function isActivityEvent(value: unknown): value is ActivityEvent {
 }
 
 function loadActivityLog(): ActivityEvent[] {
-  const stored = readStorage<unknown>('prismcode-activity', []);
+  const stored = readStorage<unknown>('codewise-activity', []);
   return Array.isArray(stored) ? stored.filter(isActivityEvent).slice(0, 500) : [];
 }
 
@@ -167,7 +167,7 @@ function isSubmissionRecord(value: unknown): value is SubmissionRecord {
 }
 
 function loadSubmissions(): SubmissionRecord[] {
-  const stored = readStorage<unknown>('prismcode-submissions', []);
+  const stored = readStorage<unknown>('codewise-submissions', []);
   return Array.isArray(stored) ? stored.filter(isSubmissionRecord).slice(0, 500) : [];
 }
 
@@ -180,22 +180,22 @@ function loadStringRecord(key: string): Record<string, string> {
 export function AppProvider({ children }: { children: ReactNode }) {
   const { user, status: authStatus } = useAuth();
   const [liveCoachVoice, setLiveCoachVoice] = useState(() => {
-    const stored = readStorage<unknown>('prismcode-live-voice', DEFAULT_LIVE_COACH_VOICE);
+    const stored = readStorage<unknown>('codewise-live-voice', DEFAULT_LIVE_COACH_VOICE);
     return typeof stored === 'string' && stored.trim() && stored.length <= 200 ? stored.trim() : DEFAULT_LIVE_COACH_VOICE;
   });
-  useEffect(() => writeStorage('prismcode-live-voice', liveCoachVoice), [liveCoachVoice]);
+  useEffect(() => writeStorage('codewise-live-voice', liveCoachVoice), [liveCoachVoice]);
   const [liveCoachDeeperReasoning, setLiveCoachDeeperReasoning] = useState(
-    () => readStorage<unknown>('prismcode-live-deeper-reasoning', false) === true,
+    () => readStorage<unknown>('codewise-live-deeper-reasoning', false) === true,
   );
-  useEffect(() => writeStorage('prismcode-live-deeper-reasoning', liveCoachDeeperReasoning), [liveCoachDeeperReasoning]);
-  const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('prismcode-theme', 'dark') === 'light' ? 'light' : 'dark');
-  const [blueLightFilter, setBlueLightFilter] = useState(() => readStorage<unknown>('prismcode-blue-light-filter', false) === true);
+  useEffect(() => writeStorage('codewise-live-deeper-reasoning', liveCoachDeeperReasoning), [liveCoachDeeperReasoning]);
+  const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('codewise-theme', 'dark') === 'light' ? 'light' : 'dark');
+  const [blueLightFilter, setBlueLightFilter] = useState(() => readStorage<unknown>('codewise-blue-light-filter', false) === true);
   const [screenWarmth, setScreenWarmth] = useState(() => {
-    const saved = readStorage('prismcode-screen-warmth', 35);
+    const saved = readStorage('codewise-screen-warmth', 35);
     return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 35;
   });
   const [palette, setPalette] = useState<PaletteId>(() => {
-    const stored = readStorage<unknown>('prismcode-palette', defaultPalette);
+    const stored = readStorage<unknown>('codewise-palette', defaultPalette);
     // Migrate legacy or retired palette selections to the refreshed atmospheric collection.
     if (stored === 'carbon' || stored === 'cobalt' || stored === 'rose' || stored === 'indigo' || stored === 'lagoon' || stored === 'coastal' || stored === 'lavender' || stored === 'amethyst' || stored === 'emerald' || stored === 'volt' || stored === 'fuchsia') return defaultPalette;
     if (stored === 'sage' || stored === 'aurora' || stored === 'oceanic') return 'frost';
@@ -203,19 +203,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return themePalettes.some((item) => item.id === stored) ? stored as PaletteId : defaultPalette;
   });
   const [fontFamily, setFontFamily] = useState<string>(() => {
-    const stored = readStorage<unknown>('prismcode-font', defaultFontId);
+    const stored = readStorage<unknown>('codewise-font', defaultFontId);
     return typeof stored === 'string' && fontOptions.some((f) => f.id === stored)
       ? stored
       : defaultFontId;
   });
   const [fontSize, setFontSize] = useState<FontSize>(() => {
-    const stored = readStorage<unknown>('prismcode-font-size', 'standard');
+    const stored = readStorage<unknown>('codewise-font-size', 'standard');
     return stored === 'compact' || stored === 'large' ? stored : 'standard';
   });
   const [profile, setProfile] = useState<LocalProfile>(() => loadLocalProfile());
   const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(() => loadPrivacySettings());
   const [adaptiveMasteryPlan, setAdaptiveMasteryPlan] = useState<AdaptiveMasteryPlan>(() => {
-    return readStorage<AdaptiveMasteryPlan>('prismcode-adaptive-mastery-plan', DEFAULT_ADAPTIVE_MASTERY_PLAN);
+    return readStorage<AdaptiveMasteryPlan>('codewise-adaptive-mastery-plan', DEFAULT_ADAPTIVE_MASTERY_PLAN);
   });
   const [problems, setProblems] = useState<Problem[]>([]);
   const [problemsStatus, setProblemsStatus] = useState<ResourceStatus>('loading');
@@ -240,8 +240,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const [activityLog, setActivityLog] = useState<ActivityEvent[]>(loadActivityLog);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(loadSubmissions);
-  const [dailyChallengeByDate, setDailyChallengeByDate] = useState<Record<string, string>>(() => loadStringRecord('prismcode-daily-challenges'));
-  const [dailyCompletions, setDailyCompletions] = useState<Record<string, string>>(() => loadStringRecord('prismcode-daily-completions'));
+  const [dailyChallengeByDate, setDailyChallengeByDate] = useState<Record<string, string>>(() => loadStringRecord('codewise-daily-challenges'));
+  const [dailyCompletions, setDailyCompletions] = useState<Record<string, string>>(() => loadStringRecord('codewise-daily-completions'));
   const [spacedRepetitionStore, setSpacedRepetitionStore] = useState<Record<string, SpacedRepetitionItem>>(() => loadSpacedRepetitionStore());
 
   const localProgressRef = useRef({ solvedIds, submissions, activityLog, dailyCompletions });
@@ -351,14 +351,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    writeStorage('prismcode-theme', theme);
+    writeStorage('codewise-theme', theme);
   }, [theme]);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('screen-warmth-enabled', blueLightFilter);
     root.style.setProperty('--screen-warmth-opacity', String(screenWarmth * 0.006));
-    writeStorage('prismcode-blue-light-filter', blueLightFilter);
-    writeStorage('prismcode-screen-warmth', screenWarmth);
+    writeStorage('codewise-blue-light-filter', blueLightFilter);
+    writeStorage('codewise-screen-warmth', screenWarmth);
     return () => {
       root.classList.remove('screen-warmth-enabled');
       root.style.removeProperty('--screen-warmth-opacity');
@@ -366,7 +366,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [blueLightFilter, screenWarmth]);
   useLayoutEffect(() => {
     document.documentElement.dataset.palette = palette;
-    writeStorage('prismcode-palette', palette);
+    writeStorage('codewise-palette', palette);
   }, [palette]);
   useLayoutEffect(() => {
     const selected = fontOptions.find((item) => item.id === fontFamily) ?? fontOptions[0];
@@ -374,11 +374,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty('--ca-font-sans', typography?.body ?? selected.fontFamily);
     document.documentElement.style.setProperty('--ca-font-display', typography?.headings ?? selected.fontFamily);
     document.documentElement.dataset.font = selected.id;
-    writeStorage('prismcode-font', selected.id);
+    writeStorage('codewise-font', selected.id);
   }, [fontFamily, palette]);
   useLayoutEffect(() => {
     document.documentElement.dataset.fontSize = fontSize;
-    writeStorage('prismcode-font-size', fontSize);
+    writeStorage('codewise-font-size', fontSize);
   }, [fontSize]);
   useEffect(() => {
     if (profile.updatedAt === null) {
@@ -390,11 +390,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     savePrivacySettings(privacySettings);
   }, [privacySettings]);
-  useEffect(() => writeStorage('prismcode-solved', solvedIds), [solvedIds]);
-  useEffect(() => writeStorage('prismcode-activity', activityLog), [activityLog]);
-  useEffect(() => writeStorage('prismcode-submissions', submissions), [submissions]);
-  useEffect(() => writeStorage('prismcode-daily-challenges', dailyChallengeByDate), [dailyChallengeByDate]);
-  useEffect(() => writeStorage('prismcode-daily-completions', dailyCompletions), [dailyCompletions]);
+  useEffect(() => writeStorage('codewise-solved', solvedIds), [solvedIds]);
+  useEffect(() => writeStorage('codewise-activity', activityLog), [activityLog]);
+  useEffect(() => writeStorage('codewise-submissions', submissions), [submissions]);
+  useEffect(() => writeStorage('codewise-daily-challenges', dailyChallengeByDate), [dailyChallengeByDate]);
+  useEffect(() => writeStorage('codewise-daily-completions', dailyCompletions), [dailyCompletions]);
 
   const recordPracticeSession = useCallback((problemId: string, durationSeconds: number) => {
     // Documented minimum threshold: ignore brief visits under 30s of active workspace time.
@@ -560,7 +560,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateAdaptiveMasteryPlan = useCallback((patch: Partial<AdaptiveMasteryPlan>) => {
     setAdaptiveMasteryPlan((current) => {
       const updated = { ...current, ...patch };
-      writeStorage('prismcode-adaptive-mastery-plan', updated);
+      writeStorage('codewise-adaptive-mastery-plan', updated);
       return updated;
     });
   }, []);

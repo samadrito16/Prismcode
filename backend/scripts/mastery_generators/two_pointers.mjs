@@ -1,6 +1,6 @@
 /**
  * Two Pointers Pattern Mastery Blueprints (20 distinct problems)
- * Guaranteed 0 overlap with 408 normal questions in Codearena library.
+ * Guaranteed 0 overlap with 408 normal questions in Codewise library.
  */
 
 export function getTwoPointersProblems() {

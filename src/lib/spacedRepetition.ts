@@ -9,7 +9,7 @@ import type {
   SpacedReviewHistoryItem,
 } from '../types/spacedRepetition';
 
-export const SPACED_REPETITION_STORAGE_KEY = 'prismcode-spaced-repetition';
+export const SPACED_REPETITION_STORAGE_KEY = 'codewise-spaced-repetition';
 
 /**
  * Standard Spaced Repetition Intervals:

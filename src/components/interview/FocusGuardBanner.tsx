@@ -25,7 +25,7 @@ export default function FocusGuardBanner({
       <div className="flex items-center gap-2">
         <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0" />
         <span>
-          <span className="font-medium">Proctoring alert:</span> Tab switch <span className="font-medium tabular-nums">{tabSwitches} of 4</span> detected. In live technical interviews, switching screens is monitored. Switching tabs 4 times automatically submits your interview.
+          <span className="font-medium">Focus reminder:</span> Tab switch <span className="font-medium tabular-nums">{tabSwitches} of 4</span> recorded. Four tab switches automatically end this practice round.
         </span>
       </div>
       <button

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 const normal = JSON.parse(fs.readFileSync('backend/data/all_normal_problems_list.json', 'utf8'));
-const mastery = JSON.parse(fs.readFileSync('data/mastery/prism_code_first_25_problems.json', 'utf8'));
+const mastery = JSON.parse(fs.readFileSync('data/mastery/codewise_first_25_problems.json', 'utf8'));
 
 console.log('--- Deep semantic and title check between current Mastery and Normal Problems ---');
 

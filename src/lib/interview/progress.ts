@@ -3,8 +3,8 @@ import { ActiveInterviewRound, InterviewProblemState, InterviewScorecard } from 
 import { isAppFullscreen, onFullscreenChange, exitAppFullscreen } from '../fullscreen';
 import { computeInterviewScorecard } from './scoring';
 
-const ACTIVE_ROUND_STORAGE_KEY = 'prismcode-mock-interview-active-v1';
-const HISTORY_STORAGE_KEY = 'prismcode-mock-interview-history-v1';
+const ACTIVE_ROUND_STORAGE_KEY = 'codewise-mock-interview-active-v1';
+const HISTORY_STORAGE_KEY = 'codewise-mock-interview-history-v1';
 
 export function getStoredActiveRound(): ActiveInterviewRound | null {
   try {
@@ -58,7 +58,11 @@ export function exitFullscreenSafe() {
   void exitAppFullscreen();
 }
 
-export function useInterviewSession(initialRound?: ActiveInterviewRound | null) {
+export function useInterviewSession(
+  initialRound?: ActiveInterviewRound | null,
+  canStart = true,
+  onFinish?: (round: ActiveInterviewRound, scorecard: InterviewScorecard) => void | Promise<void>,
+) {
   const [round, setRound] = useState<ActiveInterviewRound | null>(() => {
     return initialRound === undefined ? getStoredActiveRound() : initialRound;
   });
@@ -71,6 +75,8 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
 
   const roundRef = useRef<ActiveInterviewRound | null>(round);
   roundRef.current = round;
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
 
   useEffect(() => {
     if (round) saveStoredActiveRound(round);
@@ -87,6 +93,11 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
     setActiveScorecard(scorecard);
     if (getStoredActiveRound()?.id === finished.id) saveStoredActiveRound(null);
     exitFullscreenSafe();
+    try {
+      void Promise.resolve(onFinishRef.current?.(finished, scorecard)).catch(() => undefined);
+    } catch {
+      // Keep technical round completion independent of optional AI debrief work.
+    }
   }, []);
 
   const syncFullscreen = useCallback((fullscreen: boolean) => {
@@ -96,14 +107,24 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
     const current = roundRef.current;
     if (!current || current.isCompleted) return;
 
-    if (fullscreen && !current.hasStarted) {
+    if (fullscreen && !current.hasStarted && canStart) {
       const started = { ...current, hasStarted: true };
       roundRef.current = started;
       setRound(started);
     } else if (exitedFullscreen && current.hasStarted) {
-      finishRound('Auto-submitted: Exited full-screen mode', { fullscreenExits: current.fullscreenExits + 1 });
+      finishRound('Auto-submitted: Exited full-screen mode', {
+        fullscreenExits: current.fullscreenExits + 1,
+        focusEvents: [...(current.focusEvents ?? []), { type: 'fullscreen_exit', timestamp: Date.now() }],
+      });
     }
-  }, [finishRound]);
+  }, [finishRound, canStart]);
+
+  useEffect(() => {
+    if (!canStart || !isFullscreenActive || !round || round.hasStarted || round.isCompleted) return;
+    const started = { ...round, hasStarted: true };
+    roundRef.current = started;
+    setRound(started);
+  }, [canStart, isFullscreenActive, round?.id, round?.hasStarted, round?.isCompleted]);
 
   useEffect(() => {
     if (!round || round.isCompleted) return;
@@ -128,6 +149,7 @@ export function useInterviewSession(initialRound?: ActiveInterviewRound | null) 
       const changes = {
         tabSwitches: current.tabSwitches + 1,
         focusLossSeconds: current.focusLossSeconds + focusLossSeconds,
+        focusEvents: [...(current.focusEvents ?? []), { type: 'tab_switch' as const, timestamp: Date.now() }],
       };
       if (changes.tabSwitches >= 4) {
         finishRound('Auto-submitted: Exceeded maximum allowed tab switches (4)', changes);

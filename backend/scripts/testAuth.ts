@@ -57,7 +57,7 @@ async function request<T = any>(
 
 function extractSessionCookie(cookies: string[]): string {
   for (const c of cookies) {
-    const match = c.match(/(?:prismcode_session|codearena_session)=([^;]+)/);
+    const match = c.match(/(?:codewise_session|prismcode_session|codearena_session)=([^;]+)/);
     if (match) return `${config.cookieName}=${match[1]}`;
   }
   return '';
@@ -65,7 +65,7 @@ function extractSessionCookie(cookies: string[]): string {
 
 async function runTests() {
   console.log('\n======================================================');
-  console.log('       PrismCode Authentication & Security Test Suite   ');
+  console.log('       Codewise Authentication & Security Test Suite   ');
   console.log('======================================================\n');
 
   let passed = 0;
@@ -83,7 +83,7 @@ async function runTests() {
 
   await db.init();
 
-  const testEmail = `testuser_${Date.now()}@prismcode.test`;
+  const testEmail = `testuser_${Date.now()}@codewise.test`;
   const testPassword = 'StrongPassword123!';
   let userCookie = '';
   let adminCookie = '';
@@ -159,7 +159,7 @@ async function runTests() {
   console.log('\n[7] Administrator Authentication & Access:');
   const adminLoginRes = await request('/auth/login', {
     method: 'POST',
-    body: { email: 'admin@prismcode.com', password: 'Admin123!' },
+    body: { email: 'admin@codewise.test', password: 'Admin123!' },
   });
   assert('Admin signs in with 200 OK', adminLoginRes.status === 200);
   adminCookie = extractSessionCookie(adminLoginRes.cookies);

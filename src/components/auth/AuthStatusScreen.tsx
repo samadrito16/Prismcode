@@ -1,5 +1,5 @@
 import { Code2, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
-import { PrismMark } from '../PrismLogo';
+import { CodewiseMark } from '../CodewiseLogo';
 
 interface AuthStatusScreenProps {
   type: 'loading' | 'error';
@@ -22,13 +22,13 @@ export default function AuthStatusScreen({
         }}
       >
         <div className="flex justify-center mb-6">
-          <PrismMark size={56} />
+          <CodewiseMark size={56} />
         </div>
 
         {type === 'loading' ? (
           <>
             <h2 className="text-xl font-semibold font-display text-primary mb-2">
-              Connecting to PrismCode
+              Connecting to Codewise
             </h2>
             <p className="text-sm text-muted mb-6">
               Restoring your authenticated developer session…
@@ -46,7 +46,7 @@ export default function AuthStatusScreen({
               Connection Notice
             </h2>
             <p className="text-sm text-muted mb-6">
-              {message || 'Unable to connect to the PrismCode server. Please ensure the backend is running.'}
+              {message || 'Unable to connect to the Codewise server. Please ensure the backend is running.'}
             </p>
             {onRetry && (
               <button

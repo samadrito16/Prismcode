@@ -11,8 +11,8 @@ export interface YearPlan {
   durationMinutes?: number;
 }
 
-const key = 'prismcode-year-plans';
-const changed = 'prismcode:planner-entries';
+const key = 'codewise-year-plans';
+const changed = 'Codewise:planner-entries';
 
 export function readPlannerEntries(): YearPlan[] {
   const entries = readStorage<YearPlan[]>(key, []);
@@ -21,7 +21,7 @@ export function readPlannerEntries(): YearPlan[] {
 
 export function subscribePlannerEntries(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (!event.key || event.key === key || event.key === 'codearena-year-plans') listener();
+    if (!event.key || event.key === key || event.key === 'codewise-year-plans') listener();
   };
   window.addEventListener(changed, listener);
   window.addEventListener('storage', onStorage);

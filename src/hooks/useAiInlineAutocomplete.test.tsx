@@ -58,7 +58,7 @@ describe('useAiInlineAutocomplete', () => {
       completionStyle: 'single_line',
     }));
     act(() => result.current.onMount(editor, monaco));
-    const action = addAction.mock.calls.find(([entry]) => entry.id === 'prismcode.acceptVisibleInlineCompletion')?.[0];
+    const action = addAction.mock.calls.find(([entry]) => entry.id === 'Codewise.acceptVisibleInlineCompletion')?.[0];
     expect(action?.keybindings).toEqual([2]);
     expect(action?.precondition).toContain('&& inlineSuggestionVisible');
     expect(action?.precondition).toContain('!suggestWidgetHasFocusedSuggestion');

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Loader2, Mail, ArrowRight, Code2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 
 interface VerifyEmailProps {
   isModal?: boolean;
@@ -79,7 +79,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
         )}
         {/* Top Centered Brand Icon Badge */}
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15 mb-4">
-          <PrismMark size={28} />
+          <CodewiseMark size={28} />
         </div>
 
         {state === 'verifying' && (
@@ -105,7 +105,7 @@ export default function VerifyEmail({ isModal = false, onClose }: VerifyEmailPro
               Email Verified
             </h2>
             <p className="text-sm text-muted mb-6 leading-relaxed">
-              Your PrismCode account has been verified successfully. You have full access to problem tracking, submissions, and discussions.
+              Your Codewise account has been verified successfully. You have full access to problem tracking, submissions, and discussions.
             </p>
             <button
               type="button"

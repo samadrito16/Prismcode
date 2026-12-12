@@ -7,9 +7,9 @@ import ErrorAlert from '../components/ui/ErrorAlert';
 import { useAuth } from '../context/AuthContext';
 import { useUi } from '../context/UiContext';
 import { markNewAccountOnboardingPending } from '../lib/learningRoute';
-import { authService } from '../services/authService';
+import { authService, isLocalAccountEmail } from '../services/authService';
 import { ApiError } from '../lib/api';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -198,7 +198,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
     try {
       if (mode === 'login') {
-        if (isClerk && clerk?.client) {
+        if (isClerk && clerk?.client && !isLocalAccountEmail(trimmedEmail)) {
           try {
             const result = await clerk.client.signIn.create({
               identifier: trimmedEmail,
@@ -229,8 +229,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
               firstErr?.code === 'form_identifier_not_found' ||
               firstErr?.code === 'form_param_format_invalid'
             ) {
-              // Demo and local accounts live in the PrismCode backend, not Clerk.
-              // If Clerk has no matching identity (or rejects a .local domain), use backend session login.
+              // Legacy backend accounts can use a regular email domain.
               if (signIn) {
                 await signIn({ email: trimmedEmail, password });
               } else {
@@ -309,7 +308,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
         } else if (err.status === 429 || err.code === 'RATE_LIMITED') {
           setSubmitError('Too many attempts. For your security, please wait a few minutes before trying again.');
         } else if (err.code === 'NETWORK_ERROR' || err.status === 0) {
-          setSubmitError('Cannot connect to PrismCode server. Please check your network and verify the backend is running.');
+          setSubmitError('Cannot connect to Codewise server. Please check your network and verify the backend is running.');
         } else {
           setSubmitError(err.message || 'Authentication failed. Please verify your credentials.');
         }
@@ -339,7 +338,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
           {/* Top Centered Brand Icon Badge */}
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
-            <PrismMark size={28} />
+            <CodewiseMark size={28} />
           </div>
 
           {/* Title & Subtitle */}
@@ -349,7 +348,7 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
             </h2>
             <p className="mt-1 text-xs text-muted">
               {mode === 'register'
-                ? 'Join PrismCode and start practicing'
+                ? 'Join Codewise and start practicing'
                 : 'Sign in to access your personal workspace'}
             </p>
           </div>
@@ -601,14 +600,14 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
               </>
             ) : (
               <>
-                <span>{mode === 'register' ? 'Create Account' : 'Sign in to PrismCode'}</span>
+                <span>{mode === 'register' ? 'Create Account' : 'Sign in to Codewise'}</span>
                 <ArrowRight size={15} />
               </>
             )}
           </button>
 
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-            By continuing, you agree to PrismCode&rsquo;s{' '}
+            By continuing, you agree to Codewise&rsquo;s{' '}
             <Link to="/terms" className="themed-link underline font-medium">Terms</Link>
             {' '}and{' '}
             <Link to="/privacy" className="themed-link underline font-medium">Privacy Policy</Link>.

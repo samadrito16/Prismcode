@@ -1,73 +1,339 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  Award,
+  BarChart3,
   Briefcase,
   CheckCircle2,
+  ClipboardList,
   Code2,
   FileText,
   FolderGit2,
-  GraduationCap,
+  Gauge,
   Loader2,
   Trash2,
   Upload,
+  type LucideIcon,
 } from 'lucide-react';
-import HubHeader from '../components/ui/HubHeader';
-import { mockInterviewApi, type StoredResumeRecord } from '../lib/mockInterviewApi';
+import { mockInterviewApi, type ParsedResume, type ResumeAnalysis, type StoredResumeRecord } from '../lib/mockInterviewApi';
 
-type ParsedSectionKey = 'experience' | 'skills' | 'projects' | 'education' | 'certifications';
+type ParsedSectionKey = 'experience' | 'skills' | 'projects';
+const EXCLUDED_MISSING_SECTION_RE = /\b(certifications?|certificates?|certs?|education|educational)\b/i;
+
+function ParsedStructuredData({
+  parsed,
+  activeTab,
+  onChangeTab,
+}: {
+  parsed: ParsedResume;
+  activeTab: ParsedSectionKey;
+  onChangeTab: (tab: ParsedSectionKey) => void;
+}) {
+  const sections: Array<{ key: ParsedSectionKey; label: string; icon: LucideIcon; count: number }> = [
+    { key: 'experience', label: 'Professional Experience', icon: Briefcase, count: parsed.experience.length },
+    { key: 'skills', label: 'Skills', icon: Code2, count: parsed.skills.length },
+    { key: 'projects', label: 'Projects', icon: FolderGit2, count: parsed.projects.length },
+  ];
+
+  return (
+    <section className="w-full space-y-4" aria-labelledby="parsed-resume-heading">
+      <h1 id="parsed-resume-heading" className="text-xl font-semibold text-primary">Parsed Structured Data</h1>
+
+      <div role="tablist" aria-label="Parsed structured data sections" className="flex flex-wrap gap-2 border-b border-[var(--ca-border)] pb-3">
+        {sections.map(({ key, label, icon: Icon, count }) => {
+          const selected = activeTab === key;
+          return (
+            <button
+              key={key}
+              id={`parsed-tab-${key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`parsed-panel-${key}`}
+              onClick={() => onChangeTab(key)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${selected
+                ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-accent-solid)] text-white'
+                : 'border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary hover:border-[var(--ca-border-strong)] hover:text-primary'
+              }`}
+            >
+              <Icon size={16} />
+              <span>{label}</span>
+              <span className={`rounded-md px-1.5 py-0.5 text-sm tabular-nums ${selected ? 'bg-white/20 text-white' : 'bg-[var(--ca-surface)] text-muted'}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div id={`parsed-panel-${activeTab}`} role="tabpanel" aria-labelledby={`parsed-tab-${activeTab}`} className="space-y-3">
+        {activeTab === 'experience' && (parsed.experience.length === 0 ? (
+          <p className="text-sm text-muted">No professional experience extracted.</p>
+        ) : parsed.experience.map((experience, index) => (
+          <article key={`${experience.company}-${index}`} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 text-sm space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold text-primary">{experience.title}{experience.company ? ` — ${experience.company}` : ''}</h2>
+              {experience.dates && <span className="text-muted">{experience.dates}</span>}
+            </div>
+            {experience.bullets.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-secondary">
+                {experience.bullets.map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}
+              </ul>
+            )}
+          </article>
+        )))}
+
+        {activeTab === 'skills' && (parsed.skills.length === 0 ? (
+          <p className="text-sm text-muted">No skills extracted.</p>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[22rem] border-collapse text-left text-sm">
+                <thead className="bg-[var(--ca-surface-muted)] text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th scope="col" className="w-16 border-b border-[var(--ca-border)] px-4 py-3 font-semibold">#</th>
+                    <th scope="col" className="border-b border-[var(--ca-border)] px-4 py-3 font-semibold">Skill</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parsed.skills.map((skill, index) => (
+                    <tr key={`${skill}-${index}`} className="odd:bg-[var(--ca-surface)] even:bg-[var(--ca-surface-muted)]/50">
+                      <td className="border-b border-[var(--ca-border)] px-4 py-3 tabular-nums text-muted">{String(index + 1).padStart(2, '0')}</td>
+                      <td className="border-b border-[var(--ca-border)] px-4 py-3 font-medium text-primary">{skill}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+
+        {activeTab === 'projects' && (parsed.projects.length === 0 ? (
+          <p className="text-sm text-muted">No projects extracted.</p>
+        ) : parsed.projects.map((project, index) => (
+          <article key={`${project.name}-${index}`} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 text-sm space-y-2">
+            <h2 className="font-semibold text-primary">{project.name}</h2>
+            {project.tech.length > 0 && <div className="flex flex-wrap gap-2">{project.tech.map((technology, techIndex) => <span key={`${technology}-${techIndex}`} className="rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] px-2.5 py-1 text-sm text-secondary">{technology}</span>)}</div>}
+            {project.bullets.length > 0 && <ul className="list-disc space-y-1 pl-5 text-secondary">{project.bullets.map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}</ul>}
+          </article>
+        )))}
+
+      </div>
+    </section>
+  );
+}
+
+type ResumeReportSection = 'overview' | 'feedback' | 'rewrites';
+
+const RESUME_REPORT_SECTIONS: Array<{ key: ResumeReportSection; label: string; icon: LucideIcon }> = [
+  { key: 'overview', label: 'Overview', icon: BarChart3 },
+  { key: 'feedback', label: 'Section feedback', icon: ClipboardList },
+  { key: 'rewrites', label: 'Bullet improvements', icon: FileText },
+];
+
+function AtsScoreRing({ score }: { score: number }) {
+  const radius = 43;
+  const circumference = 2 * Math.PI * radius;
+  const normalizedScore = Math.max(0, Math.min(100, score));
+  const progress = (normalizedScore / 100) * circumference;
+
+  return (
+    <div role="img" aria-label={`ATS readiness score ${normalizedScore} out of 100`} className="relative h-36 w-36 shrink-0">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--ca-border)" strokeWidth="9" />
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--ca-accent-solid)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${progress} ${circumference}`} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-4xl font-semibold tabular-nums text-primary">{normalizedScore}</span>
+        <span className="text-sm text-muted">out of 100</span>
+      </div>
+    </div>
+  );
+}
+
+function ResumeAnalysisView({
+  analysis,
+  analyzing,
+  disabled,
+  onAnalyze,
+}: {
+  analysis: ResumeAnalysis | null;
+  analyzing: boolean;
+  disabled: boolean;
+  onAnalyze: () => void;
+}) {
+  const [activeSection, setActiveSection] = useState<ResumeReportSection>('overview');
+  const sectionsToConsider = analysis?.missing_sections.filter((section) =>
+    section.trim() && !EXCLUDED_MISSING_SECTION_RE.test(section),
+  ) ?? [];
+
+  return (
+    <section className="w-full space-y-5" aria-labelledby="resume-analysis-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 id="resume-analysis-heading" className="text-3xl font-semibold tracking-tight text-primary lg:text-4xl">Resume ATS Report</h1>
+          <p className="mt-2 text-sm text-secondary">Resume readiness and clear next steps for your summary, experience, projects, and skills.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onAnalyze}
+          disabled={disabled}
+          className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-60"
+          style={{ backgroundColor: 'var(--ca-accent-solid)' }}
+        >
+          {analyzing ? <Loader2 size={16} className="animate-spin" /> : <Gauge size={16} />}
+          <span>{analyzing ? 'Reviewing resume...' : analysis ? 'Refresh ATS review' : 'Run ATS review'}</span>
+        </button>
+      </div>
+
+      <div role="tablist" aria-label="Resume ATS report sections" className="flex gap-1 overflow-x-auto border-b border-[var(--ca-border)]">
+        {RESUME_REPORT_SECTIONS.map(({ key, label, icon: Icon }) => {
+          const selected = activeSection === key;
+          return (
+            <button
+              key={key}
+              id={`resume-report-tab-${key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls="resume-report-active-panel"
+              onClick={() => setActiveSection(key)}
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${selected ? 'border-[var(--ca-accent-solid)] text-primary' : 'border-transparent text-muted hover:text-primary'}`}
+            >
+              <Icon size={17} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      <section id="resume-report-active-panel" role="tabpanel" aria-labelledby={`resume-report-tab-${activeSection}`} className="min-h-[26rem]">
+        {!analysis && (analyzing ? (
+          <div role="status" className="flex min-h-[26rem] flex-col items-center justify-center gap-3 text-center">
+            <Loader2 size={26} className="animate-spin text-[var(--ca-accent-solid)]" />
+            <p className="text-sm font-medium text-primary">Reviewing your resume</p>
+          </div>
+        ) : (
+          <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
+            <h2 className="mb-2 text-lg font-semibold text-primary">Your report is ready to generate</h2>
+            <p className="text-sm leading-relaxed text-secondary">Run an ATS review to get a score, prioritized improvements, section feedback, and stronger experience bullet suggestions based only on your resume.</p>
+          </section>
+        ))}
+
+        {analysis && activeSection === 'overview' && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.5fr)]">
+              <section className="flex flex-wrap items-center justify-center gap-5 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 sm:justify-start lg:p-8">
+                <AtsScoreRing score={analysis.ats_score} />
+                <div className="max-w-sm space-y-2 text-center sm:text-left">
+                  <div className="text-sm font-medium uppercase tracking-wide text-muted">ATS readiness</div>
+                  <h2 className="text-xl font-semibold text-primary">{analysis.ats_score >= 80 ? 'Strong structure' : analysis.ats_score >= 60 ? 'Good foundation' : 'Room to improve'}</h2>
+                  <p className="text-sm leading-relaxed text-secondary">A resume-only review of structure, clarity, and experience details.</p>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
+                <h2 className="mb-5 text-lg font-semibold text-primary">Top priorities</h2>
+                {analysis.top_priorities.length > 0 ? (
+                  <ol className="space-y-3 text-sm text-secondary">
+                    {analysis.top_priorities.map((priority, index) => (
+                      <li key={`${priority}-${index}`} className="flex items-start gap-3">
+                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ca-accent-solid)]/10 text-xs font-semibold text-[var(--ca-accent-solid)]">{index + 1}</span>
+                        <span className="leading-relaxed">{priority}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="text-sm text-muted">No priority changes were identified.</p>}
+              </section>
+            </div>
+
+            {sectionsToConsider.length > 0 && (
+              <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 lg:p-8">
+                <h2 className="mb-4 text-lg font-semibold text-primary">Sections to consider adding</h2>
+                <ul className="flex flex-wrap gap-2">
+                  {sectionsToConsider.map((section, index) => <li key={`${section}-${index}`} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-sm text-secondary">{section}</li>)}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+
+        {analysis && activeSection === 'feedback' && (
+          <div className="divide-y divide-[var(--ca-border)]">
+            {analysis.section_feedback.length > 0 ? analysis.section_feedback.map((feedback, index) => (
+              <article key={`${feedback.section}-${index}`} className="py-6 first:pt-0">
+                <h2 className="text-lg font-semibold text-primary">{feedback.section}</h2>
+                <div className="mt-4 space-y-4">
+                  <section>
+                    <h3 className="text-sm font-semibold text-amber-400">Needs attention</h3>
+                    {feedback.issues.length > 0 ? <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-secondary">{feedback.issues.map((issue, issueIndex) => <li key={`${issue}-${issueIndex}`}>{issue}</li>)}</ul> : <p className="mt-2 text-sm text-secondary">No issues were identified.</p>}
+                  </section>
+                  <section>
+                    <h3 className="text-sm font-semibold text-primary">Suggested improvements</h3>
+                    {feedback.suggestions.length > 0 ? <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-secondary">{feedback.suggestions.map((suggestion, suggestionIndex) => <li key={`${suggestion}-${suggestionIndex}`}>{suggestion}</li>)}</ul> : <p className="mt-2 text-sm text-secondary">No specific change was suggested.</p>}
+                  </section>
+                </div>
+              </article>
+            )) : <p className="py-2 text-sm text-muted">No section-specific feedback is available for this report.</p>}
+          </div>
+        )}
+
+        {analysis && activeSection === 'rewrites' && (
+          analysis.bullet_rewrites.length > 0 ? (
+            <div className="divide-y divide-[var(--ca-border)]">
+              {analysis.bullet_rewrites.map((rewrite, index) => (
+                <article key={`${rewrite.original}-${index}`} className="py-6 first:pt-0">
+                  <div className="mb-4 text-xs font-medium uppercase tracking-wide text-muted">Experience bullet {index + 1}</div>
+                  <div className="space-y-4">
+                    <section>
+                      <h2 className="text-sm font-semibold text-muted">Current</h2>
+                      <p className="mt-1 text-sm leading-relaxed text-secondary">{rewrite.original}</p>
+                    </section>
+                    <section>
+                      <h2 className="text-sm font-semibold text-primary">Suggested improvement</h2>
+                      <p className="mt-1 text-sm leading-relaxed text-primary">{rewrite.improved}</p>
+                    </section>
+                  </div>
+                  {rewrite.why && <p className="mt-3 text-sm leading-relaxed text-muted"><span className="font-semibold text-secondary">Why: </span>{rewrite.why}</p>}
+                </article>
+              ))}
+            </div>
+          ) : <p className="py-2 text-sm text-muted">No bullet rewrites were generated for this report.</p>
+        )}
+      </section>
+    </section>
+  );
+}
 
 export default function ResumeAnalyzer() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   const [resumes, setResumes] = useState<StoredResumeRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [rawTextDraft, setRawTextDraft] = useState('');
-  const [editingText, setEditingText] = useState(false);
-  const [showParsedData, setShowParsedData] = useState(true);
   const [activeParsedTab, setActiveParsedTab] = useState<ParsedSectionKey>('experience');
-  const [isDragging, setIsDragging] = useState(false);
-
   const [loadingList, setLoadingList] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [savingText, setSavingText] = useState(false);
+  const [activeView, setActiveView] = useState<'parsed' | 'analysis'>('parsed');
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState('');
 
-  const selected = resumes.find((r) => r.id === selectedId) ?? resumes[0] ?? null;
+  const selected = resumes.find((resume) => resume.id === selectedId) ?? resumes[0] ?? null;
 
   useEffect(() => {
     let active = true;
-    mockInterviewApi
-      .listResumes()
-      .then((data) => {
+    mockInterviewApi.listResumes()
+      .then(({ resumes: savedResumes }) => {
         if (!active) return;
-        setResumes(data.resumes);
-        if (data.resumes[0]) {
-          setSelectedId(data.resumes[0].id);
-          setRawTextDraft(data.resumes[0].rawText);
-          setShowParsedData(!data.resumes[0].analysis);
-        }
+        setResumes(savedResumes);
+        if (savedResumes[0]) setSelectedId(savedResumes[0].id);
       })
-      .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load resumes.');
+      .catch((caught) => {
+        if (active) setError(caught instanceof Error ? caught.message : 'Failed to load resumes.');
       })
       .finally(() => {
         if (active) setLoadingList(false);
       });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
-
-  const selectResume = (r: StoredResumeRecord) => {
-    setSelectedId(r.id);
-    setRawTextDraft(r.rawText);
-    setEditingText(false);
-    setShowParsedData(!r.analysis);
-    setActiveParsedTab('experience');
-    setError('');
-  };
 
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
@@ -79,509 +345,202 @@ export default function ResumeAnalyzer() {
     setUploading(true);
     try {
       const { resume } = await mockInterviewApi.uploadResume(file);
-      setResumes((prev) => [resume, ...prev]);
-      selectResume(resume);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not parse resume.');
+      setResumes((current) => [resume, ...current]);
+      setSelectedId(resume.id);
+      setActiveParsedTab('experience');
+      setActiveView('parsed');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not parse resume.');
     } finally {
       setUploading(false);
     }
   };
 
   const handleAnalyze = async () => {
-    if (!selected) return;
+    if (!selected || analyzing) return;
     setError('');
-    setShowParsedData(false);
     setAnalyzing(true);
     try {
       const { resume } = await mockInterviewApi.analyzeResume(selected.id);
-      setResumes((prev) => prev.map((r) => (r.id === resume.id ? resume : r)));
-    } catch (err) {
-      setShowParsedData(!selected.analysis);
-      setError(err instanceof Error ? err.message : 'Resume analysis failed.');
+      setResumes((current) => current.map((item) => item.id === resume.id ? resume : item));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Resume analysis failed.');
     } finally {
       setAnalyzing(false);
     }
   };
 
-  const handleSaveRawText = async () => {
-    if (!selected) return;
+  const handleDeleteSelected = async () => {
+    if (!selected || deleting) return;
     setError('');
-    setSavingText(true);
+    setDeleting(true);
     try {
-      const { resume } = await mockInterviewApi.updateResumeText(selected.id, rawTextDraft);
-      setResumes((prev) => prev.map((r) => (r.id === resume.id ? resume : r)));
-      setEditingText(false);
-      setShowParsedData(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to re-parse resume text.');
+      await mockInterviewApi.deleteResume(selected.id);
+      const remaining = resumes.filter((resume) => resume.id !== selected.id);
+      setResumes(remaining);
+      setSelectedId(remaining[0]?.id ?? null);
+      setActiveParsedTab('experience');
+      setActiveView('parsed');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not delete this resume.');
     } finally {
-      setSavingText(false);
+      setDeleting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    setError('');
-    try {
-      await mockInterviewApi.deleteResume(id);
-      const remaining = resumes.filter((r) => r.id !== id);
-      setResumes(remaining);
-      if (selectedId === id) {
-        if (remaining[0]) selectResume(remaining[0]);
-        else {
-          setSelectedId(null);
-          setShowParsedData(true);
-        }
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete resume.');
-    }
+  if (selected) {
+    return (
+      <main className="page-content mx-auto w-full max-w-[1440px] space-y-5 px-4 pb-12 pt-6 sm:px-6 lg:px-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+            {resumes.length > 1 ? (
+              <label className="sr-only" htmlFor="resume-picker">Select a resume</label>
+            ) : null}
+            {resumes.length > 1 ? (
+              <select
+                id="resume-picker"
+                aria-label="Select a resume"
+                value={selected.id}
+                onChange={(event) => {
+                  setSelectedId(event.target.value);
+                  setActiveParsedTab('experience');
+                  setActiveView('parsed');
+                  setError('');
+                }}
+                className="min-w-0 max-w-full rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm text-primary sm:max-w-md"
+              >
+                {resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}</option>)}
+              </select>
+            ) : (
+              <span className="truncate text-sm text-secondary" title={selected.fileName}>{selected.fileName}</span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading || deleting}
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+              <span>{uploading ? 'Adding...' : 'Add resume'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDeleteSelected()}
+              disabled={uploading || deleting}
+              aria-label={`Delete ${selected.fileName}`}
+              className="inline-flex items-center gap-2 rounded-lg border border-rose-500/30 px-3 py-2 text-sm font-medium text-rose-400 transition-colors hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              <span>{deleting ? 'Deleting...' : 'Delete'}</span>
+            </button>
+          </div>
+        </div>
+        {error && <p role="alert" className="mb-3 text-sm text-rose-400">{error}</p>}
+        <div role="tablist" aria-label="Resume views" className="flex gap-1 overflow-x-auto border-b border-[var(--ca-border)]">
+          <button
+            type="button"
+            role="tab"
+            id="resume-view-tab-parsed"
+            aria-selected={activeView === 'parsed'}
+            aria-controls="resume-view-panel"
+            onClick={() => setActiveView('parsed')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${activeView === 'parsed' ? 'border-[var(--ca-accent-solid)] text-primary' : 'border-transparent text-muted hover:text-primary'}`}
+          >
+            <FileText size={17} />
+            Parsed resume
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="resume-view-tab-analysis"
+            aria-selected={activeView === 'analysis'}
+            aria-controls="resume-view-panel"
+            onClick={() => setActiveView('analysis')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${activeView === 'analysis' ? 'border-[var(--ca-accent-solid)] text-primary' : 'border-transparent text-muted hover:text-primary'}`}
+          >
+            <Gauge size={17} />
+            ATS report{selected.analysis ? <span className="rounded-full bg-[var(--ca-surface-muted)] px-2 py-0.5 text-xs tabular-nums">{selected.analysis.ats_score}</span> : null}
+          </button>
+        </div>
+        <section id="resume-view-panel" role="tabpanel" aria-labelledby={`resume-view-tab-${activeView}`} className="min-h-[26rem]">
+          {activeView === 'parsed' ? (
+            <ParsedStructuredData parsed={selected.parsed} activeTab={activeParsedTab} onChangeTab={setActiveParsedTab} />
+          ) : (
+            <ResumeAnalysisView
+              analysis={selected.analysis}
+              analyzing={analyzing}
+              disabled={analyzing || uploading || deleting}
+              onAnalyze={() => void handleAnalyze()}
+            />
+          )}
+        </section>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+          className="hidden"
+          onChange={(event) => {
+            void handleFileUpload(event.target.files?.[0]);
+            event.target.value = '';
+          }}
+        />
+      </main>
+    );
+  }
+
+  const openFilePicker = () => {
+    if (!uploading) fileInputRef.current?.click();
   };
 
   return (
-    <div className="page-content w-full px-0 pb-8 pt-2 space-y-5">
-      <HubHeader
-        title="Resume Analyzer"
-        description="Review your resume’s ATS readiness, extracted details, and focused improvement suggestions."
-      />
-
-      {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-400">
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+    <main className="page-content mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-[1440px] items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
+      {loadingList ? (
+        <div role="status" aria-label="Loading resumes" className="flex items-center justify-center">
+          <Loader2 size={28} className="animate-spin text-[var(--ca-accent-solid)]" />
+        </div>
+      ) : (
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Drop your resume here or click to upload"
+          onClick={openFilePicker}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              openFilePicker();
+            }
+          }}
+          onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setIsDragging(false);
+            void handleFileUpload(event.dataTransfer.files?.[0]);
+          }}
+          className={`flex min-h-64 w-full max-w-2xl cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${isDragging
+            ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-accent-solid)]/5'
+            : 'border-[var(--ca-border)] bg-[var(--ca-surface)] hover:border-[var(--ca-border-strong)]'
+          } ${uploading ? 'cursor-wait opacity-70' : ''}`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            className="hidden"
+            onClick={(event) => event.stopPropagation()}
+            onChange={(event) => {
+              void handleFileUpload(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+          {uploading ? <Loader2 size={28} className="animate-spin text-[var(--ca-accent-solid)]" /> : <Upload size={28} className="text-muted" />}
+          <p className="text-lg font-medium text-primary">{uploading ? 'Extracting and parsing your resume…' : 'Drop your resume here or click to upload'}</p>
+          {!uploading && <p className="text-sm text-muted">PDF, DOCX, or TXT up to 5 MB</p>}
+          {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
         </div>
       )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left column: Upload & Saved Resumes */}
-        <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-3 lg:self-start">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              void handleFileUpload(e.dataTransfer.files?.[0]);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${
-              isDragging
-                ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-accent-solid)]/5'
-                : 'border-[var(--ca-border)] bg-[var(--ca-surface)] hover:border-[var(--ca-border-strong)]'
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-              className="hidden"
-              onChange={(e) => {
-                void handleFileUpload(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-            {uploading ? (
-              <div className="flex flex-col items-center gap-2 py-2">
-                <Loader2 size={24} className="animate-spin text-[var(--ca-accent-solid)]" />
-                <p className="text-sm font-medium text-primary">Extracting & parsing resume...</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2 py-2">
-                <Upload size={24} className="text-muted" />
-                <p className="text-sm font-medium text-primary">Drop your resume here or click to upload</p>
-                <p className="text-xs text-muted">PDF, DOCX, or TXT up to 5 MB</p>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-            <h2 className="text-sm font-semibold text-primary">Uploaded Resumes</h2>
-            {loadingList ? (
-              <p className="text-xs text-muted">Loading...</p>
-            ) : resumes.length === 0 ? (
-              <p className="text-xs text-muted">No resumes uploaded yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {resumes.map((r) => (
-                  <div
-                    key={r.id}
-                    className={`flex items-center justify-between gap-2 rounded-xl border p-3 transition-colors ${
-                      selected?.id === r.id
-                        ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface-muted)]'
-                        : 'border-[var(--ca-border)] hover:border-[var(--ca-border-strong)]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectResume(r)}
-                      className="flex items-center gap-2.5 text-left min-w-0 flex-1"
-                    >
-                      <FileText size={16} className="shrink-0 text-muted" />
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-primary">{r.fileName}</div>
-                        <div className="text-xs text-muted">
-                          {r.analysis ? `ATS ${r.analysis.ats_score}/100` : 'Parsed'}
-                        </div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(r.id)}
-                      aria-label={`Delete ${r.fileName}`}
-                      className="p-1.5 rounded-lg text-muted hover:text-rose-500 hover:bg-rose-500/10"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right column: Analysis & Parsed Data */}
-        <div className="space-y-4 lg:col-span-9">
-          {!selected ? (
-            <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-10 text-center text-sm text-muted">
-              Upload a resume to review its extracted details and run an ATS readiness analysis.
-            </div>
-          ) : (
-            <>
-              {/* Resume actions */}
-              <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold text-primary">{selected.parsed.name || selected.fileName}</h2>
-                    <p className="text-xs text-muted">
-                      {selected.parsed.experience.length} roles · {selected.parsed.projects.length} projects · {selected.parsed.skills.length} skills
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingText((v) => !v)}
-                      className="rounded-xl border border-[var(--ca-border)] px-3 py-2 text-xs font-medium text-secondary hover:border-[var(--ca-border-strong)]"
-                    >
-                      {editingText ? 'Cancel Edit' : 'Fix Extracted Text'}
-                    </button>
-                    {selected.analysis && (
-                      <button
-                        type="button"
-                        disabled={analyzing}
-                        onClick={() => setShowParsedData((current) => !current)}
-                        className="rounded-xl border border-[var(--ca-border)] px-3 py-2 text-xs font-medium text-secondary hover:border-[var(--ca-border-strong)] disabled:opacity-60"
-                      >
-                        {showParsedData ? 'View ATS Results' : 'View Parsed Data'}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={analyzing}
-                      onClick={() => void handleAnalyze()}
-                      className="apple-press inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white disabled:opacity-60"
-                      style={{ backgroundColor: 'var(--ca-accent-solid)' }}
-                    >
-                      {analyzing && <Loader2 size={14} className="animate-spin" />}
-                      <span>{selected.analysis ? 'Re-run Analysis' : 'Run Resume Analysis'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {editingText && (
-                  <div className="space-y-2 pt-2 border-t border-[var(--ca-border)]">
-                    <label className="block text-xs font-medium text-secondary">
-                      Extracted Resume Text (edit if your PDF layout scrambled columns, then save to re-parse)
-                    </label>
-                    <textarea
-                      value={rawTextDraft}
-                      onChange={(e) => setRawTextDraft(e.target.value)}
-                      rows={8}
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-xs font-mono text-primary focus:outline-none focus:border-[var(--ca-accent-solid)]"
-                    />
-                    <button
-                      type="button"
-                      disabled={savingText}
-                      onClick={() => void handleSaveRawText()}
-                      className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2 text-xs font-medium text-primary hover:border-[var(--ca-border-strong)]"
-                    >
-                      {savingText ? 'Re-parsing...' : 'Save & Re-parse'}
-                    </button>
-                  </div>
-                )}
-
-              </div>
-
-              {/* Analysis Output */}
-              {selected.analysis && !showParsedData && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
-                    <div className="text-sm font-medium text-secondary">ATS Readiness Score</div>
-                    <div className="text-3xl font-semibold text-primary tabular-nums">
-                      {selected.analysis.ats_score}
-                      <span className="text-base text-muted">/100</span>
-                    </div>
-                  </div>
-
-                  {/* Top Priorities */}
-                  <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-                    <h3 className="text-sm font-semibold text-primary">Top Priorities</h3>
-                    <ul className="space-y-2 text-sm text-secondary">
-                      {selected.analysis.top_priorities.map((p, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ca-accent-solid)]" />
-                          <span>{p}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Bullet Rewrites */}
-                  {selected.analysis.bullet_rewrites.length > 0 && (
-                    <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-                      <h3 className="text-sm font-semibold text-primary">Suggested Bullet Rewrites</h3>
-                      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-                        {selected.analysis.bullet_rewrites.map((b, i) => (
-                          <div key={i} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 space-y-2 text-xs">
-                            <div><span className="font-semibold text-rose-400">Before:</span> <span className="text-muted">{b.original}</span></div>
-                            <div><span className="font-semibold text-emerald-400">After:</span> <span className="text-primary">{b.improved}</span></div>
-                            <div className="text-secondary"><span className="font-semibold">Why:</span> {b.why}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Section Feedback */}
-                  {selected.analysis.section_feedback.length > 0 && (
-                    <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-                      <h3 className="text-sm font-semibold text-primary">Section-by-Section Feedback</h3>
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                        {selected.analysis.section_feedback.map((sf, i) => (
-                          <div key={i} className="rounded-xl border border-[var(--ca-border)] p-4 space-y-2 text-xs">
-                            <div className="font-semibold text-primary">{sf.section}</div>
-                            {sf.issues.length > 0 && (
-                              <ul className="list-disc pl-4 text-rose-400 space-y-1">
-                                {sf.issues.map((iss, j) => <li key={j}>{iss}</li>)}
-                              </ul>
-                            )}
-                            {sf.suggestions.length > 0 && (
-                              <ul className="list-disc pl-4 text-secondary space-y-1">
-                                {sf.suggestions.map((sug, j) => <li key={j}>{sug}</li>)}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {!showParsedData && !selected.analysis && analyzing && (
-                <div role="status" className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-8 text-center">
-                  <Loader2 size={24} className="animate-spin text-[var(--ca-accent-solid)]" />
-                  <div>
-                    <p className="text-sm font-semibold text-primary">Analyzing your resume</p>
-                    <p className="mt-1 text-xs text-muted">Checking ATS readiness and preparing focused improvements…</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Parsed Resume Preview */}
-              {showParsedData && (
-              <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-primary">Parsed Structured Data</h3>
-                  <span className="text-[11px] text-muted">Contact & social info excluded</span>
-                </div>
-
-                <div
-                  role="tablist"
-                  aria-label="Parsed structured data sections"
-                  className="flex flex-wrap gap-2 border-b border-[var(--ca-border)] pb-3"
-                >
-                  {(
-                    [
-                      {
-                        key: 'experience',
-                        label: 'Professional Experience',
-                        icon: Briefcase,
-                        count: selected.parsed.experience.length,
-                      },
-                      {
-                        key: 'skills',
-                        label: 'Skills',
-                        icon: Code2,
-                        count: selected.parsed.skills.length,
-                      },
-                      {
-                        key: 'projects',
-                        label: 'Projects',
-                        icon: FolderGit2,
-                        count: selected.parsed.projects.length,
-                      },
-                      {
-                        key: 'education',
-                        label: 'Education',
-                        icon: GraduationCap,
-                        count: selected.parsed.education.length,
-                      },
-                      {
-                        key: 'certifications',
-                        label: 'Certifications',
-                        icon: Award,
-                        count: selected.parsed.certifications.length,
-                      },
-                    ] as Array<{
-                      key: ParsedSectionKey;
-                      label: string;
-                      icon: typeof Briefcase;
-                      count?: number;
-                    }>
-                  ).map((section) => {
-                    const isActive = activeParsedTab === section.key;
-                    const Icon = section.icon;
-                    return (
-                      <button
-                        key={section.key}
-                        id={`parsed-tab-${section.key}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-controls={`parsed-panel-${section.key}`}
-                        onClick={() => setActiveParsedTab(section.key)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                          isActive
-                            ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-accent-solid)] text-white'
-                            : 'border-[var(--ca-border)] bg-[var(--ca-surface-muted)] text-secondary hover:border-[var(--ca-border-strong)] hover:text-primary'
-                        }`}
-                      >
-                        <Icon size={13} />
-                        <span>{section.label}</span>
-                        {section.count !== undefined && (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                              isActive ? 'bg-white/20 text-white' : 'bg-[var(--ca-surface)] text-muted'
-                            }`}
-                          >
-                            {section.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  id={`parsed-panel-${activeParsedTab}`}
-                  role="tabpanel"
-                  aria-labelledby={`parsed-tab-${activeParsedTab}`}
-                  className="pt-1"
-                >
-                  {activeParsedTab === 'experience' && (
-                    selected.parsed.experience.length === 0 ? (
-                      <p className="text-xs text-muted">No professional experience extracted.</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {selected.parsed.experience.map((exp, i) => (
-                          <div key={i} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3.5 text-xs space-y-1.5">
-                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                              <span className="font-semibold text-primary">
-                                {exp.title}{exp.company ? ` — ${exp.company}` : ''}
-                              </span>
-                              {exp.dates && <span className="text-muted">{exp.dates}</span>}
-                            </div>
-                            {exp.bullets.length > 0 && (
-                              <ul className="list-disc pl-4 text-secondary space-y-1">
-                                {exp.bullets.map((b, j) => <li key={j}>{b}</li>)}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  )}
-
-                  {activeParsedTab === 'skills' && (
-                    selected.parsed.skills.length === 0 ? (
-                      <p className="text-xs text-muted">No skills extracted.</p>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {selected.parsed.skills.map((s, i) => (
-                          <span key={i} className="rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-2.5 py-1 text-xs text-secondary">
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    )
-                  )}
-
-                  {activeParsedTab === 'projects' && (
-                    selected.parsed.projects.length === 0 ? (
-                      <p className="text-xs text-muted">No projects extracted.</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {selected.parsed.projects.map((proj, i) => (
-                          <div key={i} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3.5 text-xs space-y-2">
-                            <div className="font-semibold text-primary">{proj.name}</div>
-                            {proj.tech.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5">
-                                {proj.tech.map((t, j) => (
-                                  <span key={j} className="rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] px-2 py-0.5 text-[11px] text-secondary">
-                                    {t}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                            {proj.bullets.length > 0 && (
-                              <ul className="list-disc pl-4 text-secondary space-y-1">
-                                {proj.bullets.map((b, j) => <li key={j}>{b}</li>)}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  )}
-
-                  {activeParsedTab === 'education' && (
-                    selected.parsed.education.length === 0 ? (
-                      <p className="text-xs text-muted">No education extracted.</p>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {selected.parsed.education.map((edu, i) => (
-                          <div key={i} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3.5 flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                            <span className="font-medium text-primary">
-                              {edu.degree}{edu.institution ? ` — ${edu.institution}` : ''}
-                              {edu.grade ? ` (${edu.grade})` : ''}
-                            </span>
-                            {edu.years && <span className="text-muted">{edu.years}</span>}
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  )}
-
-                  {activeParsedTab === 'certifications' && (
-                    selected.parsed.certifications.length === 0 ? (
-                      <p className="text-xs text-muted">No certifications extracted.</p>
-                    ) : (
-                      <ul className="list-disc pl-4 text-xs text-secondary space-y-1.5">
-                        {selected.parsed.certifications.map((c, i) => <li key={i}>{c}</li>)}
-                      </ul>
-                    )
-                  )}
-
-                </div>
-              </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }

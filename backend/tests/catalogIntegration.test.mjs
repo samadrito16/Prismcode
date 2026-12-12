@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 
-const temp = await mkdtemp(join(tmpdir(), 'prismcode-catalog-'));
+const temp = await mkdtemp(join(tmpdir(), 'codewise-catalog-'));
 process.env.DB_PATH = join(temp, 'db.json');
 process.env.ONLINECOMPILER_API_KEY = '';
 process.env.ALLOW_UNSAFE_LOCAL_EXECUTION = 'false';

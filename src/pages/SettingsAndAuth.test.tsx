@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Auth from './Auth';
@@ -10,13 +10,20 @@ const mockSetTheme = vi.fn();
 const mockSetPalette = vi.fn();
 const mockUpdatePrivacy = vi.fn();
 const mockUpdatePlan = vi.fn();
+const mockBackendSignIn = vi.fn();
+const mockClerkSignIn = vi.fn();
+let clerkEnabled = false;
+
+vi.mock('@clerk/react', () => ({
+  useClerk: () => ({ client: { signIn: { create: mockClerkSignIn } } }),
+}));
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com', email_verified: true, role: 'user' },
     status: 'unauthenticated',
-    isClerk: false,
-    signIn: vi.fn(),
+    isClerk: clerkEnabled,
+    signIn: mockBackendSignIn,
     register: vi.fn(),
     signOut: vi.fn(),
   }),
@@ -67,6 +74,7 @@ vi.mock('../context/AppContext', () => ({
 
 afterEach(() => {
   cleanup();
+  clerkEnabled = false;
   vi.clearAllMocks();
 });
 
@@ -124,7 +132,7 @@ describe('Phase 6 — Settings, Auth & Profile Credentials', () => {
           target: 7,
           progressLabel: '3 / 7 days',
         }}
-        profileUrl="https://prismcode.dev/u/ada"
+        profileUrl="https://Codewise.dev/u/ada"
         isOwner={false}
       />
     );
@@ -132,5 +140,24 @@ describe('Phase 6 — Settings, Auth & Profile Credentials', () => {
     expect(container.innerHTML).not.toMatch(LEGACY_COLOR_CLASS_RE);
     expect(screen.getByText('7-Day Streak')).toBeTruthy();
     expect(screen.getByText('3 / 7 days')).toBeTruthy();
+  });
+
+  it('sends a local test account directly to backend sign-in with Clerk enabled', async () => {
+    clerkEnabled = true;
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Auth mode="login" isModal />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('Email address'), { target: { value: 'qa@example.local' } });
+    fireEvent.change(screen.getByPlaceholderText('Password (min 8 chars)'), { target: { value: 'ExamplePassword123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /sign in to Codewise/i }));
+
+    await waitFor(() => expect(mockBackendSignIn).toHaveBeenCalledWith({
+      email: 'qa@example.local',
+      password: 'ExamplePassword123!',
+    }));
+    expect(mockClerkSignIn).not.toHaveBeenCalled();
   });
 });

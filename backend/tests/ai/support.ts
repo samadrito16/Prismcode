@@ -10,7 +10,7 @@ import type { ServerFacts } from '../../src/services/ai/types.js';
 
 // Load this module BEFORE any application imports. Local .env files are never read.
 mock.method(dotenv, 'config', () => ({ parsed: {} }));
-export const tempDir = await mkdtemp(join(tmpdir(), 'prismcode-ai-ci-'));
+export const tempDir = await mkdtemp(join(tmpdir(), 'codewise-ai-ci-'));
 export const testDatabaseUrl = process.env.AI_TEST_DATABASE_URL || '';
 if (process.env.AI_CI_REQUIRE_POSTGRES === 'true') assert.ok(testDatabaseUrl, 'CI requires the PostgreSQL contract; it may not be skipped');
 if (testDatabaseUrl) {

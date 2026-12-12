@@ -1,7 +1,7 @@
 import { PRACTICAL_CHALLENGES } from '../src/data/practical/canonicalChallenges.ts';
 
 console.log(`\n========================================`);
-console.log(`PRISMCODE PRACTICAL CHALLENGES VERIFICATION`);
+console.log(`Codewise PRACTICAL CHALLENGES VERIFICATION`);
 console.log(`========================================\n`);
 
 console.log(`Total challenges loaded: ${PRACTICAL_CHALLENGES.length}`);

@@ -7,7 +7,7 @@ import http from 'http';
 
 async function runSecuritySuite() {
   console.log('====================================================');
-  console.log('    PRISMCODE COMPREHENSIVE SECURITY VERIFICATION   ');
+  console.log('    Codewise COMPREHENSIVE SECURITY VERIFICATION   ');
   console.log('====================================================\n');
 
   let passed = 0;
@@ -131,7 +131,7 @@ function twoSum(nums, target) {
     assert(shadowRes.status === 404, 'Shadow route /auth/login returns 404 (strictly must use /api/auth/login)');
 
     // Verify /api/auth/dev/tokens is 404 when disabled (CRIT-6 fix)
-    const devTokenRes = await fetch(`${baseUrl}/api/auth/dev/tokens?email=admin@prismcode.com`);
+    const devTokenRes = await fetch(`${baseUrl}/api/auth/dev/tokens?email=admin@codewise.test`);
     assert(devTokenRes.status === 404, '/api/auth/dev/tokens route is disabled (returns 404)');
 
     // Verify code execution limits on submission route (MED-4 fix)

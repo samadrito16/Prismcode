@@ -1,6 +1,6 @@
-# PrismCode
+# Codewise
 
-PrismCode is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.
+Codewise is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.
 
 <p>
   <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=20232A" alt="React 18" />
@@ -36,8 +36,8 @@ PrismCode is a coding practice and interview preparation platform. It brings alg
 ### Install dependencies
 
 ```bash
-git clone https://github.com/samadrito16/PrismCode.git
-cd PrismCode
+git clone https://github.com/samadrito16/Codewise.git
+cd Codewise
 npm install
 npm --prefix backend install
 npm --prefix backend run db:generate
@@ -77,7 +77,7 @@ Keep `.env` files and API keys private. The example file contains development pl
 
 ### Live Interview privacy
 
-Open **Prep → Live Interview** to upload a PDF, DOCX, or UTF-8 TXT resume up to 2 MB. Resume text is extracted in backend memory; email addresses, phone numbers, and detected secrets are redacted before the remaining content is sent to the configured Gemini Live service to tailor the interview. PrismCode does not save the uploaded file, parsed resume, transcript, or practice report; the resume context expires after 15 minutes if no interview starts and is consumed for a single live session. The transcript and report remain in the current page session only.
+Open **Prep → Live Interview** to upload a PDF, DOCX, or UTF-8 TXT resume up to 2 MB. Resume text is extracted in backend memory; email addresses, phone numbers, and detected secrets are redacted before the remaining content is sent to the configured Gemini Live service to tailor the interview. Codewise does not save the uploaded file, parsed resume, transcript, or practice report; the resume context expires after 15 minutes if no interview starts and is consumed for a single live session. The transcript and report remain in the current page session only.
 
 ### Start the app
 
@@ -109,7 +109,7 @@ Learning paths are the first content type supported by PostgreSQL. Use a separat
    npm --prefix backend run db:seed:learning-paths
    ```
 
-3. Start PrismCode and sign in as an administrator. In **Admin → Learning paths**, create or edit a path, save the draft, then publish it. Archiving hides a path from learners and keeps its revision history. Restore an earlier revision as a draft and publish it to bring that version back.
+3. Start Codewise and sign in as an administrator. In **Admin → Learning paths**, create or edit a path, save the draft, then publish it. Archiving hides a path from learners and keeps its revision history. Restore an earlier revision as a draft and publish it to bring that version back.
 
 The seed command inserts missing bundled paths and preserves existing drafts, published revisions, and archived entries. Run it with `-- --check` to validate the source content without a database.
 

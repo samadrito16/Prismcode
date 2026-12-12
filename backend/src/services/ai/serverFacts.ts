@@ -24,6 +24,8 @@ export interface ServerFactsInput {
   masteryDiagnosed?: boolean;
   language?: string;
   nowMs?: number;
+  /** Set only by the live relay after validating an owned, active coding-round ticket. */
+  codingInterview?: boolean;
 }
 
 /**
@@ -66,7 +68,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
   }
 
   // 2. Live technical interview proctoring lock (Rule N2)
-  if (!integrityLock && (input.roundId || problemOwner === 'interview')) {
+  if (!integrityLock && !input.codingInterview && (input.roundId || problemOwner === 'interview')) {
     const round = input.roundId ? db.getInterviewRound(input.roundId) : undefined;
     const isCompletedOwnedRound = Boolean(
       round &&
@@ -89,7 +91,7 @@ export async function loadServerFacts(input: ServerFactsInput): Promise<ServerFa
     integrityLock = true;
     integrityReason = 'Open a completed round or contest to request a debrief.';
   }
-  if (!integrityLock && db.hasActiveAiProctorSession(input.catalogUserId, now)) {
+  if (!integrityLock && !input.codingInterview && db.hasActiveAiProctorSession(input.catalogUserId, now)) {
     integrityLock = true;
     integrityReason = 'Finish your active proctored session before requesting AI help.';
   }

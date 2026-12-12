@@ -211,7 +211,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
 
   function syncRecommendationsToPlanner() {
     if (!profile.recommendations.length) return;
-    const existing = readStorage<YearPlanRecord[]>('prismcode-year-plans', []);
+    const existing = readStorage<YearPlanRecord[]>('codewise-year-plans', []);
     const now = new Date();
     const added: YearPlanRecord[] = [];
     profile.recommendations.forEach((rec, index) => {
@@ -230,7 +230,7 @@ export function AdaptiveSkillBrainCard({ compact = false }: { compact?: boolean 
       }
     });
     if (added.length) {
-      writeStorage('prismcode-year-plans', [...existing, ...added]);
+      writeStorage('codewise-year-plans', [...existing, ...added]);
     }
     setSyncedCount(added.length || profile.recommendations.length);
   }

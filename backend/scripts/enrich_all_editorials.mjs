@@ -7,7 +7,7 @@ const __dirname = path.dirname(__filename);
 const backendDir = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(backendDir, '..');
 
-console.log('=== PrismCode Editorial Ladder & Quality Enrichment (408 Problems) ===\n');
+console.log('=== Codewise Editorial Ladder & Quality Enrichment (408 Problems) ===\n');
 
 // 1. Load backend/src/data/editorials.ts via dynamic import of dist
 const editorialsModule = await import('../dist/data/editorials.js');

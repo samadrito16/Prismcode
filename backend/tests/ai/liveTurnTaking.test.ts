@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { exceedsLongAnswerThreshold, InterviewTurnDetector, LONG_ANSWER_THRESHOLD_MS } from '../../src/services/ai/liveTurnTaking.js';
+import { panelSentences } from '../../src/services/ai/mockInterview/panelAudio.js';
+import { getInterviewSpeakers } from '../../src/services/ai/mockInterview/formats.js';
+
+test('long-answer redirects trigger only after 90 seconds of continuous speech', () => {
+  assert.equal(exceedsLongAnswerThreshold(LONG_ANSWER_THRESHOLD_MS - 1), false);
+  assert.equal(exceedsLongAnswerThreshold(LONG_ANSWER_THRESHOLD_MS), false);
+  assert.equal(exceedsLongAnswerThreshold(LONG_ANSWER_THRESHOLD_MS + 1), true);
+});
+
+function frame(amplitude: number) {
+  const samples = Buffer.alloc(1600);
+  for (let index = 0; index < 800; index++) samples.writeInt16LE(Math.round(amplitude * Math.sin(index * 0.08)), index * 2);
+  return samples.toString('base64');
+}
+const quiet = frame(40);
+const speech = frame(3000);
+
+test('short answers hand off after 300 ms and preserve the leading audio', () => {
+  const detector = new InterviewTurnDetector();
+  assert.equal(detector.push(quiet), null);
+  assert.equal(detector.push(speech), null);
+  assert.deepEqual(detector.push(speech), { start: true, audio: [quiet, speech, speech] });
+  for (let index = 0; index < 5; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 300);
+  assert.equal(detector.flush(), false);
+});
+
+test('a request for thinking time extends the pause without ending the turn', () => {
+  const detector = new InterviewTurnDetector();
+  detector.push(speech);
+  detector.push(speech);
+  detector.holdThinkingPause();
+  for (let index = 0; index < 40; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  detector.push(speech);
+  for (let index = 0; index < 5; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 300);
+});
+
+test('normal length answers hand off after 350 ms', () => {
+  const detector = new InterviewTurnDetector();
+  detector.push(speech);
+  detector.push(speech);
+  for (let index = 0; index < 18; index++) detector.push(speech);
+  for (let index = 0; index < 6; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 350);
+});
+
+test('long answers hand off after 350 ms and onset ignores brief noise during playback', () => {
+  const detector = new InterviewTurnDetector();
+  assert.equal(detector.push(speech, true), null);
+  assert.equal(detector.push(quiet, true), null);
+  for (let index = 0; index < 64; index++) detector.push(speech, true);
+  for (let index = 0; index < 6; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 350);
+  assert.equal(detector.flush(), false);
+});
+
+test('an explicit thinking hold protects a long pause, then resumes short turn detection', () => {
+  const detector = new InterviewTurnDetector();
+  detector.push(speech);
+  detector.push(speech);
+  detector.holdThinkingPause();
+  for (let index = 0; index < 40; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  detector.push(speech);
+  for (let index = 0; index < 5; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 300);
+});
+
+test('a long thinking hold expires at three seconds rather than ending early', () => {
+  const detector = new InterviewTurnDetector();
+  detector.push(speech);
+  detector.push(speech);
+  detector.holdThinkingPause();
+  for (let index = 0; index < 59; index++) assert.equal(detector.push(quiet)?.endSilenceMs, undefined);
+  assert.equal(detector.push(quiet)?.endSilenceMs, 3_000);
+});
+
+test('panel speech releases the first complete sentence before the rest of the turn', () => {
+  const speakers = getInterviewSpeakers('panel', 2);
+  assert.deepEqual(panelSentences('Maya speaking. Can you explain the trade-off? Jordan', speakers, false),
+    [{ speaker: speakers[0], text: 'Can you explain the trade-off?' }]);
+  assert.deepEqual(panelSentences('Maya speaking. Can you explain the trade-off? Jordan speaking. One example is enough.', speakers, true), [
+    { speaker: speakers[0], text: 'Can you explain the trade-off?' },
+    { speaker: speakers[1], text: 'One example is enough.' },
+  ]);
+});

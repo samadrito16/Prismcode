@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const scratch = await mkdtemp(join(tmpdir(), 'prismcode-ai-phase4-'));
+const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-phase4-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'), AI_STORE_PATH: join(scratch, 'ai.json'),
   DATABASE_URL: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', ONLINECOMPILER_API_KEY: '',

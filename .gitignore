@@ -29,4 +29,5 @@ Thumbs.db
 scratch/
 backend/tests/ai/reports/
 backend/Python/_cache/
+backend/.tmp/
 

@@ -1,5 +1,16 @@
 import type { IssuedCertificate, VerifiedBadge } from '../types';
 
+export function displayCertificateId(id: string): string {
+  return id.replace(/^PRISM-CERT-/i, 'CODEWISE-CERT-');
+}
+
+export function displayBadgeVerificationHash(hash?: string | null): string {
+  if (!hash) return 'CODEWISE-VERIFIED';
+  return hash
+    .replace(/^PRISM-BDG-/i, 'CODEWISE-BDG-')
+    .replace(/^PRISM-VERIFIED$/i, 'CODEWISE-VERIFIED');
+}
+
 /**
  * Returns the official LinkedIn 1-Click "Add to Licenses & Certifications" URL.
  * See LinkedIn documentation:
@@ -12,16 +23,17 @@ export function getLinkedInCertAddUrl(cert: IssuedCertificate, originUrl?: strin
   const issueMonth = issueDate.getMonth() + 1;
 
   const appOrigin = originUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-  const certUrl = `${appOrigin}/verify/${cert.id}`;
+  const certId = displayCertificateId(cert.id);
+  const certUrl = `${appOrigin}/verify/${certId}`;
 
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: cert.title,
-    organizationName: 'CodeArena',
+    organizationName: 'Codewise',
     issueYear: String(issueYear),
     issueMonth: String(issueMonth),
     certUrl,
-    certId: cert.id,
+    certId,
   });
 
   return `${base}?${params.toString()}`;
@@ -45,27 +57,27 @@ export function getTwitterShareUrl(text: string, shareUrl: string): string {
  * Pre-composes a celebratory, professional announcement students can post on LinkedIn.
  */
 export function generateCertificateAnnouncement(cert: IssuedCertificate, verifyUrl: string): string {
-  return `I earned the ${cert.title} verified certificate on PrismCode.
+  return `I earned the ${cert.title} verified certificate on Codewise.
 
 Key Verified Metrics:
 • ${cert.metrics.solvedCount} Algorithmic Problems Solved
 • ${cert.metrics.mediumCount} Medium-tier Problems Solved
-• Verifiable credential ID: ${cert.id}
+• Verifiable credential ID: ${displayCertificateId(cert.id)}
 
 Verified credential:
 ${verifyUrl}
 
-#Algorithms #DataStructures #Coding #SoftwareEngineering #PrismCode #ProblemSolving #CareerGrowth`;
+#Algorithms #DataStructures #Coding #SoftwareEngineering #Codewise #ProblemSolving #CareerGrowth`;
 }
 
 /**
  * Pre-composes an announcement for sharing an unlocked verified badge.
  */
 export function generateBadgeAnnouncement(badge: VerifiedBadge, profileUrl: string): string {
-  return `Unlocked the verified "${badge.title}" badge on PrismCode.
+  return `Unlocked the verified "${badge.title}" badge on Codewise.
 
 ${badge.description}
-Credential ID: ${badge.verificationHash || 'PRISM-VERIFIED'}
+Credential ID: ${displayBadgeVerificationHash(badge.verificationHash)}
 
 Verified solving profile:
 ${profileUrl}

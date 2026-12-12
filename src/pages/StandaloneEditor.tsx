@@ -102,7 +102,7 @@ export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
     monacoLang: 'python',
     defaultCode: `# Python 3 Personal Workspace
 def main():
-    print("Welcome to PrismCode Editor!")
+    print("Welcome to Codewise Editor!")
     
     # Example: List comprehension & dictionary demo
     squares = {x: x**2 for x in range(1, 6)}
@@ -110,7 +110,7 @@ def main():
     
     # Process sample data
     languages = ["Python", "TypeScript", "Rust", "Go", "C++"]
-    print("Available languages in PrismCode:", ", ".join(languages))
+    print("Available languages in Codewise:", ", ".join(languages))
 
 if __name__ == "__main__":
     main()
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     monacoLang: 'javascript',
     defaultCode: `// JavaScript (Node.js) Personal Workspace
 function main() {
-  console.log("Welcome to PrismCode Editor!");
+  console.log("Welcome to Codewise Editor!");
 
   const users = [
     { id: 1, name: "Ada Lovelace", role: "Pioneer" },
@@ -205,7 +205,7 @@ int main(void) {
 #include <string>
 
 int main() {
-    std::cout << "Welcome to PrismCode C++ Workspace!" << std::endl;
+    std::cout << "Welcome to Codewise C++ Workspace!" << std::endl;
 
     std::vector<int> numbers = {10, 20, 30, 40, 50};
     int total = std::accumulate(numbers.begin(), numbers.end(), 0);
@@ -228,7 +228,7 @@ import java.util.stream.IntStream;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Welcome to PrismCode Java Workspace!");
+        System.out.println("Welcome to Codewise Java Workspace!");
 
         List<String> topics = Arrays.asList("Algorithms", "Data Structures", "System Design");
         System.out.println("Core Topics:");
@@ -250,7 +250,7 @@ public class Main {
     monacoLang: 'rust',
     defaultCode: `// Rust Personal Workspace
 fn main() {
-    println!("Welcome to PrismCode Rust Workspace!");
+    println!("Welcome to Codewise Rust Workspace!");
 
     let primes = vec![2, 3, 5, 7, 11, 13, 17, 19];
     let sum: i32 = primes.iter().sum();
@@ -271,7 +271,7 @@ fn main() {
 import "fmt"
 
 func main() {
-    fmt.Println("Welcome to PrismCode Go Workspace!")
+    fmt.Println("Welcome to Codewise Go Workspace!")
 
     benchmarks := map[string]int{
         "L1 Cache": 1,
@@ -292,7 +292,7 @@ func main() {
 const STANDALONE_AUTOCOMPLETE_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.monacoLang);
 
 function loadEditorCode(config: LanguageConfig): string {
-  const saved = readStorage<string | null>(`prismcode-editor-code-${config.id}`, null);
+  const saved = readStorage<string | null>(`codewise-editor-code-${config.id}`, null);
   // Replace the old Java starter only when the saved draft is identical to it.
   if (config.id === 'java' && saved === config.defaultCode.replace('import java.util.stream.IntStream;\n', '')) {
     return config.defaultCode;
@@ -311,7 +311,7 @@ export default function StandaloneEditor() {
 
   // Selected language state
   const [language, setLanguage] = useState<EditorLanguage>(() => {
-    return readStorage<EditorLanguage>('prismcode-editor-lang', 'python');
+    return readStorage<EditorLanguage>('codewise-editor-lang', 'python');
   });
 
   const currentLangConfig =
@@ -358,10 +358,10 @@ export default function StandaloneEditor() {
 
   // Layout preference: 'bottom' (docked drawer like Workspace) vs 'side' (side-by-side)
   const [splitLayout, setSplitLayout] = useState<'bottom' | 'side'>(() => {
-    return readStorage<'bottom' | 'side'>('prismcode-editor-console-layout', 'side');
+    return readStorage<'bottom' | 'side'>('codewise-editor-console-layout', 'side');
   });
   const [editorWidth, setEditorWidth] = useState(() => {
-    const saved = readStorage('prismcode-editor-width', 60);
+    const saved = readStorage('codewise-editor-width', 60);
     return Number.isFinite(saved) ? clampEditorWidth(saved) : 60;
   });
   const [consoleCollapsed, setConsoleCollapsed] = useState<boolean>(false);
@@ -413,7 +413,7 @@ export default function StandaloneEditor() {
   });
 
   // Monaco theme registration matching Workspace.tsx
-  const editorThemeName = `prismcode-${palette}-${theme}`;
+  const editorThemeName = `codewise-${palette}-${theme}`;
 
   const registerEditorTheme = (monaco: typeof import('monaco-editor')) => {
     monacoRef.current = monaco;
@@ -421,7 +421,7 @@ export default function StandaloneEditor() {
       (['light', 'dark'] as const).forEach((mode) => {
         const isDark = mode === 'dark';
         const activeAccent = isDark && colors.darkPrimary ? colors.darkPrimary : colors.primary;
-        monaco.editor.defineTheme(`prismcode-${colors.id}-${mode}`, {
+        monaco.editor.defineTheme(`codewise-${colors.id}-${mode}`, {
           base: isDark ? 'vs-dark' : 'vs',
           inherit: true,
           rules: [
@@ -460,7 +460,7 @@ export default function StandaloneEditor() {
 
   // Persist language selection
   useEffect(() => {
-    writeStorage('prismcode-editor-lang', language);
+    writeStorage('codewise-editor-lang', language);
   }, [language]);
 
   // Debounced auto-save code to storage
@@ -468,7 +468,7 @@ export default function StandaloneEditor() {
     if (agent.editing) return;
     setSaveStatus('saving');
     const timer = setTimeout(() => {
-      writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
+      writeStorage(`codewise-editor-code-${language}`, agent.draftForStorage(code));
       setSaveStatus('saved');
     }, 450);
     return () => clearTimeout(timer);
@@ -476,14 +476,14 @@ export default function StandaloneEditor() {
 
   // Persist layout
   useEffect(() => {
-    writeStorage('prismcode-editor-console-layout', splitLayout);
-    writeStorage('prismcode-editor-width', editorWidth);
+    writeStorage('codewise-editor-console-layout', splitLayout);
+    writeStorage('codewise-editor-width', editorWidth);
   }, [splitLayout, editorWidth]);
 
   // Handle language change
   const handleSelectLanguage = (newLang: EditorLanguage) => {
     if (agent.editing || newLang === language) return;
-    writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
+    writeStorage(`codewise-editor-code-${language}`, agent.draftForStorage(code));
     const config = SUPPORTED_LANGUAGES.find((l) => l.id === newLang) || SUPPORTED_LANGUAGES[0];
     setLanguage(newLang);
     setFileName(config.defaultFile);
@@ -672,7 +672,7 @@ export default function StandaloneEditor() {
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (!agent.editing) {
-          writeStorage(`prismcode-editor-code-${language}`, agent.draftForStorage(code));
+          writeStorage(`codewise-editor-code-${language}`, agent.draftForStorage(code));
           setSaveStatus('saved');
         }
         return;
@@ -1153,7 +1153,7 @@ export default function StandaloneEditor() {
                 ['Ctrl / Cmd + S', 'Save draft locally right now'],
                 ['Alt + J', 'Toggle terminal & console drawer'],
                 ['Alt + Shift + L', 'Open Live Coach'],
-                ['Ctrl / Cmd + Shift + A', 'Open PrismCode AI'],
+                ['Ctrl / Cmd + Shift + A', 'Open Codewise AI'],
                 ['Tab', 'Accept the AI suggestion'],
                 ['Ctrl / Cmd + →', 'Accept the next word'],
                 ['Alt + \\', 'Request a longer AI suggestion'],

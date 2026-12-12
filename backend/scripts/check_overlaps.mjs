@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const normal = JSON.parse(fs.readFileSync('backend/data/all_normal_problems_list.json', 'utf8'));
 const normalTitles = new Set(normal.map((p) => p.title.toLowerCase().replace(/[^a-z0-9]/g, '')));
 
-const mastery = JSON.parse(fs.readFileSync('data/mastery/prism_code_first_25_problems.json', 'utf8'));
+const mastery = JSON.parse(fs.readFileSync('data/mastery/codewise_first_25_problems.json', 'utf8'));
 
 console.log('Comparing 25 Mastery problems against 408 Normal problems:');
 

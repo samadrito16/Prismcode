@@ -91,6 +91,8 @@ export async function listLiveVoices({ search, page, selected }: z.infer<typeof 
 export async function selectLiveVoice(voice?: string) {
   const fallback = config.ai.live.defaultVoice;
   if (!voice || voice === fallback) return fallback;
-  if (!isGemini4Live()) return LEGACY_VOICES.has(voice) ? voice : fallback;
-  return (await getCatalog()).get(voice)?.id ?? fallback;
+  if (LEGACY_VOICES.has(voice)) return voice;
+  if (!isGemini4Live()) return fallback;
+  const catalog = await getCatalog();
+  return catalog.get(voice)?.id ?? [...catalog.values()].find(entry => entry.name.toLowerCase() === voice.toLowerCase())?.id ?? fallback;
 }

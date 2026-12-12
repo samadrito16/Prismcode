@@ -1,5 +1,5 @@
 {
-  "name": "prismcode-frontend",
+  "name": "codewise-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -14,7 +14,9 @@
   "dependencies": {
     "@clerk/react": "^6.19.1",
     "@monaco-editor/react": "^4.7.0",
+    "docx": "^9.16.2",
     "gsap": "^3.15.1",
+    "jspdf": "^4.2.1",
     "lenis": "^1.3.27",
     "lucide-react": "^0.468.0",
     "motion": "^15.0.2",

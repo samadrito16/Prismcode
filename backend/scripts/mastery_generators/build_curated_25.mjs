@@ -76,8 +76,8 @@ console.log('\\n[PASS] All structural, non-placeholder, and quality checks passe
 const catalog = {
   schema_version: '2.0.0',
   catalog_id: 'prism_code_mastery_25',
-  platform: 'PrismCode',
-  title: 'PrismCode 25 Foundational Mastery Blueprints',
+  platform: 'Codewise',
+  title: 'Codewise 25 Foundational Mastery Blueprints',
   description: '25 rigorously constructed algorithmic blueprints with subgoals, line-by-line pedagogical breakdown, verified executable brute force and optimal solutions, and progressive hints.',
   reference_language: 'python',
   supported_pattern_order: [
@@ -90,11 +90,11 @@ const catalog = {
   problems: allProblems
 };
 
-const mainCatalogPath = path.resolve('data/mastery/prism_code_mastery_catalog.json');
+const mainCatalogPath = path.resolve('data/mastery/codewise_mastery_catalog.json');
 fs.writeFileSync(mainCatalogPath, JSON.stringify(catalog, null, 2), 'utf8');
 console.log(`Wrote catalog to ${mainCatalogPath}`);
 
-const first25Path = path.resolve('data/mastery/prism_code_first_25_problems.json');
+const first25Path = path.resolve('data/mastery/codewise_first_25_problems.json');
 fs.writeFileSync(first25Path, JSON.stringify(catalog, null, 2), 'utf8');
 console.log(`Wrote catalog to ${first25Path}`);
 

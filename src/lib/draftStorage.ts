@@ -10,8 +10,8 @@ export interface DraftEntry {
   updatedAt: string;
 }
 
-const DRAFTS_STORAGE_KEY = 'prismcode-code-drafts';
-const LANGUAGES_STORAGE_KEY = 'prismcode-problem-languages';
+const DRAFTS_STORAGE_KEY = 'codewise-code-drafts';
+const LANGUAGES_STORAGE_KEY = 'codewise-problem-languages';
 
 function extractJsSignature(problem: Problem): { name: string; params: string[] } {
   const jsCode = problem.starterCode?.javascript ?? starterCodeByProblemId[problem.id]?.javascript ?? '';

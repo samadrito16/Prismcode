@@ -31,7 +31,7 @@ import { useApp } from '../context/AppContext';
 import { toggleAiAutocompletePreference } from '../hooks/useEditorPreferences';
 import { getLenis } from '../lib/smoothScroll';
 import AccountMenu from './AccountMenu';
-import { PrismMark } from './PrismLogo';
+import { CodewiseMark } from './CodewiseLogo';
 
 type NavDropdown = 'learn' | 'practice' | 'prep' | 'compete' | null;
 
@@ -84,7 +84,7 @@ const NAV_GROUPS: NavDropdownGroup[] = [
     activePrefixes: ['/interview', '/resume', '/mock-interview'],
     items: [
       { to: '/resume', title: 'Resume Analyzer', description: 'ATS check, rewrites, JD match', icon: FileText },
-      { to: '/mock-interview', title: 'Mock Interview', description: 'Live voice resume & GitHub interviews', icon: MessageSquare },
+      { to: '/mock-interview', title: 'Mock Interview', description: 'Live company-style interview simulations', icon: MessageSquare },
       { to: '/interview', title: 'Coding Round', description: 'Timed proctored coding rounds', icon: Timer },
     ],
   },
@@ -245,11 +245,11 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
               to="/dashboard"
               onClick={() => setOverviewActive(true)}
               className="apple-press flex items-center gap-2.5 transition-opacity hover:opacity-85 shrink-0"
-              aria-label="PrismCode home"
+              aria-label="Codewise home"
             >
-              <PrismMark size={24} className="shrink-0" />
+              <CodewiseMark size={24} className="shrink-0" />
               <span className="font-display text-base font-medium tracking-tight text-primary">
-                PrismCode
+                Codewise
               </span>
             </NavLink>
 
@@ -378,15 +378,15 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
                 onClick={() => openDrawer()}
                 className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
                 style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                aria-label="Open PrismCode AI (Shift+Cmd+A)"
-                title="Prism Intelligence (Ctrl+Shift+A · Live: Alt+Shift+L)"
+                aria-label="Open Codewise AI (Shift+Cmd+A)"
+                title="Codewise AI (Ctrl+Shift+A · Live: Alt+Shift+L)"
               >
                 {liveCoach.phase === 'ready' ? (
                   <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
                 ) : (
                   <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
                 )}
-                <span>Prism AI</span>
+                <span>Codewise AI</span>
                 <kbd aria-hidden="true" className="ca-kbd hidden lg:inline-flex text-xs opacity-70">⌘⇧A</kbd>
               </button>
             )}

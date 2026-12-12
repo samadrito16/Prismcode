@@ -56,7 +56,7 @@ console.log('\n[PASS] Internal uniqueness and structural integrity verified for 
 
 // 3. Collision check against 408 normal questions
 const normalData = JSON.parse(fs.readFileSync('backend/data/all_normal_problems_list.json', 'utf8'));
-console.log(`\nVerifying 0 collisions against all ${normalData.length} normal problems in Codearena...`);
+console.log(`\nVerifying 0 collisions against all ${normalData.length} normal problems in Codewise...`);
 
 const collisions = [];
 
@@ -93,8 +93,8 @@ console.log('[PASS] ZERO collisions! None of the 100 Mastery problems match any 
 const fullCatalog = {
   schema_version: '2.0.0',
   catalog_id: 'prism_code_mastery_100',
-  platform: 'PrismCode',
-  title: 'PrismCode 100 Foundational Mastery Blueprints',
+  platform: 'Codewise',
+  title: 'Codewise 100 Foundational Mastery Blueprints',
   description: '100 rigorously constructed algorithmic blueprints with subgoals, line-by-line pedagogical breakdown, hardest lines to test, and progressive hint ladders.',
   reference_language: 'python',
   supported_pattern_order: [
@@ -108,12 +108,12 @@ const fullCatalog = {
 };
 
 // 5. Save to disk
-const catalogPath = path.resolve('data/mastery/prism_code_mastery_catalog.json');
+const catalogPath = path.resolve('data/mastery/codewise_mastery_catalog.json');
 fs.writeFileSync(catalogPath, JSON.stringify(fullCatalog, null, 2), 'utf8');
 console.log(`\nSuccessfully wrote full 100-problem catalog to ${catalogPath}`);
 
-// Also update prism_code_first_25_problems.json for backward compatibility
-const compatPath = path.resolve('data/mastery/prism_code_first_25_problems.json');
+// Also update codewise_first_25_problems.json for backward compatibility
+const compatPath = path.resolve('data/mastery/codewise_first_25_problems.json');
 fs.writeFileSync(compatPath, JSON.stringify(fullCatalog, null, 2), 'utf8');
 console.log(`Updated ${compatPath} with the expanded catalog.`);
 

@@ -1,8 +1,61 @@
 import type { Problem } from '../types';
 
 export type InterviewPresetId = 'faang_standard' | 'senior_technical' | 'bar_raiser';
+export type InterviewerPersonaId = 'standard' | 'skeptical_staff_engineer' | 'rushed_hiring_manager' | 'poker_face';
 
 export type InterviewVerdict = 'STRONG HIRE' | 'HIRE' | 'LEAN HIRE' | 'NO HIRE';
+
+export interface InterviewTranscriptEntry {
+  role: 'candidate' | 'interviewer';
+  text: string;
+  timestamp: number;
+}
+
+export interface InterviewReasoningDebrief {
+  summary: string;
+  strengths: string[];
+  nextSteps: string[];
+  evidence?: Array<{
+    quote: string;
+    timestamp: number;
+    relatesTo: 'strength' | 'next_step';
+  }>;
+}
+
+export interface InterviewPracticeSignalPoint {
+  answerNumber: number;
+  timestamp: number;
+  excerpt: string;
+  value: number;
+}
+
+export type InterviewPracticeSignal =
+  | {
+      type: 'response_timing_consistency';
+      title: string;
+      summary: string;
+      threshold: string;
+      medianLatencyMs: number;
+      medianAbsoluteDeviationMs: number;
+      rangeMs: number;
+      evidence: InterviewPracticeSignalPoint[];
+    }
+  | {
+      type: 'delivery_pace_shift';
+      title: string;
+      summary: string;
+      threshold: string;
+      metric: 'words_per_minute' | 'pause_share';
+      baseline: number;
+      observed: number;
+      changePercent: number;
+      evidence: InterviewPracticeSignalPoint[];
+    };
+
+export interface InterviewFocusEvent {
+  type: 'tab_switch' | 'fullscreen_exit';
+  timestamp: number;
+}
 
 export interface InterviewPreset {
   id: InterviewPresetId;
@@ -32,6 +85,8 @@ export interface InterviewProblemState {
 export interface ActiveInterviewRound {
   id: string;
   presetId: InterviewPresetId;
+  personaId?: InterviewerPersonaId;
+  practiceSignalsEnabled?: boolean;
   title: string;
   patternTheme: string;
   durationMinutes: number;
@@ -46,6 +101,7 @@ export interface ActiveInterviewRound {
   tabSwitches: number;
   focusLossSeconds: number;
   fullscreenExits: number;
+  focusEvents?: InterviewFocusEvent[];
   isCompleted: boolean;
   submittedAt?: number;
   autoSubmitReason?: string;
@@ -84,8 +140,13 @@ export interface InterviewScorecard {
     tabSwitches: number;
     fullscreenExits: number;
     rating: string;
+    events?: InterviewFocusEvent[];
   };
   recommendations: string[];
   completedAt: number;
   autoSubmitReason?: string;
+  reasoningDebrief?: InterviewReasoningDebrief;
+  reasoningTranscript?: InterviewTranscriptEntry[];
+  practiceSignalsEnabled?: boolean;
+  practiceSignals?: InterviewPracticeSignal[];
 }

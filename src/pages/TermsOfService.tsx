@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 import {
   Code2,
   FileText,
@@ -26,7 +26,7 @@ export default function TermsOfService() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Terms of Service | Prismcode';
+    document.title = 'Terms of Service | Codewise';
   }, []);
 
   const sections = [
@@ -55,8 +55,8 @@ export default function TermsOfService() {
         <div className="mx-auto flex max-w-[1480px] items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-semibold text-primary">
-              <PrismMark size={30} />
-              <span>Prism Code<span className="themed-link">.</span></span>
+              <CodewiseMark size={30} />
+              <span>Codewise<span className="themed-link">.</span></span>
             </Link>
             <div className="hidden items-center gap-1.5 sm:flex">
               <span className="text-muted">/</span>
@@ -105,7 +105,7 @@ export default function TermsOfService() {
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-muted">
           <Link to={user ? '/dashboard' : '/'} className="hover:text-primary transition">
-            Prismcode
+            Codewise
           </Link>
           <ChevronRight size={13} />
           <span className="text-primary font-medium">Terms of Service</span>
@@ -123,7 +123,7 @@ export default function TermsOfService() {
                 <span>Developer Agreement & Acceptable Use</span>
               </div>
               <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
-                Prismcode Terms of Service
+                Codewise Terms of Service
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-muted">
                 Effective Date: November 20, 2026 &middot; Version 1.2
@@ -185,9 +185,9 @@ export default function TermsOfService() {
               <div className="mt-6 border-t pt-4 text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
                 <p className="font-medium text-primary">Questions About Our Terms?</p>
                 <p className="mt-1">Contact our legal team at:</p>
-                <a href="mailto:legal@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
+                <a href="mailto:legal@codewise.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
                   <Mail size={12} />
-                  legal@codearena.com
+                  Email the legal team
                 </a>
               </div>
             </div>
@@ -208,13 +208,13 @@ export default function TermsOfService() {
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
                   These Terms of Service (&ldquo;Terms&rdquo;) represent a legally binding agreement between you (&ldquo;User&rdquo;,
-                  &ldquo;you&rdquo;) and <strong>PrismCode</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;PrismCode&rdquo;, or &ldquo;the Platform&rdquo;).
-                  By accessing Prismcode, registering an account, writing code in the workspace, or submitting solutions to our compiler,
+                  &ldquo;you&rdquo;) and <strong>Codewise</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;Codewise&rdquo;, or &ldquo;the Platform&rdquo;).
+                  By accessing Codewise, registering an account, writing code in the workspace, or submitting solutions to our compiler,
                   you explicitly accept and agree to comply with these Terms.
                 </p>
                 <p>
                   <strong>Eligibility:</strong> You must be at least 13 years of age (or the minimum legal age for digital consent in your jurisdiction)
-                  to use Prismcode. If you are accessing the platform on behalf of a company, educational institution, or organization,
+                  to use Codewise. If you are accessing the platform on behalf of a company, educational institution, or organization,
                   you warrant that you have authority to bind that entity to these Terms.
                 </p>
               </div>
@@ -238,7 +238,7 @@ export default function TermsOfService() {
                 <ul className="list-disc pl-5 space-y-1.5">
                   <li><strong>Account Accuracy:</strong> You agree to provide accurate, current, and complete registration information and keep your email address updated.</li>
                   <li><strong>Credential Safeguarding:</strong> You are solely responsible for maintaining the confidentiality of your password and active session tokens. You agree not to share your account credentials with third parties.</li>
-                  <li><strong>Notification of Breach:</strong> If you suspect unauthorized access or credential leakage, you must notify CodeArena immediately at <a href="mailto:security@codearena.com" className="themed-link">security@codearena.com</a>.</li>
+                  <li><strong>Notification of Breach:</strong> If you suspect unauthorized access or credential leakage, contact <a href="mailto:security@codewise.com" className="themed-link">our security team by email</a> immediately.</li>
                 </ul>
               </div>
             </section>
@@ -257,7 +257,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Prismcode provides remote and local code execution capabilities powered by OnlineCompiler.io and isolated sandbox containers.
+                  Codewise provides remote and local code execution capabilities powered by OnlineCompiler.io and isolated sandbox containers.
                   The execution environment is engineered exclusively for compiling, evaluating, and benchmarking algorithmic solutions to coding challenges.
                 </p>
 
@@ -306,14 +306,14 @@ export default function TermsOfService() {
                   </h3>
                   <p className="mt-1 leading-relaxed">
                     You retain 100% intellectual property, copyright, and full ownership of all original source code, algorithms,
-                    and solutions you create and write in Prismcode.
+                    and solutions you create and write in Codewise.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <p>
-                    <strong>Limited Operational License to Prismcode:</strong> By submitting code to the platform (via &ldquo;Run&rdquo; or &ldquo;Submit&rdquo;),
-                    you grant PrismCode a worldwide, non-exclusive, royalty-free, perpetual license solely to:
+                    <strong>Limited Operational License to Codewise:</strong> By submitting code to the platform (via &ldquo;Run&rdquo; or &ldquo;Submit&rdquo;),
+                    you grant Codewise a worldwide, non-exclusive, royalty-free, perpetual license solely to:
                   </p>
                   <ul className="list-disc pl-5 space-y-1">
                     <li>Transmit, compile, run, and evaluate your code in our execution sandboxes against automated test cases.</li>
@@ -322,8 +322,8 @@ export default function TermsOfService() {
                   </ul>
 
                   <p className="mt-4">
-                    <strong>Prismcode Proprietary Assets:</strong> All Prismcode brand assets, logos, user interfaces, problem descriptions,
-                    test case suites, editorial solutions, curriculum roadmaps, and software infrastructure are the intellectual property of PrismCode
+                    <strong>Codewise Proprietary Assets:</strong> All Codewise brand assets, logos, user interfaces, problem descriptions,
+                    test case suites, editorial solutions, curriculum roadmaps, and software infrastructure are the intellectual property of Codewise
                     and protected by international copyright and trademark laws.
                   </p>
                 </div>
@@ -342,7 +342,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Prismcode maintains competitive leaderboards to foster legitimate learning and skill benchmarking.
+                  Codewise maintains competitive leaderboards to foster legitimate learning and skill benchmarking.
                   Users agree to adhere to our Fair Play standards:
                 </p>
                 <ul className="list-disc pl-5 space-y-1.5">
@@ -365,7 +365,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Prismcode provides remote code execution via third-party providers (OnlineCompiler.io) and offline execution sandboxes.
+                  Codewise provides remote code execution via third-party providers (OnlineCompiler.io) and offline execution sandboxes.
                   While we strive for sub-second grading latency and high availability:
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
@@ -391,7 +391,7 @@ export default function TermsOfService() {
                   THE PLATFORM IS PROVIDED ON AN &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE&rdquo; BASIS.
                 </p>
                 <p>
-                  TO THE MAXIMUM EXTENT PERMITTED BY LAW, PRISMCODE EXPRESSLY DISCLAIMS ALL WARRANTIES OF ANY KIND, WHETHER EXPRESS,
+                  TO THE MAXIMUM EXTENT PERMITTED BY LAW, Codewise EXPRESSLY DISCLAIMS ALL WARRANTIES OF ANY KIND, WHETHER EXPRESS,
                   IMPLIED, STATUTORY, OR OTHERWISE, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
                   TITLE, AND NON-INFRINGEMENT. WE MAKE NO WARRANTY THAT THE SERVICES OR COMPILER RESULTS WILL BE ACCURATE, UNINTERRUPTED, OR FREE OF ERRORS.
                 </p>
@@ -410,13 +410,13 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  UNDER NO CIRCUMSTANCES SHALL PRISMCODE, ITS DIRECTORS, EMPLOYEES, AFFILIATES, OR COMPILER PROVIDERS BE LIABLE FOR ANY
+                  UNDER NO CIRCUMSTANCES SHALL Codewise, ITS DIRECTORS, EMPLOYEES, AFFILIATES, OR COMPILER PROVIDERS BE LIABLE FOR ANY
                   INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES (INCLUDING LOSS OF DATA, REVENUE, PROFIT, OR BUSINESS INTERRUPTION)
                   ARISING OUT OF OR RELATING TO YOUR USE OR INABILITY TO USE THE PLATFORM OR COMPILER SERVICES.
                 </p>
                 <p>
                   OUR TOTAL AGGREGATE LIABILITY ARISING FROM ALL CLAIMS RELATING TO THE SERVICE SHALL NOT EXCEED THE GREATER OF ONE HUNDRED US DOLLARS ($100 USD)
-                  OR THE TOTAL FEES PAID BY YOU TO PRISMCODE IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+                  OR THE TOTAL FEES PAID BY YOU TO Codewise IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
                 </p>
               </div>
             </section>
@@ -433,7 +433,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  You agree to defend, indemnify, and hold harmless PrismCode and its affiliates from and against any claims, liabilities,
+                  You agree to defend, indemnify, and hold harmless Codewise and its affiliates from and against any claims, liabilities,
                   damages, judgments, awards, losses, costs, or expenses (including reasonable attorneys’ fees) arising out of or relating to
                   your violation of these Terms, your submitted source code, or your breach of the Sandbox Acceptable Use Policy.
                 </p>
@@ -474,7 +474,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  These Terms shall be governed and construed in accordance with the laws of the jurisdiction in which PrismCode operates,
+                  These Terms shall be governed and construed in accordance with the laws of the jurisdiction in which Codewise operates,
                   without regard to conflict of law principles. Any legal suit, action, or proceeding arising out of or related to these Terms
                   shall be instituted exclusively in competent courts located within our primary jurisdiction.
                 </p>
@@ -493,7 +493,7 @@ export default function TermsOfService() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  PrismCode reserves the right to modify these Terms at any time. When modifications occur, we will revise the &ldquo;Effective Date&rdquo;
+                  Codewise reserves the right to modify these Terms at any time. When modifications occur, we will revise the &ldquo;Effective Date&rdquo;
                   at the top of this page. Your continued use of the platform after the effective date of revised Terms constitutes your acceptance of the changes.
                 </p>
               </div>
@@ -514,9 +514,9 @@ export default function TermsOfService() {
                   If you have questions, feedback, or legal notices concerning these Terms of Service, please contact:
                 </p>
                 <div className="rounded-xl border p-4 space-y-1.5 font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <p className="font-semibold text-primary">CodeArena Legal Affairs</p>
-                  <p>Email: <a href="mailto:legal@codearena.com" className="themed-link">legal@codearena.com</a></p>
-                  <p>Security & DMCA: <a href="mailto:security@codearena.com" className="themed-link">security@codearena.com</a></p>
+                  <p className="font-semibold text-primary">Codewise Legal Affairs</p>
+                  <p><a href="mailto:legal@codewise.com" className="themed-link">Email our legal team</a></p>
+                  <p><a href="mailto:security@codewise.com" className="themed-link">Email our security and DMCA team</a></p>
                 </div>
               </div>
             </section>

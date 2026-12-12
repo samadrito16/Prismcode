@@ -29,7 +29,7 @@ function runTrustedReference(problem: CatalogProblem, language: string, code: st
   if (language !== 'python' && language !== 'javascript') return Promise.resolve(false);
   const wrapped = buildBatchExecutionSource(language, code, cases, { functionNameHint: getEntryPoint(problem, language) });
   const program = language === 'python'
-    ? process.env.PRISMCODE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+    ? process.env.CODEWISE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
     : process.execPath;
   const args = language === 'python' ? ['-I', '-c', wrapped.code] : ['--input-type=commonjs', '-e', wrapped.code];
   // These sources come exclusively from the checked-in catalog. Reviewer input is never executed.

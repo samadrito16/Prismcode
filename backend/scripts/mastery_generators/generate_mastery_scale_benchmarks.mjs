@@ -3,8 +3,8 @@ import path from 'node:path';
 
 console.log('=== Generating Scale Benchmarks for Curated 25 Mastery Blueprints ===\n');
 
-const catalogPath = path.resolve('data/mastery/prism_code_mastery_catalog.json');
-const first25Path = path.resolve('data/mastery/prism_code_first_25_problems.json');
+const catalogPath = path.resolve('data/mastery/codewise_mastery_catalog.json');
+const first25Path = path.resolve('data/mastery/codewise_first_25_problems.json');
 
 const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
 

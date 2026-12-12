@@ -51,7 +51,7 @@ async function targets(): Promise<Target[]> {
       examples: problem.examples.slice(0, 2).map(({ input, output }) => ({ input, output })),
     }), 1000),
   }));
-  const mastery = JSON.parse(await readFile(new URL('../../data/mastery/prism_code_mastery_catalog.json', import.meta.url), 'utf8')) as {
+  const mastery = JSON.parse(await readFile(new URL('../../data/mastery/codewise_mastery_catalog.json', import.meta.url), 'utf8')) as {
     problems: Array<{
       id: string;
       title: string;

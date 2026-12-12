@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 import {
   Code2,
   Shield,
@@ -27,7 +27,7 @@ export default function PrivacyPolicy() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Privacy Policy | Prismcode';
+    document.title = 'Privacy Policy | Codewise';
   }, []);
 
   const sections = [
@@ -55,8 +55,8 @@ export default function PrivacyPolicy() {
         <div className="mx-auto flex max-w-[1480px] items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to={user ? '/dashboard' : '/problems'} className="flex items-center gap-2.5 font-display text-lg font-semibold text-primary">
-              <PrismMark size={30} />
-              <span>Prism Code<span className="themed-link">.</span></span>
+              <CodewiseMark size={30} />
+              <span>Codewise<span className="themed-link">.</span></span>
             </Link>
             <div className="hidden items-center gap-1.5 sm:flex">
               <span className="text-muted">/</span>
@@ -105,7 +105,7 @@ export default function PrivacyPolicy() {
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-muted">
           <Link to={user ? '/dashboard' : '/'} className="hover:text-primary transition">
-            Prismcode
+            Codewise
           </Link>
           <ChevronRight size={13} />
           <span className="text-primary font-medium">Privacy Policy</span>
@@ -123,7 +123,7 @@ export default function PrivacyPolicy() {
                 <span>Transparent & Developer-First</span>
               </div>
               <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
-                Prismcode Privacy Policy
+                Codewise Privacy Policy
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-muted">
                 Effective Date: November 20, 2026 &middot; Version 1.2
@@ -185,9 +185,9 @@ export default function PrivacyPolicy() {
               <div className="mt-6 border-t pt-4 text-xs text-muted" style={{ borderColor: 'var(--ca-border)' }}>
                 <p className="font-medium text-primary">Need Privacy Assistance?</p>
                 <p className="mt-1">Contact our Data Protection team at:</p>
-                <a href="mailto:privacy@codearena.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
+                <a href="mailto:privacy@codewise.com" className="mt-1 inline-flex items-center gap-1 themed-link font-mono text-xs">
                   <Mail size={12} />
-                  privacy@codearena.com
+                  Email the privacy team
                 </a>
               </div>
             </div>
@@ -207,16 +207,16 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Welcome to <strong>PrismCode</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Platform&rdquo;).
-                  PrismCode provides a modern, high-performance competitive programming ecosystem, real-time code execution,
+                  Welcome to <strong>Codewise</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Platform&rdquo;).
+                  Codewise provides a modern, high-performance competitive programming ecosystem, real-time code execution,
                   curated algorithmic challenge tracks, and developer progress analytics.
                 </p>
                 <p>
-                  This Privacy Policy describes how PrismCode collects, uses, secures, and handles your information when you visit PrismCode
+                  This Privacy Policy describes how Codewise collects, uses, secures, and handles your information when you visit Codewise
                   our web application, register an account, submit code solutions, or interact with our APIs.
                 </p>
                 <p>
-                  By registering an account or continuing to use Prismcode, you acknowledge that you have read and understood
+                  By registering an account or continuing to use Codewise, you acknowledge that you have read and understood
                   the terms of this Privacy Policy. If you do not agree with our practices, please discontinue use of the platform.
                 </p>
               </div>
@@ -302,7 +302,7 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  To provide secure code compilation and reliable account management, Prismcode partners with vetted third-party infrastructure providers:
+                  To provide secure code compilation and reliable account management, Codewise partners with vetted third-party infrastructure providers:
                 </p>
 
                 <div className="space-y-3 mt-4">
@@ -353,7 +353,7 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Prismcode uses essential cookies and browser LocalStorage items to preserve your active session and preferences:
+                  Codewise uses essential cookies and browser LocalStorage items to preserve your active session and preferences:
                 </p>
 
                 <div className="overflow-x-auto">
@@ -367,27 +367,27 @@ export default function PrivacyPolicy() {
                     </thead>
                     <tbody className="divide-y" style={{ borderColor: 'var(--ca-border)' }}>
                       <tr>
-                        <td className="py-2 font-mono text-xs text-primary">prismcode_session</td>
+                        <td className="py-2 font-mono text-xs text-primary">codewise_session</td>
                         <td className="py-2">HTTP-only Cookie</td>
                         <td className="py-2 text-muted">Essential session authorization token. Expires in 7 days or upon explicit sign-out.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-xs text-primary">prismcode-theme</td>
+                        <td className="py-2 font-mono text-xs text-primary">codewise-theme</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores active UI mode (<code className="font-mono">light</code> or <code className="font-mono">dark</code>). Persistent.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-xs text-primary">prismcode-palette</td>
+                        <td className="py-2 font-mono text-xs text-primary">codewise-palette</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores active color accent palette (Ocean, Classic, Emerald, etc.). Persistent.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-xs text-primary">prismcode-privacy</td>
+                        <td className="py-2 font-mono text-xs text-primary">codewise-privacy</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Stores granular profile data visibility preferences.</td>
                       </tr>
                       <tr>
-                        <td className="py-2 font-mono text-xs text-primary">prismcode-draft-*</td>
+                        <td className="py-2 font-mono text-xs text-primary">codewise-draft-*</td>
                         <td className="py-2">LocalStorage</td>
                         <td className="py-2 text-muted">Autosaves in-progress code drafts per problem so your code is not lost during navigation.</td>
                       </tr>
@@ -409,7 +409,7 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  You hold complete control over how your developer profile and activity are shared across Prismcode. In your{' '}
+                  You hold complete control over how your developer profile and activity are shared across Codewise. In your{' '}
                   <Link to="/settings" className="themed-link underline font-medium">Settings &gt; Privacy Preferences</Link>, you can configure:
                 </p>
 
@@ -447,7 +447,7 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  PrismCode applies industry-standard technical and operational safeguards:
+                  Codewise applies industry-standard technical and operational safeguards:
                 </p>
                 <ul className="list-disc pl-5 space-y-2">
                   <li><strong>Cryptographic Password Hashing:</strong> Passwords are salt-hashed using <strong>bcrypt</strong> (10 salt rounds). Plain-text passwords never touch logs, storage, or external networks.</li>
@@ -473,7 +473,7 @@ export default function PrivacyPolicy() {
                   We retain user account data for as long as your account remains active. Code submission history is preserved to populate your skill mastery diagrams and progress logs.
                 </p>
                 <p>
-                  If you close your account or request data deletion via <a href="mailto:privacy@codearena.com" className="themed-link">privacy@codearena.com</a>,
+                  If you close your account or request data deletion via <a href="mailto:privacy@codewise.com" className="themed-link">the privacy team</a>,
                   we permanently scrub your personal identifiers, email, password hashes, and user records within 30 business days.
                 </p>
               </div>
@@ -511,7 +511,7 @@ export default function PrivacyPolicy() {
               </div>
               <div className="mt-4 space-y-3 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
-                  Prismcode is intended for developers, students, and professionals aged 13 and older (or 16 in specific European jurisdictions). We do not knowingly collect personal information from children under 13.
+                  Codewise is intended for developers, students, and professionals aged 13 and older (or 16 in specific European jurisdictions). We do not knowingly collect personal information from children under 13.
                   If you believe a minor has registered without parental authorization, please contact us for immediate account removal.
                 </p>
               </div>
@@ -550,9 +550,9 @@ export default function PrivacyPolicy() {
                   For any privacy inquiries, data deletion requests, or security disclosures, please reach out to our team:
                 </p>
                 <div className="rounded-xl border p-4 space-y-1.5 font-mono text-xs" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                  <p className="font-semibold text-primary">CodeArena Security & Privacy Operations</p>
-                  <p>Email: <a href="mailto:privacy@codearena.com" className="themed-link">privacy@codearena.com</a></p>
-                  <p>Support: <a href="mailto:support@codearena.com" className="themed-link">support@codearena.com</a></p>
+                  <p className="font-semibold text-primary">Codewise Security & Privacy Operations</p>
+                  <p><a href="mailto:privacy@codewise.com" className="themed-link">Email the privacy team</a></p>
+                  <p><a href="mailto:support@codewise.com" className="themed-link">Email support</a></p>
                 </div>
               </div>
             </section>

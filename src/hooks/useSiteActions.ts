@@ -167,7 +167,7 @@ export function useSiteActions(scope: string, signedIn: boolean, enabled: boolea
         return true;
       case 'theme': {
         clear();
-        const result = writeStorageSafe('prismcode-theme', action.value);
+        const result = writeStorageSafe('codewise-theme', action.value);
         if (result.ok) setTheme(action.value);
         report(result.ok ? `Switched to ${action.value} mode.` : result.error);
         if (result.ok && action.openSettings) navigate('/settings');
@@ -175,7 +175,7 @@ export function useSiteActions(scope: string, signedIn: boolean, enabled: boolea
       }
       case 'blueLight': {
         clear();
-        const result = writeStorageSafe('prismcode-blue-light-filter', action.enabled);
+        const result = writeStorageSafe('codewise-blue-light-filter', action.enabled);
         if (result.ok) setBlueLightFilter(action.enabled);
         report(result.ok ? `Turned ${action.enabled ? 'on' : 'off'} the blue light filter.` : result.error);
         return true;

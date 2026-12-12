@@ -104,7 +104,7 @@ export default function Contests() {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
   const [registeredMap, setRegisteredMap] = useState<Record<string, boolean>>(() => {
     try {
-      const stored = localStorage.getItem('prismcode_registered_contests');
+      const stored = localStorage.getItem('codewise_registered_contests');
       return stored ? JSON.parse(stored) : {};
     } catch {
       return {};
@@ -203,7 +203,7 @@ export default function Contests() {
     setRegisteredMap((prev) => {
       const next = { ...prev, [contestId]: !prev[contestId] };
       try {
-        localStorage.setItem('prismcode_registered_contests', JSON.stringify(next));
+        localStorage.setItem('codewise_registered_contests', JSON.stringify(next));
       } catch {}
       return next;
     });

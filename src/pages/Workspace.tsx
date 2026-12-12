@@ -189,7 +189,7 @@ function WorkspaceSession({
   const [isFullscreenActive, setIsFullscreenActive] = useState<boolean>(() => isAppFullscreen());
   const [fullscreenExits, setFullscreenExits] = useState<number>(() => {
     try {
-      const stored = sessionStorage.getItem(`prismcode_contest_fs_exits_${contestId}`);
+      const stored = sessionStorage.getItem(`codewise_contest_fs_exits_${contestId}`);
       return stored ? parseInt(stored, 10) : 0;
     } catch {
       return 0;
@@ -209,7 +209,7 @@ function WorkspaceSession({
   } = useApp();
   const { getItem: getSpacedItem, formatScheduleLabel } = useSpacedRepetition();
   const spacedReviewItem = problem ? getSpacedItem(problem.id) : undefined;
-  const editorThemeName = `prismcode-${palette}-${theme}`;
+  const editorThemeName = `codewise-${palette}-${theme}`;
   const prevProblem = currentIndex > 0 ? problemList[currentIndex - 1] : null;
   const nextProblem = currentIndex < problemList.length - 1 ? problemList[currentIndex + 1] : null;
   const {
@@ -323,7 +323,7 @@ function WorkspaceSession({
       (['light', 'dark'] as const).forEach((mode) => {
         const isDark = mode === 'dark';
         const activeAccent = isDark && colors.darkPrimary ? colors.darkPrimary : colors.primary;
-        monaco.editor.defineTheme(`prismcode-${colors.id}-${mode}`, {
+        monaco.editor.defineTheme(`codewise-${colors.id}-${mode}`, {
           base: isDark ? 'vs-dark' : 'vs',
           inherit: true,
           rules: [
@@ -379,14 +379,14 @@ function WorkspaceSession({
         setFullscreenExits((prev) => {
           const nextCount = prev + 1;
           try {
-            sessionStorage.setItem(`prismcode_contest_fs_exits_${contestId}`, String(nextCount));
+            sessionStorage.setItem(`codewise_contest_fs_exits_${contestId}`, String(nextCount));
           } catch {}
 
           if (nextCount >= 3) {
             try {
-              localStorage.setItem(`prismcode_contest_finished_${contestId}`, 'true');
+              localStorage.setItem(`codewise_contest_finished_${contestId}`, 'true');
               localStorage.setItem(
-                `prismcode_contest_finish_reason_${contestId}`,
+                `codewise_contest_finish_reason_${contestId}`,
                 'Auto-submitted: Exceeded maximum allowed fullscreen exits (3)'
               );
             } catch {}
@@ -412,9 +412,9 @@ function WorkspaceSession({
 
   const handleAbandonContest = () => {
     try {
-      localStorage.setItem(`prismcode_contest_finished_${contestId}`, 'true');
+      localStorage.setItem(`codewise_contest_finished_${contestId}`, 'true');
       localStorage.setItem(
-        `prismcode_contest_finish_reason_${contestId}`,
+        `codewise_contest_finish_reason_${contestId}`,
         'Contest session abandoned & auto-submitted by candidate'
       );
     } catch {}
@@ -501,7 +501,7 @@ function WorkspaceSession({
         if (isContestMode && contestId) {
           try {
             const elapsedMinutes = Math.max(1, Math.ceil(estimatedPracticeSeconds / 60));
-            const storageKey = `prismcode_contest_solves_${contestId}`;
+            const storageKey = `codewise_contest_solves_${contestId}`;
             const prev = JSON.parse(localStorage.getItem(storageKey) || '{}');
             if (outcome === 'accepted') {
               prev[problem.id] = { status: 'accepted', elapsedMinutes };
@@ -1570,7 +1570,7 @@ function WorkspaceSession({
               ['Ctrl / Cmd + Shift + Enter', 'Submit solution'],
               ['Alt + B', 'Toggle problem description pane'],
               ['Alt + J', 'Toggle test cases & console drawer'],
-              ...(!hideAiAutocomplete ? [['Alt + Shift + L', 'Open Live Coach'], ['Ctrl / Cmd + Shift + A', 'Open PrismCode AI']] : []),
+              ...(!hideAiAutocomplete ? [['Alt + Shift + L', 'Open Live Coach'], ['Ctrl / Cmd + Shift + A', 'Open Codewise AI']] : []),
               ['Alt + [  /  Alt + ]', 'Previous / next problem'],
               ['?', 'Toggle this shortcuts reference'],
             ].map(([keys, desc]) => (

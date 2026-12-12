@@ -161,7 +161,7 @@ export default function Settings() {
             <div className="mt-3">
               <PrivacyToggle
                 label="Blue light filter"
-                description="Warm the colors across PrismCode."
+                description="Warm the colors across Codewise."
                 checked={blueLightFilter}
                 onChange={setBlueLightFilter}
                 icon={Sun}
@@ -856,7 +856,7 @@ export default function Settings() {
                   <div>
                     <h3 className="text-sm font-medium text-primary">Guest Account</h3>
                     <p className="mt-0.5 text-xs text-muted">
-                      You are exploring PrismCode as a guest. Sign in to save settings, sync editor preferences, and track progress.
+                      You are exploring Codewise as a guest. Sign in to save settings, sync editor preferences, and track progress.
                     </p>
                   </div>
                 </div>

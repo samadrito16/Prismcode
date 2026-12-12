@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, LoaderCircle, Mail, CheckCircle2, X } from 'luci
 import { Link, useLocation } from 'react-router-dom';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import { authService } from '../services/authService';
-import { PrismMark } from '../components/PrismLogo';
+import { CodewiseMark } from '../components/CodewiseLogo';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -65,7 +65,7 @@ export default function ForgotPassword({ isModal = false, onClose }: ForgotPassw
 
         {/* Top Centered Brand Icon Badge */}
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/25 dark:bg-white/10 border border-white/40 dark:border-white/15">
-          <PrismMark size={28} />
+          <CodewiseMark size={28} />
         </div>
 
         <div className="text-center mt-4 mb-6">

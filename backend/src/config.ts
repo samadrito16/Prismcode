@@ -7,7 +7,7 @@ dotenv.config({ path: path.resolve(process.cwd(), 'backend', '.env') });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
-const sessionSecret = process.env.SESSION_SECRET || 'prismcode_default_session_secret_change_me';
+const sessionSecret = process.env.SESSION_SECRET || 'codewise_default_session_secret_change_me';
 
 if (isProduction && (sessionSecret.includes('change_me') || sessionSecret.length < 32)) {
   throw new Error('[Security Exception] A high-entropy SESSION_SECRET of at least 32 characters must be set in production.');
@@ -22,7 +22,7 @@ export const config = {
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   sessionSecret,
   sessionExpiryDays: parseInt(process.env.SESSION_EXPIRY_DAYS || '7', 10),
-  cookieName: 'prismcode_session',
+  cookieName: 'codewise_session',
   dbPath: process.env.DB_PATH || (process.cwd().endsWith('backend') ? path.resolve(process.cwd(), 'data', 'db.json') : path.resolve(process.cwd(), 'backend', 'data', 'db.json')),
   
   // Security sandbox switches
@@ -40,7 +40,7 @@ export const config = {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
   },
-  fromEmail: process.env.FROM_EMAIL || 'no-reply@codearena.com',
+  fromEmail: process.env.FROM_EMAIL || 'no-reply@codewise.com',
 
   // OnlineCompiler.io Code Execution Engine
   onlineCompilerApiKey: process.env.ONLINECOMPILER_API_KEY || '',
@@ -75,6 +75,7 @@ export const config = {
         mid: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
         frontier: process.env.LLM_MODEL_STRONG || process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
         live: process.env.AI_GEMINI_LIVE_MODEL || GEMINI_4_LIVE_MODEL,
+        tts: process.env.AI_GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },
       anthropic: {

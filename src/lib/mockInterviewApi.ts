@@ -1,4 +1,6 @@
 import { apiRequest } from './api';
+import type { CompanySimulation } from './companyInterviewSimulations';
+import type { InterviewerPersonaId, InterviewPracticeSignal } from '../types/interview';
 
 export type InterviewLengthPreset = 'focused' | 'standard' | 'full_loop';
 export type InterviewLevel = 'intern' | 'junior' | 'mid' | 'senior' | 'staff';
@@ -13,11 +15,29 @@ export type InterviewPhase =
 export interface ParsedResume {
   name: string;
   summary: string | null;
-  education: Array<{ institution: string; degree: string; years: string; grade: string }>;
   experience: Array<{ company: string; title: string; dates: string; bullets: string[] }>;
   projects: Array<{ name: string; tech: string[]; bullets: string[] }>;
   skills: string[];
-  certifications: string[];
+  /** Legacy saved records may still contain these; new parsing omits them. */
+  education?: Array<{ institution: string; degree: string; years: string; grade: string }>;
+  certifications?: string[];
+}
+
+export type TailoredResume = Omit<ParsedResume, 'name'>;
+
+export interface StoredRealInterviewDebrief {
+  id: string;
+  userId: string;
+  role: string | null;
+  company: string | null;
+  interviewDate: string | null;
+  round: string | null;
+  questions: string[];
+  focusAreas: string[];
+  prepGuidance: string | null;
+  analysisStatus: 'pending' | 'ready';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ResumeAnalysis {
@@ -35,6 +55,7 @@ export interface StoredResumeRecord {
   fileName: string;
   fileSize: number;
   rawText: string;
+  contactDetails?: string;
   parsed: ParsedResume;
   analysis: ResumeAnalysis | null;
   jobDescription: string | null;
@@ -52,6 +73,9 @@ export interface PlannedQuestion {
   max_followups: number;
 }
 
+export type InterviewFormat = 'one_on_one' | 'panel' | 'stress' | 'group_discussion' | 'hr';
+export interface InterviewSpeaker { name: string; role: string }
+
 export interface StoredInterviewSession {
   id: string;
   userId: string;
@@ -59,6 +83,11 @@ export interface StoredInterviewSession {
   role: string;
   level: InterviewLevel;
   interviewType: InterviewType;
+  personaId?: InterviewerPersonaId;
+  practiceSignalsEnabled?: boolean;
+  format?: InterviewFormat;
+  companySimulation?: CompanySimulation;
+  speakers?: InterviewSpeaker[];
   lengthPreset: InterviewLengthPreset;
   jobDescription: string | null;
   plan: { opening_greeting: string; questions: PlannedQuestion[] };
@@ -72,11 +101,14 @@ export interface StoredInterviewSession {
   endedAt: string | null;
   mode?: 'text' | 'live';
   githubUrl?: string | null;
+  githubRepoUrl?: string | null;
+  projectUrl?: string | null;
   githubSummary?: unknown | null;
+  projectEvidence?: unknown | null;
   linkedinUrl?: string | null;
   linkedinText?: string | null;
   messageCount?: number;
-  reportSummary?: { overallScore: number; hireSignal: string } | null;
+  reportSummary?: { overallScore: number | null; hireSignal: string | null } | null;
 }
 
 export interface StoredInterviewMessage {
@@ -87,14 +119,23 @@ export interface StoredInterviewMessage {
   questionIndex: number;
   phase: InterviewPhase;
   createdAt: string;
+  capturedAtMs?: number;
+}
+
+export interface TranscriptEvidence {
+  messageId: string;
+  start: number;
+  end: number;
+  kind: 'quote' | 'answer';
 }
 
 export interface AnswerEvaluation {
-  scores: { relevance: number; structure: number; specificity: number; clarity: number };
+  scores: { relevance: number | null; structure: number | null; specificity: number | null; clarity: number | null };
   strengths: string[];
   gaps: string[];
   evidence_quotes: string[];
   improved_answer: string;
+  scoreEvidence?: Record<keyof AnswerEvaluation['scores'], TranscriptEvidence[]>;
 }
 
 export interface StoredQuestionEvaluation {
@@ -106,19 +147,31 @@ export interface StoredQuestionEvaluation {
   evaluation: AnswerEvaluation;
 }
 
+export type InterviewCameraFeedback =
+  | { status: 'available'; eyeContact: CameraObservation | null; posture: CameraObservation | null }
+  | { status: 'insufficient' | 'unavailable' };
+
+interface CameraObservation {
+  observation: string;
+  tip: string;
+}
+
 export interface StoredInterviewReport {
   id: string;
   sessionId: string;
   userId: string;
   overall: {
-    overall_score: number;
-    hire_signal: 'strong_hire' | 'hire' | 'lean_hire' | 'lean_no_hire' | 'no_hire';
+    overall_score: number | null;
+    hire_signal: 'strong_hire' | 'hire' | 'lean_hire' | 'lean_no_hire' | 'no_hire' | null;
+    evidence_status?: 'ready' | 'insufficient_evidence';
     summary: string;
     top_strengths: string[];
     top_improvements: string[];
     practice_next: string;
   };
   scoreScale?: 10;
+  cameraFeedback?: InterviewCameraFeedback;
+  practiceSignals?: InterviewPracticeSignal[];
   totalCostMicroUsd: number;
   totalInputTokens: number;
   totalOutputTokens: number;
@@ -132,6 +185,23 @@ export interface StoredInterviewReport {
     submittedAt: string;
   } | null;
   createdAt: string;
+}
+
+export interface InterviewCoachingCompetency {
+  key: 'relevance' | 'structure' | 'specificity' | 'clarity';
+  label: string;
+  averageScore: number;
+  ratedAnswers: number;
+  interviews: number;
+  practiceTip: string;
+  openingLine: string;
+}
+
+export interface InterviewCoachingProfile {
+  weakCompetencies: InterviewCoachingCompetency[];
+  completedInterviewCount: number;
+  basedOnInterviewCount: number;
+  updatedAt: string | null;
 }
 
 export const mockInterviewApi = {
@@ -158,6 +228,12 @@ export const mockInterviewApi = {
       body: JSON.stringify({ resumeId }),
     }),
 
+  tailorResume: (resumeId: string, jobDescription: string) =>
+    apiRequest<{ tailoredResume: TailoredResume }>('/mock-interview/resume/tailor', {
+      method: 'POST',
+      body: JSON.stringify({ resumeId, jobDescription }),
+    }),
+
   deleteResume: (resumeId: string) =>
     apiRequest<{ deleted: boolean }>(`/mock-interview/resume/${encodeURIComponent(resumeId)}`, {
       method: 'DELETE',
@@ -169,12 +245,15 @@ export const mockInterviewApi = {
       costMetrics: { completedInterviews: number; averageCostMicroUsd: number };
     }>('/mock-interview/sessions'),
 
+  getCoachingProfile: () =>
+    apiRequest<{ profile: InterviewCoachingProfile }>('/mock-interview/coaching-profile', { silent: true }),
+
   getSession: (sessionId: string) =>
     apiRequest<{ session: StoredInterviewSession; messages: StoredInterviewMessage[] }>(
       `/mock-interview/${encodeURIComponent(sessionId)}`,
     ),
 
-  inspectProfiles: (payload: { githubUrl?: string; linkedinUrl?: string }) =>
+  inspectProfiles: (payload: { githubUrl?: string; githubRepoUrl?: string; projectUrl?: string; linkedinUrl?: string }) =>
     apiRequest<{
       github: {
         username: string;
@@ -185,6 +264,27 @@ export const mockInterviewApi = {
         status: 'ok' | 'unavailable';
         warning?: string;
       } | null;
+      repository: {
+        url: string;
+        fullName: string;
+        description: string | null;
+        language: string | null;
+        defaultBranch: string;
+        candidateGithubUsername: string | null;
+        authorship: 'matched_profile' | 'unverified' | 'no_matching_public_changes_found';
+        authoredPullRequests: Array<{ number: number; title: string; url: string; changedFiles: Array<{ path: string }> }>;
+        architectureFiles: Array<{ path: string; category: string; accountAttributed: boolean }>;
+        note: string;
+      } | null;
+      project: {
+        url: string;
+        title: string | null;
+        description: string | null;
+        visibleText: string;
+        linkedRepositories: string[];
+        warning?: string;
+      } | null;
+      projectContextId: string;
       linkedin: { status: 'ok' | 'blocked'; url: string; summary: string | null; message: string } | null;
     }>('/mock-interview/profile/inspect', {
       method: 'POST',
@@ -196,9 +296,16 @@ export const mockInterviewApi = {
     role: string;
     level: InterviewLevel;
     interviewType: InterviewType;
+    personaId?: InterviewerPersonaId;
+    practiceSignalsEnabled?: boolean;
+    format?: InterviewFormat;
+    companySimulation?: CompanySimulation;
+    panelSize?: 2 | 3;
     jobDescription?: string;
     githubUrl?: string;
-    githubSummary?: unknown;
+    githubRepoUrl?: string;
+    projectUrl?: string;
+    projectContextId?: string;
     linkedinUrl?: string;
     linkedinText?: string;
     linkedinSummary?: unknown;
@@ -211,6 +318,9 @@ export const mockInterviewApi = {
   completeLiveInterview: (
     sessionId: string,
     transcript: Array<{ role: 'interviewer' | 'candidate'; content: string; timestamp?: number }>,
+    cameraSnapshots?: string[],
+    signal?: AbortSignal,
+    practiceSignals?: InterviewPracticeSignal[],
   ) =>
     apiRequest<{
       session: StoredInterviewSession;
@@ -219,7 +329,8 @@ export const mockInterviewApi = {
       messages: StoredInterviewMessage[];
     }>(`/mock-interview/${encodeURIComponent(sessionId)}/complete`, {
       method: 'POST',
-      body: JSON.stringify({ transcript }),
+      body: JSON.stringify({ transcript, cameraSnapshots, practiceSignals }),
+      signal,
     }),
 
   getReport: (sessionId: string) =>
@@ -247,6 +358,32 @@ export const mockInterviewApi = {
 
   deleteSession: (sessionId: string) =>
     apiRequest<{ deleted: boolean }>(`/mock-interview/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+    }),
+
+  listDebriefs: () =>
+    apiRequest<{ debriefs: StoredRealInterviewDebrief[] }>('/mock-interview/debriefs'),
+
+  createDebrief: (payload: {
+    role?: string;
+    company?: string;
+    interviewDate?: string;
+    round?: string;
+    questions: string[];
+  }) =>
+    apiRequest<{ debrief: StoredRealInterviewDebrief; analysisPending: boolean }>('/mock-interview/debriefs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  analyzeDebrief: (debriefId: string) =>
+    apiRequest<{ debrief: StoredRealInterviewDebrief; analysisPending: boolean }>(
+      `/mock-interview/debriefs/${encodeURIComponent(debriefId)}/analyze`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+
+  deleteDebrief: (debriefId: string) =>
+    apiRequest<{ deleted: boolean }>(`/mock-interview/debriefs/${encodeURIComponent(debriefId)}`, {
       method: 'DELETE',
     }),
 };

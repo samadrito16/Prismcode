@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import AdminWorkspacePreview from '../components/AdminWorkspacePreview';
 import AdminAiControlCenter from '../components/ai/AdminAiControlCenter';
+import InterviewQuestionBankAdmin from '../components/InterviewQuestionBankAdmin';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorAlert from '../components/ui/ErrorAlert';
 import {
@@ -400,6 +401,7 @@ export default function Admin() {
     </section>
 
     <AdminAiControlCenter />
+    <InterviewQuestionBankAdmin />
 
     {/* Quick Stats */}
     <section className="grid gap-4 sm:grid-cols-3">

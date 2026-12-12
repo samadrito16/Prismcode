@@ -16,9 +16,9 @@ import time
 
 def get_catalog_path():
     candidates = [
-        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'mastery', 'prism_code_mastery_catalog.json')),
-        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data', 'mastery', 'prism_code_mastery_catalog.json')),
-        os.path.abspath(os.path.join(os.getcwd(), 'data', 'mastery', 'prism_code_mastery_catalog.json'))
+        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'mastery', 'codewise_mastery_catalog.json')),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data', 'mastery', 'codewise_mastery_catalog.json')),
+        os.path.abspath(os.path.join(os.getcwd(), 'data', 'mastery', 'codewise_mastery_catalog.json'))
     ]
     for c in candidates:
         if os.path.exists(c):

@@ -3,9 +3,45 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildEvaluateAnswerPrompt, buildFinalReportPrompt } from '../../src/services/ai/mockInterview/prompts.js';
+import { buildEvaluateAnswerPrompt, buildFinalReportPrompt, buildLiveMockInterviewSystemPrompt } from '../../src/services/ai/mockInterview/prompts.js';
 import { MockInterviewStore } from '../../src/services/ai/mockInterview/store.js';
 import { AnswerEvaluationSchema, FinalReportSchema } from '../../src/services/ai/mockInterview/schemas.js';
+import { buildInterviewerPersonaInstructions, LIVE_TURN_TAKING_INSTRUCTIONS } from '../../src/services/ai/mockInterview/personas.js';
+
+test('live interview formats receive distinct instructions and the requested panel size', () => {
+  const setup = { role: 'Product Engineer', level: 'mid', interviewType: 'mixed' } as const;
+  const two = buildLiveMockInterviewSystemPrompt({ ...setup, format: 'panel', panelSize: 2 });
+  assert.match(two, /Maya \(Hiring manager\), Jordan \(Role specialist\)/);
+  assert.doesNotMatch(two, /Sam \(/);
+  assert.match(two, /Rotate the lead interviewer in roster order/);
+  assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'panel', panelSize: 3 }), /Sam \(Cross-functional partner\)/);
+  assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'stress' }), /change one constraint at a time/);
+  assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'group_discussion' }), /both participants offer distinct/);
+  assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, interviewType: 'hr' }), /recruiter running an HR screen/);
+});
+
+test('live interviewer archetypes stay respectful, question-led, and separate from format rules', () => {
+  const setup = { role: 'Software Engineer', level: 'mid', interviewType: 'technical' } as const;
+  const skeptical = buildLiveMockInterviewSystemPrompt({ ...setup, personaId: 'skeptical_staff_engineer' });
+  assert.match(skeptical, /Probe each distinct technical or design choice/);
+  assert.match(skeptical, /Do not name an alternative/);
+  assert.match(skeptical, /or give hints/);
+
+  const rushed = buildLiveMockInterviewSystemPrompt({ ...setup, personaId: 'rushed_hiring_manager' });
+  assert.match(rushed, /first natural pause in each answer/);
+  assert.match(rushed, /Never speak over the candidate or ask them to invent metrics/);
+
+  const pokerFace = buildLiveMockInterviewSystemPrompt({ ...setup, personaId: 'poker_face' });
+  assert.match(pokerFace, /minimal positive reinforcement/);
+  assert.match(pokerFace, /do not use silence, ambiguity, sarcasm, or hostility/);
+
+  const panel = buildLiveMockInterviewSystemPrompt({ ...setup, format: 'panel', panelSize: 2 });
+  assert.doesNotMatch(panel, /Selected interviewer archetype/);
+  assert.match(panel, /Rotate the lead interviewer in roster order/);
+  assert.match(LIVE_TURN_TAKING_INSTRUCTIONS, /exceeds 90 seconds/);
+  assert.match(LIVE_TURN_TAKING_INSTRUCTIONS, /at most one off-topic redirect per answer/);
+  assert.equal(buildInterviewerPersonaInstructions('standard'), '');
+});
 
 test('interview score schemas and prompts use a ten-point scale', () => {
   const answer = {
@@ -17,6 +53,11 @@ test('interview score schemas and prompts use a ten-point scale', () => {
   };
   assert.equal(AnswerEvaluationSchema.parse(answer).scores.relevance, 10);
   assert.throws(() => AnswerEvaluationSchema.parse({ ...answer, scores: { ...answer.scores, clarity: 11 } }));
+  assert.equal(AnswerEvaluationSchema.parse({
+    ...answer,
+    scores: { ...answer.scores, clarity: null },
+    evidence_quotes: [],
+  }).scores.clarity, null);
 
   const finalReport = {
     overall_score: 10,
@@ -27,6 +68,12 @@ test('interview score schemas and prompts use a ten-point scale', () => {
     practice_next: 'Practice a system design scenario.',
   };
   assert.equal(FinalReportSchema.parse(finalReport).overall_score, 10);
+  assert.equal(FinalReportSchema.parse({
+    ...finalReport,
+    overall_score: null,
+    hire_signal: null,
+    evidence_status: 'insufficient_evidence',
+  }).evidence_status, 'insufficient_evidence');
   assert.equal(FinalReportSchema.parse({ ...finalReport, overall_score: 0 }).overall_score, 0);
   assert.throws(() => FinalReportSchema.parse({ ...finalReport, overall_score: 10.1 }));
 

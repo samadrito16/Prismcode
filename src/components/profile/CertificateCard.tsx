@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  displayCertificateId,
   getLinkedInCertAddUrl,
   getLinkedInSharePostUrl,
   generateCertificateAnnouncement,
@@ -33,7 +34,8 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
   });
 
   const appOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-  const verifyUrl = `${appOrigin}/verify/${certificate.id}`;
+  const certificateId = displayCertificateId(certificate.id);
+  const verifyUrl = `${appOrigin}/verify/${certificateId}`;
   const linkedInAddUrl = getLinkedInCertAddUrl(certificate, appOrigin);
   const linkedInShareUrl = getLinkedInSharePostUrl(verifyUrl);
 
@@ -56,7 +58,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         className="overview-card-interactive relative overflow-hidden rounded-xl border border-amber-500/30 p-5 transition-colors hover:border-amber-500/50"
         style={{ background: 'var(--ca-surface)' }}
       >
-        {/* PrismCode Seal Watermark */}
+        {/* Codewise Seal Watermark */}
         <div className="pointer-events-none absolute -right-6 -bottom-6 opacity-10 text-amber-500">
           <ShieldCheck size={160} />
         </div>
@@ -69,7 +71,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
             </span>
             <div>
               <p className="text-xs font-medium text-amber-500">
-                PrismCode • Verified Credential
+                Codewise • Verified Credential
               </p>
               <p className="text-xs font-medium text-muted">Issued on {issueDateFormatted}</p>
             </div>
@@ -80,7 +82,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
             style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
           >
             <ShieldCheck size={12} className="text-emerald-500" />
-            <span className="select-all">{certificate.id}</span>
+            <span className="select-all">{certificateId}</span>
           </div>
         </div>
 
@@ -128,7 +130,7 @@ export default function CertificateCard({ certificate, isOwner = false }: Certif
         {/* Actions: Add to LinkedIn & View Certificate */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--ca-border)' }}>
           <Link
-            to={`/verify/${certificate.id}`}
+            to={`/verify/${certificateId}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-amber-500 transition-colors"
           >
             <span>View Proof Page</span>

@@ -19,7 +19,7 @@ import {
 import type { ActivityEvent, Problem, SubmissionRecord } from '../../src/types';
 import type { SpacedRepetitionItem } from '../../src/types/spacedRepetition';
 
-console.log('=== [PrismCode] Spaced Repetition (3, 7, 21 Days) Unit Tests ===\n');
+console.log('=== [Codewise] Spaced Repetition (3, 7, 21 Days) Unit Tests ===\n');
 
 // ─────────────────────────────────────────────────────────────
 // Suite 1: Standard Spaced Intervals (3, 7, 21 Days) Progression

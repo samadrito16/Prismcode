@@ -275,7 +275,7 @@ export function LiveCoachContent({
                     }
                   >
                     <div className="flex items-center justify-between gap-2 text-xs opacity-75">
-                      <span className="font-semibold">{isUser ? 'You' : live.interview ? 'AI interviewer' : 'PrismCode AI'}</span>
+                      <span className="font-semibold">{isUser ? 'You' : live.interview ? 'AI interviewer' : 'Codewise AI'}</span>
                       <time dateTime={new Date(caption.timestamp).toISOString()}>
                         {new Date(caption.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                       </time>
@@ -369,7 +369,7 @@ export function LiveCoachContent({
                   : 'Live Coach sends microphone audio and typed messages to Gemini. If you choose to share a screen, window, or tab, its frames are sent too.'}
               </p>
               {live.interview && (
-                <p className="text-muted">When you finish, ask for a report or use the Finish and get feedback button. Your resume and transcript are not saved by PrismCode.</p>
+                <p className="text-muted">When you finish, ask for a report or use the Finish and get feedback button. Your resume and transcript are not saved by Codewise.</p>
               )}
               {live.debrief && (
                 <p className="text-secondary">

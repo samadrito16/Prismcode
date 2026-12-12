@@ -21,7 +21,7 @@ export interface ThemePalette {
 }
 
 /**
- * PrismCode palettes.
+ * Codewise palettes.
  * Each palette uses a low-saturation neutral ramp for surfaces and borders
  * paired with one high-contrast accent color.
  */

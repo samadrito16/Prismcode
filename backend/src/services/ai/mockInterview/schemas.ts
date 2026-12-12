@@ -24,12 +24,6 @@ const bulletList = z.preprocess((val) => {
 export const ParsedResumeSchema = z.object({
   name: safeStr('Candidate'),
   summary: z.preprocess((v) => (v === undefined || v === '' ? null : v === null ? null : String(v)), z.string().nullable()).default(null),
-  education: z.array(z.object({
-    institution: safeStr(''),
-    degree: safeStr(''),
-    years: safeStr(''),
-    grade: safeStr(''),
-  })).default([]),
   experience: z.array(z.object({
     company: safeStr(''),
     title: safeStr(''),
@@ -42,10 +36,18 @@ export const ParsedResumeSchema = z.object({
     bullets: bulletList.default([]),
   })).default([]),
   skills: stringList.default([]),
-  certifications: stringList.default([]),
 });
 
 export type ParsedResume = z.infer<typeof ParsedResumeSchema>;
+
+export const TailoredResumeSchema = ParsedResumeSchema.omit({ name: true });
+export type TailoredResume = z.infer<typeof TailoredResumeSchema>;
+
+export const InterviewDebriefAnalysisSchema = z.object({
+  focusAreas: stringList.pipe(z.array(z.string()).min(1).max(12)),
+  prepGuidance: z.string().trim().min(10).max(5000),
+});
+export type InterviewDebriefAnalysis = z.infer<typeof InterviewDebriefAnalysisSchema>;
 
 export const ResumeAnalysisSchema = z.object({
   ats_score: z.coerce.number().min(0).max(100),
@@ -108,22 +110,32 @@ export type TurnDecision = z.infer<typeof TurnDecisionSchema>;
 
 export const AnswerEvaluationSchema = z.object({
   scores: z.object({
-    relevance: z.number().int().min(1).max(10),
-    structure: z.number().int().min(1).max(10),
-    specificity: z.number().int().min(1).max(10),
-    clarity: z.number().int().min(1).max(10),
+    relevance: z.number().int().min(1).max(10).nullable(),
+    structure: z.number().int().min(1).max(10).nullable(),
+    specificity: z.number().int().min(1).max(10).nullable(),
+    clarity: z.number().int().min(1).max(10).nullable(),
   }),
-  strengths: z.array(z.string()).min(1),
+  strengths: z.array(z.string()).max(4).default([]),
   gaps: z.array(z.string()).default([]),
-  evidence_quotes: z.array(z.string()).min(1),
+  evidence_quotes: z.array(z.string()).max(12).default([]),
   improved_answer: z.string().min(10),
 });
 
-export type AnswerEvaluation = z.infer<typeof AnswerEvaluationSchema>;
+export interface TranscriptEvidence {
+  messageId: string;
+  start: number;
+  end: number;
+  kind: 'quote' | 'answer';
+}
+
+export type AnswerEvaluation = z.infer<typeof AnswerEvaluationSchema> & {
+  scoreEvidence?: Record<keyof z.infer<typeof AnswerEvaluationSchema>['scores'], TranscriptEvidence[]>;
+};
 
 export const FinalReportSchema = z.object({
-  overall_score: z.number().min(0).max(10),
-  hire_signal: z.enum(['strong_hire', 'hire', 'lean_hire', 'lean_no_hire', 'no_hire']),
+  overall_score: z.number().min(0).max(10).nullable(),
+  hire_signal: z.enum(['strong_hire', 'hire', 'lean_hire', 'lean_no_hire', 'no_hire']).nullable(),
+  evidence_status: z.enum(['ready', 'insufficient_evidence']).optional(),
   summary: z.string().min(10),
   top_strengths: z.array(z.string()).min(1).max(4),
   top_improvements: z.array(z.string()).min(1).max(4),

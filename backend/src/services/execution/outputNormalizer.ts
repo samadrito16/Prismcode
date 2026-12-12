@@ -58,7 +58,7 @@ export function parseBatchCasesOutput(rawStdout: string | undefined): Map<number
   }
 
   const str = rawStdout.replace(/\r\n/g, '\n');
-  const caseRegex = /__CODEARENA_CASE_START__\s+(\d+)\s*\n([\s\S]*?)__CODEARENA_CASE_END__\s+\1/g;
+  const caseRegex = /__CODEWISE_CASE_START__\s+(\d+)\s*\n([\s\S]*?)__CODEWISE_CASE_END__\s+\1/g;
   let match: RegExpExecArray | null;
 
   while ((match = caseRegex.exec(str)) !== null) {
@@ -251,7 +251,7 @@ export function cleanErrorMessage(stderr: string | undefined): string {
   const filtered = lines.filter((line) => {
     // Strip harness internal function frames
     if (line.includes('_run_driver') || line.includes('_parse_py_input')) return false;
-    if (line.includes('CodeArenaHelper') || line.includes('CodeArenaJavaParser')) return false;
+    if (line.includes('CodewiseHelper') || line.includes('CodewiseJavaParser')) return false;
     if (line.includes('parseInput') && line.includes('eval at <anonymous>')) return false;
     if (line.includes('InvocationTargetException')) return false;
     if (line.includes('java.lang.reflect.Method.invoke')) return false;

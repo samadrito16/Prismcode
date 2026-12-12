@@ -26,7 +26,7 @@ for (const scenario of scenarios) {
       return report.map((test: { passed: boolean }) => test.passed);
     }
     const code = buildPythonReviewProgram(scenario.id, Object.entries(files).map(([filename, content]) => ({ filename, content })));
-    const result = spawnSync(process.env.PRISMCODE_PYTHON || 'python', ['-c', code], {
+    const result = spawnSync(process.env.CODEWISE_PYTHON || 'python', ['-c', code], {
       encoding: 'utf8', timeout: 5000, windowsHide: true,
     });
     assert.equal(result.status, 0, result.error?.message || result.stderr);

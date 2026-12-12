@@ -56,9 +56,9 @@ export interface SkillRecommendationsResult {
   items: SkillRecommendationItem[];
 }
 
-const LEARNER_ROUTE_STORAGE_KEY = 'prismcode-learner-route';
-const PENDING_ONBOARDING_STORAGE_KEY = 'prismcode-pending-onboarding';
-export const ONBOARDING_CHANGE_EVENT = 'prismcode-onboarding-change';
+const LEARNER_ROUTE_STORAGE_KEY = 'codewise-learner-route';
+const PENDING_ONBOARDING_STORAGE_KEY = 'codewise-pending-onboarding';
+export const ONBOARDING_CHANGE_EVENT = 'codewise-onboarding-change';
 
 export function isNewAccountOnboardingPending(): boolean {
   return readStorage<unknown>(PENDING_ONBOARDING_STORAGE_KEY, false) === true;

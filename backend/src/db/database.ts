@@ -31,6 +31,7 @@ interface InterviewRoundAssignment {
   userId: string;
   questions: { id: string; version: number }[];
   expiresAt: number;
+  durationSeconds?: number;
   completedAt?: number;
 }
 
@@ -148,6 +149,30 @@ export class Database {
         };
         this.data.users.push(adminUser);
       }
+    }
+
+    // Provision the opt-in QA account inside the running development backend.
+    const qaEmail = process.env.DEV_QA_EMAIL?.trim().toLowerCase();
+    const qaPassword = process.env.DEV_QA_PASSWORD;
+    if (
+      config.nodeEnv === 'development' &&
+      qaEmail?.endsWith('.local') &&
+      qaPassword && qaPassword.length >= 8 &&
+      !this.findUserByEmail(qaEmail)
+    ) {
+      const now = new Date().toISOString();
+      this.data.users.push({
+        id: `usr_${crypto.randomUUID()}`,
+        name: 'AI Feature QA',
+        email: qaEmail,
+        passwordHash: await bcrypt.hash(qaPassword, 12),
+        role: 'user',
+        plan: 'premium',
+        emailVerified: true,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
 
     await this.save();
@@ -706,7 +731,7 @@ export class Database {
     };
 
     const profile: UserProfileData = progress.profile || {
-      displayName: user?.name || 'PrismCode Learner',
+      displayName: user?.name || 'Codewise Learner',
       bio: '',
       avatarMode: 'initials',
       avatarColor: 'indigo',
@@ -1015,13 +1040,24 @@ export class Database {
   // --- Certificates & Shareable Credentials ---
   public listCertificates(userId: string): IssuedCertificate[] {
     if (!this.data.certificates) return [];
-    return this.data.certificates.filter((c) => c.userId === userId);
+    return this.data.certificates
+      .filter((c) => c.userId === userId)
+      .map((certificate) => ({ ...certificate, id: this.codewiseCertificateId(certificate.id) }));
   }
 
   public findCertificateById(certId: string): IssuedCertificate | undefined {
     if (!this.data.certificates || !certId) return undefined;
-    const normalized = certId.trim().toUpperCase();
-    return this.data.certificates.find((c) => c.id.toUpperCase() === normalized);
+    const normalized = this.codewiseCertificateId(certId.trim()).toUpperCase();
+    const certificate = this.data.certificates.find(
+      (entry) => this.codewiseCertificateId(entry.id).toUpperCase() === normalized,
+    );
+    return certificate
+      ? { ...certificate, id: this.codewiseCertificateId(certificate.id) }
+      : undefined;
+  }
+
+  private codewiseCertificateId(certId: string): string {
+    return certId.replace(/^PRISM-CERT-/i, 'CODEWISE-CERT-');
   }
 
   public async createCertificate(cert: IssuedCertificate): Promise<IssuedCertificate> {
@@ -1058,7 +1094,7 @@ export class Database {
       {
         id: 'first-solve',
         title: 'First Breakthrough',
-        description: 'Solved your first algorithmic problem on PrismCode',
+        description: 'Solved your first algorithmic problem on Codewise',
         category: 'milestone',
         tier: 'bronze',
         unlocked: totalSolved >= 1,
@@ -1159,7 +1195,7 @@ export class Database {
     for (const d of definitions) {
       if (d.unlocked) {
         const hash = crypto
-          .createHmac('sha256', 'prismcode_verified_badge_salt')
+          .createHmac('sha256', 'codewise_verified_badge_salt')
           .update(`${userId}:${d.id}`)
           .digest('hex')
           .slice(0, 10)
@@ -1172,7 +1208,7 @@ export class Database {
           category: d.category,
           tier: d.tier,
           unlockedAt: today,
-          verificationHash: `PRISM-BDG-${hash}`,
+          verificationHash: `CODEWISE-BDG-${hash}`,
         });
       }
     }

@@ -6,13 +6,35 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta name="theme-color" content="#0a0b0e" />
-    <meta name="description" content="PrismCode — Algorithm practice, debugging, and interview preparation workspace." />
-    <title>PrismCode — Algorithm &amp; Interview Workspace</title>
+    <meta name="description" content="Codewise — Coding practice, debugging, and interview preparation workspace." />
+    <title>Codewise — Coding &amp; Interview Workspace</title>
     <script>
       (function() {
         try {
+          function migrateStorage(storage) {
+            var prefixes = ['prismcode-', 'codearena-', 'prismcode_', 'codearena_'];
+            var initialLength = storage.length;
+            for (var i = 0; i < initialLength; i += 1) {
+              var key = storage.key(i);
+              if (!key) continue;
+              for (var j = 0; j < prefixes.length; j += 1) {
+                if (!key.startsWith(prefixes[j])) continue;
+                var nextKey = 'codewise' + key.slice('prismcode'.length);
+                if (storage.getItem(nextKey) === null) {
+                  var value = storage.getItem(key);
+                  if (value !== null) storage.setItem(nextKey, value);
+                }
+                break;
+              }
+            }
+          }
+          migrateStorage(localStorage);
+          migrateStorage(sessionStorage);
+
           function readPreference(name) {
-            var value = localStorage.getItem('prismcode-' + name) || localStorage.getItem('codearena-' + name);
+            var value = localStorage.getItem('codewise-' + name)
+              || localStorage.getItem('prismcode-' + name)
+              || localStorage.getItem('codearena-' + name);
             try { return JSON.parse(value); } catch (_) { return value; }
           }
           var theme = readPreference('theme');
@@ -43,11 +65,9 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta property="og:image" content="/brand/prismcode-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand/codewise-mark.svg" />
+    <link rel="apple-touch-icon" type="image/svg+xml" href="/brand/codewise-mark.svg" />
+    <meta property="og:image" content="/brand/codewise-wordmark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />

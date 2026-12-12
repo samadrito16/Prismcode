@@ -9,8 +9,8 @@ export interface Habit {
   createdAt: string;
 }
 
-const key = 'prismcode-year-habits';
-const changeEvent = 'prismcode:planner-habits';
+const key = 'codewise-year-habits';
+const changeEvent = 'Codewise:planner-habits';
 
 export function readPlannerHabits(): Habit[] {
   const habits = readStorage<Habit[]>(key, []);
@@ -19,7 +19,7 @@ export function readPlannerHabits(): Habit[] {
 
 export function subscribePlannerHabits(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (!event.key || event.key === key || event.key === 'codearena-year-habits') listener();
+    if (!event.key || event.key === key || event.key === 'codewise-year-habits') listener();
   };
   window.addEventListener(changeEvent, listener);
   window.addEventListener('storage', onStorage);

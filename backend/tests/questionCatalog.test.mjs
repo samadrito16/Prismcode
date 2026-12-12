@@ -9,8 +9,8 @@ const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'ut
 const { pools } = read('../src/data/questionCatalog.json');
 const tracks = read('../src/data/questionSections.json');
 const contests = read('../src/data/contests.json');
-const mastery = read('../../data/mastery/prism_code_mastery_catalog.json');
-const review = read('../../src/data/review/prism_review_scenarios.json');
+const mastery = read('../../data/mastery/codewise_mastery_catalog.json');
+const review = read('../../src/data/review/codewise_review_scenarios.json');
 const masteryTests = read('../src/data/masteryTests.json');
 const learningPaths = readFileSync(new URL('../../src/data/learningPaths.ts', import.meta.url), 'utf8');
 assert.deepEqual(new Set(mastery.problems.map(p => p.id)), new Set(tracks.mastery.map(p => p.id)));
@@ -101,7 +101,7 @@ if (process.argv.includes('--references')) {
       caseNumber: 1000 + i, input: ex.input, expected: ex.output,
     }))];
     const wrapped = buildBatchExecutionSource(lang, code, cases, { functionNameHint: getEntryPoint(p, lang) });
-    const program = lang === 'python' ? process.env.PRISMCODE_PYTHON || 'python' : process.execPath;
+    const program = lang === 'python' ? process.env.CODEWISE_PYTHON || 'python' : process.execPath;
     const result = spawnSync(program, lang === 'python' ? ['-c', wrapped.code] : ['--input-type=commonjs', '-e', wrapped.code], {
       input: wrapped.stdin, encoding: 'utf8', timeout: 5000, windowsHide: true,
     });

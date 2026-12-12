@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 
-const tempDir = await mkdtemp(join(tmpdir(), 'prismcode-ai-exclusive-'));
+const tempDir = await mkdtemp(join(tmpdir(), 'codewise-ai-exclusive-'));
 process.env.DB_PATH = join(tempDir, 'db.json');
 process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';

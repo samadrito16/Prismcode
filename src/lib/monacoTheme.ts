@@ -2,7 +2,7 @@ import { themePalettes } from '../data/themes';
 import type { PaletteId, ThemeMode } from '../types';
 
 export function getEditorThemeName(palette: PaletteId, theme: ThemeMode): string {
-  return `prismcode-${palette}-${theme}`;
+  return `codewise-${palette}-${theme}`;
 }
 
 export function registerPrismEditorThemes(monaco: any): void {
@@ -12,7 +12,7 @@ export function registerPrismEditorThemes(monaco: any): void {
     (['light', 'dark'] as const).forEach((mode) => {
       const isDark = mode === 'dark';
       const activeAccent = isDark && colors.darkPrimary ? colors.darkPrimary : colors.primary;
-      monaco.editor.defineTheme(`prismcode-${colors.id}-${mode}`, {
+      monaco.editor.defineTheme(`codewise-${colors.id}-${mode}`, {
         base: isDark ? 'vs-dark' : 'vs',
         inherit: true,
         rules: [

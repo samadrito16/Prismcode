@@ -32,10 +32,6 @@ export function computeInterviewScorecard(round: ActiveInterviewRound): Intervie
   // Problem 1 (Medium) is 45% weight, Problem 2 (Medium/Hard) is 55% weight
   let rawScore = p1Ratio * 45 + p2Ratio * 55;
 
-  // Integrity deduction: 3 pts per tab switch (max 15 pts)
-  const tabPenalty = Math.min(15, round.tabSwitches * 3);
-  rawScore = Math.max(0, rawScore - tabPenalty);
-
   // Time bonus: up to 5 bonus points if both solved with > 5 minutes remaining
   if (p1.isSolved && p2.isSolved && round.remainingSeconds >= 300) {
     rawScore = Math.min(100, rawScore + 5);
@@ -46,7 +42,7 @@ export function computeInterviewScorecard(round: ActiveInterviewRound): Intervie
   // Verdict calculation
   let verdict: InterviewVerdict = 'NO HIRE';
   if (p1.isSolved && p2.isSolved) {
-    if (round.tabSwitches === 0 && round.remainingSeconds >= 180 && p1.attemptsCount <= 3 && p2.attemptsCount <= 4) {
+    if (round.remainingSeconds >= 180 && p1.attemptsCount <= 3 && p2.attemptsCount <= 4) {
       verdict = 'STRONG HIRE';
     } else {
       verdict = 'HIRE';
@@ -60,17 +56,6 @@ export function computeInterviewScorecard(round: ActiveInterviewRound): Intervie
   // Percentile: hidden until sufficient real candidate cohort data is collected
   const percentile = undefined;
 
-  // Integrity Rating
-  let integrityRating = 'Pristine (0 infractions)';
-  const totalInfractions = round.tabSwitches + (round.fullscreenExits || 0);
-  if (round.autoSubmitReason) {
-    integrityRating = `Terminated: ${round.autoSubmitReason}`;
-  } else if (totalInfractions > 2) {
-    integrityRating = `Infraction (${round.tabSwitches} tab switches, ${round.fullscreenExits || 0} fullscreen exits)`;
-  } else if (totalInfractions > 0) {
-    integrityRating = `Caution (${round.tabSwitches} tab switches, ${round.fullscreenExits || 0} fullscreen exits)`;
-  }
-
   // Recommendations generator
   const recommendations: string[] = [];
   if (!p1.isSolved) {
@@ -82,14 +67,11 @@ export function computeInterviewScorecard(round: ActiveInterviewRound): Intervie
   if (p1Minutes > idealP1Mins + 4) {
     recommendations.push(`Improve warmup speed: you spent ${p1Minutes}m on Problem 1 (target ≤ ${idealP1Mins}m), leaving limited headroom for Problem 2.`);
   }
-  if (round.tabSwitches > 0) {
-    recommendations.push(`Eliminate tab switching (${round.tabSwitches} detected) to build authentic mental recall under live interview pressure.`);
-  }
   if (p1.attemptsCount > 3 || p2.attemptsCount > 3) {
     recommendations.push(`Dry-run code on edge cases before running: you averaged multiple submission iterations before passing.`);
   }
   if (recommendations.length === 0) {
-    recommendations.push(`Exceptional performance! Code execution speed, pacing, and interview integrity all match L5 / Senior standards.`);
+    recommendations.push(`Strong technical performance across correctness, execution speed, and pacing.`);
   }
 
   return {
@@ -124,10 +106,12 @@ export function computeInterviewScorecard(round: ActiveInterviewRound): Intervie
     integrity: {
       tabSwitches: round.tabSwitches,
       fullscreenExits: round.fullscreenExits || 0,
-      rating: integrityRating,
+      rating: 'Recorded separately; not scored',
+      events: round.focusEvents ?? [],
     },
     recommendations,
     completedAt: Date.now(),
     autoSubmitReason: round.autoSubmitReason,
+    practiceSignalsEnabled: round.practiceSignalsEnabled ?? false,
   };
 }

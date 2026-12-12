@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Copy, Lock, Share2 } from 'lucide-react';
-import { getBadgeTierClasses, getLinkedInSharePostUrl } from '../../lib/certificates';
+import { displayBadgeVerificationHash, getBadgeTierClasses, getLinkedInSharePostUrl } from '../../lib/certificates';
 import type { VerifiedBadge } from '../../types';
 
 interface VerifiedBadgeCardProps {
@@ -15,7 +15,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
 
   const handleCopyHash = () => {
     if (!badge.verificationHash) return;
-    navigator.clipboard.writeText(badge.verificationHash);
+    navigator.clipboard.writeText(displayBadgeVerificationHash(badge.verificationHash));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -80,7 +80,7 @@ export default function VerifiedBadgeCard({ badge, profileUrl, isOwner }: Verifi
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-mono text-muted select-all">
-                {badge.verificationHash || 'PRISM-VERIFIED'}
+                {displayBadgeVerificationHash(badge.verificationHash)}
               </span>
               <button
                 type="button"

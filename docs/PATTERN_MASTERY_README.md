@@ -1,12 +1,12 @@
-# Prism Code — Feature 1: Pattern Mastery (25 Curated Blueprints)
+# Codewise — Feature 1: Pattern Mastery (25 Curated Blueprints)
 
-> **Purpose of this file:** Drop this `PATTERN_MASTERY_README.md` and your `prism_code_first_25_problems.json` into your **Prism Code** repository, then follow the **Antigravity Execution Prompts** in Section 7 to build and polish Feature 1 inside VS Code.
+> **Purpose of this file:** Drop this `PATTERN_MASTERY_README.md` and your `codewise_first_25_problems.json` into your **Codewise** repository, then follow the **Antigravity Execution Prompts** in Section 7 to build and polish Feature 1 inside VS Code.
 
 ---
 
 ## 1. Strict Product Boundary (Why This Is Separate From `/problems`)
 
-Prism Code already has ~300 standard algorithmic practice problems. **Do NOT mix these 25 problems into the existing `/problems` listing, database table, or problem solver UI.**
+Codewise already has ~300 standard algorithmic practice problems. **Do NOT mix these 25 problems into the existing `/problems` listing, database table, or problem solver UI.**
 
 | Aspect | Normal Section (`/problems`) | New Pattern Mastery Section (`/mastery`) |
 | --- | --- | --- |
@@ -24,9 +24,9 @@ Prism Code already has ~300 standard algorithmic practice problems. **Do NOT mix
 
 ---
 
-## 2. Audit & Required Upgrades to `prism_code_first_25_problems.json` (`v1.0.0` -> `v1.1.0`)
+## 2. Audit & Required Upgrades to `codewise_first_25_problems.json` (`v1.0.0` -> `v1.1.0`)
 
-Your attached `prism_code_first_25_problems.json` already has an excellent foundation (`pattern_clues`, `brute_force`, `subgoals`, `code_lines`, `hints`, `trigger_words`). However, a line-by-line audit revealed **four gaps** that must be patched before building the UI:
+Your attached `codewise_first_25_problems.json` already has an excellent foundation (`pattern_clues`, `brute_force`, `subgoals`, `code_lines`, `hints`, `trigger_words`). However, a line-by-line audit revealed **four gaps** that must be patched before building the UI:
 
 1. **Missing High-Risk Lines (`hm-001` and `hm-002`):** Both `Two Sum` and `Group Anagrams` currently have `hardest_lines_to_test: []` and zero lines marked `is_high_risk: true`. Future recall drills would have nothing to test on these problems.
 2. **Under-Flagged High-Risk Coverage (~6%–10% instead of 20%–25%):** Most problems only flag 1 line out of 10–20 lines. Upgrading each problem to flag the **hardest 20%–25% of lines** (2 to 5 critical logic/boundary lines per problem) ensures drills test real algorithmic reasoning without testing boilerplate.
@@ -41,7 +41,7 @@ Your attached `prism_code_first_25_problems.json` already has an excellent found
 
 ## 3. Complete Upgrade Spec for All 25 Problems
 
-Apply the following exact patches to `prism_code_first_25_problems.json`. Every `line_number` below matches the exact `optimal_solution.code_lines` numbering in your JSON file.
+Apply the following exact patches to `codewise_first_25_problems.json`. Every `line_number` below matches the exact `optimal_solution.code_lines` numbering in your JSON file.
 
 ### Pattern 1: Two Pointers (`two_pointers`)
 
@@ -314,7 +314,7 @@ Apply the following exact patches to `prism_code_first_25_problems.json`. Every 
 
 ## 4. Recommended File & Folder Architecture (Isolated From Normal `/problems`)
 
-Adapt folder prefixes (`src/app/` for Next.js App Router, `src/pages/` for Vite/React Router) to match your existing Prism Code project structure, while keeping the `mastery` namespace strictly isolated:
+Adapt folder prefixes (`src/app/` for Next.js App Router, `src/pages/` for Vite/React Router) to match your existing Codewise project structure, while keeping the `mastery` namespace strictly isolated:
 
 ```text
 prism-code/
@@ -322,7 +322,7 @@ prism-code/
 │   └── PATTERN_MASTERY_README.md               # This file
 ├── data/
 │   └── mastery/
-│       └── prism_code_first_25_problems.json   # Patched v1.1.0 catalog (source of truth)
+│       └── codewise_first_25_problems.json   # Patched v1.1.0 catalog (source of truth)
 ├── types/
 │   └── mastery.ts                              # Strict TypeScript interfaces for the JSON schema
 ├── lib/
@@ -413,7 +413,7 @@ Design this as a **clean, distraction-free vertical or split-pane studio** with 
   - zero copy-pasted `"A window that becomes valid..."` strings on non-sliding-window problems.
 - [ ] **Pattern Tag Is Actually Hidden** until Module 2 is answered (no accidental spoilers in page titles, breadcrumbs, or URLs if you use `/mastery/tp-001` vs `/mastery/two_pointers/...`).
 - [ ] **Subgoal Viewer Feels Effortless:** Clicking any line smoothly updates the `"Why this line"` explanation without layout jumps; switching between *Blueprint*, *Hardest 25%*, and *Quick Recall* modes is instant.
-- [ ] **Responsive & Readable:** Code blocks scroll horizontally cleanly on mobile without breaking layout; syntax highlighting matches Prism Code's existing theme (dark/light).
+- [ ] **Responsive & Readable:** Code blocks scroll horizontally cleanly on mobile without breaking layout; syntax highlighting matches Codewise's existing theme (dark/light).
 - [ ] **Human Polish Test:** Have 1 friend read 3 problems (`tp-001`, `sw-002`, `bfs-003`)—they should understand *why* every critical line exists without needing an external video.
 
 ---
@@ -423,7 +423,7 @@ Design this as a **clean, distraction-free vertical or split-pane studio** with 
 Run these **5 prompts one by one** inside Antigravity. After each prompt, inspect the preview in your browser and polish any visual glitches before pasting the next prompt.
 
 ### Before Prompt 1 (Setup)
-1. Save your JSON file to `data/mastery/prism_code_first_25_problems.json`.
+1. Save your JSON file to `data/mastery/codewise_first_25_problems.json`.
 2. Save this Markdown file to `docs/PATTERN_MASTERY_README.md`.
 
 ---
@@ -433,8 +433,8 @@ Run these **5 prompts one by one** inside Antigravity. After each prompt, inspec
 Read docs/PATTERN_MASTERY_README.md completely first.
 
 Before writing any UI code:
-1. Inspect my existing Prism Code repository structure (framework, styling library, router, theme colors, and existing navbar). Do NOT modify any files in the existing /problems section.
-2. Upgrade data/mastery/prism_code_first_25_problems.json from v1.0.0 to v1.1.0 by applying EVERY patch listed in Section 3 of docs/PATTERN_MASTERY_README.md across all 25 problems:
+1. Inspect my existing Codewise repository structure (framework, styling library, router, theme colors, and existing navbar). Do NOT modify any files in the existing /problems section.
+2. Upgrade data/mastery/codewise_first_25_problems.json from v1.0.0 to v1.1.0 by applying EVERY patch listed in Section 3 of docs/PATTERN_MASTERY_README.md across all 25 problems:
    - Update is_high_risk and risk_note on every specified line_number in optimal_solution.code_lines.
    - Sync hardest_lines_to_test with all is_high_risk: true lines and replace recommended_tests with the exact problem-specific tests in Section 3.
    - Add pattern_diagnosis_options, ai_avoid_keywords, and starter_code to every problem.
@@ -447,7 +447,7 @@ Before writing any UI code:
 ### Prompt 2 — Build Isolated Data Loader, Progress Store & Navbar Entry
 ```text
 Now implement the isolated data layer for the Pattern Mastery section following Section 4 of docs/PATTERN_MASTERY_README.md:
-1. Create lib/mastery/catalog.ts to load prism_code_first_25_problems.json with full TypeScript typing, helper functions to group problems by supported_pattern_order, get a problem by slug, and get previous/next problem links.
+1. Create lib/mastery/catalog.ts to load codewise_first_25_problems.json with full TypeScript typing, helper functions to group problems by supported_pattern_order, get a problem by slug, and get previous/next problem links.
 2. Create lib/mastery/progress.ts using localStorage (namespaced key: prism_mastery_progress_v1) to store per-problem state: diagnosed (boolean), hintsUnlocked (number), recallResults (record of lineNumber -> 'got_it' | 'missed'), mistakeNote (string), and completed (boolean).
 3. Add a single navigation link titled "Pattern Mastery" (with a subtle "Core 25" badge) to the existing top navbar pointing to /mastery. Do NOT touch /problems or any existing problem components.
 ```
@@ -456,7 +456,7 @@ Now implement the isolated data layer for the Pattern Mastery section following 
 
 ### Prompt 3 — Build the `/mastery` Curriculum Hub Page
 ```text
-Create the dedicated /mastery hub page matching Prism Code's existing design system and theme (dark/light mode, typography, spacing), following Page A in Section 5 of docs/PATTERN_MASTERY_README.md:
+Create the dedicated /mastery hub page matching Codewise's existing design system and theme (dark/light mode, typography, spacing), following Page A in Section 5 of docs/PATTERN_MASTERY_README.md:
 1. Hero header explaining the active pattern-construction approach (5 core patterns, 25 blueprints, trigger clues, subgoals, hardest 25% lines).
 2. Overall progress summary bar pulling from lib/mastery/progress.ts.
 3. All 5 patterns rendered strictly in supported_pattern_order with pattern descriptions, per-pattern progress indicator, and clean problem cards showing title, difficulty pill, estimated minutes, count of high-risk lines, and completion state.

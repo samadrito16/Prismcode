@@ -39,7 +39,7 @@ export const CERTIFICATE_TRACKS: CertificateTrackDefinition[] = [
   },
   {
     id: 'century-100',
-    title: 'PrismCode Century Club 100 Mastery',
+    title: 'Codewise Century Club 100 Mastery',
     description: 'Elite milestone awarded for completing 100+ verified coding problems with verified execution benchmarks.',
     requiredSolved: 100,
     requiredMedium: 35,
@@ -125,8 +125,8 @@ router.get('/verify/:certId', (req: Request, res: Response) => {
     },
     verificationUrl: `${config.frontendUrl}/verify/${cert.id}`,
     issuer: {
-      organization: 'CodeArena',
-      division: 'CodeArena Credential Authority',
+      organization: 'Codewise',
+      division: 'Codewise Credential Authority',
       verificationStandard: 'Verifiable credential with a unique ID',
     },
   });
@@ -180,18 +180,18 @@ router.post('/claim', requireAuth, async (req: Request, res: Response, next: Nex
       return;
     }
 
-    // Generate unique Certificate ID e.g. PRISM-CERT-2026-X8F2-4B91
+    // Generate a unique Codewise certificate ID.
     const year = new Date().getFullYear();
     const entropy = crypto.randomBytes(4).toString('hex').toUpperCase();
     const entropy2 = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const certId = `PRISM-CERT-${year}-${entropy.slice(0, 4)}-${entropy2.slice(0, 4)}`;
+    const certId = `CODEWISE-CERT-${year}-${entropy.slice(0, 4)}-${entropy2.slice(0, 4)}`;
 
     // Tamper-evident SHA-256 proof hash
     const hashData = `${userId}:${trackId}:${certId}:${Date.now()}`;
     const credentialHash = crypto.createHash('sha256').update(hashData).digest('hex');
 
     const progress = db.getUserProgress(userId);
-    const recipientName = progress.profile?.displayName || req.user!.name || 'PrismCode Student';
+    const recipientName = progress.profile?.displayName || req.user!.name || 'Codewise Student';
 
     const cert: IssuedCertificate = {
       id: certId,

@@ -45,7 +45,7 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
           clerkUserId = verified.sub;
         }
       } catch {
-        // The bearer token may still be a PrismCode session token.
+        // The bearer token may still be a Codewise session token.
       }
     }
 
@@ -94,7 +94,10 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
   }
 
   // 2. Check local cookie or bearer session token
-  const sessionId = req.cookies?.[config.cookieName] || req.cookies?.['codearena_session'] || bearerToken;
+  const sessionId = req.cookies?.[config.cookieName]
+    || req.cookies?.['prismcode_session']
+    || req.cookies?.['codearena_session']
+    || bearerToken;
   if (sessionId) {
     const session = db.findSessionById(sessionId);
     if (session) {

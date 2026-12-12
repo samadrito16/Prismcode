@@ -12,7 +12,7 @@ export type SiteAction =
 
 // Match explicit commands on original user input, never on model output or page content.
 export function parseSiteAction(input: string): SiteAction | undefined {
-  const original = input.trim().replace(/^(?:(?:all right|alright|okay|ok|hey(?: prismcode)?)[,!.:]?\s+)+/i, '');
+  const original = input.trim().replace(/^(?:(?:all right|alright|okay|ok|hey(?: Codewise)?)[,!.:]?\s+)+/i, '');
   const politeRequest = /^(?:can|could|would) you\s+/i.test(original);
   const text = original.replace(politeRequest ? /[.!?]+$/ : /[.!]+$/, '')
     .replace(/^(?:please\s+|(?:can|could|would) you\s+(?:please\s+)?)/i, '');
@@ -24,10 +24,10 @@ export function parseSiteAction(input: string): SiteAction | undefined {
   const theme = /^(?:(?:open|go to) (?:my )?settings and )?(?:turn (?:on )?|switch to |enable |use |set (?:the )?theme to |change (?:the )?theme to )(dark|light)(?: mode| theme)?(?: on)?$/i.exec(text);
   if (theme) return { type: 'theme', value: theme[1].toLowerCase() as 'dark' | 'light', openSettings: /^(open|go)/i.test(text) };
   if (/^turn off dark mode$/i.test(text)) return { type: 'theme', value: 'light' };
-  const filter = /^(?:turn|switch) (on|off) (?:the )?(?:prismcode )?blue[- ]light filter$/i.exec(text)
-    ?? /^(?:turn|switch) (?:the )?(?:prismcode )?blue[- ]light filter (on|off)$/i.exec(text);
+  const filter = /^(?:turn|switch) (on|off) (?:the )?(?:Codewise )?blue[- ]light filter$/i.exec(text)
+    ?? /^(?:turn|switch) (?:the )?(?:Codewise )?blue[- ]light filter (on|off)$/i.exec(text);
   if (filter) return { type: 'blueLight', enabled: filter[1].toLowerCase() === 'on' };
-  const enableFilter = /^(enable|disable) (?:the )?(?:prismcode )?blue[- ]light filter$/i.exec(text);
+  const enableFilter = /^(enable|disable) (?:the )?(?:Codewise )?blue[- ]light filter$/i.exec(text);
   if (enableFilter) return { type: 'blueLight', enabled: enableFilter[1].toLowerCase() === 'enable' };
   const datePattern = '(today|tomorrow|\\d{4}-\\d{2}-\\d{2})';
   const date = new RegExp('^(?:on |for )?' + datePattern + '$', 'i').exec(text);

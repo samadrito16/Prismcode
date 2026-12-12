@@ -19,7 +19,7 @@ describe('MockInterviewReport', () => {
   });
 
   it('uses the full-width report layout and renders interview scores out of 10', async () => {
-    vi.mocked(mockInterviewApi.getReport).mockResolvedValue({
+    const reportResponse: Awaited<ReturnType<typeof mockInterviewApi.getReport>> = {
       session: {
         id: 'session-1',
         userId: 'user-1',
@@ -27,6 +27,11 @@ describe('MockInterviewReport', () => {
         role: 'Frontend Engineer',
         level: 'mid',
         interviewType: 'mixed',
+        format: 'panel',
+        speakers: [
+          { name: 'Maya', role: 'Hiring manager' },
+          { name: 'Jordan', role: 'Role specialist' },
+        ],
         lengthPreset: 'focused',
         jobDescription: null,
         plan: { opening_greeting: 'Welcome.', questions: [] },
@@ -50,6 +55,12 @@ describe('MockInterviewReport', () => {
           strengths: ['Clear explanation'],
           gaps: ['Add more tradeoffs'],
           evidence_quotes: ['I measured the interaction delay.'],
+          scoreEvidence: {
+            relevance: [{ messageId: 'message-2', start: 2, end: 10, kind: 'quote' }],
+            structure: [{ messageId: 'message-2', start: 11, end: 32, kind: 'quote' }],
+            specificity: [{ messageId: 'message-2', start: 15, end: 32, kind: 'quote' }],
+            clarity: [{ messageId: 'message-2', start: 0, end: 33, kind: 'answer' }],
+          },
           improved_answer: 'I measured the interaction delay and reduced it with targeted rendering changes.',
         },
       }],
@@ -66,6 +77,11 @@ describe('MockInterviewReport', () => {
           practice_next: 'Practice explaining performance tradeoffs.',
         },
         scoreScale: 10,
+        cameraFeedback: {
+          status: 'available',
+          eyeContact: { observation: 'You faced the camera in both views.', tip: 'Try keeping your notes closer to the lens.' },
+          posture: { observation: 'Your shoulders were in frame.', tip: 'Find an angle that feels comfortable.' },
+        },
         totalCostMicroUsd: 100,
         totalInputTokens: 10,
         totalOutputTokens: 20,
@@ -78,10 +94,11 @@ describe('MockInterviewReport', () => {
           id: 'message-1',
           sessionId: 'session-1',
           role: 'interviewer',
-          content: 'How do you improve frontend performance?',
+          content: 'Maya speaking. Welcome. Jordan speaking. How do you improve frontend performance?',
           questionIndex: 0,
           phase: 'technical_depth',
           createdAt: '2026-12-10T00:00:00.000Z',
+          capturedAtMs: 1796860800000,
         },
         {
           id: 'message-2',
@@ -91,11 +108,13 @@ describe('MockInterviewReport', () => {
           questionIndex: 0,
           phase: 'technical_depth',
           createdAt: '2026-12-10T00:00:30.000Z',
+          capturedAtMs: 1796860830000,
         },
       ],
-    });
+    };
+    vi.mocked(mockInterviewApi.getReport).mockResolvedValue(reportResponse);
 
-    const { container } = render(
+    const { container, unmount } = render(
       <MemoryRouter initialEntries={['/mock-interview/report/session-1']}>
         <Routes>
           <Route path="/mock-interview/report/:sessionId" element={<MockInterviewReport />} />
@@ -111,21 +130,84 @@ describe('MockInterviewReport', () => {
     expect(screen.getByText('8.7').className).toContain('text-4xl');
     expect(screen.getAllByText('/10').length).toBeGreaterThan(0);
     expect(screen.getByRole('img', { name: 'Overall interview score 8.7 out of 10' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Rubric score chart out of 10' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Rubric score chart out of 10' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Camera feedback' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Eye contact' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Posture' })).toBeTruthy();
+    expect(screen.getByText('Try keeping your notes closer to the lens.')).toBeTruthy();
     expect(screen.queryByText('I measured the interaction delay.')).toBeNull();
     expect(screen.queryByText(/Estimated Cost|Tokens:/)).toBeNull();
     expect(screen.queryByText('Practice Feedback Report (Not a Real Hiring Decision)')).toBeNull();
     expect(screen.queryByText('/5.0')).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: /evidence for overall score/i }));
+    expect(screen.getByRole('tab', { name: /Transcript/i }).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.tagName).toBe('MARK');
+    expect(document.activeElement?.textContent).toBe('measured');
+    fireEvent.click(screen.getByRole('button', { name: /Question 1.*the interaction delay$/ }));
+    expect(document.activeElement?.textContent).toBe('the interaction delay');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Overview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /evidence for specificity score/i }));
+    expect(document.activeElement?.textContent).toBe('interaction delay');
+
     fireEvent.click(screen.getByRole('tab', { name: /Question review/i }));
     expect(screen.getByRole('progressbar', { name: 'Relevance' }).getAttribute('aria-valuenow')).toBe('9');
     expect(screen.getByRole('progressbar', { name: 'Clarity' }).getAttribute('aria-valuenow')).toBe('10');
+    fireEvent.click(screen.getByRole('button', { name: /evidence for clarity score/i }));
+    expect(document.activeElement?.textContent).toBe('I measured the interaction delay.');
+    expect(screen.getByText(/Answer context/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Question review/i }));
+    fireEvent.click(screen.getByRole('button', { name: /evidence for question 1 score/i }));
+    expect(document.activeElement?.textContent).toBe('measured');
+    fireEvent.click(screen.getByRole('tab', { name: /Question review/i }));
+    fireEvent.click(screen.getByRole('button', { name: /evidence for selected question score/i }));
+    expect(document.activeElement?.textContent).toBe('measured');
 
     fireEvent.click(screen.getByRole('tab', { name: /Transcript/i }));
     expect(screen.getByText('I measured the interaction delay.')).toBeTruthy();
+    expect(screen.getByText('Maya · Hiring manager')).toBeTruthy();
+    expect(screen.getByText('Jordan · Role specialist')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Feedback' }));
     expect(screen.getByText('Share feedback')).toBeTruthy();
     expect(screen.queryByText('I measured the interaction delay.')).toBeNull();
+
+    unmount();
+    vi.mocked(mockInterviewApi.getReport).mockResolvedValueOnce({
+      ...reportResponse,
+      evaluations: [{
+        ...reportResponse.evaluations[0],
+        evaluation: {
+          ...reportResponse.evaluations[0].evaluation,
+          scores: { relevance: 9, structure: null, specificity: null, clarity: null },
+          scoreEvidence: {
+            relevance: [{ messageId: 'message-2', start: 2, end: 10, kind: 'quote' }],
+            structure: [], specificity: [], clarity: [],
+          },
+          evidence_quotes: ['measured'],
+        },
+      }],
+      report: {
+        ...reportResponse.report,
+        overall: {
+          ...reportResponse.report.overall,
+          overall_score: null,
+          hire_signal: null,
+          evidence_status: 'insufficient_evidence',
+        },
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/mock-interview/report/session-1']}>
+        <Routes>
+          <Route path="/mock-interview/report/:sessionId" element={<MockInterviewReport />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText('At least three of the four dimensions need verified transcript evidence to calculate an overall score.')).toBeTruthy());
+    expect(screen.getAllByText('Insufficient evidence').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('img', { name: /Overall interview score/ })).toBeNull();
   });
 });

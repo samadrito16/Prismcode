@@ -47,7 +47,7 @@ app.use(
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'PrismCode Backend API',
+    service: 'Codewise Backend API',
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
   });
@@ -164,9 +164,9 @@ async function bootstrap() {
     const server = createServer(app);
     attachLiveAiWebSocketServer(server, isAllowedOrigin);
     server.listen(config.port, () => {
-      console.log(`[PrismCode Backend] Server listening on http://localhost:${config.port}`);
-      console.log(`[PrismCode Backend] CORS origin allowed: ${config.frontendUrl}`);
-      console.log(`[PrismCode Backend] Execution sandbox: OnlineCompiler.io isolated container`);
+      console.log(`[Codewise Backend] Server listening on http://localhost:${config.port}`);
+      console.log(`[Codewise Backend] CORS origin allowed: ${config.frontendUrl}`);
+      console.log(`[Codewise Backend] Execution sandbox: OnlineCompiler.io isolated container`);
     });
   } catch (err) {
     console.error('Failed to start server:', err);

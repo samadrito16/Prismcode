@@ -40,6 +40,7 @@ import ContestArena from './pages/ContestArena';
 import ResumeAnalyzer from './pages/ResumeAnalyzer';
 import MockInterviewHub from './pages/MockInterviewHub';
 import MockInterviewReport from './pages/MockInterviewReport';
+import RealInterviewDebrief from './pages/RealInterviewDebrief';
 
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
@@ -219,6 +220,7 @@ export default function App() {
             <Route path="/interview/:roundId" element={<InterviewStudio />} />
             <Route path="/resume" element={<ResumeAnalyzer />} />
             <Route path="/mock-interview" element={<MockInterviewHub />} />
+            <Route path="/mock-interview/debrief" element={<RealInterviewDebrief />} />
             <Route path="/mock-interview/report/:sessionId" element={<MockInterviewReport />} />
             <Route path="/review/:slug" element={<ReviewStudio />} />
             <Route path="/mastery" element={<MasteryHub />} />

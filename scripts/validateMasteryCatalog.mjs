@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const catalogPath = path.resolve('data/mastery/prism_code_first_25_problems.json');
+const catalogPath = path.resolve('data/mastery/codewise_first_25_problems.json');
 const raw = fs.readFileSync(catalogPath, 'utf8');
 const catalog = JSON.parse(raw);
 

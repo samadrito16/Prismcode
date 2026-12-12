@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Database } from '../src/db/database.js';
 
-const temp = await mkdtemp(join(tmpdir(), 'prismcode-contest-test-'));
+const temp = await mkdtemp(join(tmpdir(), 'codewise-contest-test-'));
 const db = new Database(join(temp, 'db.json'));
 try {
   await db.init();

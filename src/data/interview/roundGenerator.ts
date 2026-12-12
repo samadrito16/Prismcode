@@ -1,12 +1,16 @@
 import { apiRequest } from '../../lib/api';
 import { getStarterCode } from '../../lib/draftStorage';
 import type { Problem } from '../../types';
-import type { ActiveInterviewRound, InterviewPresetId } from '../../types/interview';
+import type { ActiveInterviewRound, InterviewerPersonaId, InterviewPresetId } from '../../types/interview';
 import { getPresetById } from './presets';
 
-const recentKey = 'prismcode-interview-recent-v1';
+const recentKey = 'codewise-interview-recent-v1';
 
-export async function generateInterviewRound(presetId: InterviewPresetId): Promise<ActiveInterviewRound> {
+export async function generateInterviewRound(
+  presetId: InterviewPresetId,
+  personaId: InterviewerPersonaId = 'standard',
+  practiceSignalsEnabled = false,
+): Promise<ActiveInterviewRound> {
   const preset = getPresetById(presetId);
   let recentIds: string[] = [];
   try {
@@ -41,7 +45,7 @@ export async function generateInterviewRound(presetId: InterviewPresetId): Promi
   };
 
   return {
-    id, presetId, startedAt, problem1, problem2,
+    id, presetId, personaId, practiceSignalsEnabled, startedAt, problem1, problem2,
     title: preset.title,
     patternTheme: 'Technical case studies',
     durationMinutes: preset.durationMinutes,

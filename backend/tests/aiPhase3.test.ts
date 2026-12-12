@@ -10,7 +10,7 @@ import type { GenerateParams } from '../src/services/ai/providers/types.js';
 import type { ReviewExecutor } from '../src/services/review/isolatedVerification.js';
 import type { ReviewCatalog } from '../../src/types/review.js';
 
-const scratch = await mkdtemp(join(tmpdir(), 'prismcode-ai-phase3-'));
+const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-phase3-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'),
   AI_STORE_PATH: join(scratch, 'ai.json'),
@@ -79,7 +79,7 @@ try {
     assert.ok(!buildStudioBrief(entryById, true).includes(entryById.entry.referenceCode), row.id);
   }
   const rawReviewCatalog = JSON.parse(
-    await readFile(new URL('../../src/data/review/prism_review_scenarios.json', import.meta.url), 'utf8'),
+    await readFile(new URL('../../src/data/review/codewise_review_scenarios.json', import.meta.url), 'utf8'),
   ) as ReviewCatalog;
   for (const row of sections.review) {
     const entryById = getStudioChallenge(row.id);

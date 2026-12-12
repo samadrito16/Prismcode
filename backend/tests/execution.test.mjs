@@ -14,7 +14,7 @@ import { BACKEND_LANGUAGES, isSupportedLanguage, getCompilerId } from '../dist/s
 import { Database } from '../dist/db/database.js';
 import { config } from '../dist/config.js';
 
-const scratch = await mkdtemp(path.join(tmpdir(), 'prismcode-execution-tests-'));
+const scratch = await mkdtemp(path.join(tmpdir(), 'codewise-execution-tests-'));
 const db = new Database(path.join(scratch, 'db.json'));
 const live = process.argv.includes('--live');
 
@@ -71,19 +71,19 @@ async function runAllTests() {
 
   it('correctly parses multi-case batch output with results and user logs', () => {
     const rawStdout = `
-__CODEARENA_CASE_START__ 1
+__CODEWISE_CASE_START__ 1
 user log line 1
 user log line 2
-__CODEARENA_RESULT_START__
+__CODEWISE_RESULT_START__
 [0, 1]
-__CODEARENA_RESULT_END__
-__CODEARENA_CASE_END__ 1
-__CODEARENA_CASE_START__ 2
+__CODEWISE_RESULT_END__
+__CODEWISE_CASE_END__ 1
+__CODEWISE_CASE_START__ 2
 debug: computing case 2
-__CODEARENA_RESULT_START__
+__CODEWISE_RESULT_START__
 [1, 2]
-__CODEARENA_RESULT_END__
-__CODEARENA_CASE_END__ 2
+__CODEWISE_RESULT_END__
+__CODEWISE_CASE_END__ 2
 `;
     const cases = parseBatchCasesOutput(rawStdout);
     assert.strictEqual(cases.size, 2);
@@ -102,18 +102,18 @@ __CODEARENA_CASE_END__ 2
     assert.strictEqual(c2.userStdout, 'debug: computing case 2');
   });
 
-  it('correctly parses test case runtime errors with __CODEARENA_ERROR_START__', () => {
+  it('correctly parses test case runtime errors with __CODEWISE_ERROR_START__', () => {
     const rawStdout = `
-__CODEARENA_CASE_START__ 1
-__CODEARENA_RESULT_START__
+__CODEWISE_CASE_START__ 1
+__CODEWISE_RESULT_START__
 true
-__CODEARENA_RESULT_END__
-__CODEARENA_CASE_END__ 1
-__CODEARENA_CASE_START__ 2
-__CODEARENA_ERROR_START__
+__CODEWISE_RESULT_END__
+__CODEWISE_CASE_END__ 1
+__CODEWISE_CASE_START__ 2
+__CODEWISE_ERROR_START__
 IndexError: list index out of range
-__CODEARENA_ERROR_END__
-__CODEARENA_CASE_END__ 2
+__CODEWISE_ERROR_END__
+__CODEWISE_CASE_END__ 2
 `;
     const cases = parseBatchCasesOutput(rawStdout);
     assert.strictEqual(cases.size, 2);
@@ -138,7 +138,7 @@ __CODEARENA_CASE_END__ 2
     const { code: builtCode, stdin } = buildBatchExecutionSource('python', code, testCases, { earlyExit: true });
 
     assert.ok(builtCode.includes('_run_batch_driver'));
-    assert.ok(builtCode.includes('__CODEARENA_CASE_START__'));
+    assert.ok(builtCode.includes('__CODEWISE_CASE_START__'));
 
     const parsedStdin = JSON.parse(stdin);
     assert.strictEqual(parsedStdin.earlyExit, true);
@@ -153,7 +153,7 @@ __CODEARENA_CASE_END__ 2
     ];
     const { code: builtCode, stdin } = buildBatchExecutionSource('javascript', code, testCases, { earlyExit: false });
 
-    assert.ok(builtCode.includes('__CODEARENA_CASE_START__'));
+    assert.ok(builtCode.includes('__CODEWISE_CASE_START__'));
     const parsedStdin = JSON.parse(stdin);
     assert.strictEqual(parsedStdin.earlyExit, false);
     assert.strictEqual(parsedStdin.cases.length, 1);
@@ -168,8 +168,8 @@ __CODEARENA_CASE_END__ 2
     const { code: builtCode, stdin } = buildBatchExecutionSource('java', code, testCases);
 
     assert.ok(builtCode.includes('class Main'));
-    assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 1'));
-    assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 2'));
+    assert.ok(stdin.includes('<<<__CODEWISE_CASE__>>> 1'));
+    assert.ok(stdin.includes('<<<__CODEWISE_CASE__>>> 2'));
   });
 
   it('builds TypeScript batch harness for Deno without requiring fs module', () => {
@@ -182,7 +182,7 @@ __CODEARENA_CASE_END__ 2
       functionNameHint: 'twoSum',
     });
 
-    assert.ok(builtCode.includes('__CODEARENA_CASE_START__'));
+    assert.ok(builtCode.includes('__CODEWISE_CASE_START__'));
     assert.ok(!builtCode.includes("require('fs')"));
     assert.ok(builtCode.includes('Deno'));
     const parsedStdin = JSON.parse(stdin);
@@ -206,7 +206,7 @@ bool isSameTree(OptionalInt* p, int pSize, OptionalInt* q, int qSize) { return t
 
     assert.ok(builtCode.includes('ca_parse_opt_int_array'));
     assert.ok(builtCode.includes('isSameTree(ca_arg_0, ca_arg_0_sz, ca_arg_1, ca_arg_1_sz)'));
-    assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 1'));
+    assert.ok(stdin.includes('<<<__CODEWISE_CASE__>>> 1'));
   });
 
   it('builds Go batch harness stripping package main and aliasing internal imports', () => {
@@ -225,7 +225,7 @@ func twoSum(nums []int, target int) []int {
 
     assert.strictEqual((builtCode.match(/package main/g) || []).length, 1);
     assert.ok(builtCode.includes('__caReflect.ValueOf(twoSum)'));
-    assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 1'));
+    assert.ok(stdin.includes('<<<__CODEWISE_CASE__>>> 1'));
   });
 
   it('builds Rust batch harness allowing non_snake_case entrypoints and panic recovery', () => {
@@ -240,7 +240,7 @@ func twoSum(nums []int, target int) []int {
     assert.ok(builtCode.includes('#![allow(non_snake_case'));
     assert.ok(builtCode.includes('twoSum(__ca_arg_0, __ca_arg_1)'));
     assert.ok(builtCode.includes('catch_unwind'));
-    assert.ok(stdin.includes('<<<__CODEARENA_CASE__>>> 1'));
+    assert.ok(stdin.includes('<<<__CODEWISE_CASE__>>> 1'));
   });
 
   it('injects TreeNode and ListNode definitions and codecs across all 8 languages', () => {

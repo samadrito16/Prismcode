@@ -34,6 +34,7 @@ import { useSpacedRepetition } from '../hooks/useSpacedRepetition';
 import { useMasteryProgress } from '../lib/mastery/progress';
 import { getAllMasteryProblems, PATTERN_CONFIG, type PatternId } from '../lib/mastery/catalog';
 import { readStorage, writeStorage } from '../lib/storage';
+import { mockInterviewApi, type InterviewCoachingCompetency, type InterviewCoachingProfile } from '../lib/mockInterviewApi';
 import {
   generateQuarters,
   getYearProgressStats,
@@ -125,6 +126,15 @@ export default function YearPlanner() {
   const { getProblemProgress, getOverallStats, toggleCompleted } = useMasteryProgress();
   const today = useMemo(() => new Date(), []);
   const [selectedYear, setSelectedYear] = useState<number>(() => today.getFullYear());
+  const [interviewCoachingProfile, setInterviewCoachingProfile] = useState<InterviewCoachingProfile | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void mockInterviewApi.getCoachingProfile()
+      .then(({ profile }) => { if (active) setInterviewCoachingProfile(profile); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   // ── Mastery Catalog & Adaptive Calculations ──
   const allMasteryProblems = useMemo(() => getAllMasteryProblems(), []);
@@ -205,35 +215,35 @@ export default function YearPlanner() {
   
   // Persistent viewMode state ('weeks' or 'days')
   const [viewMode, setViewMode] = useState<'weeks' | 'days'>(() => {
-    return readStorage<'weeks' | 'days'>('prismcode-year-viewmode', 'weeks');
+    return readStorage<'weeks' | 'days'>('codewise-year-viewmode', 'weeks');
   });
   useEffect(() => {
-    writeStorage('prismcode-year-viewmode', viewMode);
+    writeStorage('codewise-year-viewmode', viewMode);
   }, [viewMode]);
 
   // ── Habits State (Fully editable & persistent) ──
   const [habits, setHabits] = useState<Habit[]>(() => {
-    const stored = readStorage<Habit[]>('prismcode-year-habits', DEFAULT_HABITS);
+    const stored = readStorage<Habit[]>('codewise-year-habits', DEFAULT_HABITS);
     return stored.filter((h) => !(h.id === 'habit-1' && h.name === 'Labs & Practice'));
   });
   useEffect(() => {
-    writeStorage('prismcode-year-habits', habits);
+    writeStorage('codewise-year-habits', habits);
   }, [habits]);
 
   // Habit completion tracking by dateKey: Record<dateKey, Record<habitId, boolean>>
   const [habitCompletions, setHabitCompletions] = useState<Record<string, Record<string, boolean>>>(() => {
-    return readStorage<Record<string, Record<string, boolean>>>('prismcode-habit-completions', {});
+    return readStorage<Record<string, Record<string, boolean>>>('codewise-habit-completions', {});
   });
   useEffect(() => {
-    writeStorage('prismcode-habit-completions', habitCompletions);
+    writeStorage('codewise-habit-completions', habitCompletions);
   }, [habitCompletions]);
 
   // Habit visibility filter (turn on/off on calendar from bottom-left or top strip)
   const [enabledHabitFilter, setEnabledHabitFilter] = useState<Record<string, boolean>>(() => {
-    return readStorage<Record<string, boolean>>('prismcode-habit-filter', {});
+    return readStorage<Record<string, boolean>>('codewise-habit-filter', {});
   });
   useEffect(() => {
-    writeStorage('prismcode-habit-filter', enabledHabitFilter);
+    writeStorage('codewise-habit-filter', enabledHabitFilter);
   }, [enabledHabitFilter]);
 
   const toggleHabitFilter = (id: string) => {
@@ -245,26 +255,26 @@ export default function YearPlanner() {
 
   // ── Quarter Goals State (Fully editable & removable) ──
   const [quarterGoals, setQuarterGoals] = useState<Record<'Q1' | 'Q2' | 'Q3' | 'Q4', QuarterGoal>>(() => {
-    return readStorage<Record<'Q1' | 'Q2' | 'Q3' | 'Q4', QuarterGoal>>('prismcode-quarter-goals', DEFAULT_GOALS);
+    return readStorage<Record<'Q1' | 'Q2' | 'Q3' | 'Q4', QuarterGoal>>('codewise-quarter-goals', DEFAULT_GOALS);
   });
   useEffect(() => {
-    writeStorage('prismcode-quarter-goals', quarterGoals);
+    writeStorage('codewise-quarter-goals', quarterGoals);
   }, [quarterGoals]);
 
   // ── Week Focus Map (Persisted) ──
   const [weekFocusMap, setWeekFocusMap] = useState<Record<string, string>>(() => {
-    return readStorage<Record<string, string>>('prismcode-week-focus', {});
+    return readStorage<Record<string, string>>('codewise-week-focus', {});
   });
   useEffect(() => {
-    writeStorage('prismcode-week-focus', weekFocusMap);
+    writeStorage('codewise-week-focus', weekFocusMap);
   }, [weekFocusMap]);
 
   // ── Year Plans (Persisted) ──
   const [plans, setPlans] = useState<YearPlan[]>(() => {
-    return readStorage<YearPlan[]>('prismcode-year-plans', []);
+    return readStorage<YearPlan[]>('codewise-year-plans', []);
   });
   useEffect(() => {
-    writeStorage('prismcode-year-plans', plans);
+    writeStorage('codewise-year-plans', plans);
   }, [plans]);
 
   // ── Selected Week & Date for Detail Drawer ──
@@ -403,6 +413,14 @@ export default function YearPlanner() {
     } catch {
       setCopiedShare(false);
     }
+  };
+
+  const scheduleInterviewPractice = (competency: InterviewCoachingCompetency) => {
+    const dateKey = toDateKey(today);
+    const title = `20 min interview practice: ${competency.label}`;
+    setPlans(current => current.some(plan => plan.dateKey === dateKey && plan.title === title)
+      ? current
+      : [{ id: crypto.randomUUID(), title, dateKey, category: 'learning', createdAt: new Date().toISOString() }, ...current]);
   };
 
   // Featured Habit in Left Sidebar
@@ -806,6 +824,48 @@ export default function YearPlanner() {
           </button>
         </div>
       </header>
+
+      {interviewCoachingProfile?.weakCompetencies.length ? (
+        <section className="year-panel rounded-2xl border p-5 sm:p-6 space-y-4" aria-labelledby="interview-coaching-focus">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="interview-coaching-focus" className="font-display text-lg font-semibold text-primary flex items-center gap-2">
+                <Brain size={18} className="text-amber-500" /> Your interview coach remembers
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Your last scored practice interview highlighted these skills. Schedule a focused drill or start another interview.
+              </p>
+            </div>
+            <Link to="/mock-interview" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--ca-border)] px-3 py-2 text-xs font-semibold text-primary hover:border-[var(--ca-accent-solid)]">
+              Practice now <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {interviewCoachingProfile.weakCompetencies.map(competency => {
+              const title = `20 min interview practice: ${competency.label}`;
+              const scheduledToday = plans.some(plan => plan.dateKey === toDateKey(today) && plan.title === title);
+              return (
+                <article key={competency.key} className="rounded-xl border p-4 space-y-2" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface-muted)' }}>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold text-primary">{competency.label}</h3>
+                    <span className="font-mono text-sm font-semibold text-amber-500">{competency.averageScore}/10</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted">{competency.practiceTip}</p>
+                  <p className="text-[11px] text-muted">From {competency.ratedAnswers} rated answers across {competency.interviews} recent interview{competency.interviews === 1 ? '' : 's'}.</p>
+                  <button
+                    type="button"
+                    disabled={scheduledToday}
+                    onClick={() => scheduleInterviewPractice(competency)}
+                    className="rounded-lg border border-[var(--ca-border)] px-3 py-1.5 text-xs font-medium text-primary transition hover:border-[var(--ca-accent-solid)] disabled:cursor-default disabled:opacity-60"
+                  >
+                    {scheduledToday ? 'Scheduled today' : 'Add 20-minute practice to today'}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* ─────────────────────────────────────────────────────────────
           2. MAIN CONTENT (WEEKS VIEW vs DAYS VIEW)

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth as useClerkAuth, useUser as useClerkUser, useClerk } from '@clerk/react';
-import { authService } from '../services/authService';
+import { authService, isLocalAccountEmail } from '../services/authService';
 import { ApiError, setApiAuthTokenGetter } from '../lib/api';
 import { markNewAccountOnboardingPending } from '../lib/learningRoute';
 import type { User, UserRole } from '../types';
@@ -54,11 +54,9 @@ function ClerkAuthProviderImpl({ children }: { children: ReactNode }) {
       setLocalUser(null);
       setSessionExpired(true);
     };
-    window.addEventListener('prismcode:session-expired', handleExpired);
-    window.addEventListener('codearena:session-expired', handleExpired);
+    window.addEventListener('Codewise:session-expired', handleExpired);
     return () => {
-      window.removeEventListener('prismcode:session-expired', handleExpired);
-      window.removeEventListener('codearena:session-expired', handleExpired);
+      window.removeEventListener('Codewise:session-expired', handleExpired);
     };
   }, [isSignedIn]);
 
@@ -140,7 +138,7 @@ function ClerkAuthProviderImpl({ children }: { children: ReactNode }) {
     let clerkSuccess = false;
 
     // 1. Try Clerk authentication first if client is available
-    if (clerk && clerk.loaded && clerk.client) {
+    if (!isLocalAccountEmail(input.email) && clerk?.loaded && clerk.client) {
       try {
         const res = await clerk.client.signIn.create({
           identifier: input.email,
@@ -293,11 +291,9 @@ function LocalAuthProviderImpl({ children }: { children: ReactNode }) {
         return null;
       });
     };
-    window.addEventListener('prismcode:session-expired', handleExpired);
-    window.addEventListener('codearena:session-expired', handleExpired);
+    window.addEventListener('Codewise:session-expired', handleExpired);
     return () => {
-      window.removeEventListener('prismcode:session-expired', handleExpired);
-      window.removeEventListener('codearena:session-expired', handleExpired);
+      window.removeEventListener('Codewise:session-expired', handleExpired);
     };
   }, []);
 

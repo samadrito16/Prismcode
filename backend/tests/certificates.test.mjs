@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Database } from '../dist/db/database.js';
 
-const scratch = await mkdtemp(join(tmpdir(), 'prismcode-certificates-'));
+const scratch = await mkdtemp(join(tmpdir(), 'codewise-certificates-'));
 const db = new Database(join(scratch, 'db.json'));
 try {
 await db.init();
@@ -40,12 +40,12 @@ await db.recordProblemSolved(testUser.id, 'binary-search');
 const badges = db.computeUserBadges(testUser.id);
 assert.ok(Array.isArray(badges), 'Should return an array of badges');
 assert.ok(badges.length > 0, 'Should have unlocked badges now');
-assert.ok(badges[0].verificationHash.startsWith('PRISM-BDG-'), 'Badge should have PRISM-BDG hash');
+assert.ok(badges[0].verificationHash.startsWith('CODEWISE-BDG-'), 'Badge should have a Codewise verification hash');
 console.log(`  [PASS] computeUserBadges computed ${badges.length} badges with tamper-evident hashes`);
 
 // Test createCertificate
 const year = new Date().getFullYear();
-const certId = `PRISM-CERT-${year}-TEST-0001`;
+const certId = `CODEWISE-CERT-${year}-TEST-0001`;
 const credentialHash = crypto.createHash('sha256').update(`${testUser.id}:foundation-25:${certId}`).digest('hex');
 
 const cert = await db.createCertificate({
@@ -54,7 +54,7 @@ const cert = await db.createCertificate({
   recipientName: testUser.name,
   trackId: 'foundation-25',
   title: 'Algorithm Foundation (25 Problems)',
-  description: 'Successfully verified mastery over foundational data structure and algorithm challenges on PrismCode.',
+  description: 'Successfully verified mastery over foundational data structure and algorithm challenges on Codewise.',
   skills: ['Arrays', 'Strings', 'Hash Maps', 'Two Pointers'],
   issueDate: new Date().toISOString(),
   credentialHash,
@@ -67,7 +67,7 @@ const cert = await db.createCertificate({
 });
 
 assert.ok(cert, 'Certificate should be created');
-assert.ok(cert.id.startsWith('PRISM-CERT-'), 'Certificate ID format should start with PRISM-CERT-');
+assert.ok(cert.id.startsWith('CODEWISE-CERT-'), 'Certificate ID format should start with CODEWISE-CERT-');
 assert.ok(cert.credentialHash, 'Certificate should have cryptographic SHA-256 verification hash');
 assert.equal(cert.recipientName, testUser.name);
 console.log(`  [PASS] createCertificate generated certificate ${cert.id}`);
@@ -106,10 +106,10 @@ await db.updateUserProfile(testUser.id, { visibility: 'public' });
 
 // Test Certificate Share Branding & Hashtags
 const certLibSource = await import('node:fs').then(fs => fs.readFileSync('../src/lib/certificates.ts', 'utf8'));
-assert.ok(certLibSource.includes('#PrismCode'), 'Share text must include #PrismCode hashtag');
+assert.ok(certLibSource.includes('#Codewise'), 'Share text must include #Codewise hashtag');
 assert.ok(!certLibSource.includes('#LeetCode'), 'Share text must NOT include #LeetCode');
 assert.ok(!certLibSource.toLowerCase().includes('leetcode'), 'Share text must NOT mention LeetCode');
-console.log('  [PASS] certificate announcement text uses original branding (#PrismCode) without competitor hashtags');
+console.log('  [PASS] certificate announcement text uses original branding (#Codewise) without competitor hashtags');
 
 console.log('\n================================');
 console.log('All Certificate & Public Profile tests passed!');

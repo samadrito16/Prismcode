@@ -215,7 +215,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
       const base = import.meta.env.VITE_API_BASE_URL || '/api';
       const url = new URL(base.replace(/\/$/, '') + '/ai/live', window.location.href);
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      const socket = new WebSocket(url, ['prismcode-live', 'ticket.' + token]);
+      const socket = new WebSocket(url, ['codewise-live', 'ticket.' + token]);
       active.socket = socket;
       socket.onmessage = event => {
         if (connection.current !== active || typeof event.data !== 'string') return;
@@ -310,7 +310,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     if (launch?.interviewResumeId) return;
     const data = launch?.debriefScope
       ? { problemId: launch.problemId, ...launch.page }
-      : pageContext?.route === route ? pageContext.data : { title: pageTitles[route.split(/[/?]/)[1]] ?? 'PrismCode' };
+      : pageContext?.route === route ? pageContext.data : { title: pageTitles[route.split(/[/?]/)[1]] ?? 'Codewise' };
     const payload = JSON.stringify({
       type: 'context_update', problemId: data.problemId,
       ...(sharePage || launch?.debriefScope ? data : {}),

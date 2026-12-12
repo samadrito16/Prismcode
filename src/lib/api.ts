@@ -63,11 +63,10 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
     // Routine background checks (e.g. /auth/me opportunistic probing) will not trigger the global alarm
     if (typeof window !== 'undefined' && !silent && path !== '/auth/me') {
       const errorDetail = { path, timestamp: Date.now() };
-      window.dispatchEvent(new CustomEvent('prismcode:network-error', { detail: errorDetail }));
-      window.dispatchEvent(new CustomEvent('codearena:network-error', { detail: errorDetail }));
+      window.dispatchEvent(new CustomEvent('Codewise:network-error', { detail: errorDetail }));
     }
     throw new ApiError(
-      'Cannot connect to PrismCode server. Check your connection and ensure the backend is running.',
+      'Cannot connect to Codewise server. Check your connection and ensure the backend is running.',
       0,
       'NETWORK_ERROR',
     );
@@ -75,8 +74,7 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
 
   // Clear network error indicator when server responds
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('prismcode:network-recovered'));
-    window.dispatchEvent(new CustomEvent('codearena:network-recovered'));
+    window.dispatchEvent(new CustomEvent('Codewise:network-recovered'));
   }
 
   if (!response.ok) {
@@ -102,8 +100,7 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
           code: 'SESSION_EXPIRED',
           message: body?.error?.message || 'Your session has expired. Please sign in again to continue.',
         };
-        window.dispatchEvent(new CustomEvent('prismcode:session-expired', { detail: expiredDetail }));
-        window.dispatchEvent(new CustomEvent('codearena:session-expired', { detail: expiredDetail }));
+        window.dispatchEvent(new CustomEvent('Codewise:session-expired', { detail: expiredDetail }));
       }
     }
 

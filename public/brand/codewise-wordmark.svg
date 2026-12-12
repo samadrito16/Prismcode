@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 160">
+  <style>
+    .primary { fill: #101a35; }
+    @media (prefers-color-scheme: dark) { .primary { fill: #f7f5ef; } }
+  </style>
+  <g transform="translate(0 18) scale(1.05)">
+    <path class="primary" d="M110 13H73C45 13 27 31 27 60s18 47 46 47h37" fill="none" stroke-width="19" />
+    <path d="m54 41 20 43 17-27 19 27 23-48" fill="none" stroke="#f43d18" stroke-width="20" stroke-linejoin="round" stroke-linecap="butt" />
+    <circle cx="137" cy="26" r="11" fill="none" stroke="#ffa800" stroke-width="9" />
+  </g>
+  <text x="174" y="123" font-family="Inter, Arial, sans-serif" font-size="98" font-weight="500" letter-spacing="-5">
+    <tspan class="primary">Code</tspan><tspan fill="#f43d18">wise</tspan>
+  </text>
+</svg>

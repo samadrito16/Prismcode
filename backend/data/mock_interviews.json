@@ -1,21 +1,14 @@
 {
   "resumes": [
     {
-      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "userId": "usr_830be09b-4b90-41f7-bef0-9609d34281f5",
       "fileName": "Software Developer Resume.pdf",
       "fileSize": 104735,
-      "rawText": "Aarav Mehta\nSoftware Developer\nBengaluru, India | [REDACTED_PHONE] | [REDACTED_EMAIL] | github.com/aaravmehta | linkedin.com/in/aaravmehta\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience designing, building, and scaling full-stack web\napplications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL,\nwith a strong track record of improving API performance, automating CI/CD workflows, and delivering\nreliable production systems.\nTECHNICAL SKILLS\nLanguages \tTypeScript, JavaScript (ES6+), Python, Go, SQL\nFrameworks \tReact, Next.js, Node.js, Express, FastAPI\nDatabases \tPostgreSQL, Redis, MongoDB, Elasticsearch\nCloud & DevOps AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions, Linux\nTools & Practices Git, REST APIs, GraphQL, Microservices, Jest, Pytest, CI/CD\nPROFESSIONAL EXPERIENCE\nSoftware Developer — Nimbus Cloud Systems \tJul 2023 – Present\nBengaluru, India\nArchitected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\nOptimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from\n1.8s to 320ms.\nLed the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nBuilt automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions\nby 40%.\nJunior Software Developer — Verve Digital Labs \tJun 2021 – Jun 2023\nBengaluru, India\nDeveloped customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for\na logistics platform serving 45,000+ monthly active users.\nIntegrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured\nlogging.\nDiagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nSELECTED PROJECTS\nPulseTrace — Go, React, PostgreSQL, Docker \tgithub.com/aaravmehta/pulsetrace\nBuilt a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email\nwebhooks.\nImplemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\n\n-- 1 of 2 --\n\nQuickDiff — TypeScript, Next.js, Tailwind CSS \tquickdiff.demo.dev\nCreated a browser-based JSON and YAML schema comparison utility with syntax highlighting and\nshareable diff links.\nEDUCATION\nB.Tech in Computer Science and Engineering — National Institute of Technology,\nSurathkal\n2021\nSurathkal, India | CGPA: 8.6 / 10.0\n\n-- 2 of 2 --",
+      "rawText": "Aarav Mehta\nSoftware Developer\nBengaluru, India | [REDACTED_PHONE] | [REDACTED_EMAIL] | [REDACTED_PROFILE] | [REDACTED_PROFILE]\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience designing, building, and scaling full-stack web\napplications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL,\nwith a strong track record of improving API performance, automating CI/CD workflows, and delivering\nreliable production systems.\nTECHNICAL SKILLS\nLanguages \tTypeScript, JavaScript (ES6+), Python, Go, SQL\nFrameworks \tReact, Next.js, Node.js, Express, FastAPI\nDatabases \tPostgreSQL, Redis, MongoDB, Elasticsearch\nCloud & DevOps AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions, Linux\nTools & Practices Git, REST APIs, GraphQL, Microservices, Jest, Pytest, CI/CD\nPROFESSIONAL EXPERIENCE\nSoftware Developer — Nimbus Cloud Systems \tJul 2023 – Present\nBengaluru, India\nArchitected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\nOptimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from\n1.8s to 320ms.\nLed the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nBuilt automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions\nby 40%.\nJunior Software Developer — Verve Digital Labs \tJun 2021 – Jun 2023\nBengaluru, India\nDeveloped customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for\na logistics platform serving 45,000+ monthly active users.\nIntegrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured\nlogging.\nDiagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nSELECTED PROJECTS\nPulseTrace — Go, React, PostgreSQL, Docker \t[REDACTED_PROFILE]\nBuilt a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email\nwebhooks.\nImplemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\n\n-- 1 of 2 --\n\nQuickDiff — TypeScript, Next.js, Tailwind CSS \tquickdiff.demo.dev\nCreated a browser-based JSON and YAML schema comparison utility with syntax highlighting and\nshareable diff links.\nEDUCATION\nB.Tech in Computer Science and Engineering — National Institute of Technology,\nSurathkal\n2021\nSurathkal, India | CGPA: 8.6 / 10.0\n\n-- 2 of 2 --",
+      "contactDetails": "Bengaluru, India | +91 98765\n43210 | aarav.mehta@example.com | github.com/aaravmehta | linkedin.com/in/aaravmehta",
       "parsed": {
         "name": "Aarav Mehta",
         "summary": "Software Developer with 4+ years of experience designing, building, and scaling full-stack web applications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL, with a strong track record of improving API performance, automating CI/CD workflows, and delivering reliable production systems.",
-        "education": [
-          {
-            "institution": "National Institute of Technology, Surathkal",
-            "degree": "B.Tech in Computer Science and Engineering",
-            "years": "2021",
-            "grade": "CGPA: 8.6 / 10.0"
-          }
-        ],
         "experience": [
           {
             "company": "Nimbus Cloud Systems",
@@ -92,18 +85,91 @@
           "Jest",
           "Pytest",
           "CI/CD"
-        ],
-        "certifications": []
+        ]
       },
       "analysis": null,
       "jobDescription": null,
-      "costMicroUsd": 3716,
-      "id": "d1025028-59d1-4b0f-abe3-b51a2963bc5e",
-      "createdAt": "2026-12-10T07:12:35.880Z",
-      "updatedAt": "2026-12-10T07:12:35.880Z"
+      "costMicroUsd": 3392,
+      "id": "b5432319-c924-4470-a2bb-93f086886ba7",
+      "createdAt": "2026-12-11T16:09:32.683Z",
+      "updatedAt": "2026-12-11T16:09:32.683Z"
     }
   ],
   "sessions": [
+    {
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "resumeId": null,
+      "mode": "live",
+      "githubUrl": null,
+      "githubSummary": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Engineer",
+      "level": "mid",
+      "interviewType": "mixed",
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your mid Software Engineer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "completed",
+      "totalInputTokens": 0,
+      "totalOutputTokens": 0,
+      "totalCostMicroUsd": 0,
+      "id": "059a4dcc-a268-4613-abbc-0ebc1f492c78",
+      "startedAt": "2026-12-10T15:12:27.672Z",
+      "endedAt": "2026-12-10T15:12:53.327Z"
+    },
+    {
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "resumeId": null,
+      "mode": "live",
+      "githubUrl": null,
+      "githubSummary": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Engineer",
+      "level": "mid",
+      "interviewType": "mixed",
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your mid Software Engineer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "completed",
+      "totalInputTokens": 1949,
+      "totalOutputTokens": 1112,
+      "totalCostMicroUsd": 7590,
+      "id": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "startedAt": "2026-12-10T14:47:49.767Z",
+      "endedAt": "2026-12-10T14:50:14.306Z"
+    },
     {
       "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
       "resumeId": null,
@@ -116,12 +182,12 @@
         "publicRepos": 1,
         "repos": [
           {
-            "name": "Prismcode",
+            "name": "Codewise",
             "description": null,
             "language": "TypeScript",
             "stars": 0,
             "topics": [],
-            "readmeExcerpt": "# PrismCode\n\nPrismCode is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.\n\n<p>\n  <img src=\"https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=20232A\" alt=\"React 18\" />\n  <img src=\"https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white\" alt=\"TypeScript 5\" />\n  <img src=\"https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white\" alt=\"Vite 5\" />\n  <img src=\"https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white\" alt=\"Express 4\" />\n</p>\n\n## Features\n\n- **Coding practice** with a searchable problem library, editorials, daily challenges, and saved progress.\n- **In-browser workspace** with Monaco Editor and support for JavaScript, TypeScript, Python, Java, C++, C, Go, and Rust.\n- **Guided study** with learning paths and algorithm pattern lessons, quizzes, drills, and coding practice.\n- **Interview and placement preparation** with timed assessments, question review, and scorecards.\n- **Code review practice** with multi-file scenarios, inline annotations, hints, and review feedback.\n- **P"
+            "readmeExcerpt": "# Codewise\n\nCodewise is a coding practice and interview preparation platform. It brings algorithm practice, guided learning, timed assessments, and code review exercises together with an in-browser editor.\n\n<p>\n  <img src=\"https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=20232A\" alt=\"React 18\" />\n  <img src=\"https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white\" alt=\"TypeScript 5\" />\n  <img src=\"https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white\" alt=\"Vite 5\" />\n  <img src=\"https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white\" alt=\"Express 4\" />\n</p>\n\n## Features\n\n- **Coding practice** with a searchable problem library, editorials, daily challenges, and saved progress.\n- **In-browser workspace** with Monaco Editor and support for JavaScript, TypeScript, Python, Java, C++, C, Go, and Rust.\n- **Guided study** with learning paths and algorithm pattern lessons, quizzes, drills, and coding practice.\n- **Interview and placement preparation** with timed assessments, question review, and scorecards.\n- **Code review practice** with multi-file scenarios, inline annotations, hints, and review feedback.\n- **P"
           }
         ],
         "status": "ok"
@@ -224,7 +290,7 @@
     },
     {
       "role": "interviewer",
-      "content": "on the Prismcode repository.",
+      "content": "on the Codewise repository.",
       "questionIndex": 0,
       "phase": "warmup",
       "id": "33ba7325-abf9-433a-afa6-3165e99c3c1d",
@@ -455,6 +521,79 @@
       "id": "6a620d47-2ce5-4573-961a-bb2c6433e5cb",
       "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
       "createdAt": "2026-12-10T06:32:21.061Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Hello, and welcome. I'll be conducting your interview for the mid-level Software Engineer role today. Let's jump right in. Can you describe a challenging architectural trade-off you had to make in a past project, and how you evaluated the different options?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "045690f7-e65d-405c-9d1e-17cafb957cfb",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.306Z"
+    },
+    {
+      "role": "candidate",
+      "content": "I had to use caching. Using LLM every time, so",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "2f7e6f07-57a6-410a-bac4-8630e0dff5ba",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.307Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "That makes sense for reducing latency and cost. When you implemented that caching layer, how did you handle data consistency or freshness, and what trade-offs did you accept to maintain performance?",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "id": "854191de-92ef-44f2-8ffa-cfe76ce38f96",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.308Z"
+    },
+    {
+      "role": "candidate",
+      "content": "We did store common questions in the database and the commonly types of questions using retrieval augmented generation. So when a user asks a fresh question, it goes directly to the large language model, and when it is saved, it parses from the LLMs. And we also did one thing, we made it unique to each user so that the caching is not at the center of the database, so one user's cached personal answer gets revealed to any other user.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "id": "1eeb6c38-39ce-4576-b6ff-4abf4e0170b1",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.309Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "That user isolation is crucial, especially with personalized LLM responses. How did you manage database growth and query performance as your user base scaled, given that each cache entry was unique?",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "id": "8e7744e4-86e0-4efb-b369-085ca5f4fca4",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.310Z"
+    },
+    {
+      "role": "candidate",
+      "content": "We used Redis for that and PostgreSQL and a scalable backend architecture.",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "id": "31f6405c-9d5e-4c8f-9f76-330f48c18e8a",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.311Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Using Redis and scalable backends works well. To dig deeper into the trade-offs, how did you handle cache eviction and expiration for those user-specific entries to prevent your memory from filling up indefinitely?",
+      "questionIndex": 3,
+      "phase": "warmup",
+      "id": "319739a6-2076-4b23-85ac-5ffab8bdf6a8",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "createdAt": "2026-12-10T14:50:14.312Z"
+    },
+    {
+      "id": "7e74e4f0-c304-4acf-b5e3-ef9c2e6aca28",
+      "role": "interviewer",
+      "content": "Welcome, thanks for joining today. We'll be going over a mix of system design and practical coding scenarios to get a sense of your approach as a mid-level software engineer. Let's start with architecture. Could you describe a system you designed or worked on recently, focusing on a major technical trade-off you had to make and why?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "capturedAtMs": 1796915551313,
+      "sessionId": "059a4dcc-a268-4613-abbc-0ebc1f492c78",
+      "createdAt": "2026-12-10T15:12:53.327Z"
     }
   ],
   "evaluations": [
@@ -486,9 +625,142 @@
       },
       "id": "930be9de-a714-4c99-a8ae-b3a5041f9a15",
       "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b"
+    },
+    {
+      "questionIndex": 0,
+      "questionText": "Hello, and welcome. I'll be conducting your interview for the mid-level Software Engineer role today. Let's jump right in. Can you describe a challenging architectural trade-off you had to make in a past project, and how you evaluated the different options?",
+      "phase": "warmup",
+      "evaluation": {
+        "scores": {
+          "relevance": 2,
+          "structure": 1,
+          "specificity": 1,
+          "clarity": 1
+        },
+        "strengths": [
+          "Identified a relevant architectural topic (caching vs. direct LLM calls)."
+        ],
+        "gaps": [
+          "The answer was cut off mid-sentence and left completely unfinished.",
+          "Failed to explain the architectural trade-off, alternatives evaluated, or decision criteria.",
+          "Lacks structure, context, metrics, and outcomes."
+        ],
+        "evidence_quotes": [
+          "I had to use caching. Using LLM every time, so"
+        ],
+        "improved_answer": "In a past project, we faced high latency and significant API costs due to making direct LLM calls for every user request. The core trade-off was deciding between querying the LLM on every call to ensure fresh responses versus implementing a caching layer, which reduced cost and latency but introduced cache invalidation complexity and potential response stale-ness. To evaluate our options, I analyzed call patterns and identified repetitive prompt structures. We ultimately chose to implement a caching layer for common requests, which reduced API costs and latency while accepting the operational overhead of managing cache TTLs."
+      },
+      "id": "9188a3ba-02d3-413c-a22e-3e5b6f90ba5c",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808"
+    },
+    {
+      "questionIndex": 1,
+      "questionText": "That makes sense for reducing latency and cost. When you implemented that caching layer, how did you handle data consistency or freshness, and what trade-offs did you accept to maintain performance?",
+      "phase": "warmup",
+      "evaluation": {
+        "scores": {
+          "relevance": 4,
+          "structure": 4,
+          "specificity": 3,
+          "clarity": 3
+        },
+        "strengths": [
+          "Identified an important security concern by scoping cached responses per user to avoid data leakage."
+        ],
+        "gaps": [
+          "Failed to explain how cache freshness or data consistency was managed (e.g., TTLs, invalidation strategies, write-through vs. cache-aside).",
+          "Did not explicitly name the architectural trade-offs accepted to maintain low latency.",
+          "Drafting and grammar errors obscure the intended meaning (e.g., stating answers 'get revealed' when meaning to prevent leakage)."
+        ],
+        "evidence_quotes": [
+          "when a user asks a fresh question, it goes directly to the large language model",
+          "we made it unique to each user so that the caching is not at the center of the database"
+        ],
+        "improved_answer": "To ensure privacy, we scoped cached answers uniquely per user so one user's personalized data was never served to another. For freshness, uncached or new queries bypassed the cache and went directly to the LLM, after which the parsed response was stored in the database for subsequent requests. The primary trade-off we accepted was sacrificing cache hit rates across different users in favor of strict data isolation and privacy."
+      },
+      "id": "e2da2cf1-083d-4fe8-9224-da2fffbd8b6c",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808"
+    },
+    {
+      "questionIndex": 2,
+      "questionText": "That user isolation is crucial, especially with personalized LLM responses. How did you manage database growth and query performance as your user base scaled, given that each cache entry was unique?",
+      "phase": "warmup",
+      "evaluation": {
+        "scores": {
+          "relevance": 3,
+          "structure": 2,
+          "specificity": 2,
+          "clarity": 4
+        },
+        "strengths": [
+          "Identifies the core technology stack (Redis, PostgreSQL) used for caching and data storage."
+        ],
+        "gaps": [
+          "Fails to explain specific strategies for managing database growth (e.g., TTLs, partitioning, eviction policies, indexing).",
+          "Does not detail how query performance was optimized under scale.",
+          "Uses generic buzzwords like 'scalable backend architecture' without technical context."
+        ],
+        "evidence_quotes": [
+          "We used Redis for that and PostgreSQL and a scalable backend architecture."
+        ],
+        "improved_answer": "To manage unique cache entries and query performance at scale, we leveraged Redis alongside PostgreSQL within our backend architecture."
+      },
+      "id": "e9fcfded-8601-4a90-bf80-97112b92c97c",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808"
     }
   ],
   "reports": [
+    {
+      "id": "3249d7f5-6ea6-4d01-834d-368734d69801",
+      "sessionId": "059a4dcc-a268-4613-abbc-0ebc1f492c78",
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "overall": {
+        "overall_score": 0,
+        "hire_signal": "lean_no_hire",
+        "summary": "The interview ended before any questions were answered. Complete at least a few questions to receive a full evaluation.",
+        "top_strengths": [
+          "Started a structured practice session"
+        ],
+        "top_improvements": [
+          "Answer at least 3-5 questions so the evaluator can assess your responses"
+        ],
+        "practice_next": "Try a Focused Screen round and answer each question with concrete project details."
+      },
+      "scoreScale": 10,
+      "totalCostMicroUsd": 0,
+      "totalInputTokens": 0,
+      "totalOutputTokens": 0,
+      "questionCount": 0,
+      "userFeedback": null,
+      "createdAt": "2026-12-10T15:12:53.327Z"
+    },
+    {
+      "id": "f7e4af76-92be-4f4d-86a5-177fa775c74d",
+      "sessionId": "c62469f9-6bcf-4e69-bf81-cd64699da808",
+      "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
+      "overall": {
+        "overall_score": 2.5,
+        "hire_signal": "no_hire",
+        "summary": "This was a practice interview for the Mid-Level Software Engineer (Mixed) role. The candidate touched on relevant high-level domain topics—specifically caching LLM calls and isolating user data—but struggled significantly to articulate complete architectural designs, invalidation strategies, and scaling mechanics. Responses were frequently cut off or relied on superficial buzzwords rather than concrete technical detail.",
+        "top_strengths": [
+          "Identified relevant high-level architectural components (e.g., using Redis for response caching and PostgreSQL for persistent storage).",
+          "Recognized the critical security need for user isolation when handling personalized LLM cache entries."
+        ],
+        "top_improvements": [
+          "Provide complete, structured responses (such as using the STAR method) without cutting off mid-thought.",
+          "Elaborate on core system design concepts such as cache invalidation strategies, TTL management, database indexing, and data partitioning.",
+          "Quantify technical outcomes and articulate explicit architectural trade-offs rather than relying on generic buzzwords like 'scalable backend architecture'."
+        ],
+        "practice_next": "Focus next on practicing System Design deep-dives, specifically writing or speaking through cache invalidation strategies (Cache-Aside, Write-Through) and database scaling mechanics (sharding, indexing, eviction policies)."
+      },
+      "scoreScale": 10,
+      "totalCostMicroUsd": 7590,
+      "totalInputTokens": 1949,
+      "totalOutputTokens": 1112,
+      "questionCount": 3,
+      "userFeedback": null,
+      "createdAt": "2026-12-10T14:50:14.307Z"
+    },
     {
       "id": "74e5f537-ff23-4b60-b439-15ca39190dd0",
       "sessionId": "ccb605a3-b63d-44cd-b926-a95b2b77db2b",
@@ -516,7 +788,15 @@
       "createdAt": "2026-12-10T06:32:21.029Z"
     }
   ],
+  "debriefs": [],
+  "questionSuggestions": [],
+  "publishedQuestions": [],
+  "privateGuides": {},
   "dailyUsage": {
-    "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21:resume_analysis:2026-12-10": 2
+    "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21:resume_analysis:2026-12-10": 10,
+    "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21:interview_start:2026-12-10": 4,
+    "usr_830be09b-4b90-41f7-bef0-9609d34281f5:resume_analysis:2026-12-11": 1,
+    "usr_a1c8a039-ce0a-4e3e-9ec1-a78b6a9d1155:interview_start:2026-12-11": 2,
+    "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20
   }
 }

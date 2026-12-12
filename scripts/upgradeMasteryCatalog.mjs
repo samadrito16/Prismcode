@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const catalogPath = path.resolve('data/mastery/prism_code_first_25_problems.json');
+const catalogPath = path.resolve('data/mastery/codewise_first_25_problems.json');
 const raw = fs.readFileSync(catalogPath, 'utf8');
 const catalog = JSON.parse(raw);
 
@@ -450,4 +450,4 @@ for (const problem of catalog.problems) {
 }
 
 fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
-console.log('Successfully upgraded prism_code_first_25_problems.json to v1.1.0!');
+console.log('Successfully upgraded codewise_first_25_problems.json to v1.1.0!');

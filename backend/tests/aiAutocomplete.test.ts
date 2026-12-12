@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { GenerateParams } from '../src/services/ai/providers/types.js';
 import type { PublicUser } from '../src/types/index.js';
 
-const scratch = await mkdtemp(join(tmpdir(), 'prismcode-ai-autocomplete-'));
+const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-autocomplete-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'), AI_STORE_PATH: join(scratch, 'ai.json'),
   DATABASE_URL: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', AI_ENABLED: 'true',
@@ -167,7 +167,7 @@ try {
     await db.saveInterviewRound('fixture-autocomplete-http', { userId: 'guest:' + cookie, expiresAt: Date.now() + 60_000, questions: [] });
     const base = 'http://127.0.0.1:' + address.port + '/ai';
     const post = (path: string, body: object) => fetch(base + path, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'prismcode_catalog_guest=' + cookie },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'codewise_catalog_guest=' + cookie },
       body: JSON.stringify(body),
     });
     assert.equal((await post('/complete', { ...input, language: '' })).status, 400);

@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 
-const tempDir = await mkdtemp(join(tmpdir(), 'prismcode-ai-phase2-'));
+const tempDir = await mkdtemp(join(tmpdir(), 'codewise-ai-phase2-'));
 process.env.DB_PATH = join(tempDir, 'db.json');
 process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';

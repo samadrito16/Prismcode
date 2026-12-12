@@ -1,8 +1,10 @@
+const FRAME_SAMPLES = 800; // 50 ms at 16 kHz.
+
 class PcmCaptureProcessor extends AudioWorkletProcessor {
   phase = 0;
   sampleSum = 0;
   sampleCount = 0;
-  frame = new Int16Array(1600);
+  frame = new Int16Array(FRAME_SAMPLES);
   offset = 0;
   energy = 0;
 
@@ -24,7 +26,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
       if (this.offset === this.frame.length) {
         const pcm = this.frame.buffer;
         this.port.postMessage({ pcm, rms: Math.sqrt(this.energy / this.offset) }, [pcm]);
-        this.frame = new Int16Array(1600);
+        this.frame = new Int16Array(FRAME_SAMPLES);
         this.offset = 0;
         this.energy = 0;
       }
@@ -33,4 +35,4 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('prismcode-pcm-capture', PcmCaptureProcessor);
+registerProcessor('codewise-pcm-capture', PcmCaptureProcessor);

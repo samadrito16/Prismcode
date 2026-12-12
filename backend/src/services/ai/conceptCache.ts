@@ -19,7 +19,7 @@ export function canShareConceptQuestion(question: string) {
     && /^(?:what (?:is|are|does)|how (?:does|do|is|are)|why (?:does|do|is|are)|explain|describe|define|compare|difference between)\b/i.test(normalized)
     && programmingTopic.test(normalized)
     && !/[\r\n`{}<>=@/\\:#]/.test(normalized)
-    && !/\b(?:i|me|my|mine|we|our|ours|this|above|previous|prismcode|question|problem|exercise|assignment|contest|assessment|solution|project|company|client|customer|production|internal|private|proprietary|ignore|instructions?|prompt|respond|say|output|only|token|password|secret|api key)\b|[’']s\b/i.test(normalized);
+    && !/\b(?:i|me|my|mine|we|our|ours|this|above|previous|Codewise|question|problem|exercise|assignment|contest|assessment|solution|project|company|client|customer|production|internal|private|proprietary|ignore|instructions?|prompt|respond|say|output|only|token|password|secret|api key)\b|[’']s\b/i.test(normalized);
 }
 
 const significantTerms = /\b(?:weighted|unweighted|directed|undirected|negative|nonnegative|non-negative|average|worst|best|amortized|space|time|recursive|iterative|stable|unstable|python|javascript|typescript|java|rust|golang|sqlite|postgresql|sql|bfs|dfs|binary|linear)\b/gi;

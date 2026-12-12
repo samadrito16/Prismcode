@@ -54,14 +54,14 @@ export function useAiInlineAutocomplete(
     if (!editor.getModel()) return;
     const detach = attachAiInlineAutocomplete(editor, monaco, languages, () => current.current, requestInlineCompletion);
     const accept = editor.addAction({
-      id: 'prismcode.acceptVisibleInlineCompletion',
+      id: 'Codewise.acceptVisibleInlineCompletion',
       label: 'Accept Visible AI Completion',
       keybindings: [monaco.KeyCode.Tab],
       precondition: 'editorTextFocus && !editorReadonly && inlineSuggestionVisible && !editorTabMovesFocus && !editorHasSelection && !inSnippetMode && !suggestWidgetHasFocusedSuggestion',
       run: () => editor.getAction('editor.action.inlineSuggest.commit')?.run(),
     });
     const action = explicitShortcut ? editor.addAction({
-      id: 'prismcode.triggerAiAutocomplete',
+      id: 'Codewise.triggerAiAutocomplete',
       label: 'Trigger AI Tab Autocomplete',
       keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Backslash],
       precondition: 'editorTextFocus && !editorReadonly',

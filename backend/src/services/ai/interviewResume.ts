@@ -3,6 +3,8 @@ import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
 import { AppError } from '../../middleware/errorHandler.js';
 import { maskSecretsAndPii } from './gates.js';
+import { extractResumeContactBlock, maskResumeContactDetails } from './mockInterview/resumeContact.js';
+import type { InterviewFormat, InterviewSpeaker } from './mockInterview/formats.js';
 
 export const MAX_RESUME_BYTES = 2 * 1024 * 1024;
 export const MAX_RESUME_TEXT_CHARS = 30_000;
@@ -24,6 +26,9 @@ const resumes = new Map<string, StoredResume>();
 interface PreparedInterview {
   userId: string;
   systemPrompt: string;
+  format?: InterviewFormat;
+  speakers?: InterviewSpeaker[];
+  practiceSignalsEnabled?: boolean;
   expiresAt: number;
   expiryTimer: NodeJS.Timeout;
 }
@@ -38,7 +43,7 @@ function normalizeText(text: string): string {
     .trim();
 }
 
-export async function extractResumeText(file: ResumeFile): Promise<string> {
+async function extractUnmaskedResumeText(file: ResumeFile): Promise<string> {
   const extension = file.originalname.split('.').pop()?.toLowerCase();
   let extracted: string;
 
@@ -86,7 +91,19 @@ export async function extractResumeText(file: ResumeFile): Promise<string> {
   if (text.length > MAX_RESUME_TEXT_CHARS) {
     throw new AppError('The extracted resume is too long. Keep it under 30,000 characters.', 413, 'RESUME_TOO_LARGE');
   }
-  return maskSecretsAndPii(text).maskedText;
+  return text;
+}
+
+export async function extractResumeText(file: ResumeFile): Promise<string> {
+  return maskResumeContactDetails(await extractUnmaskedResumeText(file));
+}
+
+export async function extractResumeTextWithContact(file: ResumeFile): Promise<{ rawText: string; contactDetails: string }> {
+  const rawText = await extractUnmaskedResumeText(file);
+  return {
+    rawText: maskResumeContactDetails(rawText),
+    contactDetails: extractResumeContactBlock(rawText),
+  };
 }
 
 export async function storeInterviewResume(file: ResumeFile, userId: string): Promise<string> {
@@ -128,7 +145,12 @@ ${resumeText}
 [[/UNTRUSTED-${nonce}]]`;
 }
 
-export function storePreparedInterviewPrompt(sessionId: string, userId: string, systemPrompt: string): string {
+export function storePreparedInterviewPrompt(
+  sessionId: string,
+  userId: string,
+  systemPrompt: string,
+  metadata?: { format?: InterviewFormat; speakers?: InterviewSpeaker[]; practiceSignalsEnabled?: boolean },
+): string {
   const now = Date.now();
   for (const [id, prepared] of preparedInterviews) {
     if (prepared.expiresAt <= now) {
@@ -142,6 +164,7 @@ export function storePreparedInterviewPrompt(sessionId: string, userId: string, 
   preparedInterviews.set(contextId, {
     userId,
     systemPrompt,
+    ...metadata,
     expiresAt: now + RESUME_TTL_MS,
     expiryTimer,
   });
@@ -154,4 +177,30 @@ export function consumePreparedInterviewPrompt(contextId: string, userId: string
   clearTimeout(prepared.expiryTimer);
   preparedInterviews.delete(contextId);
   if (prepared.expiresAt > Date.now()) return prepared.systemPrompt;
+}
+
+/** Reuses an owner-scoped prepared prompt for a reconnect while its short-lived context remains valid. */
+export function getPreparedInterviewPrompt(contextId: string, userId: string): string | undefined {
+  return getPreparedInterviewContext(contextId, userId)?.systemPrompt;
+}
+
+export function getPreparedInterviewContext(contextId: string, userId: string): {
+  systemPrompt: string;
+  format?: InterviewFormat;
+  speakers?: InterviewSpeaker[];
+  practiceSignalsEnabled?: boolean;
+} | undefined {
+  const prepared = preparedInterviews.get(contextId);
+  if (!prepared || prepared.userId !== userId) return undefined;
+  if (prepared.expiresAt <= Date.now()) {
+    clearTimeout(prepared.expiryTimer);
+    preparedInterviews.delete(contextId);
+    return undefined;
+  }
+  return {
+    systemPrompt: prepared.systemPrompt,
+    format: prepared.format,
+    speakers: prepared.speakers,
+    practiceSignalsEnabled: prepared.practiceSignalsEnabled,
+  };
 }

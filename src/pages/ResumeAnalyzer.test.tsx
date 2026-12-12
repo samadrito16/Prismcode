@@ -1,7 +1,7 @@
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ResumeAnalyzer from './ResumeAnalyzer';
 import { mockInterviewApi } from '../lib/mockInterviewApi';
 
@@ -11,11 +11,74 @@ vi.mock('../lib/mockInterviewApi', () => ({
     uploadResume: vi.fn(),
     updateResumeText: vi.fn(),
     analyzeResume: vi.fn(),
+    tailorResume: vi.fn(),
     deleteResume: vi.fn(),
   },
 }));
 
 describe('ResumeAnalyzer', () => {
+  afterEach(() => { cleanup(); vi.clearAllMocks(); });
+  it('creates an editable job-tailored preview without running or replacing ATS analysis', async () => {
+    const resume = {
+      id: 'res-tailor',
+      userId: 'u-1',
+      fileName: 'resume.pdf',
+      fileSize: 100,
+      rawText: 'Candidate\nEngineer\ncandidate@example.com\nExperience\nBuilt useful systems.',
+      contactDetails: 'Engineer\ncandidate@example.com',
+      parsed: {
+        name: 'Candidate', summary: 'Engineer', education: [],
+        experience: [{ company: 'Acme', title: 'Engineer', dates: '2024', bullets: ['Built useful systems.'] }],
+        projects: [], skills: ['TypeScript'], certifications: [],
+      },
+      analysis: null, jobDescription: null, costMicroUsd: 0,
+      createdAt: '2026-12-10T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z',
+    };
+    vi.mocked(mockInterviewApi.listResumes).mockResolvedValue({ resumes: [resume] });
+    vi.mocked(mockInterviewApi.tailorResume).mockResolvedValue({
+      tailoredResume: {
+        summary: 'Engineer focused on dependable TypeScript services.',
+        education: [],
+        experience: [{ company: 'Acme', title: 'Engineer', dates: '2024', bullets: ['Built useful systems.'] }],
+        projects: [], skills: ['TypeScript'], certifications: [],
+      },
+    });
+
+    render(<MemoryRouter><ResumeAnalyzer /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Professional Experience/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Tailor to a Job' }));
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: 'Senior TypeScript engineer to build reliable API platforms.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Tailored Draft' }));
+
+    const preview = await screen.findByLabelText('Editable tailored resume') as HTMLTextAreaElement;
+    expect(preview.value).toContain('candidate@example.com');
+    expect(preview.value).toContain('dependable TypeScript services');
+    fireEvent.change(preview, { target: { value: `${preview.value}\nEDITED BY USER` } });
+    expect((screen.getByLabelText('Editable tailored resume') as HTMLTextAreaElement).value).toContain('EDITED BY USER');
+    expect(mockInterviewApi.tailorResume).toHaveBeenCalledWith('res-tailor', 'Senior TypeScript engineer to build reliable API platforms.');
+    expect(mockInterviewApi.analyzeResume).not.toHaveBeenCalled();
+    expect(screen.queryByText('ATS Readiness Score')).toBeNull();
+  });
+
+  it('shows a retryable error state when tailoring fails', async () => {
+    const resume = {
+      id: 'res-fail', userId: 'u-1', fileName: 'resume.pdf', fileSize: 100, rawText: '', contactDetails: '',
+      parsed: { name: 'Candidate', summary: null, education: [], experience: [], projects: [], skills: [], certifications: [] },
+      analysis: null, jobDescription: null, costMicroUsd: 0,
+      createdAt: '2026-12-10T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z',
+    };
+    vi.mocked(mockInterviewApi.listResumes).mockResolvedValue({ resumes: [resume] });
+    vi.mocked(mockInterviewApi.tailorResume).mockRejectedValue(new Error('AI is temporarily unavailable.'));
+
+    render(<MemoryRouter><ResumeAnalyzer /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Professional Experience/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Tailor to a Job' }));
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: 'A sufficiently long job description for retry handling.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Tailored Draft' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('AI is temporarily unavailable.');
+    expect(screen.queryByLabelText('Editable tailored resume')).toBeNull();
+  });
+
   it('switches from parsed data to full ATS feedback and back', async () => {
     const resume = {
           id: 'res-1',
@@ -37,7 +100,7 @@ describe('ResumeAnalyzer', () => {
             ],
             projects: [
               {
-                name: 'PrismCode',
+                name: 'Codewise',
                 tech: ['TypeScript', 'Gemini API'],
                 bullets: ['Built interview engine', 'Added ATS analyzer'],
               },
@@ -80,7 +143,7 @@ describe('ResumeAnalyzer', () => {
     // Default active tab is Professional Experience; other sections are hidden until selected
     expect(expTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Bullet 4')).toBeTruthy();
-    expect(screen.queryByText('PrismCode')).toBeNull();
+    expect(screen.queryByText('Codewise')).toBeNull();
     expect(screen.queryByText('PostgreSQL')).toBeNull();
 
     // Switch to Skills
@@ -92,7 +155,7 @@ describe('ResumeAnalyzer', () => {
     // Switch to Projects
     fireEvent.click(projectsTab);
     expect(projectsTab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText('PrismCode')).toBeTruthy();
+    expect(screen.getByText('Codewise')).toBeTruthy();
     expect(screen.getByText('Gemini API')).toBeTruthy();
     expect(screen.queryByText('PostgreSQL')).toBeNull();
 

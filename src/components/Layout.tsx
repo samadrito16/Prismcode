@@ -12,7 +12,7 @@ import TopNavbar from './TopNavbar';
 import AccountMenu from './AccountMenu';
 import CommandPalette from './CommandPalette';
 import Footer from './Footer';
-import { PrismMark } from './PrismLogo';
+import { CodewiseMark } from './CodewiseLogo';
 import SmoothScrollProvider from './SmoothScrollProvider';
 import {
   getStoredActiveRound,
@@ -56,7 +56,7 @@ export default function Layout() {
   const isInterviewHub = location.pathname === '/interview';
   const isInterviewReport = location.pathname.startsWith('/mock-interview/report/');
   const isResumeAnalyzer = location.pathname === '/resume';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewReport || isInterviewStudio || isContestArena || isResumeAnalyzer;
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewReport || location.pathname === '/mock-interview/debrief' || isInterviewStudio || isContestArena || isResumeAnalyzer;
   const isWorkspaceLike =
     isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena || isProjectWorkspace;
 
@@ -156,8 +156,8 @@ export default function Layout() {
                       <X size={16} strokeWidth={1.5} />
                     </button>
                     <div className="mb-6 flex items-center gap-2.5 px-2 font-display text-base font-medium text-primary">
-                      <PrismMark size={24} />
-                      <span>PrismCode</span>
+                      <CodewiseMark size={24} />
+                      <span>Codewise</span>
                     </div>
                     <nav aria-label="Mobile primary navigation" className="space-y-1">
                       {mobileItems.map(([to, label]) => (

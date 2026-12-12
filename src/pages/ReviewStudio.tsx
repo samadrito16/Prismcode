@@ -45,8 +45,8 @@ type LeftTab = 'brief' | 'hints' | 'ai';
 type MobilePane = 'brief' | 'code';
 type ConfirmKind = 'reset' | 'apply-patch' | null;
 
-const SPLIT_STORAGE_KEY = 'prismcode-review-split';
-const DOCK_STORAGE_KEY = 'prismcode-review-dock-height';
+const SPLIT_STORAGE_KEY = 'codewise-review-split';
+const DOCK_STORAGE_KEY = 'codewise-review-dock-height';
 const DEFAULT_SPLIT_PERCENT = 39;
 const MIN_SPLIT_PERCENT = 26;
 const MAX_SPLIT_PERCENT = 56;

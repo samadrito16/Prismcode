@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { InterviewScorecard } from '../../types/interview';
+import InterviewPracticeSignalsPanel from './InterviewPracticeSignalsPanel';
 
 interface InterviewHistoryModalProps {
   isOpen: boolean;
@@ -38,6 +39,12 @@ export default function InterviewHistoryModal({
     (h) => h.verdict === 'STRONG HIRE' || h.verdict === 'HIRE'
   ).length;
   const passRate = totalRounds > 0 ? Math.round((passedRounds / totalRounds) * 100) : 0;
+  const performanceLabel: Record<string, string> = {
+    'STRONG HIRE': 'Strong',
+    HIRE: 'On track',
+    'LEAN HIRE': 'Developing',
+    'NO HIRE': 'Keep practicing',
+  };
 
   return (
     <div
@@ -70,7 +77,7 @@ export default function InterviewHistoryModal({
             <div>
               <h2 className="text-lg font-medium text-primary">Interview Attempt History</h2>
               <p className="text-xs text-muted tabular-nums">
-                {totalRounds} recorded session{totalRounds === 1 ? '' : 's'} with proctored telemetry
+                {totalRounds} saved practice session{totalRounds === 1 ? '' : 's'}
               </p>
             </div>
           </div>
@@ -106,7 +113,7 @@ export default function InterviewHistoryModal({
                 <TrendingUp size={14} strokeWidth={1.5} />
               </div>
               <div>
-                <span className="text-xs font-sans text-muted block">Hire rate</span>
+                <span className="text-xs font-sans text-muted block">On track rate</span>
                 <span className="font-medium text-emerald-500">{passRate}%</span>
               </div>
             </div>
@@ -122,7 +129,7 @@ export default function InterviewHistoryModal({
               </div>
               <h3 className="text-base font-medium text-primary">No recorded sessions yet</h3>
               <p className="text-xs text-muted max-w-sm mx-auto leading-relaxed">
-                Launch any mock interview format to simulate a technical round under proctored conditions.
+                Launch any mock interview format to simulate a technical round under timed conditions.
               </p>
             </div>
           ) : (
@@ -134,18 +141,58 @@ export default function InterviewHistoryModal({
                     style={{ borderColor: 'var(--ca-border)' }}
                   >
                     <th className="p-4">Round</th>
-                    <th className="p-4">Verdict</th>
+                    <th className="p-4">Practice tier</th>
                     <th className="p-4">Score</th>
                     <th className="p-4">Pacing</th>
-                    <th className="p-4">Integrity &amp; Notes</th>
+                    <th className="p-4">Focus activity</th>
                     <th className="p-4">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y tabular-nums" style={{ borderColor: 'var(--ca-border)' }}>
                   {history.map((item) => (
                     <tr key={item.roundId} className="hover:bg-white/5 transition-colors">
-                      <td className="p-4 font-medium text-primary max-w-[200px] truncate">
-                        {item.title}
+                      <td className="p-4 font-medium text-primary max-w-[200px]">
+                        <div className="truncate">{item.title}</div>
+                        {(item.reasoningDebrief || item.reasoningTranscript?.length) ? (
+                          <details className="mt-2 max-w-[340px] whitespace-normal">
+                            <summary className="cursor-pointer text-[11px] font-medium text-[var(--ca-accent-solid)]">Reasoning &amp; communication</summary>
+                            {item.reasoningDebrief && <p className="mt-2 text-xs font-normal text-secondary">{item.reasoningDebrief.summary}</p>}
+                            {item.reasoningDebrief?.strengths.length ? (
+                              <p className="mt-2 text-[11px] font-normal text-muted">Strengths: {item.reasoningDebrief.strengths.join(' · ')}</p>
+                            ) : null}
+                            {item.reasoningDebrief?.nextSteps.length ? (
+                              <p className="mt-1 text-[11px] font-normal text-muted">Practice next: {item.reasoningDebrief.nextSteps.join(' · ')}</p>
+                            ) : null}
+                            {item.reasoningDebrief?.evidence?.length ? (
+                              <ol className="mt-2 space-y-2 font-normal">
+                                {item.reasoningDebrief.evidence.map((evidence, index) => (
+                                  <li key={index} className="rounded-lg bg-[var(--ca-surface-muted)] p-2">
+                                    <span className="text-[10px] text-muted">{evidence.relatesTo === 'strength' ? 'Strength' : 'Practice next'} · {new Date(evidence.timestamp).toLocaleTimeString()}</span>
+                                    <p className="mt-1 whitespace-pre-wrap text-[11px] text-secondary">“{evidence.quote}”</p>
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : null}
+                            {item.reasoningTranscript?.length ? (
+                              <ol className="mt-3 max-h-48 space-y-2 overflow-y-auto border-t pt-2 font-normal" style={{ borderColor: 'var(--ca-border)' }}>
+                                {item.reasoningTranscript.map((turn, index) => (
+                                  <li key={`${turn.timestamp}-${index}`}>
+                                    <span className="text-[10px] text-muted">{new Date(turn.timestamp).toLocaleTimeString()} · {turn.role === 'candidate' ? 'You' : 'Interviewer'}</span>
+                                    <p className="whitespace-pre-wrap text-[11px] text-secondary">{turn.text}</p>
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : null}
+                          </details>
+                        ) : null}
+                        {item.practiceSignalsEnabled !== undefined ? (
+                          <details className="mt-2 max-w-[340px] whitespace-normal">
+                            <summary className="cursor-pointer text-[11px] font-medium text-[var(--ca-accent-solid)]">Speech timing practice signals</summary>
+                            <div className="mt-2">
+                              <InterviewPracticeSignalsPanel enabled={item.practiceSignalsEnabled} signals={item.practiceSignals} />
+                            </div>
+                          </details>
+                        ) : null}
                       </td>
                       <td className="p-4">
                         <span
@@ -159,7 +206,7 @@ export default function InterviewHistoryModal({
                               : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
                           }`}
                         >
-                          {item.verdict}
+                          {performanceLabel[item.verdict]}
                         </span>
                       </td>
                       <td className="p-4 font-medium text-primary">{item.overallScore} / 100</td>
@@ -172,9 +219,17 @@ export default function InterviewHistoryModal({
                               {item.autoSubmitReason}
                             </span>
                           </span>
-                        ) : (
-                          <span className="text-emerald-400/90">{item.integrity.rating}</span>
-                        )}
+                        ) : null}
+                        <div className="text-xs text-secondary">{item.integrity.tabSwitches} tab switches · {item.integrity.fullscreenExits} fullscreen exits</div>
+                        <details className="mt-1 text-[10px]">
+                          <summary className="cursor-pointer text-muted">Not scored</summary>
+                          <div className="mt-1 text-muted">Focus activity is recorded separately and does not affect the score or practice tier.</div>
+                          {item.integrity.events?.map((event, index) => (
+                            <div key={`${event.type}-${event.timestamp}-${index}`} className="mt-1 text-muted">
+                              {event.type === 'tab_switch' ? 'Tab switch' : 'Fullscreen exit'} · {new Date(event.timestamp).toLocaleTimeString()}
+                            </div>
+                          ))}
+                        </details>
                       </td>
                       <td className="p-4 text-muted font-mono whitespace-nowrap">
                         {new Date(item.completedAt).toLocaleDateString()}
@@ -192,7 +247,7 @@ export default function InterviewHistoryModal({
           className="flex items-center justify-between p-4 sm:px-6 border-t bg-black/10 shrink-0 text-xs text-muted"
           style={{ borderColor: 'var(--ca-border)' }}
         >
-          <span>Each round tests algorithmic correctness, pacing, and focus integrity.</span>
+          <span>Each round reports technical performance separately from focus activity.</span>
           <button
             type="button"
             onClick={onClose}

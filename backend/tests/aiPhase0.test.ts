@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 
-const tempDir = await mkdtemp(join(tmpdir(), 'prismcode-ai-phase0-'));
+const tempDir = await mkdtemp(join(tmpdir(), 'codewise-ai-phase0-'));
 process.env.DB_PATH = join(tempDir, 'db.json');
 process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';
@@ -208,7 +208,7 @@ try {
   });
   assert.equal(roundRes.status, 201);
   const setCookie = roundRes.headers.get('set-cookie') || '';
-  const guestMatch = setCookie.match(/prismcode_catalog_guest=([a-f0-9]{48})/);
+  const guestMatch = setCookie.match(/codewise_catalog_guest=([a-f0-9]{48})/);
   assert.ok(guestMatch, 'Interview round should issue catalog guest cookie');
   const guestCatalogId = `guest:${guestMatch[1]}`;
   const roundPayload = (await roundRes.json()) as { id: string; problems: Array<{ id: string }> };
@@ -224,7 +224,7 @@ try {
 
   const completeRes = await fetch(`${base}/catalog/interview/rounds/${roundPayload.id}/complete`, {
     method: 'POST',
-    headers: { Cookie: `prismcode_catalog_guest=${guestMatch[1]}` },
+    headers: { Cookie: `codewise_catalog_guest=${guestMatch[1]}` },
   });
   assert.equal(completeRes.status, 204);
 

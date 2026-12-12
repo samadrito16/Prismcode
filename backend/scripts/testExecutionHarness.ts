@@ -22,7 +22,7 @@ function assert(condition: boolean, testName: string, details?: unknown) {
 }
 
 async function runTests() {
-  console.log('=== [CodeArena] Production-Grade Execution Pipeline Tests ===\n');
+  console.log('=== [Codewise] Production-Grade Execution Pipeline Tests ===\n');
 
   // Test 1: Order-Invariance & Canonical Sorting
   console.log('[Suite 1: Output Normalization & Order-Invariance]');
@@ -52,9 +52,9 @@ async function runTests() {
   {
     const mockOutput = `DEBUG: examining index 0
 DEBUG: target found
-__CODEARENA_RESULT_START__
+__CODEWISE_RESULT_START__
 [0, 1]
-__CODEARENA_RESULT_END__
+__CODEWISE_RESULT_END__
 Final note: completed`;
 
     const split = extractSentinelOutput(mockOutput);
@@ -192,7 +192,7 @@ class Solution {
       'Java driver synthesized public class Main with entrypoint',
     );
     assert(
-      javaHarness.code.includes('SENTINEL_START') || javaHarness.code.includes('__CODEARENA_RESULT_START__'),
+      javaHarness.code.includes('SENTINEL_START') || javaHarness.code.includes('__CODEWISE_RESULT_START__'),
       'Java driver includes sentinel delimiters',
     );
 
@@ -210,7 +210,7 @@ public:
       'C++ driver synthesized int main() entrypoint',
     );
     assert(
-      cppHarness.code.includes('__CODEARENA_RESULT_START__'),
+      cppHarness.code.includes('__CODEWISE_RESULT_START__'),
       'C++ driver includes sentinel delimiters',
     );
   }
@@ -232,7 +232,7 @@ public:
       'SQL harness generates DROP TABLE statements for cross-case schema isolation',
     );
     assert(
-      sqlHarness.code.includes('__CODEARENA_CASE_START__ 1') && sqlHarness.code.includes('__CODEARENA_CASE_START__ 2'),
+      sqlHarness.code.includes('__CODEWISE_CASE_START__ 1') && sqlHarness.code.includes('__CODEWISE_CASE_START__ 2'),
       'SQL harness includes multi-case sentinel markers',
     );
   }

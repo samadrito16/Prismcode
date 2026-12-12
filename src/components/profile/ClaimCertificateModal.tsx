@@ -64,7 +64,7 @@ export default function ClaimCertificateModal({
                 Official Certification Tracks
               </h3>
               <p className="text-xs text-muted">
-                Issued by PrismCode. Claimable once requirements are fulfilled.
+                Issued by Codewise. Claimable once requirements are fulfilled.
               </p>
             </div>
           </div>

@@ -110,7 +110,7 @@ describe('AdaptiveSkillBrainCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sync to Year Planner/i }));
     expect(screen.getByText(/Scheduled 1 targeted study blocks/i)).toBeTruthy();
 
-    const stored = JSON.parse(localStorage.getItem('prismcode-year-plans') || '[]') as Array<{ title: string }>;
+    const stored = JSON.parse(localStorage.getItem('codewise-year-plans') || '[]') as Array<{ title: string }>;
     expect(stored.some(item => item.title.includes('Valid Palindrome'))).toBe(true);
   });
 });

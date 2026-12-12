@@ -14,7 +14,6 @@ function stopTracks(stream?: MediaStream) {
 }
 
 export class LiveMediaClient {
-  private readonly audio = new AudioContext();
   private microphone?: MediaStream;
   private capture?: AudioWorkletNode;
   private screen?: MediaStream;
@@ -24,17 +23,26 @@ export class LiveMediaClient {
   private nextPlayback = 0;
   private disposed = false;
 
+  constructor(private readonly onPlaybackChange?: (playing: boolean) => void, private readonly audio = new AudioContext()) {}
+
+  get isPlaying() {
+    return this.sources.size > 0;
+  }
+
   async startMic(onFrame: (base64: string, rms: number) => void) {
-    await this.audio.resume();
+    const resume = this.audio.resume();
+    void resume.catch(() => {});
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     if (this.disposed) return stopTracks(stream);
     this.microphone = stream;
+    await resume;
+    if (this.disposed) return;
     await this.audio.audioWorklet.addModule('/audio/pcm-capture-processor.js');
     if (this.disposed) return;
     const source = this.audio.createMediaStreamSource(stream);
-    const worklet = new AudioWorkletNode(this.audio, 'prismcode-pcm-capture');
+    const worklet = new AudioWorkletNode(this.audio, 'codewise-pcm-capture');
     this.capture = worklet;
     worklet.port.onmessage = ({ data }: MessageEvent<{ pcm: ArrayBuffer; rms: number }>) => {
       if (!this.disposed && stream.getAudioTracks().some(track => track.enabled && track.readyState === 'live')) {
@@ -64,17 +72,28 @@ export class LiveMediaClient {
     const source = this.audio.createBufferSource();
     source.buffer = buffer;
     source.connect(this.audio.destination);
-    source.onended = () => { this.sources.delete(source); source.disconnect(); };
+    source.onended = () => {
+      source.disconnect();
+      if (this.sources.delete(source) && this.sources.size === 0) this.onPlaybackChange?.(false);
+    };
+    const wasPlaying = this.sources.size > 0;
     this.sources.add(source);
     const start = Math.max(this.audio.currentTime + 0.025, this.nextPlayback);
     this.nextPlayback = start + buffer.duration;
     source.start(start);
+    if (!wasPlaying) this.onPlaybackChange?.(true);
+    return (start - this.audio.currentTime) * 1000 + (this.audio.outputLatency || 0) * 1000;
   }
 
   interrupt() {
-    for (const source of this.sources) source.stop();
+    const wasPlaying = this.sources.size > 0;
+    for (const source of this.sources) {
+      source.stop();
+      source.disconnect();
+    }
     this.sources.clear();
     this.nextPlayback = 0;
+    if (wasPlaying) this.onPlaybackChange?.(false);
   }
 
   async startScreen(onFrame: (data: string) => boolean, onEnded: () => void) {

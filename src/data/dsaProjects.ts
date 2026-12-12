@@ -600,7 +600,7 @@ const PROJECT_SEEDS: ProjectSeed[] = [
     tags: ['Hash Maps'],
     summary: 'Generate collision-free Base62 short codes, resolve redirects in O(1), and track click analytics.',
     estimatedMinutes: 45,
-    sampleStdin: 'SHORTEN https://prismcode.dev/problems/two-sum\nRESOLVE 1\nSTATS 1',
+    sampleStdin: 'SHORTEN https://Codewise.dev/problems/two-sum\nRESOLVE 1\nSTATS 1',
     milestones: [
       ['Implement Base62 encoder/decoder', 'Convert auto-incrementing IDs or hashes to compact short codes.'],
       ['Deduplicate identical URLs', 'Return existing short code if the long URL was already shortened.'],

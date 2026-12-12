@@ -32,7 +32,7 @@ async function main() {
 
   // Use the actual Workspace pipeline with an independent quota, exact cache and usage ledger.
   const tempRoot = resolve(tmpdir());
-  const directory = await mkdtemp(join(tempRoot, 'prismcode-prompt-cache-'));
+  const directory = await mkdtemp(join(tempRoot, 'codewise-prompt-cache-'));
   const ledgerPath = join(directory, 'ai.json');
   process.env.DB_PATH = join(directory, 'app.json');
   process.env.AI_STORE_PATH = ledgerPath;

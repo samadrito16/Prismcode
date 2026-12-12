@@ -5,7 +5,7 @@ export interface BackendLanguageInfo {
 }
 
 /**
- * Curated core interview runtimes and data languages supported deeply by PrismCode:
+ * Curated core interview runtimes and data languages supported deeply by Codewise:
  * Python 3, JavaScript (Node.js), TypeScript, C++ (G++), Java (OpenJDK), and SQL (SQLite 3).
  */
 export const BACKEND_LANGUAGES: Record<string, BackendLanguageInfo> = {

@@ -7,9 +7,9 @@ import sections from '../src/data/questionSections.json' with { type: 'json' };
 
 const { values } = parseArgs({ options: { check: { type: 'boolean' } } });
 const [mastery, review] = await Promise.all([
-  readFile(new URL('../../data/mastery/prism_code_mastery_catalog.json', import.meta.url), 'utf8')
+  readFile(new URL('../../data/mastery/codewise_mastery_catalog.json', import.meta.url), 'utf8')
     .then(text => JSON.parse(text) as MasteryCatalog),
-  readFile(new URL('../../src/data/review/prism_review_scenarios.json', import.meta.url), 'utf8')
+  readFile(new URL('../../src/data/review/codewise_review_scenarios.json', import.meta.url), 'utf8')
     .then(text => JSON.parse(text) as ReviewCatalog),
 ]);
 

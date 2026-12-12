@@ -1,14 +1,14 @@
-# PrismCode AI Implementation Audit: Phases 0 through 3
+# Codewise AI Implementation Audit: Phases 0 through 3
 
 **Audit Date:** November 29, 2026  
-**Audit Target:** PrismCode AI Implementation Plan (Phases 0, 1, 2, 3)  
+**Audit Target:** Codewise AI Implementation Plan (Phases 0, 1, 2, 3)  
 **Overall Status:** **100% COMPLETE & VERIFIED** (All tests passing, builds clean, servers running)
 
 ---
 
 ## Executive Summary
 
-An exhaustive codebase audit, static type verification, and end-to-end test execution was performed for **Phase 0**, **Phase 1**, **Phase 2**, and **Phase 3** of the PrismCode AI implementation.
+An exhaustive codebase audit, static type verification, and end-to-end test execution was performed for **Phase 0**, **Phase 1**, **Phase 2**, and **Phase 3** of the Codewise AI implementation.
 
 Per user directive, live cloud Gemini batch execution checks were excluded from runtime assertions as they require active Gemini Pro plan quotas; all offline, mock, fixture, and sandbox execution paths were fully executed and validated.
 
@@ -87,7 +87,7 @@ Per user directive, live cloud Gemini batch execution checks were excluded from 
 
 ### 1. Backend Build Check
 ```text
-> prismcode-backend@1.0.0 build
+> codewise-backend@1.0.0 build
 > prisma generate && tsc
 ✔ Generated Prisma Client (v6.19.3) to .\node_modules\@prisma\client in 243ms
 Result: Clean exit (Code 0, 0 errors)
@@ -95,7 +95,7 @@ Result: Clean exit (Code 0, 0 errors)
 
 ### 2. Frontend Build Check
 ```text
-> prismcode-frontend@1.0.0 build
+> codewise-frontend@1.0.0 build
 > tsc --noEmit && vite build
 vite v5.4.21 building for production...
 ✓ 1862 modules transformed.
@@ -124,7 +124,7 @@ Result: Complete suite exit code 0
 ```
 
 ### 4. Live Server HTTP API Smoke Tests
-- **`GET /api/health`** → `200 OK` (`status: "ok"`, `service: "PrismCode Backend API"`)
+- **`GET /api/health`** → `200 OK` (`status: "ok"`, `service: "Codewise Backend API"`)
 - **`GET /api/ai/status`** → `200 OK` (`constitutionVersion: "1.0.0"`, `globalEnabled: true`, 12 credit cost weights)
 - **`GET /api/ai/hints/sorted-divergence-pair-sum`** → `200 OK` (`allowedHintLevel: 1`, `masteryDiagnosed: false`)
 - **`POST /api/ai/mastery/sorted-divergence-pair-sum/diagnosis`**:
