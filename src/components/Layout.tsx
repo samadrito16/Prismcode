@@ -44,7 +44,7 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const { announcement } = useUi();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const isWorkspace = location.pathname.startsWith('/workspace');
   const isYearPlanner = location.pathname.startsWith('/year');
   const isEditor = location.pathname.startsWith('/editor');
@@ -196,7 +196,11 @@ export default function Layout() {
                         Privacy
                       </NavLink>
                     </div>
-                    <AccountMenu variant="mobile" onAction={() => setMenuOpen(false)} />
+                    {status === 'loading' ? (
+                      <div className="mobile-account-loading" role="status">Restoring your account…</div>
+                    ) : (
+                      <AccountMenu variant="mobile" onAction={() => setMenuOpen(false)} />
+                    )}
                   </div>
                 </motion.div>
               </div>

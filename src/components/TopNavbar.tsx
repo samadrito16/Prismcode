@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Moon,
   Search,
+  Sparkles,
   Settings,
   ShieldCheck,
   Sun,
@@ -134,7 +135,7 @@ function handleMenuKeyNavigation(
 export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
   const location = useLocation();
   const { openCommandPalette } = useUi();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const { drawerAvailable, openDrawer, liveCoach } = useAi();
   const { theme, setTheme } = useApp();
 
@@ -226,6 +227,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
     });
   }
 
+  const isDashboard = location.pathname === '/' || location.pathname === '/dashboard';
   const isYearPlanner = location.pathname.startsWith('/year');
   const isFullWidthNav =
     isYearPlanner ||
@@ -260,7 +262,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
                 onClick={() => setOverviewActive(true)}
                 className={() =>
                   `top-nav-box ${
-                    overviewActive && (location.pathname === '/dashboard' || location.pathname === '/')
+                    (overviewActive || location.pathname === '/dashboard' || location.pathname === '/')
                       ? 'top-nav-box-active'
                       : ''
                   }`
@@ -347,16 +349,7 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
                 );
               })}
 
-              <NavLink
-                to="/year"
-                className={({ isActive }) =>
-                  `top-nav-box ${isActive ? 'top-nav-box-active' : ''}`
-                }
-              >
-                Year
-              </NavLink>
-
-              {user?.role === 'admin' && (
+              {!isDashboard && user?.role === 'admin' && (
                 <NavLink
                   to="/admin"
                   className={({ isActive }) =>
@@ -370,31 +363,12 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
             </nav>
           </div>
 
-          {/* Right Side: AI Drawer, Search, Theme, Settings & Account */}
+          {/* Right Side: Search, Theme, AI, Settings & Account */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {drawerAvailable && (
-              <button
-                type="button"
-                onClick={() => openDrawer()}
-                className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
-                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-                aria-label="Open Codewise AI (Shift+Cmd+A)"
-                title="Codewise AI (Ctrl+Shift+A · Live: Alt+Shift+L)"
-              >
-                {liveCoach.phase === 'ready' ? (
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                ) : (
-                  <MessageSquare size={15} strokeWidth={1.5} className="text-muted" />
-                )}
-                <span>Codewise AI</span>
-                <kbd aria-hidden="true" className="ca-kbd hidden lg:inline-flex text-xs opacity-70">⌘⇧A</kbd>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={openCommandPalette}
-              className="top-nav-icon-btn apple-press hidden sm:inline-flex"
+              className="top-nav-icon-btn apple-press inline-flex"
               aria-label="Search problems and commands (Ctrl+K)"
               title="Search (Ctrl+K)"
             >
@@ -415,6 +389,39 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
               )}
             </button>
 
+            {drawerAvailable ? (isDashboard ? (
+              <button
+                type="button"
+                onClick={() => openDrawer()}
+                className="top-nav-icon-btn apple-press relative inline-flex"
+                aria-label={liveCoach.phase === 'ready' ? 'Open Codewise AI, Live Coach active' : 'Open Codewise AI'}
+                title="Codewise AI (Ctrl+Shift+A · Live: Alt+Shift+L)"
+              >
+                <Sparkles size={17} strokeWidth={1.7} />
+                {liveCoach.phase === 'ready' && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openDrawer()}
+                className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)]"
+                style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
+                aria-label="Open Codewise AI (Shift+Cmd+A)"
+                title="Codewise AI (Ctrl+Shift+A · Live: Alt+Shift+L)"
+              >
+                <span className="relative inline-flex">
+                  <Sparkles size={16} strokeWidth={1.7} className="text-muted" />
+                  {liveCoach.phase === 'ready' && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />}
+                </span>
+                <span>Codewise AI</span>
+                <kbd aria-hidden="true" className="ca-kbd hidden lg:inline-flex text-xs opacity-70">⌘⇧A</kbd>
+              </button>
+            )) : status === 'loading' ? (
+              <span className="top-nav-icon-btn inline-flex" aria-hidden="true">
+                <Sparkles size={17} strokeWidth={1.7} />
+              </span>
+            ) : null}
+
             <NavLink
               to="/settings"
               className={({ isActive }) =>
@@ -428,6 +435,8 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
 
             {user ? (
               <AccountMenu variant="topbar" />
+            ) : status === 'loading' ? (
+              <span className="top-nav-account-loading" aria-hidden="true" />
             ) : (
               <NavLink
                 to="/login"

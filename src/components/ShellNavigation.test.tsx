@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   announce: vi.fn(),
   openDrawer: vi.fn(),
   setTheme: vi.fn(),
+  auth: { user: null as { name: string } | null, status: 'unauthenticated' as 'loading' | 'authenticated' | 'unauthenticated' | 'error' },
+  liveCoachPhase: 'idle' as 'idle' | 'ready',
 }));
 
 vi.mock('../context/UiContext', () => ({
@@ -25,14 +27,14 @@ vi.mock('../context/UiContext', () => ({
 }));
 
 vi.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => mocks.auth,
 }));
 
 vi.mock('../context/AiContext', () => ({
   useAi: () => ({
-    drawerAvailable: true,
+    drawerAvailable: mocks.auth.status !== 'loading',
     openDrawer: mocks.openDrawer,
-    liveCoach: { phase: 'idle', show: vi.fn() },
+    liveCoach: { phase: mocks.liveCoachPhase, show: vi.fn() },
     workspaceContext: undefined,
     isProctoredRoute: false,
   }),
@@ -85,6 +87,36 @@ describe('Phase 2 Shell & Navigation', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    mocks.auth.user = null;
+    mocks.auth.status = 'unauthenticated';
+    mocks.liveCoachPhase = 'idle';
+  });
+
+  it('uses the sparkle mark for the AI launcher and keeps it during auth loading', () => {
+    mocks.auth.status = 'loading';
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <TopNavbar />
+      </MemoryRouter>,
+    );
+
+    expect(document.querySelector('.top-nav-icon-btn svg.lucide-sparkles')).toBeTruthy();
+    expect(document.querySelector('.top-nav-account-loading')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('keeps the sparkle AI mark visible while Live Coach is active', () => {
+    mocks.auth.status = 'authenticated';
+    mocks.liveCoachPhase = 'ready';
+    render(
+      <MemoryRouter initialEntries={['/problems']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <TopNavbar />
+      </MemoryRouter>,
+    );
+
+    const aiLauncher = screen.getByRole('button', { name: 'Open Codewise AI (Shift+Cmd+A)' });
+    expect(aiLauncher.querySelector('svg.lucide-sparkles')).toBeTruthy();
+    expect(aiLauncher.querySelector('.bg-emerald-500')).toBeTruthy();
   });
 
   it('supports keyboard navigation and hover-intent switching across TopNavbar menus', async () => {

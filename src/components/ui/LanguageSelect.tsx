@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, Code2 } from 'lucide-react';
 
-function LanguageLogo({ id }: { id: string }) {
+export function LanguageLogo({ id }: { id: string }) {
   switch (id.toLowerCase()) {
     case 'javascript':
     case 'js':
