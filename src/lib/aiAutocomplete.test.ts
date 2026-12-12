@@ -39,6 +39,7 @@ type FakeCancellationToken = {
 
 function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) => Promise<any>) {
   const model = makeModel();
+  let activeModel = model;
   let provider: any;
   const status: string[] = [];
   const monaco: any = {
@@ -54,7 +55,7 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     },
   };
   const editor: any = {
-    getModel: () => model,
+    getModel: () => activeModel,
     getOption: () => false,
     hasTextFocus: () => true,
     onDidChangeModel: () => disposable,
@@ -93,6 +94,8 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
 
   return {
     model,
+    switchDocument: () => { activeModel = makeModel('let next = '); },
+    switchLanguage: () => { context.language = 'typescript'; model.getLanguageId = () => 'typescript'; },
     status,
     provide,
     detach,
@@ -215,6 +218,17 @@ describe('AI autocomplete provider', () => {
 
     resolveRequest({ completion: 'stale', cached: false });
     await Promise.resolve();
+    expect(setup.status).not.toContain('ready');
+    setup.detach();
+  });
+
+  it.each(['switchDocument', 'switchLanguage'] as const)('discards a completion after %s', async transition => {
+    let resolveRequest!: (value: { completion: string; cached: boolean }) => void;
+    const setup = makeAiProvider(() => new Promise(resolve => { resolveRequest = resolve; }));
+    const pending = setup.provide(1);
+    setup[transition]();
+    resolveRequest({ completion: 'stale', cached: false });
+    expect((await pending).items).toHaveLength(0);
     expect(setup.status).not.toContain('ready');
     setup.detach();
   });

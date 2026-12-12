@@ -68,8 +68,8 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
             if (clerkUser.publicMetadata?.role === 'admin') {
               role = 'admin';
             }
-          } catch (clerkErr) {
-            console.warn('[Clerk] Could not fetch profile for user:', clerkUserId, clerkErr);
+          } catch {
+            console.warn(JSON.stringify({ level: 'warn', event: 'provider_failure', provider: 'clerk', operation: 'read_profile' }));
           }
         }
 
@@ -84,7 +84,7 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        await db.createUser(user);
+        user = await db.createUser(user);
       }
 
       if (user.isActive) req.user = db.toPublicUser(user);

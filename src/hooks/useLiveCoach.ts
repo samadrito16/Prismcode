@@ -92,7 +92,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
   const [micLevel, setMicLevel] = useState(0);
   const [screen, setScreen] = useState<MediaStream>();
   const [screenPending, setScreenPending] = useState(false);
-  const [sharePage, setSharePage] = useState(true);
+  const [sharePage, setSharePage] = useState(false);
   const editorRoute = route.split('?')[0].replace(/\/$/, '') === '/editor';
   const acceptsEditorActions = useRef(false);
   const editorHandler = useRef<LiveEditorActionHandler>();
@@ -125,6 +125,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
     setExpiresAt(undefined);
     setCaptions([]);
     setPageContext(undefined);
+    setSharePage(false);
     setLaunch(previous => previous?.page ? { ...previous, page: undefined } : previous);
     setMuted(false);
     setMicLevel(0);

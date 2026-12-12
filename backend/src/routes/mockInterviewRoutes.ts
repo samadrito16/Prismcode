@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { aiMinuteLimiter } from '../middleware/rateLimiter.js';
+import { aiConcurrencyLimiter, aiMinuteLimiter } from '../middleware/rateLimiter.js';
 import { extractResumeTextWithContact } from '../services/ai/interviewResume.js';
 import { maskSecretsAndPii } from '../services/ai/gates.js';
 import { defaultModelRouter, type ModelRouter } from '../services/ai/providers/router.js';
@@ -636,6 +636,9 @@ export function createMockInterviewRouter(deps?: {
 
   r.post('/live/prepare', aiMinuteLimiter, async (req, res, next) => {
     try {
+      if (process.env.MOCK_INTERVIEW_LAUNCH_ENABLED === 'false') {
+        throw new AppError('New mock interviews are temporarily paused.', 503, 'MOCK_INTERVIEWS_PAUSED');
+      }
       const body = livePrepareSchema.parse(req.body);
       const repo = getRepo();
       const policyVersion = await assertAiAvailable(repo, router, false);
@@ -773,12 +776,17 @@ export function createMockInterviewRouter(deps?: {
     }
   });
 
-  r.post('/:id/complete', aiMinuteLimiter, async (req, res, next) => {
+  r.post('/:id/complete', aiMinuteLimiter, aiConcurrencyLimiter(1), async (req, res, next) => {
     try {
       const body = liveCompleteSchema.parse(req.body);
       const data = await store.getSession(req.user!.id, req.params.id);
       if (!data) throw new AppError('Interview session not found.', 404, 'SESSION_NOT_FOUND');
       if (data.session.status !== 'in_progress') {
+        const existingReport = await store.getReport(req.user!.id, req.params.id);
+        if (existingReport) {
+          res.json(existingReport);
+          return;
+        }
         throw new AppError('This interview session has already ended.', 409, 'SESSION_ENDED');
       }
 

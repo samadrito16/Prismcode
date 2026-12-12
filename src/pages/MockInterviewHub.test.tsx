@@ -5,14 +5,20 @@ import { mockInterviewApi } from '../lib/mockInterviewApi';
 import MockInterviewHub from './MockInterviewHub';
 
 const liveStart = vi.hoisted(() => vi.fn());
+const liveFinish = vi.hoisted(() => vi.fn());
+const captionState = vi.hoisted(() => ({ captions: [] as { role: string; text: string; timestamp: number }[] }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  captionState.captions = [];
+});
 afterEach(() => cleanup());
 
 vi.mock('../lib/mockInterviewApi', () => ({
   mockInterviewApi: {
     listResumes: vi.fn(async () => ({ resumes: [] })),
     listSessions: vi.fn(async () => ({ sessions: [] })),
+    completeLiveInterview: vi.fn(),
     prepareLiveInterview: vi.fn(async () => ({
       session: { id: 'panel', format: 'panel', speakers: [
         { name: 'Maya', role: 'Hiring manager' }, { name: 'Jordan', role: 'Role specialist' },
@@ -23,8 +29,34 @@ vi.mock('../lib/mockInterviewApi', () => ({
 }));
 
 vi.mock('../hooks/useLiveInterview', () => ({
-  useLiveInterview: () => ({ phase: 'idle', captions: [], start: liveStart }),
+  useLiveInterview: () => ({ phase: 'idle', captions: captionState.captions, start: liveStart, finish: liveFinish }),
 }));
+
+it('retries a failed report with the finished transcript without restarting the interviewer', async () => {
+  const captions = [
+    { role: 'assistant', text: 'How would you test this change?', timestamp: 1 },
+    { role: 'user', text: 'I would start with the empty-input case.', timestamp: 2 },
+  ];
+  captionState.captions = captions;
+  liveFinish.mockImplementation(async () => {
+    captionState.captions = [];
+    return captions;
+  });
+  const complete = vi.mocked(mockInterviewApi.completeLiveInterview);
+  complete.mockRejectedValueOnce(new Error('Report service unavailable')).mockResolvedValueOnce({} as never);
+
+  render(<MemoryRouter><MockInterviewHub /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: /Start Live Mock Interview/ }));
+  await waitFor(() => expect(liveStart).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole('button', { name: /Finish & Generate Report/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry report' }));
+  await waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
+  expect(liveFinish).toHaveBeenCalledTimes(1);
+  expect(complete.mock.calls[1][1]).toEqual([
+    { role: 'interviewer', content: captions[0].text, timestamp: 1 },
+    { role: 'candidate', content: captions[1].text, timestamp: 2 },
+  ]);
+});
 
 it('offers the four formats and sends the selected panel size', async () => {
   render(<MemoryRouter><MockInterviewHub /></MemoryRouter>);

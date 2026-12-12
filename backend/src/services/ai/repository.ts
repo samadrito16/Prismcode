@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readStore, writeStore } from '../../db/jsonStoreFile.js';
+import { reportStorageFailure } from '../../observability.js';
+import { AppError } from '../../middleware/errorHandler.js';
 import type { PrismaClient } from '@prisma/client';
 import { config } from '../../config.js';
 import { contentDatabase } from '../../db/prisma.js';
@@ -131,12 +132,16 @@ export class JsonAiRepository implements AiRepository {
   };
 
   private initialized = false;
+  private storageFailed = false;
   private lockQueue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly filePath: string = config.ai.storePath) {}
 
   private withLock<T>(fn: () => Promise<T> | T): Promise<T> {
-    const run = this.lockQueue.then(fn, fn);
+    const run = this.lockQueue.then(() => {
+      if (this.storageFailed) throw new AppError('AI storage is temporarily unavailable.', 503, 'AI_STORAGE_UNAVAILABLE');
+      return fn();
+    });
     this.lockQueue = run.then(() => undefined, () => undefined);
     return run;
   }
@@ -145,13 +150,10 @@ export class JsonAiRepository implements AiRepository {
     if (this.initialized) return;
     await this.withLock(async () => {
       if (this.initialized) return;
-      const dir = path.dirname(this.filePath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      if (fs.existsSync(this.filePath)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf-8')) as Partial<JsonAiStoreSchema>;
+      try {
+        const parsed = await readStore<JsonAiStoreSchema>(this.filePath,
+          ['conceptCache', 'usages', 'feedback'], ['policyVersions', 'quotas', 'caches', 'problemHints', 'runtimeFlags']);
+        if (parsed) {
           this.store = {
             policyVersions: parsed.policyVersions || {},
             quotas: parsed.quotas || {},
@@ -162,27 +164,24 @@ export class JsonAiRepository implements AiRepository {
             feedback: parsed.feedback || [],
             runtimeFlags: parsed.runtimeFlags || DEFAULT_RUNTIME_FLAGS(),
           };
-        } catch (err) {
-          console.error('[JsonAiRepository] Failed to read store file, starting fresh:', err);
         }
+      } catch {
+        this.storageFailed = true;
+        reportStorageFailure('ai', 'read');
+        throw new AppError('AI storage is temporarily unavailable.', 503, 'AI_STORAGE_UNAVAILABLE');
       }
-      this.initialized = true;
       await this.persist();
+      this.initialized = true;
     });
   }
 
   private async persist(): Promise<void> {
-    const tempPath = `${this.filePath}.tmp`;
-    await fs.promises.writeFile(tempPath, JSON.stringify(this.store, null, 2), 'utf-8');
     try {
-      await fs.promises.rename(tempPath, this.filePath);
-    } catch (err: any) {
-      if (err?.code === 'EPERM' || err?.code === 'EBUSY') {
-        await fs.promises.copyFile(tempPath, this.filePath);
-        await fs.promises.unlink(tempPath).catch(() => {});
-      } else {
-        throw err;
-      }
+      await writeStore(this.filePath, this.store);
+    } catch {
+      this.storageFailed = true;
+      reportStorageFailure('ai', 'write');
+      throw new AppError('AI storage is temporarily unavailable.', 503, 'AI_STORAGE_UNAVAILABLE');
     }
   }
 

@@ -86,8 +86,8 @@ export default function Auth({ mode: initialMode = 'login', isModal = false, onC
 
   const [isOAuthSubmitting, setIsOAuthSubmitting] = useState<'oauth_google' | 'oauth_github' | null>(null);
 
-  const fromLocation = (location.state as { from?: { pathname: string; search?: string } } | null)?.from;
-  const destination = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}` : '/dashboard';
+  const fromLocation = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from;
+  const destination = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}${fromLocation.hash || ''}` : '/dashboard';
 
   // Automatically redirect away from auth pages if user is already authenticated
   useEffect(() => {

@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { db } from './db/database.js';
@@ -31,8 +32,34 @@ import { adminLearningPathRouter, learningPathRouter } from './routes/learningPa
 import { CONSTITUTION_VERSION, computeConstitutionSha256 } from './ai/constitution.js';
 import { getAiRepository } from './services/ai/repository.js';
 import { attachLiveAiWebSocketServer } from './services/ai/liveRelay.js';
+import { defaultMockInterviewStore } from './services/ai/mockInterview/store.js';
+import { logEvent, storageIsHealthy } from './observability.js';
 
 const app = express();
+let draining = false;
+
+app.use((req, res, next) => {
+  const requestId = randomUUID();
+  const start = Date.now();
+  res.setHeader('X-Request-Id', requestId);
+  if (req.path.startsWith('/api/')) {
+    const operation = req.method === 'POST' ? launchOperation(req.path) : undefined;
+    res.once('finish', () => {
+      const status = res.statusCode;
+      const durationMs = Date.now() - start;
+      if (status >= 500) logEvent('error', 'http_server_error', { requestId, operation, status, durationMs });
+      else if (operation) logEvent('info', 'launch_request', { requestId, operation, status, durationMs });
+    });
+  }
+  next();
+});
+
+function launchOperation(route: string) {
+  if (/^\/api\/auth\/(?:auth\/)?register\/?$/.test(route)) return 'signup';
+  if (/^\/api\/auth\/(?:auth\/)?login\/?$/.test(route)) return 'signin';
+  if (/^\/api\/(?:submissions|execution)\/standalone\/run\/?$/.test(route)) return 'editor_run';
+  if (/^\/api\/mock-interview\/[^/]+\/complete\/?$/.test(route)) return 'mock_interview_report';
+}
 
 // Secure HTTP response headers
 app.use(
@@ -51,6 +78,10 @@ app.get('/api/health', (_req, res) => {
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
   });
+});
+app.get('/api/ready', (_req, res) => {
+  const ready = !draining && storageIsHealthy();
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
 });
 
 // Trust proxy for rate limiting only when behind a reverse proxy
@@ -89,8 +120,20 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
+app.post('/api/client-errors', apiLimiter, (req, res) => {
+  if (req.get('Origin') && req.body?.event === 'render_failure') {
+    logEvent('warn', 'frontend_render_failure', { requestId: String(res.getHeader('X-Request-Id')) });
+  }
+  res.sendStatus(204);
+});
+
+app.use('/api', (_req, res, next) => {
+  if (storageIsHealthy('account')) return next();
+  res.status(503).json({ error: { code: 'ACCOUNT_STORAGE_UNAVAILABLE', message: 'Codewise is temporarily unavailable.' } });
+});
+
 // Attach authenticated session user to request
-app.use(attachUser);
+app.use((req, res, next) => { void attachUser(req, res, next).catch(next); });
 
 // Apply rate limiting to all /api routes
 app.use('/api', apiLimiter);
@@ -159,17 +202,43 @@ async function bootstrap() {
     }
     await db.init();
     const aiRepo = getAiRepository();
-    await aiRepo.init();
-    await aiRepo.upsertPolicyVersion(CONSTITUTION_VERSION, computeConstitutionSha256());
+    try {
+      await aiRepo.init();
+      await aiRepo.upsertPolicyVersion(CONSTITUTION_VERSION, computeConstitutionSha256());
+    } catch {
+      logEvent('error', 'ai_startup_failure');
+    }
+    await defaultMockInterviewStore.init().catch(() => undefined);
     const server = createServer(app);
-    attachLiveAiWebSocketServer(server, isAllowedOrigin);
+    const closeLive = attachLiveAiWebSocketServer(server, isAllowedOrigin);
+    let lastSpendBand = '';
+    const spendTimer = config.isProduction ? setInterval(() => {
+      void Promise.all([aiRepo.getTodaySpendMicroUsd(), aiRepo.getRuntimeFlags()]).then(([spend, flags]) => {
+        const band = spend >= flags.dailySpendCapMicroUsd ? 'cap' : spend >= flags.dailySpendCapMicroUsd * 0.8 ? 'warning' : 'normal';
+        const key = `${new Date().toISOString().slice(0, 10)}:${band}`;
+        if (key !== lastSpendBand && band !== 'normal') {
+          logEvent('warn', 'ai_spend_threshold', { band, spendMicroUsd: spend, capMicroUsd: flags.dailySpendCapMicroUsd });
+        }
+        lastSpendBand = key;
+      }).catch(() => { logEvent('error', 'ai_spend_check_failed'); });
+    }, 60_000).unref() : undefined;
+    const shutdown = () => {
+      if (draining) return;
+      draining = true;
+      clearInterval(spendTimer);
+      closeLive();
+      server.close(error => { process.exitCode = error ? 1 : 0; });
+      setTimeout(() => process.exit(1), 25_000).unref();
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
     server.listen(config.port, () => {
       console.log(`[Codewise Backend] Server listening on http://localhost:${config.port}`);
       console.log(`[Codewise Backend] CORS origin allowed: ${config.frontendUrl}`);
       console.log(`[Codewise Backend] Execution sandbox: OnlineCompiler.io isolated container`);
     });
   } catch (err) {
-    console.error('Failed to start server:', err);
+    logEvent('error', 'startup_failure');
     process.exit(1);
   }
 }

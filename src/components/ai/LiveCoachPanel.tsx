@@ -339,6 +339,12 @@ export function LiveCoachContent({
                   </button>
                 )}
 
+                {!live.interview && !live.debrief && live.sharePage && (
+                  <button type="button" className="ai-action-chip" onClick={() => live.setSharePage(false)}>
+                    Stop sharing page context
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className="ai-action-chip ml-auto border-rose-500/30 text-rose-500 hover:bg-rose-500/10"

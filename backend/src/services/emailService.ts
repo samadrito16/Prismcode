@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { logEvent } from '../observability.js';
 
 interface SentEmailRecord {
   to: string;
@@ -32,6 +33,7 @@ class EmailService {
       try {
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(10_000),
           headers: {
             Authorization: `Bearer ${config.resendApiKey}`,
             'Content-Type': 'application/json',
@@ -55,11 +57,13 @@ class EmailService {
           }),
         });
         if (!response.ok) {
-          console.error('[EmailService] Resend API error:', await response.text());
+          logEvent('error', 'provider_failure', { provider: 'resend', operation: 'password_reset', status: response.status });
         }
-      } catch (err) {
-        console.error('[EmailService] Failed to send via Resend:', err);
+      } catch {
+        logEvent('error', 'provider_failure', { provider: 'resend', operation: 'password_reset' });
       }
+    } else if (config.isProduction) {
+      logEvent('error', 'provider_failure', { provider: 'resend', operation: 'password_reset', reason: 'unconfigured' });
     }
 
     // Only log raw tokens if development tokens are explicitly enabled
@@ -70,8 +74,6 @@ class EmailService {
       console.log(`Reset URL: ${resetUrl}`);
       console.log(`Token: ${token}`);
       console.log('========================================================\n');
-    } else {
-      console.log(`[EmailService] Password reset link dispatched to ${to}`);
     }
   }
 
@@ -94,6 +96,7 @@ class EmailService {
       try {
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(10_000),
           headers: {
             Authorization: `Bearer ${config.resendApiKey}`,
             'Content-Type': 'application/json',
@@ -117,11 +120,13 @@ class EmailService {
           }),
         });
         if (!response.ok) {
-          console.error('[EmailService] Resend API error:', await response.text());
+          logEvent('error', 'provider_failure', { provider: 'resend', operation: 'email_verification', status: response.status });
         }
-      } catch (err) {
-        console.error('[EmailService] Failed to send verification via Resend:', err);
+      } catch {
+        logEvent('error', 'provider_failure', { provider: 'resend', operation: 'email_verification' });
       }
+    } else if (config.isProduction) {
+      logEvent('error', 'provider_failure', { provider: 'resend', operation: 'email_verification', reason: 'unconfigured' });
     }
 
     if (!config.isProduction && config.enableDevTokens) {
@@ -131,8 +136,6 @@ class EmailService {
       console.log(`Verification URL: ${verificationUrl}`);
       console.log(`Token: ${token}`);
       console.log('=====================================================================\n');
-    } else {
-      console.log(`[EmailService] Verification link dispatched to ${to}`);
     }
   }
 

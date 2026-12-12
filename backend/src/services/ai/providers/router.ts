@@ -1,4 +1,5 @@
 import { config } from '../../../config.js';
+import { logEvent } from '../../../observability.js';
 import type { AiMode, AiProviderName, ModelTier, ServerFacts } from '../types.js';
 import { AnthropicProvider } from './anthropicProvider.js';
 import { GeminiProvider } from './geminiProvider.js';
@@ -69,7 +70,7 @@ export class ModelRouter {
           throw err;
         }
         lastErr = err;
-        console.warn(`[ModelRouter] Provider '${provider.name}' failed:`, err?.message || err);
+        logEvent('warn', 'provider_failure', { provider: provider.name, operation: 'generate' });
       }
     }
 

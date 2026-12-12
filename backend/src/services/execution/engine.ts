@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { config } from '../../config.js';
+import { logEvent } from '../../observability.js';
 import type { EngineRunResult } from './types.js';
 
 interface OnlineCompilerResponse {
@@ -189,7 +190,7 @@ export async function executeCode(
     try {
       return await executeWithOnlineCompiler(compilerId, code, input);
     } catch (err: unknown) {
-      console.warn('[ExecutionEngine] OnlineCompiler execution error:', err);
+      logEvent('warn', 'provider_failure', { provider: 'onlinecompiler', operation: 'execute' });
       // For security, do NOT fall back to local unsandboxed host process execution
       if (isolatedOnly || !config.allowUnsafeLocalExecution || config.isProduction) {
         throw new Error(

@@ -21,6 +21,7 @@ import { calculateCostMicroUsd } from './providers/types.js';
 import { loadServerFacts } from './serverFacts.js';
 import type { ServerFacts } from './types.js';
 import { authorizeEditorAction, editorToolDeclarations, parseEditorTool, standaloneEditorPolicy, validateEditorAction } from './editorAgent.js';
+import { logEvent } from '../../observability.js';
 import { BACKCHANNEL_THRESHOLD_MS, exceedsLongAnswerThreshold, InterviewTurnDetector, LONG_ANSWER_THRESHOLD_MS } from './liveTurnTaking.js';
 import { panelSentences, synthesizePanelSpeech } from './mockInterview/panelAudio.js';
 import { connectGeminiLive, LIVE_LANGUAGE_INSTRUCTIONS, MOCK_INTERVIEW_OPENING, MOCK_INTERVIEW_SPEECH_INSTRUCTIONS } from './liveProvider.js';
@@ -157,7 +158,7 @@ export function attachLiveAiWebSocketServer(
   server: Server,
   isAllowedOrigin: (origin: string) => boolean,
   connectLive: ConnectLive = connectGeminiLive,
-): void {
+): () => void {
   const relay = new WebSocketServer({
     noServer: true, maxPayload: Math.ceil(MAX_FRAME_BYTES / 3) * 4 + 1024, perMessageDeflate: false,
     handleProtocols: protocols => protocols.has('codewise-live') ? 'codewise-live' : false,
@@ -184,6 +185,10 @@ export function attachLiveAiWebSocketServer(
       void openLiveRelay(ws, ticket, connectLive);
     });
   });
+  return () => {
+    for (const ws of relay.clients) ws.close(1012, 'Codewise is restarting.');
+    relay.close();
+  };
 }
 
 async function openLiveRelay(ws: WebSocket, {
@@ -1059,7 +1064,7 @@ Call write_editor_file for replace_file, rewrite_editor_code for rewrite, debug_
 
   function providerDisconnected(detail: string) {
     if (ended) return;
-    console.warn(`[Live Coach] Gemini ${model} disconnected ${ready ? 'during the call' : 'during setup'} (${detail}).`);
+    logEvent('warn', 'provider_failure', { provider: 'gemini', operation: 'live', phase: ready ? 'session' : 'setup', reason: detail });
     if (!ready && deeperReasoning) {
       finish(1011, 'LIVE_REASONING_UNAVAILABLE', 'Gemini could not start this deeper reasoning session. Try again or turn off Deeper reasoning to use fast mode.');
     } else if (!ready && voice !== config.ai.live.defaultVoice) {

@@ -8,6 +8,10 @@ dotenv.config({ path: path.resolve(process.cwd(), 'backend', '.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 const sessionSecret = process.env.SESSION_SECRET || 'codewise_default_session_secret_change_me';
+const signupLimit = process.env.SIGNUP_LIMIT === undefined ? undefined : Number(process.env.SIGNUP_LIMIT);
+if (signupLimit !== undefined && (!/^\d+$/.test(process.env.SIGNUP_LIMIT!) || !Number.isSafeInteger(signupLimit))) {
+  throw new Error('SIGNUP_LIMIT must be a nonnegative integer.');
+}
 
 if (isProduction && (sessionSecret.includes('change_me') || sessionSecret.length < 32)) {
   throw new Error('[Security Exception] A high-entropy SESSION_SECRET of at least 32 characters must be set in production.');
@@ -19,6 +23,7 @@ export const config = {
   port: parseInt(process.env.PORT || '8000', 10),
   nodeEnv,
   isProduction,
+  signupLimit,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   sessionSecret,
   sessionExpiryDays: parseInt(process.env.SESSION_EXPIRY_DAYS || '7', 10),

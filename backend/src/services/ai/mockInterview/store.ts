@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
+import { readStore, writeStore } from '../../../db/jsonStoreFile.js';
+import { reportStorageFailure } from '../../../observability.js';
+import { AppError } from '../../../middleware/errorHandler.js';
 import path from 'node:path';
 import type { InterviewCameraFeedback } from './analyzeCamera.js';
 import { buildReport, performanceTier } from './buildReport.js';
@@ -275,6 +277,7 @@ export class MockInterviewStore {
   private readonly filePath: string;
   private store: MockInterviewStoreSchema = EMPTY_STORE();
   private loaded = false;
+  private storageFailed = false;
   private lockQueue: Promise<void> = Promise.resolve();
 
   constructor(customPath?: string) {
@@ -300,11 +303,22 @@ export class MockInterviewStore {
     return sanitizeParsedResume(ParsedResumeSchema.parse(parsed ?? {}));
   }
 
+  public async init(): Promise<void> {
+    await this.withLock(async () => undefined);
+  }
+
   private async ensureLoaded(): Promise<void> {
+    if (this.storageFailed) throw new AppError('Interview storage is temporarily unavailable.', 503, 'INTERVIEW_STORAGE_UNAVAILABLE');
     if (this.loaded) return;
     try {
-      const raw = await fs.promises.readFile(this.filePath, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<MockInterviewStoreSchema>;
+      const parsed = await readStore<MockInterviewStoreSchema>(this.filePath,
+        ['resumes', 'sessions', 'messages', 'evaluations', 'reports', 'debriefs', 'questionSuggestions', 'publishedQuestions'],
+        ['privateGuides', 'dailyUsage', 'coachingProfiles']);
+      if (!parsed) {
+        await this.persist();
+        this.loaded = true;
+        return;
+      }
       this.store = {
         resumes: Array.isArray(parsed.resumes)
           ? parsed.resumes.map((r) => ({
@@ -328,17 +342,23 @@ export class MockInterviewStore {
           ? parsed.coachingProfiles
           : {},
       };
-    } catch {
-      this.store = EMPTY_STORE();
+    } catch (error) {
+      if (this.storageFailed) throw error;
+      this.storageFailed = true;
+      reportStorageFailure('interview', 'read');
+      throw new AppError('Interview storage is temporarily unavailable.', 503, 'INTERVIEW_STORAGE_UNAVAILABLE');
     }
     this.loaded = true;
   }
 
   private async persist(): Promise<void> {
-    await fs.promises.mkdir(path.dirname(this.filePath), { recursive: true });
-    const tmp = `${this.filePath}.${randomUUID()}.tmp`;
-    await fs.promises.writeFile(tmp, JSON.stringify(this.store, null, 2), { mode: 0o600 });
-    await fs.promises.rename(tmp, this.filePath);
+    try {
+      await writeStore(this.filePath, this.store);
+    } catch {
+      this.storageFailed = true;
+      reportStorageFailure('interview', 'write');
+      throw new AppError('Interview storage is temporarily unavailable.', 503, 'INTERVIEW_STORAGE_UNAVAILABLE');
+    }
   }
 
   private buildCoachingProfile(userId: string): StoredInterviewCoachingProfile {

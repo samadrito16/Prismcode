@@ -499,7 +499,7 @@ export default function YearPlanner() {
                 View all Blueprints
               </Link>
               <Link
-                to="/settings"
+                to="/settings#adaptive"
                 className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition text-primary hover:border-amber-500/40"
                 style={{
                   backgroundColor: 'var(--ca-surface-muted)',

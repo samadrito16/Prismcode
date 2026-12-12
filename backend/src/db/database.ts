@@ -1,5 +1,6 @@
-import fs from 'fs';
-import path from 'path';
+import { readStore, writeStore } from './jsonStoreFile.js';
+import { reportStorageFailure } from '../observability.js';
+import { AppError } from '../middleware/errorHandler.js';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
@@ -85,24 +86,22 @@ export class Database {
 
   private filePath: string;
   private saveQueue: Promise<void> = Promise.resolve();
+  private storageFailed = false;
 
   constructor(filePath: string = config.dbPath) {
     this.filePath = filePath;
   }
 
   public async init(): Promise<void> {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    if (fs.existsSync(this.filePath)) {
-      try {
-        const raw = fs.readFileSync(this.filePath, 'utf-8');
-        this.data = JSON.parse(raw);
-      } catch {
-        throw new Error('The existing database file could not be read. Restore it before starting the server.');
-      }
+    try {
+      const data = await readStore<DatabaseSchema>(this.filePath,
+        ['users', 'sessions', 'passwordResetTokens', 'emailVerificationTokens', 'problems', 'submissions', 'activity', 'auditLogs', 'certificates', 'contests'],
+        ['progress', 'dailyAssignments', 'interviewRounds', 'contestAiLocks', 'aiProblemSessions', 'dailyExecutions', 'contestStandings']);
+      if (data) this.data = { ...this.data, ...data };
+    } catch {
+      this.storageFailed = true;
+      reportStorageFailure('account', 'read');
+      throw new Error('The existing database file could not be read. Restore it before starting the server.');
     }
 
     if (this.data.catalogVersion === undefined) {
@@ -185,12 +184,13 @@ export class Database {
 
   private async save(): Promise<void> {
     const pending = this.saveQueue.then(async () => {
-      const tempPath = `${this.filePath}.${crypto.randomUUID()}.tmp`;
+      if (this.storageFailed) throw new AppError('Account storage is temporarily unavailable.', 503, 'ACCOUNT_STORAGE_UNAVAILABLE');
       try {
-        await fs.promises.writeFile(tempPath, JSON.stringify(this.data, null, 2), { encoding: 'utf8', mode: 0o600 });
-        await fs.promises.rename(tempPath, this.filePath);
-      } finally {
-        await fs.promises.unlink(tempPath).catch(() => undefined);
+        await writeStore(this.filePath, this.data);
+      } catch {
+        this.storageFailed = true;
+        reportStorageFailure('account', 'write');
+        throw new AppError('Account storage is temporarily unavailable.', 503, 'ACCOUNT_STORAGE_UNAVAILABLE');
       }
     });
     this.saveQueue = pending.catch(() => undefined);
@@ -224,6 +224,19 @@ export class Database {
   }
 
   public async createUser(user: User): Promise<User> {
+    if (this.storageFailed) throw new AppError('Account storage is temporarily unavailable.', 503, 'ACCOUNT_STORAGE_UNAVAILABLE');
+    const existing = this.findUserById(user.id);
+    if (existing) {
+      await this.saveQueue;
+      if (this.storageFailed) throw new AppError('Account storage is temporarily unavailable.', 503, 'ACCOUNT_STORAGE_UNAVAILABLE');
+      return existing;
+    }
+    if (user.passwordHash !== 'clerk_managed' && this.findUserByEmail(user.email)) {
+      throw new AppError('An account with this email address is already registered.', 409, 'EMAIL_ALREADY_REGISTERED');
+    }
+    if (config.signupLimit !== undefined && this.data.users.length >= config.signupLimit) {
+      throw new AppError('New signups are temporarily paused. Please try again later.', 503, 'SIGNUPS_PAUSED');
+    }
     this.data.users.push(user);
     // Initialize user progress
     if (!this.data.progress[user.id]) {

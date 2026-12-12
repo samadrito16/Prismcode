@@ -410,7 +410,7 @@ export default function PrivacyPolicy() {
               <div className="mt-4 space-y-4 text-xs sm:text-sm leading-relaxed text-muted">
                 <p>
                   You hold complete control over how your developer profile and activity are shared across Codewise. In your{' '}
-                  <Link to="/settings" className="themed-link underline font-medium">Settings &gt; Privacy Preferences</Link>, you can configure:
+                  <Link to="/settings#privacy" className="themed-link underline font-medium">Settings &gt; Privacy</Link>, you can configure:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

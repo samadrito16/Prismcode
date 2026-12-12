@@ -45,7 +45,10 @@ export function errorHandler(
   }
 
   // Fallback for unexpected internal errors
-  console.error('[Unhandled Error]:', err);
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',

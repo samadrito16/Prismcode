@@ -318,7 +318,7 @@ export default function TermsOfService() {
                   <ul className="list-disc pl-5 space-y-1">
                     <li>Transmit, compile, run, and evaluate your code in our execution sandboxes against automated test cases.</li>
                     <li>Store execution diagnostics (runtimes, memory usage, outcome status) and link them to your practice record.</li>
-                    <li>Display your achievements, rankings, and public profile metrics in accordance with your chosen <Link to="/settings" className="themed-link">Privacy Preferences</Link>.</li>
+                    <li>Display your achievements, rankings, and public profile metrics in accordance with your chosen <Link to="/settings#privacy" className="themed-link">Privacy Preferences</Link>.</li>
                   </ul>
 
                   <p className="mt-4">

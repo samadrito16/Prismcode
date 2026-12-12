@@ -35,6 +35,12 @@ export default function MockInterviewHub() {
   const [searchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const reportRequest = useRef<AbortController>();
+  const reportDraft = useRef<{
+    sessionId: string;
+    transcript: Parameters<typeof mockInterviewApi.completeLiveInterview>[1];
+    snapshots: Parameters<typeof mockInterviewApi.completeLiveInterview>[2];
+    practiceSignals: Parameters<typeof mockInterviewApi.completeLiveInterview>[4];
+  }>();
   const [voice, setVoice] = useState('Charon');
 
   const [resumes, setResumes] = useState<StoredResumeRecord[]>([]);
@@ -68,6 +74,7 @@ export default function MockInterviewHub() {
   const [uploading, setUploading] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [reportFailed, setReportFailed] = useState(false);
   const [error, setError] = useState('');
   const [activeSessionId, setActiveSessionId] = useState('');
   const [activeLiveContextId, setActiveLiveContextId] = useState('');
@@ -204,25 +211,31 @@ export default function MockInterviewHub() {
     const request = new AbortController();
     reportRequest.current = request;
     setFinishing(true);
+    setReportFailed(false);
     setError('');
     try {
-      const snapshots = camera.takeForReport();
-      const captions = await live.finish();
-      if (request.signal.aborted) return;
-      const practiceSignals = activeSetup?.practiceSignalsEnabled
-        ? computeInterviewPracticeSignals(captions)
-        : [];
-      const transcript = captions
-        .filter((caption) => caption.text.trim())
-        .map((caption) => ({
-          role: caption.role === 'assistant' ? 'interviewer' as const : 'candidate' as const,
-          content: caption.text.trim(),
-          timestamp: caption.timestamp,
-        }));
+      if (reportDraft.current?.sessionId !== activeSessionId) {
+        const snapshots = camera.takeForReport();
+        const captions = await live.finish();
+        if (request.signal.aborted) return;
+        reportDraft.current = {
+          sessionId: activeSessionId,
+          snapshots,
+          practiceSignals: activeSetup?.practiceSignalsEnabled ? computeInterviewPracticeSignals(captions) : [],
+          transcript: captions.filter(caption => caption.text.trim()).map(caption => ({
+            role: caption.role === 'assistant' ? 'interviewer' : 'candidate',
+            content: caption.text.trim(),
+            timestamp: caption.timestamp,
+          })),
+        };
+      }
+      const { transcript, snapshots, practiceSignals } = reportDraft.current;
       await mockInterviewApi.completeLiveInterview(activeSessionId, transcript, snapshots, request.signal, practiceSignals);
+      reportDraft.current = undefined;
       navigate(`/mock-interview/report/${activeSessionId}`);
     } catch (caught) {
       if (!request.signal.aborted) {
+        setReportFailed(true);
         setError(caught instanceof Error ? caught.message : 'Could not generate the interview report.');
       }
     } finally {
@@ -232,6 +245,8 @@ export default function MockInterviewHub() {
   };
 
   const cancelInterview = () => {
+    reportDraft.current = undefined;
+    setReportFailed(false);
     camera.stop();
     live.stop();
     setActiveSessionId('');
@@ -357,13 +372,13 @@ export default function MockInterviewHub() {
               {live.muted ? <MicOff size={16} /> : <Mic size={16} />} {live.muted ? 'Unmute' : 'Mute'}
             </button>
             <div className="h-2 w-32 overflow-hidden rounded-full bg-[var(--ca-surface-muted)]"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${Math.min(100, live.micLevel * 300)}%` }} /></div>
-            {(live.phase === 'idle' || live.error) && !finishing && activeLiveContextId && (
+            {(live.phase === 'idle' || live.error) && !finishing && !reportFailed && activeLiveContextId && (
               <button type="button" onClick={retryLiveInterview} className="rounded-xl border border-[var(--ca-border)] px-4 py-2.5 text-sm text-primary">
                 Retry interviewer
               </button>
             )}
-            <button type="button" disabled={finishing || live.phase === 'connecting' || !live.captions.length} onClick={() => void finishInterview()} className="ml-auto rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50" style={{ backgroundColor: 'var(--ca-accent-solid)' }}>
-              {finishing ? <Loader2 className="animate-spin" size={16} /> : 'Finish & Generate Report'}
+            <button type="button" disabled={finishing || live.phase === 'connecting' || (!reportFailed && !live.captions.length)} onClick={() => void finishInterview()} className="ml-auto rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50" style={{ backgroundColor: 'var(--ca-accent-solid)' }}>
+              {finishing ? <Loader2 className="animate-spin" size={16} /> : reportFailed ? 'Retry report' : 'Finish & Generate Report'}
             </button>
             <button type="button" disabled={finishing} onClick={cancelInterview} className="rounded-xl border border-[var(--ca-border)] px-4 py-2.5 text-sm text-secondary disabled:opacity-50">Cancel</button>
           </div>

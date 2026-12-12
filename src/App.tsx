@@ -130,7 +130,7 @@ export default function App() {
 
   const handleCloseAuth = () => {
     const returnTarget = state?.backgroundLocation
-      ? `${state.backgroundLocation.pathname}${state.backgroundLocation.search || ''}`
+      ? `${state.backgroundLocation.pathname}${state.backgroundLocation.search || ''}${state.backgroundLocation.hash || ''}`
       : '/dashboard';
     navigate(returnTarget, { replace: true });
   };
